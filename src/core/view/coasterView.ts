@@ -23,7 +23,7 @@ import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type 
 import { NO_PURSE, noSays } from './noWords.ts'
 import { FITS_ASIDE, NO_WHY, after, bare, handNo, partNo } from './refusals.ts'
 import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
-import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
+import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED, guestsAMonth } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
 import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels, type Place } from '../frontback/tunnel.ts'
@@ -77,6 +77,8 @@ export interface CoasterAim {
   readonly asked?: true
   /** The piece pointed at is a dead end, and `fault` is why: nothing could follow it. Laid higher or lower something could, if so. */
   readonly dead?: 'higher' | 'lower' | 'ends'
+  /** With glass that does not get in from there: squares that the track can be led to first are ringed. */
+  readonly leads?: true
   /** Nothing can follow the last piece laid, and `fault` is why: so many pieces back something can (`litForCoaster` lights it), 0 for none. */
   readonly stuck?: number
   /** Laid on what is left once the last `pieces` are given up, since nothing can follow them. */
@@ -361,7 +363,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true)]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true), ...(aim.leads ? [row(null, COASTER_HAND.deadBut.ends)] : [])]
     const why = on && (aim.dead || aim.stuck !== undefined) ? after(whyNot(on.park, hold.station!, aim.fault, on.id)) : ''
     if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
@@ -408,7 +410,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (what) out.push(row(null, COASTER_HAND.lifted(what)))
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
-  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
+  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? `${COASTER_HAND.change(priceM)}${does.guests ? `, ${guestsAMonth(does.guests)}` : ''}` : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9 || does.guests < 0)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else if (hold.of && wholeM === null) out.push(row('money', COASTER_HAND.change(priceM)))
   else out.push(wholeM === null ? row('money', COASTER_HAND.least(Math.max(COASTER.leastM, priceM), cashM), Math.max(COASTER.leastM, priceM) > cashM) : row('money', COASTER_HAND.finished(wholeM, cashM), wholeM > cashM + 1e-9))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))

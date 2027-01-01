@@ -83,7 +83,7 @@ import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { waysLit } from '../builder/staffway.ts'
 import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
 import { showTunnels } from '../front/showTunnels.ts'
-import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
+import { platesHeld, platesOf, type PlatesAt, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
 import { servedBy, taken } from '../../core/frontback/serves.ts'
 import { choiceOn, handServed, laneDugOn, servedSo, type IsleCosts } from '../../core/areas/servedOn.ts'
@@ -1726,6 +1726,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     aside: (id, cells, card) => asideAt(cells.map(mid), card, id), clears: (id, end) => slide(intoRoom(roundIt(end).map(mid).map((p) => onIsle(id, p.x, p.z)), roomNow_())),
     pageOf: onIsle,
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
+    trays: () => opensNear('rides'),
+    full: () => handFull(),
     covered: covers,
     seat: () => hasSeat(r) && r.escape === null && control === null && !ownDay.shows(),
     sits: (ride) => seat.take(ride),
@@ -2289,10 +2291,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
   /** Which of the two plates he has chosen himself for what is in hand, and the plates as they were last. */
-  let wanted: 'first' | 'back' | undefined, wantedFor: Tool | null = null, ways: readonly WayPlate[] = []
+  let wanted: 'first' | 'back' | undefined, wantedFor: Tool | null = null, ways: readonly WayPlate[] = [], waysAt_: PlatesAt<{ readonly on: HeartId; readonly corner: number; readonly turn: Turn }> | null = null
   /** What is in his hand would bring a tunnel: said from when it is first held over ground that takes it. */
   const digs = (): boolean => tool !== null && wantedFor === tool && ways.some((w) => w.on && w.is !== 'back')
-  const waysNow = (): void => { if (wantedFor !== tool) { wantedFor = tool; wanted = undefined; ways = [] } }
+  const waysNow = (): void => { if (wantedFor !== tool) { wantedFor = tool; wanted = undefined; ways = []; waysAt_ = null } }
   /** The plate he presses, or with the key the other one. */
   const setWay = (is?: string): void => {
     if (!tool || !ways.length) return
@@ -2751,7 +2753,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
     // Before he points anywhere the ways are those at its best place: whoever pressed "Build here" at once would never have been offered the two (2026-12-31).
-    if (hover === null) ways = its ? platesAt(actOf(tool, its.corner, its.turn)!).plates : []
+    const waysOver = (here: { readonly corner: number; readonly plates: readonly WayPlate[] } | null): void => {
+      waysAt_ = platesHeld(waysAt_, '', [handOn, wanted, area.site.kind, area.site.pens], here && { on: handOn, corner: here.corner, turn }, (at) => (at.on !== handOn ? [] : at.corner === here?.corner ? here.plates : platesAt(actOf(tool!, at.corner, at.turn)!).plates), () => its && { on: handOn, corner: its.corner, turn: its.turn })
+      ways = waysAt_?.plates ?? []
+    }
+    if (hover === null) waysOver(null)
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
     // On the marked ground it stands as it was marked.
     const onGold = gold && goldCells.includes(hover) ? gold : null
@@ -2767,7 +2773,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     // All the way round or at the back, as he chose or as is usual there (core/frontback/serves.ts).
     const stands = actOf(tool, corner)!, { way, plates } = platesAt(stands), act = way ? servedSo(stands, servedBy(way))! : stands
-    ways = plates
+    waysOver({ corner, plates })
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
     const t = short ? tryAct({ ...r.isle, cashM: LENT_M }, act) : asked
@@ -3039,6 +3045,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (on && on !== active) { setActive(on); movedFor = slid; if (lines.has(active) && lines.hand().pick()) return }
       if (thing?.is.kind === 'piece') return opensPiece(thing.on, thing.is.id)
       if (thing?.is.kind === 'crate') { tab = 'animals'; if (tool?.kind !== 'crate') hold({ kind: 'crate', key: thing.is.id }); return }
+      if (thing?.is.kind === 'ride') { tab = 'rides'; lines.now().open(thing.is.id); return }
       const c = cellAt(pointer), owner = c === null ? -1 : areaOf(r.isle, active)?.site.owner[c] ?? -1
       if (!thing && isRide(areaOf(r.isle, active)?.site ?? {}, owner)) { tab = 'rides'; lines.now().open(owner); return }
       if (thing?.is.kind === 'gate') { inspect = null; asked = { kind: 'gate' }; if (lines.has(active)) lines.now().close(); sound('ui.card', 0.7); return }
@@ -3109,7 +3116,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && !tool && !carried && view.half <= WHOLE_FROM && !looking && garden.hand.holding() === null && !lining() ? scene.groundAt(pointer.x, pointer.y) : null
     if (!g) return null
     const { areas, crates } = r.isle, drawn = (id: HeartId): Drawn[] => { const at = scene.stageOf(id); return at ? areaOf(r.isle, id)!.site.pens.flatMap((p) => { const b = at.animalAt(p.id); return b ? [{ pen: p.id, x: b.x, z: b.z, long: b.long, tall: b.tall }] : [] }) : [] }
-    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates, false, drawnThere)
+    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates, false, drawnThere, (2 * view.half) / Math.max(1, innerHeight))
   }
   /** This pen's sign hangs there only for as long as he points at the pen (bar/boards.ts). */
   const signGives = (pen: number | undefined): boolean => pen === undefined || quietPens(areaOf(r.isle, active)!.site, view.half, [inspect?.kind === 'pen' ? inspect.id : null]).some((p) => p.id === pen)
@@ -3124,7 +3131,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const windowOf = (is: Pointed['is'] | null, c: number | null): Inspect | null => {
     const area = areaOf(r.isle, active)!
     if (is?.kind === 'nursery' && is.id === area.nursery?.id) return pick(area.nursery.corner)
-    return is === null ? (c === null ? null : pick(c) ?? houseOn(area, c) ?? (byTrail(area.ride, pointOf(pointer)) && !isPath(area.site.kind[c]!) ? { kind: 'loop' } : null)) : is.kind === 'piece' || is.kind === 'crate' || is.kind === 'gate' ? null : is
+    return is === null ? (c === null ? null : pick(c) ?? houseOn(area, c) ?? (byTrail(area.ride, pointOf(pointer)) && !isPath(area.site.kind[c]!) ? { kind: 'loop' } : null)) : is.kind === 'piece' || is.kind === 'crate' || is.kind === 'gate' || is.kind === 'ride' ? null : is
   }
   const HALLS: ReadonlySet<string> = new Set(OF_THE_HALL)
   const pick = (c: number): Inspect | null => {
@@ -3758,8 +3765,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     let clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     // What it costs to move at the least, within its zone and to another one that takes it (leastSeek.ts).
     if (clicked && shownPen) {
-      const move: Tool = { kind: 'move', id: shownPen.id, from: active }, others = isle.areas.flatMap((q) => (q.id === active ? [] : least.of(isle, q.id, move) ?? []))
-      clicked = { ...clicked, moveM: least.of(isle, active, move) ?? clicked.moveM, ...(clicked.crateM === undefined ? {} : { crateM: others.length ? Math.min(...others) : clicked.crateM }) }
+      const move: Tool = { kind: 'move', id: shownPen.id, from: active }, others = isle.areas.flatMap((q) => (q.id === active ? [] : [least.of(isle, q.id, move)])), there = others.filter((m) => typeof m === 'number'), here = least.of(isle, active, move)
+      clicked = { ...clicked, moveM: here === undefined ? null : here ?? clicked.moveM, ...(clicked.crateM === undefined ? {} : { crateM: others.includes(undefined) ? null : there.length ? Math.min(...there) : clicked.crateM }) }
     }
     card.frame(clicked && ring?.on === 'tower' && ring.tower.pen === clicked.pen ? { ...clicked, towerWanted: true } : clicked, itsBox && settled(itsBox), staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: clicked ? breed.buyer(active, shownWho.id, clicked.sellM) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.

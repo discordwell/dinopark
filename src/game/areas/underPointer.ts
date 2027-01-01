@@ -15,9 +15,10 @@ import { spanOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
 import { TALL } from '../../core/view/gardenView.ts'
 import type { Inspect } from './areasUi.ts'
 import { houseWindow } from './houseCard.ts'
+import { BACK, met, rideUnder } from '../running/ridesUnder.ts'
 
-/** A window that opens on a click, a piece of the garden, somebody in a crate, or the hall guests come in by. */
-export type Stands = Inspect | { readonly kind: 'piece'; readonly id: number } | { readonly kind: 'crate'; readonly id: number } | { readonly kind: 'gate' }
+/** A window that opens on a click, a piece of the garden, somebody in a crate, the hall guests come in by, or a ride. */
+export type Stands = Inspect | { readonly kind: 'piece'; readonly id: number } | { readonly kind: 'crate'; readonly id: number } | { readonly kind: 'gate' } | { readonly kind: 'ride'; readonly id: number }
 export interface Pointed { readonly on: HeartId; readonly is: Stands }
 interface Box { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly high: number; readonly is: Stands; /** A piece of the garden, an animal or a crate. */ readonly small?: true }
 /** Where the line of sight meets what is drawn in a zone, in its metres, the nearest to the eye first. */
@@ -25,8 +26,6 @@ export type Drawing = (on: HeartId) => readonly { readonly x: number; readonly y
 /** An animal as it is drawn now, in the metres of its zone. */
 export interface Drawn { readonly pen: number; readonly x: number; readonly z: number; readonly long: number; readonly tall: number }
 
-/** The eye is thirty degrees up in the south-east: what stands y metres up covers the ground this many times y behind it, west and north. */
-const BACK = 1.2247
 /** Of a roof's height so much is met: its ridge is narrower than its walls. */
 const ROOF = 0.85
 /** How high the day draws them, metres (contract/asset-names.ts): the zoo's own houses, a platform guests look from, and a tower. */
@@ -69,21 +68,15 @@ function boxesOf(area: Area): readonly Box[] {
   return out
 }
 
-/** How high up on the line to the eye a box is met, from the ground at `x`, `z`; null: the line goes by it. */
-function met(b: Box, x: number, z: number): number | null {
-  const from = Math.max(0, (b.x0 - x) / BACK, (b.z0 - z) / BACK), to = Math.min(b.high, (b.x1 - x) / BACK, (b.z1 - z) / BACK)
-  return from <= to ? to : null
-}
-
 /** What lies lower than this is ground, or paint on it. */
 const GROUND_M = 0.4
 const within = (b: Box, p: { readonly x: number; readonly y: number; readonly z: number }, by: number): boolean => p.x > b.x0 - by && p.x < b.x1 + by && p.z > b.z0 - by && p.z < b.z1 + by && p.y < b.high + by
 
 /**
  * What stands under a place of the picture, whose ground is `at` (the island's metres), in whichever of his zones; null: it is bare ground, and what lies there is asked of its square.
- * `drawn`: the animals of a zone as they stand now; `pieces`: only the garden's, whatever stands before them; `picture`: asked only where something small may be in sight behind a large box.
+ * `drawn`: the animals of a zone as they stand now; `pieces`: only the garden's, whatever stands before them; `picture`: asked only where something small may be in sight behind a large box; `mpp`: metres to a pixel.
  */
-export function standsUnder(areas: readonly Area[], at: { readonly x: number; readonly z: number }, drawn: (id: HeartId) => readonly Drawn[] = () => [], crates: readonly Crate[] = [], pieces = false, picture: Drawing | null = null): Pointed | null {
+export function standsUnder(areas: readonly Area[], at: { readonly x: number; readonly z: number }, drawn: (id: HeartId) => readonly Drawn[] = () => [], crates: readonly Crate[] = [], pieces = false, picture: Drawing | null = null, mpp = 0): Pointed | null {
   const under: { readonly on: HeartId; readonly b: Box; readonly up: number }[] = []
   for (const area of areas) {
     const s = areaSpec(area.id), x = at.x - s.x, z = at.z - s.z
@@ -105,6 +98,9 @@ export function standsUnder(areas: readonly Area[], at: { readonly x: number; re
     // Its own picture, or nobody's but the ground's: it is the small one. With another thing drawn there it is that one's.
     there = hit ? under.find((u) => u.b.small && of(u)) ?? under.find(of) ?? small : small
   }
+  // A ride by what is drawn of it, where nothing stands before that (running/ridesUnder.ts).
+  const rides = pieces ? [] : areas.flatMap((area) => { const s = areaSpec(area.id), r = rideUnder(area.site, { x: at.x - s.x, z: at.z - s.z }, mpp); return r ? [{ on: area.id, ...r }] : [] }).sort((p, q) => q.up - p.up)
+  if (rides[0] && rides[0].up > (first?.up ?? -1)) return { on: rides[0].on, is: { kind: 'ride', id: rides[0].id } }
   return there ? { on: there.on, is: there.b.is } : null
 }
 

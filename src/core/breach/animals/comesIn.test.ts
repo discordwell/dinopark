@@ -59,6 +59,8 @@ function goes(from: BreachAct, seconds: number, metres: number, how: Partial<Fir
   }
   return { act, events, inAt, inFor }
 }
+/** The same till one of them is in there, and a second more: how long that takes is the island's affair, for another one is found whenever what is built there by day changes. */
+const oneIn = (from: BreachAct): BreachAct => goes(from, goes(from, 16, 14).inAt + 1, 14).act
 const its = (act: BreachAct, of: PackId = pack): readonly Actor[] => act.breach.actors.filter((a) => a.pack === of && a.mode !== 'dead')
 const below = (act: BreachAct): readonly Actor[] => its(act).filter((a) => inATunnel(level, a))
 const first = (told: Told, is: (e: GameEvent) => boolean): number => told.events.find(({ e }) => is(e))?.t ?? Infinity
@@ -99,9 +101,9 @@ describe('a pair is after him, and he is in under an arch', () => {
   }, 120_000)
 
   it('gone from the tunnel by a door that is shut behind him, he is followed no farther', () => {
-    const half = goes(chased(1), 8, 14), way = level.rooms![0]!.ways[0]!
-    expect(below(half.act)).toHaveLength(1)
-    let act: BreachAct = { ...half.act, breach: { ...half.act.breach, player: { ...half.act.breach.player, underground: way.id, at: way.at } } }
+    const half = oneIn(chased(1)), way = level.rooms![0]!.ways[0]!
+    expect(below(half)).toHaveLength(1)
+    let act: BreachAct = { ...half, breach: { ...half.breach, player: { ...half.breach.player, underground: way.id, at: way.at } } }
     for (let k = 0; k < 30 * TICK_HZ; k++) act = stepNight(act, IDLE_INPUT).act
     expect(below(act)).toEqual([])
     expect(act.breach.hurt).toBeUndefined()
@@ -224,7 +226,7 @@ it('a compy that is in a tunnel goes about it as anywhere, and is made no hunter
 }, 240_000)
 
 it('one he has only hurt down there goes out again by the way that stands open', () => {
-  const act = goes(chased(1), 7, 14).act, one = below(act)[0]!
+  const act = oneIn(chased(1)), one = below(act)[0]!
   let now: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => (a.id === one.id ? { ...a, pack: null, grazed: { where: 'tail' as const, at: act.breach.tick, times: 1, drops: [], away: { pack, does: 'runs' as const, since: act.breach.tick, gun: act.breach.player.at, back: tickOf(90000) } } } as Actor : a)) } }
   for (let k = 0; k < 14 * TICK_HZ; k++) now = stepNight(now).act
   expect(inATunnel(level, now.breach.actors[one.id]!)).toBe(false)

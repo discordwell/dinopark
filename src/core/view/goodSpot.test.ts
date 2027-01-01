@@ -1,0 +1,36 @@
+/**
+ * "Best place" is no worse than any other free place, whichever way its food comes (two newcomers of 2027-01-01: +190 guests for $12.2M was marked and +241 for as much was free; and with a gallimimus in the hand nothing was,
+ * where there were 23 places it is fed at): it had tried the likeliest forty, and only over a staff path at the back.
+ */
+import { expect, it } from 'vitest'
+import { act } from '../frontback/actions.ts'
+import { reading } from '../frontback/hand.ts'
+import { H, TURNS, W } from '../frontback/park.ts'
+import { unlockedSpecies } from '../frontback/players.ts'
+import { playRunning } from '../running/play.ts'
+import { drawsOf } from '../running/sights.ts'
+import { richOf } from './bestTurn.ts'
+import { heldThere, type Held } from './fbView.ts'
+import { goodSpot } from './goodSpot.ts'
+
+it('is fed wherever some place is, a tunnel counted with its price, and no other brings more for less', () => {
+  let asked = 0, below = 0
+  for (const [seed, days] of [[1, 6], [6, 6], [7, 6]] as const) {
+    const { park } = playRunning(seed, 'careful', { days, post: 'opens' }).run, rich = richOf(park), species = unlockedSpecies(park).at(-1)!, held: Held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true }
+    const all = Array.from({ length: W * H }, (_, c) => c).flatMap((corner) => TURNS.flatMap((turn) => {
+      const { preview: p, held: as } = heldThere(rich, held, corner, turn)
+      return p.ok && p.reading.pens.find((x) => x.pen.id === rich.nextId)!.kept ? [{ guests: Math.round(drawsOf(p.after) - drawsOf(rich)), priceM: p.priceM, tunnel: as.kind !== 'stake' && as.way === 'tunnel', whole: p.after.decor === rich.decor }] : []
+    }))
+    const spot = goodSpot(park, species), out = spot && act(rich, spot.act)
+    if (!all.length) { expect(spot?.fed ?? false).toBe(false); continue }
+    asked++
+    if (all.every((p) => p.tunnel)) below++
+    if (!spot || !out?.ok) throw new Error(`zoo ${seed}: no best place, and ${all.length} where it is fed`)
+    expect(reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!.kept).toBe(true)
+    expect(spot.priceM).toBeCloseTo(out.priceM, 9)
+    const guests = Math.round(drawsOf(out.park) - drawsOf(rich))
+    expect(all.filter((p) => p.whole && p.guests >= guests && p.priceM <= out.priceM + 0.05 && (p.guests > guests || p.priceM < out.priceM - 0.05)), `zoo ${seed}`).toEqual([])
+  }
+  // In one of them nothing but a tunnel feeds it.
+  expect([asked > 2, below > 0]).toEqual([true, true])
+}, 60_000)

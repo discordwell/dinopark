@@ -7,6 +7,9 @@ import { openLetter } from '../../core/running/rounds.ts'
 import type { Run } from '../../core/running/state.ts'
 import { SIGNS } from '../bar/look.ts'
 import { MONTH_TICKS } from '../../core/running/clock.ts'
+import { RUN_ROUNDS } from '../../core/data/running.ts'
+import { enter, tickRun } from '../../core/running/step.ts'
+import { PAYS } from '../../core/view/runWords.ts'
 import { zooLetters, zooPages } from './zooBar.ts'
 
 const zoo = (days: number, leaves = false): Run => playRunning(101, 'follower', { days, ...(leaves ? { leaves } : {}) }).run
@@ -17,6 +20,19 @@ describe('what stands in the zoo’s inbox', () => {
     expect(ask.from).toBe(LETTER[ROUNDS[run.park.round]!.partyId].from)
     expect(ask.says).toMatch(/^[\d,]+ guests a month by the end of \w+\.$/)
     expect(ask.answers).toBeUndefined()
+  })
+
+  // Four newcomers of 2027-01-01 had $0.8M to $2.9M less from the second party than they had heard of, and no reason with it.
+  it('says in the second party’s letter what the first staff paths took of its money', () => {
+    const { run } = playRunning(4, 'optimiser', { days: 1, post: 'waits' })
+    while (!run.sealed) tickRun(run)
+    enter(run, { tick: run.tick, kind: 'open' })
+    const { keepersM } = run.park, { pays } = zooLetters(run).find((l) => l.key === 'ask:1')!
+    expect(keepersM).toBeGreaterThan(0.1)
+    expect(pays).toBe(PAYS(RUN_ROUNDS[1]!.grantM - keepersM!, keepersM!))
+    expect(pays).toMatch(/^\+\$\d+(\.\d)?M, staff paths −\$[\d.]+[MK]$/)
+    // Of no other letter is anything said of them.
+    expect(PAYS(20)).toBe('+$20M')
   })
 
   // The bar went live with a letter that named none of them (2026-12-27): a rule began, and nobody said so.

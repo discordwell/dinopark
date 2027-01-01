@@ -38,7 +38,8 @@ export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string) => string>> = {
   long: () => NO_WHY.long(TUNNEL.most),
   taken: (ride) => `Only one tunnel per pen: ${ride || 'another ride'} has one.`,
   mouth: () => 'Needs a free square at both ends.',
-  reach: () => 'The track cannot get in here: start farther away.',
+  /** From where it can is shown on the ground (tunnelWay.ts leadsIn). */
+  reach: () => 'Cannot get in here from there.',
   strikes: () => NO_WHY.taken,
   half: () => 'Place the other end of the tunnel.',
   home: (ride) => (ride ? `Remove ${ride.endsWith('s') ? `${ride}’` : `${ride}’s`} tunnel first.` : 'Remove the tunnel first.'),

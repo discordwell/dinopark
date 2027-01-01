@@ -129,6 +129,8 @@ export const endRow = (backM: number | null, sellM: number | null, sure: boolean
 
 // ---------------------------------------------------------------- the card
 
+/** Seconds the paper goes on after a notch of the wheel. */
+const WHEELS = 0.25
 /** Pixels the card stands off its place for what the pointer is on: `slipped`, how far the button under it has gone from there with the card in its place; null where it is on no button, or that one is gone. */
 export const liftedBy = (lifted: number, over: boolean, slipped: number | null): number => (over ? slipped ?? lifted : 0)
 
@@ -159,6 +161,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
    * browser knows the pointer to be on until the pointer moves, and what was asked was the browser's `:hover`.
    */
   let anchor: { readonly key: string; readonly y: number } | null = null, rested = false
+  /** Seconds in which what moves the paper is his own wheel: then it is no button's place that is kept, but the card's (two newcomers of 2027-01-01: the card slid down by as much as its text went up, and "Sell" lay behind the bar). */
+  let turns = 0, scrolled = 0
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { if (e.type === 'pointermove' && e.clientX === pointer.x && e.clientY === pointer.y) return; pointer.x = e.clientX; pointer.y = e.clientY; rested = false }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
@@ -197,6 +201,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
     of.innerHTML = html
   }
 
+  paper.addEventListener('wheel', () => { turns = WHEELS }, { passive: true })
+
   return {
     el,
     window: () => (el.hidden || el.classList.contains('flat') ? null : live.getBoundingClientRect()),
@@ -205,6 +211,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       if (!v) { shown = null; twice.letGo(); place.shut(); return }
       if (v.id !== shown) { shown = v.id; twice.letGo(); top.dataset.html = ''; anchor = null; rested = false }
       // What the pointer is on stays under it: the words over the buttons grow and shrink with the day, and the next click fell on another (isle-4b, step 1921).
+      if (turns > 0) { turns = paper.scrollTop === scrolled ? turns - seconds : WHEELS; rested = false }
+      scrolled = paper.scrollTop
       if (!rested) { anchor = anchored(); rested = true }
       const was = anchor
       const typing = document.activeElement === top.querySelector('input')

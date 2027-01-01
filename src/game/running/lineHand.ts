@@ -12,7 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { LEAST_LINE_M, lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { cellOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, leastDrawnM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, leastDrawnM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -22,7 +22,9 @@ import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
+import { placeBy, towerIn } from '../../core/frontback/tunnelWay.ts'
 import { createGoldEdge, redOf } from './goldEdge.ts'
+import { FITS_EDGE } from '../builder/edgeMark.ts'
 import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
@@ -52,6 +54,8 @@ const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
 const BOARDS_WITHIN = 240
 /** Half the view's height, metres, within which a cabin is heard as it dives (R361), and seconds between two of them. */
 const HEARD_WITHIN = 170, DIVES_APART = 2.5
+/** Milliseconds of a frame in which a way in for the glass is looked for. */
+const LEAD_MS = 5
 /** Pixels off a tower or a cable a press still takes it: the tower from farther off, so that a press meant for one never sets a second beside it (day-6, D250). `station`: a station is so much larger. */
 const GRAB = { post: 21, cable: 7, station: 0.7 }
 
@@ -150,8 +154,23 @@ export function createLineHand(host: OneRideHost): LineHand {
     const p = at()
     if (!inHand || !p || !host.pointer().plan) { aim = null; aimKey = ''; return null }
     const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}:${draft.next}:${JSON.stringify(draft.posts)}`
-    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aimedAt = p; aim = aimAt(parkOf, draft, p) }
+    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aimedAt = p; aim = ledAt(parkOf, p) }
     return aim
+  }
+  /** With glass that does not get in from the last post: the tower from which it does (tunnelWay.ts towerIn), in gold, and a press there sets that one. Looked for while the page draws, and there till the line is another. */
+  let lead: { readonly park: FbPark; readonly posts: readonly LinePost[]; readonly cells: ReadonlySet<number>; readonly cell: number; readonly steps: ReturnType<typeof towerIn>; found?: LinePost | null } | null = null
+  const leadNow = (): LinePost | null => (lead && draft.next === 'glass' && lead.park === host.park() && lead.posts === draft.posts ? lead.found ?? null : null)
+  const ledAt = (park: FbPark, p: { readonly x: number; readonly y: number }): Aim | null => {
+    const to = aimAt(park, draft, p), gold = leadNow()
+    if (!gold || !to?.fault) return to
+    const q = postAt(gold)
+    return Math.abs(q.x - p.x) < 1 && Math.abs(q.y - p.y) < 1 ? aimAt(park, { ...draft, next: 'low' }, q) : { ...to, would: gold }
+  }
+  const seeksLead = (a: Aim | null): void => {
+    const park = host.park(), p = at(), place = a?.fault?.code === 'glass' && a.fault.why === 'reach' && p ? placeBy(park, p) : null, cell = p ? cellOf(Math.floor(p.x), Math.floor(p.y)) : -1
+    if (place && p && !(lead?.park === park && lead.posts === draft.posts && lead.cells === place.cells && (lead.cell === cell || lead.found !== null))) lead = { park, posts: draft.posts, cells: place.cells, cell, steps: towerIn(park, draft.posts, p, draft.of?.id ?? -1) }
+    if (!lead || lead.found !== undefined || draft.next !== 'glass') return
+    for (const end = performance.now() + LEAD_MS; lead.found === undefined && performance.now() < end; ) { const s = lead.steps.next(); if (s.done) { lead.found = s.value; aimKey = '' } }
   }
   let parkOf: FbPark | null = null
   let aimedAt: { x: number; y: number } | null = null
@@ -282,7 +301,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     if (a.closes && draft.of && (!paid || does(host.park(), posts, a.closes === 'ring').no)) return host.play('ui.refuse')
     changes()
     const { pressed: _, ...held } = draft
-    draft = { ...held, ...(pressed && tower?.what === 'mast' ? { pressed: { ...pressed, post: tower } } : {}), posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
+    draft = { ...held, ...(pressed && tower?.what === 'mast' ? { pressed: { ...pressed, post: tower } } : {}), posts, closed: a.closes, next: a.closes || draft.next === 'station' || (draft.next === 'glass' && a.add.some((p) => p.what === 'mouth')) ? 'low' : draft.next }
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')
     host.play('line.tower', 1, { count: posts.length })
@@ -311,6 +330,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     draft = takenUp(draft)
     aimKey = ''
     host.opened()
+    host.trays()
     host.play('ui.pick')
   }
   /** A standing line gone on with from an end of it. */
@@ -324,6 +344,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     card = null
     picked = null
     host.opened()
+    host.trays()
     host.play('ui.pick')
   }
   const NEXT = ['low', 'high', 'station', 'glass'] as const
@@ -428,7 +449,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const theme = r.themes[0]
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, ...(line && !goesOut(line.posts) && host.seat?.() ? { seat: SEAT_WORDS.cabin } : {}), line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
-      before: since(key, r), crowd: crowdOf(r.thrill), here: line?.open ? host.here?.(line.id) ?? null : null,
+      before: since(key, r), crowd: LINE_CARD.crowd, here: line?.open ? host.here?.(line.id) ?? null : null,
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, cuts: does(park, s.posts, s.ring).cuts ?? null, takes: does(park, s.posts, s.ring).takes ?? null, says: (does(park, s.posts, s.ring).says ?? []).map((q) => q.text), stuck: stuck()?.says ?? does(park, s.posts, s.ring).no ?? null },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
@@ -445,7 +466,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   /** What the line drawn so far is worth, the post in hand with it. */
   const farNow = (): string => {
     const s = shape(), r = s && s.posts.length > 1 ? read(s.posts, s.ring, null) : null
-    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), crowdOf(r.thrill), thrillMade(host.park(), r, draft.of?.cabin)) : ''
+    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), LINE_CARD.crowd, thrillMade(host.park(), r, draft.of?.cabin)) : ''
   }
   /** What was last done can be taken back for so many seconds. */
   let halfNow = 0, clock = 0, backUntil = 0, tickWas = -1, backOf: unknown = null
@@ -458,7 +479,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
   const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
-  const edge = createGoldEdge(host)
+  const edge = createGoldEdge(host, { colour: '#ffb928', icon: FITS_EDGE })
   const tool: LineHand = {
     glass() {
       const park = host.park()
@@ -525,7 +546,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const park = host.park(), tiles: ShelfTile[] = []
       const costs = !draft.posts.length ? 0 : draft.closed || draft.of ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : leastDrawnM(park, draft.posts)
       if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null && !does(park, draft.posts, draft.closed === 'ring').no })
-      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? (draft.closed ? money(costs) : LINE_TILES.from(money(costs))) : noStation(park) ?? LINE_TILES.from(money(LEAST_LINE_M)), dear: draft.posts.length ? costs > host.cashM() : !noStation(park) && LEAST_LINE_M > host.cashM(), on: inHand })
+      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? (draft.closed ? money(costs) : costs > 0 ? LINE_TILES.from(money(costs)) : '') : noStation(park) ?? LINE_TILES.from(money(LEAST_LINE_M)), dear: draft.posts.length ? costs > host.cashM() : !noStation(park) && LEAST_LINE_M > host.cashM(), on: inHand })
       for (const l of standing()) tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? '' : LINE_CARD.notOpen, on: card === l.id, his: true })
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.filter((n) => n !== 'glass' || !goesOut(draft.posts)).map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${n === 'glass' ? `${esc(TUNNEL_HAND.tile)}<small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}` : `${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}`}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
@@ -683,6 +704,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       else if (tick === tickWas && backUntil > clock - seconds) backUntil += seconds
       tickWas = tick
       if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
+      if (!drag) seeksLead(aimNow())
       const a = drag ? null : aimNow()
       const gold = goldNow(a), to = gold && postAt(gold)
       edge.at(to && { x: to.x * M, z: to.y * M })

@@ -212,6 +212,11 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   if (posts.some((p) => p.what === 'mouth')) {
     const glass = lineTunnels(park, { posts, ring }, own)
     if ('code' in glass) return glass
+    // Nor does it come back low over its own glass: the act asks that of every cable once it stands, and the hand had drawn such a line whole (overhead.test.ts, 2027-01-01).
+    for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
+      const a = posts[i]!, b = posts[(i + 1) % posts.length]!, roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : [])), glass), hit = roofs.size ? passedOf(park, a, b).find(({ cell, low }) => roofs.has(cell) && low < TUNNEL.topM + LINE.clearM) : undefined
+      if (hit) return { code: 'house', cell: hit.cell }
+    }
     // The ground its glass stands on, under a track that passes there already.
     for (const c of glassOver(park, { posts, ring }, own)) { const under = was && lineWays(park, was).length && park.owner[c] === own ? null : trackOver(park, c, LINE_STANDS.station); if (under) return under }
     // And the glass itself, as high as it climbs; what of it stands already was asked about then.

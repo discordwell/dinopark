@@ -27,6 +27,8 @@ const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 
 export const pointsOff = (page: ParentNode): boolean => page.querySelector('.dp-edge.off:not([hidden])') !== null
 /** A star, for the best ground there is. */
 export const GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
+/** A square of ground, for one that only takes it: a white star for that was followed as the best there is (a newcomer, 2027-01-01). */
+export const FITS_EDGE = 'M-9 0L0 -6L9 0L0 6ZM-4.6 0L0 3L4.6 0L0 -3Z'
 
 /** The mark itself, its point towards what is off the window; a click on it goes there and builds nothing where it stands. */
 export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** Beside it, on the side of the window's middle: what lies there. */ readonly says?: string; /** It stands over the place itself, on the window, and points down at it; 'through': and a click there is for the ground under it. */ readonly over?: boolean | 'through' } | null, margin: number, covered: (at: Point) => boolean): void; /** The pointer is on it, where it takes the pointer at all. */ pointed(): boolean } {

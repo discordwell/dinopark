@@ -5,12 +5,13 @@
 import { expect, it } from 'vitest'
 import { FB_BUILDING, ROUNDS } from '../data/frontBack.ts'
 import { RUN_ROUNDS } from '../data/running.ts'
-import { act } from '../frontback/actions.ts'
+import { act, layLanesForStandingPens } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { TURNS } from '../frontback/park.ts'
+import { TURNS, isLane, penEnds } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
 import { handFrame } from '../view/fbView.ts'
 import { goodSpot } from '../view/goodSpot.ts'
+import { yardToFeed } from '../view/yardSpot.ts'
 import { handSays, penSays } from '../view/runView.ts'
 import { nextAnimal } from '../view/whyGuests.ts'
 import { playRunning } from './play.ts'
@@ -57,6 +58,29 @@ it('are paid for once, out of the next party’s money, and the purse gives noth
   expect(enter(run, { tick: run.tick, kind: 'open' })).toBe(true)
   expect(run.park.grantShare).toBeCloseTo(1 - run.park.keepersM! / RUN_ROUNDS[1]!.grantM, 9)
   expect(told()).toBe(run.park.keepersM === lanesM ? first : first + 1)
+})
+
+// Four newcomers of 2027-01-01 paid $0.8M to $2.9M for a path to one pen up to its very gate that was too long to feed it, and nothing said that it had been paid.
+it('the first staff paths go to the pens they feed and to no other, and are paid for no other', () => {
+  let hungry = 0
+  for (const seed of [4, 5, 6, 7]) {
+    const run = zoo(seed)
+    while (!hasKeepers(run.park)) tickRun(run)
+    const pens = reading(run.park).pens, unfed = pens.filter((p) => !p.kept), fed = { ...run.park, keepersM: undefined, round: 0, pens: run.park.pens.filter((p) => !unfed.some((u) => u.pen.id === p.id)) }
+    hungry += unfed.length
+    for (const { pen } of unfed) { expect(isLane(run.park.kind[penEnds(pen).back]!)).toBe(false); expect(penSays(run, pen.id)!.fed.text).not.toContain('too long') }
+    // A keeper yard brings its path along, in its own price: without one it had to lie by a path that led there already.
+    for (const { pen } of unfed) {
+      const at = yardToFeed(run.park, pen.id), out = at && act({ ...run.park, cashM: 1e6 }, { type: 'building', kind: 'yard', corner: at.corner, turn: at.turn })
+      if (!out?.ok) throw new Error(`zoo ${seed}: no yard feeds ${pen.name}`)
+      expect(reading(out.park).pens.find((p) => p.pen.id === pen.id)!.kept).toBe(true)
+      expect(out.priceM).toBeCloseTo(FB_BUILDING.yard.priceM + out.laid.laneM, 6)
+      expect(out.laid.lane).toContain(penEnds(pen).back)
+    }
+    // Every lane there is hangs from one of the fed.
+    expect(layLanesForStandingPens({ ...fed, cashM: 1e6 }).kind).toEqual(run.park.kind)
+  }
+  expect(hungry).toBeGreaterThan(2)
 })
 
 // Three first players of three lost five to nine clicks looking for a way to feed the first animal, whose card was red from the first day on (2026-12-30).

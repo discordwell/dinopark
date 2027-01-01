@@ -8,10 +8,10 @@ import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, longOf, metresOf, runFor } from './coaster.ts'
+import { SHAPES, WAY, endOf, longOf, metresOf, runFor } from './coaster.ts'
 import { needsAt, stationCells } from './coasterAct.ts'
-import { footOf, goesOn, headOf, stands, waysToAny, type Half } from './coasterWay.ts'
-import { cableFault, postCells, postFault, reaches, sharpAt } from './lineAct.ts'
+import { footOf, goesOn, headOf, stands, wayTo, waysToAny, type Half } from './coasterWay.ts'
+import { cableFault, postCells, postFault, reaches, sharpAt, squaresInReach } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { towersToward } from './lineWay.ts'
 import { H, KIND, W, cellOf, xOf, yOf, type FbPark, type LinePost, type TrackNode, type Way8 } from './park.ts'
@@ -90,6 +90,8 @@ function serversOf(park: FbPark, mouth: number, own: number): readonly LinePost[
   of.set(key, (out = all.sort((p, q) => p.rank - q.rank).map((x) => x.post)))
   return out
 }
+/** Pairs of mouths tried, and those among them to which more than one tower is looked for. With 40 tried, 16 of 2070 stations near a pen were told that there is no way in, and each had one; with 80 none (2027-01-01). */
+const PAIRS = { most: 100, far: 10 } as const
 /** The two mouths, and the towers to the first of them, that bring a cable from `last` through the place at the pointer; or why none does. */
 export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, own: number, already: readonly LinePost[]): { readonly add: readonly LinePost[] } | Refusal {
   const cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
@@ -118,14 +120,14 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
   }
   let tries = 0
   for (const { a, b } of found) {
-    if (++tries > 40) break
+    if (++tries > PAIRS.most) break
     const A: LinePost = { what: 'mouth', cell: a }, B: LinePost = { what: 'mouth', cell: b }
     if (reaches(last, A) && !cableFault(park, last, A, own)) { if (goes(A, B, [])) return { add: [A, B] }; continue }
     // By one tower more, that stands where the cable comes down right; or by as many as the way there takes.
     const by = serversOf(park, a, own).filter((t) => t.what === 'mast' && !taken.has(t.cell)).slice(0, 14)
     const near = by.filter((t) => reaches(last, t) && !cableFault(park, last, t, own)).sort((p, q) => gap(from, postAt(p)) - gap(from, postAt(q)))[0]
     if (near && goes(A, B, [near])) return { add: [near, A, B] }
-    if (near || tries > 10 || !by[0]) continue
+    if (near || tries > PAIRS.far || !by[0]) continue
     const way = towersToward(park, last, by[0], high, own, [...already, A, B])
     if (way && goes(A, B, [...way, by[0]])) return { add: [...way, by[0], A, B] }
   }
@@ -194,7 +196,7 @@ export function waysOut(park: FbPark, h: Half, at: At): readonly number[] {
 }
 
 const keyOf = (cell: number, way: number, up: number): number => (cell * 8 + way) * 12 + up
-interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | Refusal | null> }
+interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | Refusal | null>; left: boolean }
 const reachKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly reach: Reach }>()
 /** How the track gets to every way into a place from where it ends: worked out once, however the pointer moves over it. */
 function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: At): Reach {
@@ -206,10 +208,14 @@ function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: 
   // From the very square it stands on, too.
   for (const e of ends.get(head.cell) ?? []) if (e.way === head.way && e.up === head.up && head.up > 0) ways.set(keyOf(e.cell, e.way, e.up), [])
   for (const [k, way] of waysToAny(park, h, ends, Math.min(COASTER.up.most, Math.max(2, Math.min(5, head.up))))) if (!ways.has(k)) ways.set(k, way)
-  const reach: Reach = { ways, tried: new Map() }
+  const reach: Reach = { ways, tried: new Map(), left: false }
   reachKept.set(h.before, { key, park, reach })
   return reach
 }
+/** Ways in tried whole at one asking. */
+const FRESH = 9
+/** Some ways in were not tried yet when the glass was last asked for from there: who asks again goes on with those. "Cannot get in here" had been said with others left by which it does (2027-01-01). */
+export const waysLeft = (before: readonly TrackNode[]): boolean => reachKept.get(before)?.reach.left === true
 /** The pieces that bring a track to the fence, through the place at the pointer and out of it; or why none do. */
 export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | Refusal {
   const own = h.of ?? -1, cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
@@ -217,7 +223,7 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
   if (place.kind !== 'water' && [...h.before, ...h.after].some((n) => n.glass && place.cells.has(n.cell))) return { code: 'glass', why: 'taken', cell }
   const runs = runsThrough(park, place, at, own, new Set(stationCells(h.station)))
   if (!runs.length) return { code: 'glass', why: 'mouth', cell }
-  const { ways, tried } = reachOf(park, h, place, runs, at), head = midOf(headOf(h).cell), inside = place.cells.has(cell)
+  const reach = reachOf(park, h, place, runs, at), { ways, tried } = reach, head = midOf(headOf(h).cell), inside = place.cells.has(cell)
   const ranked = runs.flatMap((r) => {
     const up = r.ups.filter((u) => ways.has(keyOf(r.cell, r.way, u))).sort((a, b) => ways.get(keyOf(r.cell, r.way, a))!.length - ways.get(keyOf(r.cell, r.way, b))!.length)[0]
     if (up === undefined) return []
@@ -225,11 +231,12 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
     // Where he points; then by the plainest way to it and through it, and out on the far side.
     return [{ r, up, rank: off * 2 + ways.get(keyOf(r.cell, r.way, up))!.length * 0.5 + gap(head, midOf(r.cell)) * 0.3 - gap(midOf(r.cell), midOf(r.out.cell)) * 0.25 + r.bends * 0.35 + r.inside.length * 0.15 }]
   }).sort((a, b) => a.rank - b.rank)
+  reach.left = false
   let fresh = 0, hung: Refusal | null = null
   for (const { r, up } of ranked) {
     let add = tried.get(r)
     if (add === undefined) {
-      if (++fresh > 9) break
+      if (++fresh > FRESH) { reach.left = true; break }
       tried.set(r, (add = whole(park, h, r, ways.get(keyOf(r.cell, r.way, up))!)))
     }
     if (add && 'code' in add) hung ??= add
@@ -248,4 +255,43 @@ function whole(park: FbPark, h: Half, r: Run, to: readonly TrackNode[]): readonl
     if (stands(park, h, add) && goesOn(park, { ...h, before: track }, 1)) return add
   }
   return hung
+}
+
+// ------------------------------------------------------------------ and where from, when not from here
+
+/** Places tried for that, and how many are enough. */
+const FROM = { tries: 28, most: 5, apart: 2.5, back: 4 } as const
+/**
+ * The squares the track can be led to first so that from there it goes in by glass where he points: "start farther away" had been the word from three sides of a pen, and none which way (a newcomer, 2027-01-01). Each is tried
+ * whole: the way there as the hand lays it, and the tunnel after it. One at a step, for they take some thousandths of a second; the nearest to the track's end first, and none close to another.
+ */
+export function* leadsIn(park: FbPark, h: Half, at: At, wish: number): Generator<void, readonly number[]> {
+  const place = placeBy(park, at), own = h.of ?? -1, out: number[] = []
+  if (!place || placeFault(park, place, 0, own)) return out
+  const head = midOf(headOf(h).cell), before = new Set<number>()
+  for (const r of runsThrough(park, place, at, own, new Set(stationCells(h.station)))) for (let k = 1; k <= FROM.back; k++) { const c = cellOf(xOf(r.cell) - WAY[r.way]![0] * k, yOf(r.cell) - WAY[r.way]![1] * k); if (c >= 0 && park.kind[c] === KIND.free && !place.cells.has(c)) before.add(c) }
+  yield
+  const all = [...before].sort((a, b) => gap(midOf(a), head) - gap(midOf(b), head) || a - b), tried: number[] = []
+  for (const c of all) {
+    if (out.length >= FROM.most || tried.length >= FROM.tries) break
+    if (gap(midOf(c), head) < 1.5 || tried.some((t) => gap(midOf(t), midOf(c)) < 1.5) || out.some((o) => gap(midOf(o), midOf(c)) < FROM.apart)) continue
+    tried.push(c)
+    const way = wayTo(park, h, c, wish)
+    yield
+    if (way?.length && Array.isArray(glassTo(park, { ...h, before: [...h.before, ...way] }, at))) out.push(c)
+    yield
+  }
+  return out
+}
+/** The same of a cable: the tower, one cable on, from which it goes in there; null where none of the nearest does. */
+export function* towerIn(park: FbPark, posts: readonly LinePost[], at: At, own: number): Generator<void, LinePost | null> {
+  const last = posts.at(-1)!, tried: LinePost[] = []
+  for (const cell of squaresInReach(park, last, false, own, posts).sort((a, b) => gap(midOf(a), at) - gap(midOf(b), at) || a - b)) {
+    const post: LinePost = { what: 'mast', cell, high: false }
+    if (tried.some((t) => gap(postAt(t), midOf(cell)) < 1.5)) continue
+    if (tried.push(post) > FROM.tries) break
+    if (!('code' in mouthsTo(park, post, at, false, own, [...posts, post]))) return post
+    yield
+  }
+  return null
 }

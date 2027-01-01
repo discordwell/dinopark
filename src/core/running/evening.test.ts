@@ -13,7 +13,7 @@ import { cashOf, type Run } from './state.ts'
 
 /** A zoo some way into its closing year, with a coaster, as its log leaves it: a new one each time. */
 let log: RunLog
-beforeAll(() => { const { entries, run } = playRunning(8, 'careful', { days: 12, leaves: true, coasters: 'good' }); log = { seed: 8, endsAt: 3, entries, tick: run.tick } }, 120_000)
+beforeAll(() => { const { entries, run } = playRunning(9, 'careful', { days: 12, leaves: true, coasters: 'good' }); log = { seed: 9, endsAt: 3, entries, tick: run.tick } }, 120_000)
 const zoo = (): Run => Object.assign(replay(log), { escape: null })
 const until = (run: Run, day: number): void => { while (run.park.day < day && run.stage === 'closing') tickRun(run) }
 

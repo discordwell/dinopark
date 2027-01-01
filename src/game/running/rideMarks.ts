@@ -50,6 +50,7 @@ const CSS = `
 .line-mark span{white-space:nowrap;padding-left:3px}
 .line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
 .line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;height:24px;box-sizing:border-box;padding:3px 9px 0;border:0;border-top:3px solid #6fb7e6;border-radius:0;white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
+.line-marks.busy .line-board{pointer-events:none}
 .line-board b{font-weight:600;color:var(--b-sign-gold);font-variant-numeric:tabular-nums}
 .line-board.plan{border-top-color:var(--b-sign-gold)}
 .line-board:hover{outline:2px solid var(--b-sign-gold)}
@@ -59,7 +60,7 @@ const CSS = `
 const MARK_WITHIN = 80
 const PICTURES = { eye: EYE, crossed: CROSSED, paw: PAW }
 
-export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered' | 'signs'>, open: (id: RideBoard['id']) => void): RideMarks {
+export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered' | 'signs' | 'full'>, open: (id: RideBoard['id']) => void): RideMarks {
   const style = document.createElement('style')
   style.textContent = CSS
   const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
@@ -105,6 +106,8 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         host.signs.add(e, { at: on, rank: RANK.mark, about: track, stem: true, ...(m.does?.length ? {} : { within: MARK_WITHIN }) })
       }
       keep(marksUp, wanted)
+      // With something in his hand a name is read, and the press is for the ground under it.
+      layer.classList.toggle('busy', host.full())
       const named = new Set<RideBoard['id']>()
       for (const b of boards) {
         const on = seen(b.at)

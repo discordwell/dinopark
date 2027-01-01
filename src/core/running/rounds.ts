@@ -120,6 +120,9 @@ function withKeepers(run: Run, park: FbPark): FbPark {
   return { ...laid, cashM: park.cashM, keepersM: (park.keepersM ?? 0) + lanesM }
 }
 
+/** What of a party's money the first staff paths have taken, $M. */
+export const pathsPaidM = (park: Pick<FbPark, 'keepersM'>, round: number): number => (round === STAR_ROUND.kept ? park.keepersM ?? 0 : 0)
+
 /** The letter that lies there, opened by the player or once its time is up: the next party's ask, or the year the zoo has to close. */
 export function openLetter(run: Run): boolean {
   if (!run.sealed || run.escape || run.cut) return false

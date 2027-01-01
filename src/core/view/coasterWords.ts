@@ -136,10 +136,11 @@ export const COASTER_CARD = {
   dressing: 'Colors',
   draw: 'Save blueprint',
   drawn: 'Saved',
-  families: 'Too tame for thrill-seekers.',
-  bold: 'Too wild for families.',
-  between: `Families like Thrill under ${COASTER_CROWDS.families}, thrill-seekers over ${COASTER_CROWDS.bold}.`,
+  /** Both limits, whatever his has: under the lower one it said "Too tame for thrill-seekers" alone, and three of four built theirs into the gap (2027-01-01). */
+  crowd: `Families like Thrill under ${COASTER_CROWDS.families}, thrill-seekers over ${COASTER_CROWDS.bold}.`,
   few: 'Too wild for most guests.',
+  /** More want to ride than there are seats: a longer track goes fewer times a month, and of a thrill of 6.1 for $26M came 155 where there had been 196. */
+  full: (more: boolean): string => `No free seats${more ? ': add a train' : ''}.`,
   stirred: (names: string): string => `${names} may escape sooner: too close to this ride.`,
   camera: 'Photo here',
   here: 'Take it here',

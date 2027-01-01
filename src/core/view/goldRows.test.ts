@@ -7,7 +7,8 @@ import { playRunning } from '../running/play.ts'
 import { createGoldRows } from './goldRows.ts'
 import { plantSays } from './gardenView.ts'
 
-const parks: readonly FbPark[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => ({ ...playRunning(seed, 'follower', { days: 7, gardens: 'none', answers: 'closed' }).run.park, cashM: 50 }))
+/** And two with more than one pen whose guests a hedge would spare the staff areas: there are fewer since the first staff paths go only where they feed (2027-01-01). */
+const parks: readonly FbPark[] = [...Array.from({ length: 12 }, (_, i) => ['follower', i + 1] as const), ['optimiser', 7] as const, ['careful', 12] as const].map(([who, seed]) => ({ ...playRunning(seed, who, { days: 7, gardens: 'none', answers: 'closed' }).run.park, cashM: 50 }))
 const HERE = { x: 0, z: 0 }
 
 it('the gold squares are all there are from the first, stay the same till they are filled, and are counted down', () => {

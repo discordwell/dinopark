@@ -43,7 +43,7 @@ await page.addInitScript(() => {
   // In a frame nobody will look at (stepClock.ts leaves its draws out) the page's own surface is not cleared or copied into either: it would be put on the screen again each time, in software.
   const gl = WebGL2RenderingContext.prototype as any, on = new WeakMap<object, unknown>(), bind = gl.bindFramebuffer
   gl.bindFramebuffer = function (target: number, surface: unknown) { if (target !== this.READ_FRAMEBUFFER) on.set(this, surface); bind.call(this, target, surface) }
-  for (const name of ['clear', 'blitFramebuffer', 'invalidateFramebuffer', 'clearBufferfv']) { const was = gl[name]; gl[name] = function (...a: unknown[]) { if (w.__handClock?.unseen && !w.__drawAll) return; return was.apply(this, a) } }
+  for (const name of ['clear', 'blitFramebuffer', 'invalidateFramebuffer', 'clearBufferfv']) { const was = gl[name]; gl[name] = function (...a: unknown[]) { if (w.__handClock?.unseen && !w.__drawAll && (on.get(this) ?? null) === null) return; return was.apply(this, a) } }
   addEventListener('DOMContentLoaded', () => {
     const el = document.createElement('div')
     el.id = '__cursor'

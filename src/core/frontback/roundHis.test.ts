@@ -46,7 +46,7 @@ it('marks in gold ground that costs him nothing of his own, while there is some 
       const gold = goodSpot(park, species), other = penOptions(park, [species], () => 'wire', 40, false, false).some((a) => { const o = act(park, a); return o.ok && !cutBy(park, o.park, o.laid) && reading(o.park).pens.find((p) => p.pen.id === park.nextId)!.kept })
       if (!gold?.fed || !other) continue
       kinds++
-      const out = act(park, { type: 'pen', species, corner: gold.corner, turn: gold.turn, fence: 'wire' })
+      const out = act(park, gold.act)
       if (out.ok && !cutBy(park, out.park, out.laid)) whole++
     }
   }

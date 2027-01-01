@@ -274,8 +274,8 @@ export function glassBy(park: FbPark, cell: number): string {
   return t ? [...(park.coasters ?? []), ...(park.lines ?? [])].find((r) => r.id === t.ride)?.name ?? '' : ''
 }
 /** The squares under all glass that stands, but that which one of these mouths is of: a cable on its way down to its own strikes nothing. */
-export function glassCells(park: FbPark, mouths: readonly number[] = []): ReadonlySet<number> {
-  const every = tunnelsOf(park), all = mouths.length ? every.filter((t) => !t.points.some((p) => mouths.includes(under(p)))) : every
+export function glassCells(park: FbPark, mouths: readonly number[] = [], every: readonly Tunnel[] = tunnelsOf(park)): ReadonlySet<number> {
+  const all = mouths.length ? every.filter((t) => !t.points.some((p) => mouths.includes(under(p)))) : every
   if (!all.length) return EMPTY
   let out = cellsKept.get(all)
   if (!out) cellsKept.set(all, (out = new Set(all.flatMap((t) => t.points.map(under)))))

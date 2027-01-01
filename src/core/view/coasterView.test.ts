@@ -88,7 +88,7 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
 
 /** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
 it('says of every piece of a drawing that does not fit what is in its way, on that piece, and it is so', () => {
-  const zoo = zooOf(5, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
+  const zoo = zooOf(7, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
   const seen = new Set<string>()
   let edges = 0, sold = 0
   for (let k = 0; k < 160; k++) {
@@ -116,7 +116,7 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
 
 /** 2026-12-28: where a gondola's cabins were in the way it said "its own track is in the way", of a coaster that had none there. */
 it('names the ride a piece would touch, a gondola as well as a coaster, and its own track only where that is it', () => {
-  const zoo = zooOf(5, { days: 9, coasters: 'good', lines: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(3), spots = stationSpots(park)
+  const zoo = zooOf(7, { days: 9, coasters: 'good', lines: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(3), spots = stationSpots(park)
   let hung = 0
   for (let k = 0; k < 400 && hung < 4; k++) {
     const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }
@@ -134,7 +134,7 @@ it('names the ride a piece would touch, a gondola as well as a coaster, and its 
 
 /** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */
 it('offers no way home that cannot be built', () => {
-  const zoo = zooOf(5, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(7), spots = stationSpots(park)
+  const zoo = zooOf(7, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(7), spots = stationSpots(park)
   let joined = 0
   for (let k = 0; k < 160; k++) {
     const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }, on = stood(park, station)
