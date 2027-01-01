@@ -289,6 +289,16 @@ asks of many islands, without playing a night, whether there is a place it canno
 hatch and away from there, and away from wherever he begins again or a jeep leaves him; a line a leg, `BAD` with the place and what stands there. `--rest` asks the areas a scripted night seldom has.
 Take islands nobody has asked yet. `finish.ts` asks the ground alone, of a whole zoo's nights too.
 
+```sh
+node tools/play/openShut.ts [--islands=sensible:6,rich:1241-1252] [--jobs=6] [--json=FILE]     # with each release, as advice
+node tools/play/openShut.ts --night=FILE.json.gz [--r=14] [--lay]                               # a kept night, round where he stands
+node tools/play/openShut.ts compare BEFORE.json AFTER.json
+node tools/play/openShut.ts draw OUT FILE.json --what='hand' --n=8                              # its longest finds as he sees them
+```
+
+looks for where the picture and the ground say two things: he is stood at every place he gets to, above and below, and what is drawn before him is held against what his body, his hand and a round may do there. *Seen open, and he is stopped*; *seen
+solid, and he goes through*. What the game means to be so stands in `MEANT` (openShutOf.ts), by kind and with its reason.
+
 `ISLES=/tmp/isles node tools/play/laysAll.ts --islands=1-60 --keepers=back` asks less and of more islands: whether every zone and road of a night can be laid at all, and names what throws by its place in the code. With `--cut` it
 only cuts the zones, some seconds an island. On the page such a leg does not end the night (`src/core/journey/layAnyway.ts`); the console says what was wrong.
 

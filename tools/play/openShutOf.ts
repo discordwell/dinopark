@@ -80,7 +80,12 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^(marker|fx|fp|held)\./, why: 'light and smoke, and what is in his own hands' },
   { list: 'shut', what: /^(animal|person)\./, why: 'bodies, living and dead: the rules hold him off the living (stopAtBodies), and the dead he steps over' },
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
+  { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
+  { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
+  { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
+/** In a hall: so near the foot of its stair nothing is asked. He is stopped at the lowest step, and E takes him up. */
+const STAIR_FOOT = 1.7
 /** Surfaces that are no wall: leaves, water, light, air; and glass he may break and walks through once it is broken is a pane of the rules (breach/tunnels.ts). */
 const AIR = new Set<number>([ink.sky, ink.breath, ink.skyline, ink.farland, ink.frontage])
 const CLOTH = new Set<number>([ink.awning])
@@ -90,7 +95,7 @@ const nameOf = new Map<number, string>(Object.entries(ink).map(([k, v]) => [v as
 
 /** 0: ground, which bears him; 1: leaves, water, cloth; 2: solid. */
 type Class = 0 | 1 | 2
-interface Piece { readonly name: string; readonly soup: Soup; readonly hard: boolean; readonly moves: boolean }
+interface Piece { readonly key?: string; readonly name: string; readonly soup: Soup; readonly hard: boolean; readonly moves: boolean }
 
 const G = 24, OVER = 3, CELL = 0.5
 /** The triangles over one square of the land and a little round it, by the half metre. */
@@ -330,7 +335,15 @@ const BESIDE = 5
 const ROUNDS: readonly Vec2[] = Array.from({ length: 16 }, (_, k) => ({ x: Math.cos((k * Math.PI) / 8), z: Math.sin((k * Math.PI) / 8) }))
 /** As he shoots it: level, and at something low. */
 const SLOPES = [0, -0.35] as const
-const viewOf = (act: BreachAct): readonly Piece[] => breachView(act, []).entities.filter((e) => !/^(held|own-hand|fx)/.test(e.key) && !/^(fx|fp|marker)\./.test(e.asset)).map(pieceOf)
+const pieces = new Map<string, Piece>()
+/** What the frame adds to what stands still, as he stands at a place: doors, bars, gates, and the inside of a house are drawn only near him. */
+const viewAt = (act: BreachAct, at: Spot): readonly Piece[] =>
+  breachView({ ...act, breach: { ...act.breach, opening: null, player: { ...act.breach.player, at: { x: at.x, z: at.z }, feet: at.y, inside: null, underground: null } } }, []).entities.filter((e) => !/^(held|own-hand|fx)/.test(e.key) && !/^(fx|fp|marker)\./.test(e.asset) && Math.hypot(e.at.x - at.x, e.at.z - at.z) < 60).map((e) => {
+    const k = `${e.key}|${e.asset}|${e.variant ?? 0}|${e.clip ?? ''}|${e.clipTime.toFixed(2)}|${e.at.x.toFixed(2)},${e.at.y.toFixed(2)},${e.at.z.toFixed(2)}|${e.facing.toFixed(2)}`
+    let its = pieces.get(k)
+    if (its === undefined) pieces.set(k, (its = { ...pieceOf(e), key: e.key }))
+    return its
+  })
 const DIRS: readonly Vec2[] = Array.from({ length: 8 }, (_, k) => ({ x: Math.round(Math.cos((k * Math.PI) / 4) * 1e6) / 1e6, z: Math.round(Math.sin((k * Math.PI) / 4) * 1e6) / 1e6 }))
 
 export interface Asked { /** Only round a place. */ readonly only?: { readonly x: number; readonly z: number; readonly r: number }; readonly say?: (line: string) => void }
@@ -361,7 +374,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   /** All his places asked on a night as it stands; `beside`: those alone near one of these. */
   function walked(night: BreachAct, beside?: readonly Vec2[]): void {
     asked = new Map()
-    const view = viewOf(night), gone = goneNow(level, night.breach), things = beside === undefined ? handled(night) : [], beasts = beside === undefined ? stalled(night) : []
+    const gone = goneNow(level, night.breach), things = beside === undefined ? handled(night) : [], beasts = beside === undefined ? stalled(night) : []
     for (const [key, all] of squares) {
       const places = beside === undefined ? all : all.filter((p) => beside.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < BESIDE))
       if (places.length === 0) continue
@@ -369,7 +382,10 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // What stands in anybody's way here, and where: most of the land is lawn.
       const area = { min: { x: x0 - 1, z: z0 - 1 }, max: { x: x0 + G + 1, z: z0 + G + 1 } }, solids = collidersIn(w.set, area, (c) => c.blocksMove || c.blocksSight)
       const [low, high] = places.reduce(([a, b], p) => [Math.min(a, p.y), Math.max(b, p.y)], [Infinity, -Infinity])
-      const patch = new Patch(x0, z0, low - 0.5, high + 3, [...pic.stills, ...view, ...pic.patchesAt(x0 + G / 2, z0 + G / 2)])
+      // As it is drawn with him in the middle of the square; and, where a tunnel goes under it, with him in that.
+      const mid = { x: x0 + G / 2, z: z0 + G / 2 }, dug = places.find((p) => tunnelAt(land?.below, p.x, p.z, p.y) !== null), view = new Map<string, Piece>()
+      for (const at of [on(mid), ...(dug === undefined ? [] : [dug])]) for (const q of viewAt(night, at)) view.set(q.key!, q)
+      const patch = new Patch(x0, z0, low - 0.5, high + 3, [...pic.stills, ...view.values(), ...pic.patchesAt(mid.x, mid.z)])
       const busy = busyCells(x0, z0, solids, patch), within = (p: Vec2): boolean => p.x >= x0 && p.x < x0 + G && p.z >= z0 && p.z < z0 + G
       for (const p of places) {
         // On every second of them, as the white squares of a board: from there each step to a black one is asked as well.
@@ -531,6 +547,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
         patch ??= new Patch(gx, gz, floor - 0.5, floor + 3.5, pieces)
         for (const d of [DIRS[0]!, DIRS[2]!, DIRS[4]!, DIRS[6]!]) {
           const q = { x: x + d.x * A, z: z + d.z * A }
+          if (room.ways.some((h) => Math.hypot(h.at.x - p.x, h.at.z - p.z) < STAIR_FOOT)) continue
           if (!clearBelow(room, q)) { if (patch.inBox(p, d, A + LOOK.ahead, LOOK.aside, floor + LOOK.knee, floor + LOOK.head) === null) marks.push({ list: 'open', how: 'walk', what: 'the hall', at: p, to: { ...q, y: floor + 1.1 } }); continue }
           if (d.x < 0 || d.z < 0) continue
           const hit = patch.across(p, q, floor + LOOK.knee, floor + LOOK.head)
@@ -541,6 +558,19 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   }
   function nameOfSolid(c: Collider): string { return isEdge(c) ? 'edge of a cut' : solidOf(land, c.id) }
   function drawnAs(patch: Patch, k: number, p: Vec2): string { const n = patch.name(k); return n.startsWith('land') && land !== undefined ? n.replace('land', landAt(land, p)) : n }
+}
+
+/** For whoever asks why: what stands and what is drawn within `r` of a place, each with the heights it goes from and to. */
+export function probe(act: BreachAct, at: Spot, r = 0.5): readonly string[] {
+  const pic = pictureOf(act), patch = new Patch(at.x - G / 2, at.z - G / 2, at.y - 1, at.y + 4, [...pic.stills, ...viewAt(act, at), ...pic.patchesAt(at.x, at.z)]), by = new Map<string, [number, number]>()
+  for (let k = 0; k < patch.cls.length; k++) {
+    const t = patch.at, i = k * 9, [x0, x1, z0, z1] = [Math.min(t[i]!, t[i + 3]!, t[i + 6]!), Math.max(t[i]!, t[i + 3]!, t[i + 6]!), Math.min(t[i + 2]!, t[i + 5]!, t[i + 8]!), Math.max(t[i + 2]!, t[i + 5]!, t[i + 8]!)]
+    if (x0 > at.x + r || x1 < at.x - r || z0 > at.z + r || z1 < at.z - r) continue
+    const n = `${patch.name(k)} ${['ground', 'soft', 'solid'][patch.cls[k]!]}`, had = by.get(n), [lo, hi] = [Math.min(t[i + 1]!, t[i + 4]!, t[i + 7]!), Math.max(t[i + 1]!, t[i + 4]!, t[i + 7]!)]
+    by.set(n, had === undefined ? [lo, hi] : [Math.min(had[0], lo), Math.max(had[1], hi)])
+  }
+  const solids = collidersIn(worldOf(act.level).set, { min: { x: at.x - r, z: at.z - r }, max: { x: at.x + r, z: at.z + r } }, (c) => gapTo(c.shape, at.x, at.z) < r)
+  return [...solids.map((c) => { const b = shapeBounds(c.shape); return `body ${c.id} ${b.min.x.toFixed(1)}..${b.max.x.toFixed(1)}, ${b.min.z.toFixed(1)}..${b.max.z.toFixed(1)}, up ${c.band?.from.toFixed(2) ?? '-'} to ${c.band?.to.toFixed(2) ?? '-'}${c.blocksMove ? ' walk' : ''}${c.blocksSight ? ' sight' : ''}` }), ...[...by].map(([n, [lo, hi]]) => `drawn ${n} up ${lo.toFixed(2)} to ${hi.toFixed(2)}`)]
 }
 
 /** Places of one kind and cause that lie together, as one, with how long they are. */

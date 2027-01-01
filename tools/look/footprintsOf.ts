@@ -23,7 +23,7 @@ const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; re
   { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   // Twice as large as it is drawn. Cut at its drawn size until 2027-01-01, the walk of 1.2 m behind its store was a gap of 0.6 and filled, and its rails were walls.
   { asset: 'building.yard', scale: YARD.scale, measured: true, walks: [DOCK, STEPS] }, { asset: 'building.yard', scale: YARD.scale, measured: true, floor: YARD.dock.high * YARD.scale, walks: [DOCK] },
-  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' },
+  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' }, { asset: 'prop.flags' },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
@@ -69,7 +69,7 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
         const [x, z] = [a.x + ((b.x - a.x) * u + (c.x - a.x) * v) / n, a.z + ((b.z - a.z) * u + (c.z - a.z) * v) / n]
         if (trunk !== undefined && Math.hypot(x, z) > trunk) continue
         if (door !== undefined && within(x, z, door)) continue
-        if (walks.length > 0 && walks.some((r) => within(x, z, r)) !== floor > 0) continue
+        if (floor > 0 && !walks.some((r) => within(x, z, r))) continue
         const [i, j] = [Math.floor(x / C) + nx, Math.floor(z / C) + nz]
         if (i < 0 || j < 0 || i >= cols || j >= rows) continue
         const h = Math.floor((y - floor / scale) / C)
@@ -93,7 +93,8 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
     for (const [x, y] of disc) if (i + x >= 0 && j + y >= 0 && i + x < cols && j + y < rows) open[(j + y) * cols + i + x] = 1
     for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, j > 0 ? k - cols : -1, j < rows - 1 ? k + cols : -1]) if (m >= 0 && been[m] === 0) { been[m] = 1; if (fits(m)) queue.push(m) }
   }
-  const solid = open.map((v) => 1 - v)
+  // What he walks on is taken out of the whole: left out before that was filled, it opened a stack of sacks that stands against the steps, and that was filled with nothing.
+  const solid = open.map((v, k) => (v === 1 || (floor === 0 && walks.some((r) => within(((k % cols) + 0.5 - nx) * C, (Math.floor(k / cols) + 0.5 - nz) * C, r))) ? 0 : 1))
   // ---- the largest rectangle of it that covers most not covered yet, over and over
   const left = Uint8Array.from(solid)
   const out: Rect[] = []

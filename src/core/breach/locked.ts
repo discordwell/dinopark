@@ -27,7 +27,7 @@ import { furnitureOf } from './roomFurniture.ts'
 import { inHut } from '../../level/hutTurn.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
-const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.93, y: 1.4, z: 0.12, half: 0.85 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
+const PLACES = { door: { half: 0.95 }, bar: { high: 1.5, half: 1.3 }, bay: { x: 2.93, y: 1.4, z: 0.12, half: 0.85 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
 
 const known = new WeakMap<BreachLevel, readonly LockedThing[]>()
 
@@ -39,7 +39,8 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   const w = openingPoint(level, { u: DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x, v: -(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z) })
   // Where he comes by road neither the tunnel's door nor the shelter stands (firstPersonView.ts comesByRoad): no hand goes out to them.
   const byRoad = level.road !== undefined || level.byRoad === true
-  if (!byRoad) out.push({ id: 'door', what: 'door', at: { x: w.x, y: groundAt(level, w) + DOOR_WHEEL.onLeaf.y, z: w.z } })
+  // By its wheel, or wherever on the leaf he stands before it: close up the wheel is beside his look, and E was dead there (2027-01-01).
+  if (!byRoad) { const side = openingPoint(level, { u: 1, v: 0 }), mid = openingPoint(level, { u: 0, v: 0 }); out.push({ id: 'door', what: 'door', at: { x: w.x, y: groundAt(level, w) + DOOR_WHEEL.onLeaf.y, z: w.z }, along: { x: side.x - mid.x, z: side.z - mid.z }, half: PLACES.door.half }) }
   const centre = (cell: SiteCell): Vec2 => cellCentreWorld(cell, level.cellWorldMetres)
   if (level.way !== undefined && !byRoad) {
     const [sp, step] = [centre(level.strongpoint), centre(level.strongpointStep)]

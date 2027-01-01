@@ -5,7 +5,7 @@ export const YARD = {
   /** It stands twice as large as it is drawn. */
   scale: 2,
   /** The dock's boards, from the store's front to their edge, and how high over the ground. */
-  dock: { x: [-8.08, 8.24], z: [-2.13, 0.445], high: 1.12 },
+  dock: { x: [-8.08, 8.24], z: [-2.505, 0.445], high: 1.12 },
   /** Its steps, from their foot to the dock's edge, and half as wide as they are. */
   steps: { x: 5.16, foot: 2.24, half: 1.055, treads: 5 },
 } as const

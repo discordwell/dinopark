@@ -206,6 +206,8 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
   const heavy = scenery.entities.filter((e) => e.asset === 'fence.heavy' && e.key.startsWith('pen:'))
   const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).flatMap((c): Collider | readonly Collider[] => {
     if (c.band !== undefined) return c
+    // The edge of the land is a rail one sees over, and nothing lies behind it: it holds him at any height, and no round.
+    if (c.id.startsWith('site:')) return { ...c, blocksSight: false }
     if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
       const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))
       return { ...c, band: { from: low - 0.5, to: Math.max(high + 2.6, low + TOWN_WALL.high) } }
