@@ -344,7 +344,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.of !== undefined) return [row(null, stuckSays(park, hold.posts, aim.of, aim.fault), true)]
-    if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true), ...(aim.would ? [row(null, LINE_HAND.gold)] : [])]
     if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? (hold.next === 'station' && stationsFor(park, hold).length ? [row(null, LINE_HAND.goldSquares)] : []) : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
     return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationsFor(park, hold).length > 0 || (stationSpots(park, ownOf(hold), hold.posts).length > 0 ? null : false)), true)]
   }

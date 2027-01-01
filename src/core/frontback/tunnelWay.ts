@@ -8,10 +8,10 @@ import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, longOf, metresOf, runFor } from './coaster.ts'
+import { SHAPES, WAY, endOf, longOf, metresOf, runFor } from './coaster.ts'
 import { needsAt, stationCells } from './coasterAct.ts'
-import { footOf, goesOn, headOf, stands, waysToAny, type Half } from './coasterWay.ts'
-import { cableFault, postCells, postFault, reaches, sharpAt } from './lineAct.ts'
+import { footOf, goesOn, headOf, stands, wayTo, waysToAny, type Half } from './coasterWay.ts'
+import { cableFault, postCells, postFault, reaches, sharpAt, squaresInReach } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { towersToward } from './lineWay.ts'
 import { H, KIND, W, cellOf, xOf, yOf, type FbPark, type LinePost, type TrackNode, type Way8 } from './park.ts'
@@ -248,4 +248,43 @@ function whole(park: FbPark, h: Half, r: Run, to: readonly TrackNode[]): readonl
     if (stands(park, h, add) && goesOn(park, { ...h, before: track }, 1)) return add
   }
   return hung
+}
+
+// ------------------------------------------------------------------ and where from, when not from here
+
+/** Places tried for that, and how many are enough. */
+const FROM = { tries: 28, most: 5, apart: 2.5, back: 4 } as const
+/**
+ * The squares the track can be led to first so that from there it goes in by glass where he points: "start farther away" had been the word from three sides of a pen, and none which way (a newcomer, 2027-01-01). Each is tried
+ * whole: the way there as the hand lays it, and the tunnel after it. One at a step, for they take some thousandths of a second; the nearest to the track's end first, and none close to another.
+ */
+export function* leadsIn(park: FbPark, h: Half, at: At, wish: number): Generator<void, readonly number[]> {
+  const place = placeBy(park, at), own = h.of ?? -1, out: number[] = []
+  if (!place || placeFault(park, place, 0, own)) return out
+  const head = midOf(headOf(h).cell), before = new Set<number>()
+  for (const r of runsThrough(park, place, at, own, new Set(stationCells(h.station)))) for (let k = 1; k <= FROM.back; k++) { const c = cellOf(xOf(r.cell) - WAY[r.way]![0] * k, yOf(r.cell) - WAY[r.way]![1] * k); if (c >= 0 && park.kind[c] === KIND.free && !place.cells.has(c)) before.add(c) }
+  yield
+  const all = [...before].sort((a, b) => gap(midOf(a), head) - gap(midOf(b), head) || a - b), tried: number[] = []
+  for (const c of all) {
+    if (out.length >= FROM.most || tried.length >= FROM.tries) break
+    if (gap(midOf(c), head) < 1.5 || tried.some((t) => gap(midOf(t), midOf(c)) < 1.5) || out.some((o) => gap(midOf(o), midOf(c)) < FROM.apart)) continue
+    tried.push(c)
+    const way = wayTo(park, h, c, wish)
+    yield
+    if (way?.length && Array.isArray(glassTo(park, { ...h, before: [...h.before, ...way] }, at))) out.push(c)
+    yield
+  }
+  return out
+}
+/** The same of a cable: the tower, one cable on, from which it goes in there; null where none of the nearest does. */
+export function* towerIn(park: FbPark, posts: readonly LinePost[], at: At, own: number): Generator<void, LinePost | null> {
+  const last = posts.at(-1)!, tried: LinePost[] = []
+  for (const cell of squaresInReach(park, last, false, own, posts).sort((a, b) => gap(midOf(a), at) - gap(midOf(b), at) || a - b)) {
+    const post: LinePost = { what: 'mast', cell, high: false }
+    if (tried.some((t) => gap(postAt(t), midOf(cell)) < 1.5)) continue
+    if (tried.push(post) > FROM.tries) break
+    if (!('code' in mouthsTo(park, post, at, false, own, [...posts, post]))) return post
+    yield
+  }
+  return null
 }

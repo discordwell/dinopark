@@ -19,6 +19,7 @@ import { cheapestHome, homeNow, NO_COASTER, aimCoaster, asksHome, cameraAt, coas
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { createHomeSeek, saysLost } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
+import { leadsIn, placeBy } from '../../core/frontback/tunnelWay.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -82,6 +83,8 @@ const HOMES_MS = 4
 /** Boxes a track is taken for at the most, however long it is. */
 const TRACK_BOXES = 36
 const TAIL = 90, NO_RINGS: readonly number[] = []
+/** Milliseconds of a frame in which a way in for the glass is looked for. */
+const LEAD_MS = 5
 /** Squares behind the front of a train its middle is. */
 const MIDDLE = 0.75
 /** Half the view's height, metres, from which a train is not heard any more. */
@@ -171,7 +174,19 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const on = groundOf(park, hold), way = on && hold.station ? cheapestHome(park, hold, on) : null
       return (aim = { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' }, asked: true })
     }
-    return (aim = aimCoaster(park, hold, p!))
+    const to = aimCoaster(park, hold, p!)
+    // On a ring that leads to where the glass gets in the track is laid as without it, and the glass stays in the hand.
+    if (hold.glass && to?.fault && leads().includes(cellOf(Math.floor(p!.x), Math.floor(p!.y)))) return (aim = aimCoaster(park, { ...hold, glass: false }, p!))
+    return (aim = to?.fault?.code === 'glass' && to.fault.why === 'reach' && leads().length ? { ...to, leads: true } : to)
+  }
+  /** Where the track can be led first, when the glass does not get in from where it ends (tunnelWay.ts): looked for while the page draws, of the last home he pointed at so, and there till the track is another. */
+  let lead: { readonly park: FbPark; readonly before: readonly TrackNode[]; readonly cells: ReadonlySet<number>; readonly steps: ReturnType<typeof leadsIn>; found: readonly number[] | null } | null = null
+  const leads = (): readonly number[] => (lead && hold.glass && lead.park === host.park() && lead.before === hold.before ? lead.found ?? NO_RINGS : NO_RINGS)
+  const seeksLead = (a: CoasterAim | null): void => {
+    const p = at(), on = a?.fault?.code === 'glass' && a.fault.why === 'reach' ? groundOf(host.park(), hold) : null, place = on && p ? placeBy(on.park, p) : null
+    if (on && p && place && !(lead?.park === host.park() && lead.before === hold.before && lead.cells === place.cells)) lead = { park: host.park(), before: hold.before, cells: place.cells, steps: leadsIn(on.park, halfOf(hold, on), p, hold.wish), found: null }
+    if (!lead || lead.found || !hold.glass) return
+    for (const end = performance.now() + LEAD_MS; !lead.found && performance.now() < end; ) { const s = lead.steps.next(); if (s.done) { lead.found = s.value; aimKey = '' } }
   }
   /** What a click now would be laid on: the track in hand, or what is left of it where its last pieces are given up for a way on. */
   const laidOn = (a: CoasterAim | null): CoasterHold => (a?.back ? { ...hold, before: a.back.before } : hold)
@@ -299,7 +314,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!on || !a.add.length) return host.play('ui.refuse')
     const all = a.closes ? wholeOf(halfOf(held, on), a.add) : null, slowed = (track: readonly TrackNode[]): readonly TrackNode[] => (hold.brakes && hold.station ? brakedAll(hold.station, track) : track)
     if (all) return finish(slowed(all), yes)
-    setHold({ before: slowed(withAdd(held.before, a.add)), ...(hold.glass ? { glass: false } : {}) })
+    setHold({ before: slowed(withAdd(held.before, a.add)), ...(hold.glass && a.add.some((n) => n.glass) ? { glass: false } : {}) })
     host.play('coaster.piece', 1, { count: hold.before.length })
     runOver(n)
     // While it is pulled along the pointer has the map; let go, the end is brought out (D333).
@@ -847,10 +862,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       if (hold.of && coasterById(park, hold.of.id) !== hold.of) leave()
       // Its ground is lit as it is worked out, place by place; what the hand says is asked anew with it.
       if (inHand && !hold.station) for (const till = performance.now() + HOMES_MS; performance.now() < till && asksHome(park, hold); ) aimKey = ''
+      seeksLead(inHand ? aimNow() : null)
       const a = aimNow(), on = groundOf(park, hold)
       let drawn: DrawnTrack | null = null
       if (hold.station && on) {
-        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? laidOn(a).before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ...(inHand || hold.of ? {} : { plan: true }), ends: inHand && !homing ? litForCoaster(park, hold, at()) : [], heads: inHand && !homing ? headsFor(park, hold) : [], lost: inHand && !homing ? lost : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
+        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? laidOn(a).before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ...(inHand || hold.of ? {} : { plan: true }), ends: inHand && !homing ? (leads().length ? leads() : litForCoaster(park, hold, at())) : [], heads: inHand && !homing ? headsFor(park, hold) : [], lost: inHand && !homing ? lost : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
       } else if (inHand && a?.station) {
         const s = stood(park, a.station), ok = !('code' in s) && !a.fault
         drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], heads: [], lost: [], goal: null, ...(a.laid ? { paper: a.laid } : {}) }

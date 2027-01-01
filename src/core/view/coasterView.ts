@@ -77,6 +77,8 @@ export interface CoasterAim {
   readonly asked?: true
   /** The piece pointed at is a dead end, and `fault` is why: nothing could follow it. Laid higher or lower something could, if so. */
   readonly dead?: 'higher' | 'lower' | 'ends'
+  /** With glass that does not get in from there: squares that the track can be led to first are ringed. */
+  readonly leads?: true
   /** Nothing can follow the last piece laid, and `fault` is why: so many pieces back something can (`litForCoaster` lights it), 0 for none. */
   readonly stuck?: number
   /** Laid on what is left once the last `pieces` are given up, since nothing can follow them. */
@@ -361,7 +363,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true)]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true), ...(aim.leads ? [row(null, COASTER_HAND.deadBut.ends)] : [])]
     const why = on && (aim.dead || aim.stuck !== undefined) ? after(whyNot(on.park, hold.station!, aim.fault, on.id)) : ''
     if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
