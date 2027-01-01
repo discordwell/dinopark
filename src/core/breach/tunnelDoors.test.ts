@@ -53,6 +53,22 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
     const { stair } = hallMarks(level, level.rooms![0]!)
     expect(waysDown(level).filter((w) => w.is === 'round' && w.zone === 0).map((w) => w.at)).toContainEqual(stair)
   })
+  it('the large mark is where he goes next: in the tunnels at a door of the hall’s own, and with the wires out at the round door again (2027-01-01: below ground it drew two of four back to the door they had come in by)', () => {
+    const room = level.rooms![0]!, above = hallMarks(level, room).stair, at = room.ways.map((w) => w.door.at)
+    for (const w of doors) {
+      const b = stands(w.door.before, floorBelow(below, w.door.before.x, w.door.before.z)!, w.door.at), out_ = { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z) => ({ ...z, thrownAt: 1 as never })) } }
+      expect(hallMarks(level, room, b).stair).toEqual(w.door.at)
+      expect(hallMarks(level, room, out_).stair).toEqual(above)
+      // In the hall itself it is at one of its doors.
+      expect(at).toContainEqual(hallMarks(level, room, { ...b, player: { ...b.player, at: room.lever.at, underground: w.id } } as BreachState).stair)
+    }
+    // And on the stair of the round door, from where the tunnel leads there.
+    const round = waysDown(level).find((w) => w.is === 'round' && w.at.x === above.x && w.at.z === above.z)!, p = add(round.at, scale(round.out, -3)), stood = stands(p, floorBelow(below, p.x, p.z)!, round.at)
+    expect(at).toContainEqual(hallMarks(level, room, stood).stair)
+    // Above the ground, where it was.
+    const over = add(round.at, scale(round.out, 12))
+    expect(hallMarks(level, room, stands(over, groundAt(level, over), round.at)).stair).toEqual(above)
+  })
   it('from the door on, on its ladder up or down, he is inside: no night, no rain (2027-01-01: "I was outdoors in the dark")', () => {
     for (const w of doors) for (const kind of ['up', 'down'] as const) {
       const n = level.rooms![0]!.ways.indexOf(w), o = out(w), [from, to] = kind === 'down' ? [w.door.before, w.at] : [w.at, w.door.before], long = moveSeconds({ kind }) * TICK_HZ
