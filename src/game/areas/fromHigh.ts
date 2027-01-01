@@ -9,9 +9,9 @@ import { AddEquation, CustomBlending, DoubleSide, DstAlphaFactor, Group, LessEqu
 import { coatInk, coatTin, lookStock } from '../../assets/looks/brochure/index.ts'
 import { planScale } from '../../assets/looks/brochure/day-pen.ts'
 import { HighCut, type P, type V } from '../../assets/looks/brochure/areas/high/cut.ts'
-import { landFromHigh, veilFromHigh } from '../../assets/looks/brochure/areas/high/land.ts'
+import { landFromHigh, veilFromHigh, type HighLand } from '../../assets/looks/brochure/areas/high/land.ts'
 import type { HighHouse, HighPlan } from '../../assets/looks/brochure/areas/high/plan.ts'
-import { zoneFromHigh } from '../../assets/looks/brochure/areas/high/zone.ts'
+import { alarmFromHigh, zoneFromHigh } from '../../assets/looks/brochure/areas/high/zone.ts'
 import type { Line } from '../../assets/looks/brochure/areas/land.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { natural } from '../../assets/looks/brochure/island/portraits.ts'
@@ -32,13 +32,21 @@ import { DEEP, WIDE, type IsleGround } from '../../core/squares/ground.ts'
 const M = SQUARE_M / SQUARE_CELLS
 /** Half the view's height, metres: where it begins to come, where it is all there, and where what stands in it is as large as it gets. */
 const COMES = { from: 320, all: 420, top: 1000 } as const
+/** So long, seconds, he has not moved up or down, and it is all there or not at all, whichever is nearer: half of each is a stretch of the way and no picture to rest on. */
+const RESTS = 0.12
 /** Seconds it takes at the least from nothing to all of it: one notch of the wheel is a third of the way in height, and would be a jump. */
 const TAKES = 0.3
+
+/** Metres that anything of a zone reaches farther from high up than its own size. */
+const GROWS = 60
 
 const HOUSE: Readonly<Partial<Record<FbBuilding['kind'], HighHouse>>> = { visitorCenter: 'gate', lab: 'yard', yard: 'yard', station: 'station', control: 'control', shelter: 'shelter' }
 const inkOf = (who: SpeciesId, coat: string | undefined): string => { const tin = coatTin(coat); return tin ? coatInk[tin] : natural[who] }
 const LONG = (who: SpeciesId): number => assetSpec(who === 'tyrannosaurus' ? 'animal.apex' : `animal.${who}`).size[2] * planScale(who, COMES.from)
 const penOf = (p: FbPen): HighPlan['pens'][number] => ({ x: xOf(p.corner) * M, z: yOf(p.corner) * M, side: sideOf(p) * M, who: p.species, ink: inkOf(p.species, p.coat ?? bornCoat(p.genes)), hunts: isHunterKind(p.species), long: LONG(p.species) })
+
+/** Who is out, or may go at any moment, and where. */
+export interface Alarm { readonly area: HeartId; readonly pens: readonly number[]; readonly out: boolean }
 
 /** What there is of a zone to be drawn. */
 export function planOf(isle: Pick<Isle, 'areas'>, area: Area): HighPlan {
@@ -71,6 +79,13 @@ export function planOf(isle: Pick<Isle, 'areas'>, area: Area): HighPlan {
   }
 }
 
+/** And of the land that is not his. */
+export function landOf(isle: Pick<Isle, 'areas'>, ground: IsleGround, roads: readonly Line[], tin: string | undefined): HighLand {
+  const his = new Set(zonesOn(isle).flatMap((z) => z.squares)), water = new Set<number>(), woods = new Set<number>(), rocks = new Set<number>(), into = { water, forest: woods, ridge: rocks, open: null }
+  for (let y = 0; y < DEEP; y++) for (let x = 0; x < WIDE; x++) { const c = y * WIDE + x, set = into[ground.cells[c]!], q = squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS)), is = squareIs(q); if (set && is !== 'sea' && is !== 'town' && !his.has(q)) set.add(c) }
+  return { wide: WIDE, cell: M, water, woods, rocks, roads, ...(tin === undefined ? {} : { tin }) }
+}
+
 /** Written as it is seen, as the look's own inks are. `rise`: how far up he is, 0 to 1; `seen`: how much of it is there. */
 const ink = (more: Partial<ConstructorParameters<typeof ShaderMaterial>[0]> = {}): ShaderMaterial => new ShaderMaterial({
   uniforms: { rise: { value: 0 }, seen: { value: 0 } },
@@ -89,7 +104,7 @@ export interface FromHigh {
   /** How much of it is there, 0 to 1: with all of it there nothing of the near drawing is to be seen. */
   readonly there: number
   /** `half`: half the view's height; `near`: something is in his hand that goes down here, or he is on his feet: the near drawing is wanted. One zone that has changed is drawn anew a picture. */
-  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly half: number; readonly seconds: number; readonly near: boolean; readonly ground: IsleGround; readonly roads: readonly Line[]; readonly tin: string | undefined; /** What roads and wild land change with. */ readonly key: string }): void
+  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly half: number; readonly seconds: number; readonly near: boolean; readonly ground: IsleGround; readonly roads: readonly Line[]; readonly tin: string | undefined; /** What roads and wild land change with. */ readonly key: string; readonly alarm: Alarm | null }): void
   dispose(): void
 }
 
@@ -97,11 +112,13 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
   const root = new Group(), deep = ink({ colorWrite: false }), solid = ink(), soft = ink({ depthWrite: false }), veiled = ink({ depthTest: false, depthWrite: false }), inks = [deep, solid, soft, veiled]
   root.name = 'from high up'
   root.visible = false
-  const mesh = (g: BufferGeometry, of: ShaderMaterial, order: number): Mesh => { const m = new Mesh(g, of); m.renderOrder = order; m.frustumCulled = false; return m }
+  const mesh = (g: BufferGeometry, of: ShaderMaterial, order: number): Mesh => { const m = new Mesh(g, of); m.renderOrder = order; return m }
   const drawn = (cut: (m: HighCut) => void, veil = false): Drawn => {
     const m = new HighCut(), all = new Group()
     cut(m)
     const { solid: whole, soft: shades } = m.finish(), deeps: Mesh[] = []
+    // As far round as what stands in it grows.
+    for (const g of [whole, shades]) if (g) { g.computeBoundingSphere(); g.boundingSphere!.radius += GROWS }
     if (whole.getAttribute('position').count) { const d = mesh(whole, deep, ORDER.deep); deeps.push(d); all.add(d, mesh(whole, solid, ORDER.solid)) }
     if (shades) all.add(mesh(shades, veil ? veiled : soft, veil ? ORDER.veil : ORDER.soft))
     root.add(all)
@@ -110,30 +127,42 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
   const pale = drawn(veilFromHigh, true)
   // A clean depth for all that comes after: a mesh of nothing, whose turn it is.
   const clean = mesh(drawn((m) => m.tri('#000000', [0, 0, 0], [0, 0, 0], [0, 0, 0])).deep[0]!.geometry, deep, ORDER.first)
+  clean.frustumCulled = false
   clean.onBeforeRender = () => { renderer.state.buffers.depth.setMask(true); renderer.clearDepth() }
   root.add(clean)
   const zones = new Map<HeartId, { readonly of: Area; readonly beside: string; readonly is: Drawn }>()
-  let land: { readonly key: string; readonly is: Drawn } | null = null, there = 0, wants = 0
+  let land: { readonly key: string; readonly is: Drawn } | null = null, wrong: { readonly key: string; readonly is: Drawn } | null = null, there = 0, was = 0, still = 0
   return {
     root,
     get there() { return there },
-    frame({ isle, half, seconds, near, ground, roads, tin, key }) {
+    frame({ isle, half, seconds, near, ground, roads, tin, key, alarm }) {
       const by = Math.min(1, Math.max(0, Math.log(half / COMES.from) / Math.log(COMES.all / COMES.from)))
-      wants = near ? 0 : by * by * (3 - 2 * by)
+      still = Math.abs(half - was) < 0.5 ? still + seconds : 0
+      was = half
+      const wants = near ? 0 : still > RESTS ? Math.round(by) : by * by * (3 - 2 * by)
       there += Math.min(seconds / TAKES, Math.max(-seconds / TAKES, wants - there))
       if (Math.abs(wants - there) < 1e-3) there = wants
       root.visible = there > 0
       const rise = Math.min(1, Math.max(0, Math.log(half / COMES.from) / Math.log(COMES.top / COMES.from)))
       for (const m of inks) { m.uniforms.rise!.value = rise * rise * (3 - 2 * rise); m.uniforms.seen!.value = there }
-      for (const d of [...zones.values()].map((z) => z.is).concat(land ? [land.is] : [])) for (const m of d.deep) m.visible = there < 1
+      for (const d of [...zones.values()].map((z) => z.is).concat(land ? [land.is] : [], wrong ? [wrong.is] : [])) for (const m of d.deep) m.visible = there < 1
       // Its shadows are drawn after all that is whole, and would lie on this: while it is there they are among the rest.
       lookStock('builder').shadow!.transparent = there === 0
       for (const [id, z] of zones) if (!isle.areas.some((a) => a.id === id)) { z.is.dispose(); zones.delete(id) }
+      const his = alarm && isle.areas.find((a) => a.id === alarm.area), bad = his ? `${his.id}:${alarm.pens.join()}:${alarm.out}` : ''
+      if ((wrong?.key ?? '') !== bad) {
+        wrong?.is.dispose()
+        wrong = null
+        if (his) {
+          const s = areaSpec(his.id), is = drawn((m) => alarmFromHigh(m, planOf(isle, his), his.site.pens.flatMap((p): P[] => (alarm.pens.includes(p.id) ? [[(xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M]] : [])), alarm.out ? '#ed4034' : '#ffb928'))
+          is.root.position.set(s.x, 0, s.z)
+          wrong = { key: bad, is }
+        }
+      }
       const wild = `${key}#${tin ?? ''}`
       if (land?.key !== wild) {
         land?.is.dispose()
-        const his = new Set(zonesOn(isle).flatMap((z) => z.squares)), lies = (what: string): ReadonlySet<number> => { const out = new Set<number>(); for (let y = 0; y < DEEP; y++) for (let x = 0; x < WIDE; x++) { const q = squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS)); if (!his.has(q) && squareIs(q) !== 'sea' && squareIs(q) !== 'town' && ground.cells[y * WIDE + x] === what) out.add(y * WIDE + x) } return out }
-        land = { key: wild, is: drawn((m) => landFromHigh(m, { wide: WIDE, cell: M, water: lies('water'), woods: lies('forest'), rocks: lies('ridge'), roads, ...(tin === undefined ? {} : { tin }) })) }
+        land = { key: wild, is: drawn((m) => landFromHigh(m, landOf(isle, ground, roads, tin))) }
         return
       }
       const beside = crossingsOn(isle).map((c) => `${c.at.x},${c.at.z}`).join('|')
@@ -151,6 +180,7 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
       lookStock('builder').shadow!.transparent = true
       for (const z of zones.values()) z.is.dispose()
       land?.is.dispose()
+      wrong?.is.dispose()
       pale.dispose()
       clean.geometry.dispose()
       for (const m of inks) m.dispose()

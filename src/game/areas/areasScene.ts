@@ -21,7 +21,7 @@ import { colOf, rowOf } from '../../core/data/squares.ts'
 import { beyondOf } from '../../core/areas/crossings.ts'
 import { groundOf } from '../../core/squares/ground.ts'
 import { createIsleGround } from './isleGround.ts'
-import { createFromHigh } from './fromHigh.ts'
+import { createFromHigh, type Alarm } from './fromHigh.ts'
 import { drawnRoad, fencesKey, fencesOn, roadsOn, wildKey, wildOn } from './isleLand.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -95,6 +95,8 @@ export interface AreasScene {
     readonly heldOff?: { readonly x: number; readonly z: number } | null
     /** Something is in the hand: the land lies flat, and that of the zones beside it, for there it goes down as well. */
     readonly level: boolean
+    /** Who is out, or may go at any moment: from high up their zone and their pen are marked. */
+    readonly alarm?: Alarm | null
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
     readonly plane: number | null
     /** The colours its tail wears, for an animal of his; absent: as it came. */
@@ -439,7 +441,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], tunnels }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], tunnels, alarm = null }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -469,7 +471,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
       // From high up it is another drawing: over the near one while it comes, and then alone.
-      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '' })
+      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm })
       const near = high.there < 1
       if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far && near; for (const f of walls.fences) f.visible = !far }
       if (made) for (const o of made.wild) o.visible = near

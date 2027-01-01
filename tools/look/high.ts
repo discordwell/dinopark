@@ -1,5 +1,5 @@
 // The whole island from high up, in one build or more by the same eye.
-//   node tools/look/high.ts OUT DIST[,DIST...] [--isles=3,7,13] [--from=.audit/high] [--at=whole,high,low,zone] [--also=plain,alarm,out,hand,evening,point,names] [--size=1280x720] [--ask=QUERY]
+//   node tools/look/high.ts OUT DIST[,DIST...] [--isles=3,7,13] [--from=.audit/high] [--at=whole,high,low,zone or metres] [--also=plain,alarm,out,hand,evening,point,names] [--size=1280x720] [--ask=QUERY]
 // ISLES: files FROM/N.txt, and N-alarm.txt and N-evening.txt, an island as the browser keeps it (made by tools/look/high-isles.ts). Pictures go to OUT/<build>-<isle>-<at>[-<also>].jpg; <build> is the folder's own name.
 //   film    --film: ten seconds from the whole island down to one zone and up again, OUT/<build>-<isle>.mp4
 //   cost    --cost: draw calls, triangles and milliseconds of a picture at each height, nothing photographed, and the longest picture of the first ones after the island opens
@@ -21,6 +21,7 @@ const isles = flag('isles', '3,7,13').split(','), from = flag('from', '.audit/hi
 /** Half the view's height, metres, of the four heights; the first is what the page itself takes for the whole island. */
 const HEIGHTS: Readonly<Record<string, number>> = { whole: 0, high: 700, low: 430, zone: 215 }
 const at = flag('at', Object.keys(HEIGHTS).join()).split(',')
+const halfOf = (h: string): number => HEIGHTS[h] ?? Number(h)
 mkdirSync(out, { recursive: true })
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } as Record<string, string> })
@@ -64,7 +65,7 @@ async function whole(page: Page): Promise<{ x: number; z: number; half: number }
 const between = (all: { x: number; z: number; half: number }, half: number): { x: number; z: number; half: number } => { const k = Math.min(1, (all.half - half) / (all.half - 470)); return { x: all.x + (360 - all.x) * k, z: all.z + (960 - all.z) * k, half } }
 
 async function pictures(page: Page, build: string, isle: string): Promise<void> {
-  const all = await whole(page), to = (h: string): { x: number; z: number; half: number } => (h === 'whole' ? all : between(all, HEIGHTS[h]!))
+  const all = await whole(page), to = (h: string): { x: number; z: number; half: number } => (h === 'whole' ? all : between(all, halfOf(h)))
   const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(out, `${build}-${isle}-${name}.jpg`), type: 'jpeg', quality: 90 }) }
   const look = (h: string): Promise<void> => page.evaluate((v) => (window as unknown as Hooked).__areas.look(v), to(h)).then(() => step(page, 1 / 5, 2))
   const point = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 4, y); await page.mouse.move(x, y); await step(page, 1 / 30, 3) }
@@ -97,7 +98,7 @@ async function stateOf(page: Page, build: string, isle: string, state: 'alarm' |
   // On till the page says that it goes at any moment.
   if (state !== 'evening') await page.evaluate((n) => { const w = window as unknown as Hooked; w.__blind = true; w.__areas.skip(n); for (let i = 0; i < 90 && !w.__areas.run().escape && !document.querySelector('.chip.gold,.b-news.alarm,.b-news.warns'); i++) { w.__areas.skip(4); w.__areas.step(0.05) } }, AHEAD - 90)
   if (state === 'out') await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; (window as unknown as Hooked).__blind = true; for (let i = 0; i < 200 && !g.run().escape; i++) { g.skip(3); g.step(0.05) } })
-  for (const h of at.filter((h) => h === 'whole' || (h === 'low' && state === 'evening'))) { await page.evaluate((v) => (window as unknown as Hooked).__areas.look(v), h === 'whole' ? all : between(all, HEIGHTS[h]!)); await step(page, 1 / 5, 3); await page.screenshot({ path: join(out, `${build}-${isle}-${h}-${state}.jpg`), type: 'jpeg', quality: 90 }) }
+  for (const h of at.filter((h) => h === 'whole' || (h === 'low' && state === 'evening'))) { await page.evaluate((v) => (window as unknown as Hooked).__areas.look(v), h === 'whole' ? all : between(all, halfOf(h))); await step(page, 1 / 5, 3); await page.screenshot({ path: join(out, `${build}-${isle}-${h}-${state}.jpg`), type: 'jpeg', quality: 90 }) }
 }
 
 const film = async (page: Page, build: string, isle: string): Promise<void> => {
@@ -124,7 +125,7 @@ const cost = async (page: Page, build: string, isle: string, first: readonly num
       for (let i = 0; i < 24; i++) { const t = performance.now(); g.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); ms.push(performance.now() - t) }
       ms.sort((a, b) => a - b)
       return { ...g.cost(), ms: ms[12]!, least: ms[0]! }
-    }, h === 'whole' ? all : between(all, HEIGHTS[h]!))
+    }, h === 'whole' ? all : between(all, halfOf(h)))
     rows.push(`${h}: ${got.calls} calls, ${Math.round(got.triangles / 1000)}k triangles, ${got.ms.toFixed(1)} ms (least ${got.least.toFixed(1)}), ${got.pictures} pictures ${got.pictureMB.toFixed(0)} MB`)
   }
   console.log(`${build} ${isle} (load ${loadavg()[0]!.toFixed(1)} of ${availableParallelism()})\n  ${rows.join('\n  ')}`)

@@ -95,8 +95,8 @@ export function zoneFromHigh(m: HighCut, p: HighPlan): void {
     m.flat(plate, round(wider(s.line, -13), 10), Y.plate)
   }
   for (const f of p.fields) for (const s of soft(f.cells, wide, cell, 14, -3)) { m.flat(FENCE, s.line, Y.field - 0.1); m.flat(mixed(plate, '#fff1b0', 0.55), round(wider(s.line, -3.4), 6), Y.field, s.holes) }
-  for (const s of soft(p.water, wide, cell, 15, 3)) m.flat(SHALLOW, s.line, Y.water - 0.1, s.holes)
-  for (const s of soft(p.water, wide, cell, 13, -2)) m.flat(WATER, s.line, Y.water, s.holes)
+  for (const s of soft(p.water, wide, cell, 44, 3)) m.flat(SHALLOW, s.line, Y.water - 0.1, s.holes)
+  for (const s of soft(p.water, wide, cell, 42, -2)) m.flat(WATER, s.line, Y.water, s.holes)
   const walk = mixed(plate, WALK, 0.72)
   for (const [a, b] of p.walks) m.line(walk, [a, b], 8, Y.walk)
   if (p.ride.length) m.line('#a8582c', p.ride, 7, Y.walk - 0.05)
@@ -116,6 +116,13 @@ export function zoneFromHigh(m: HighCut, p: HighPlan): void {
   })
   if (p.net) net(m, p.net)
   for (const t of p.tracks) for (let i = 1; i < t.line.length; i++) rail(m, t.ink, t.line[i - 1]!, t.line[i]!)
+}
+
+/** Where something is wrong: the zone's edge, and round each pen it is about a ring, in the ink of the sign that hangs there. The sign alone lay over the pen it spoke of. */
+export function alarmFromHigh(m: HighCut, p: HighPlan, pens: readonly P[], tint: string): void {
+  const ring = (line: readonly P[], wide: number, y: number): void => m.flat(tint, wider(line, wide), y, [line])
+  for (const s of outlines(p.ground, p.wide, p.cell)) { const edge = wider(s.line, -13); m.flat(INK, wider(edge, 20), 0.3, [edge]); ring(edge, 16, Y.edge + 0.1) }
+  for (const q of p.pens) if (pens.some((c) => c[0] > q.x && c[0] < q.x + q.side && c[1] > q.z && c[1] < q.z + q.side)) { const r: P[] = [[q.x - 3, q.z - 3], [q.x + q.side + 3, q.z - 3], [q.x + q.side + 3, q.z + q.side + 3], [q.x - 3, q.z + q.side + 3]]; m.flat(INK, wider(r, 13), Y.pen - 0.3, [r]); ring(r, 10, Y.pen - 0.2) }
 }
 
 export function rock(m: HighCut, x: number, z: number, r: number, ink = ROCK): void {
@@ -154,16 +161,17 @@ const FLOORS: Readonly<Record<HighPlan['floors'][number]['what'], (m: HighCut, f
     for (const [i, [dx, dz]] of ([[-0.24, 0.02], [0.02, 0.16], [0.27, -0.06]] as const).entries()) { const ex = x + dx * w, ez = z + dz * d; m.grows(ex, ez, 1.5, () => { m.shades(0.25, () => m.disc(INK, ex, ez, 8, Y.soft, 10)); egg(m, ex, ez, 22 + 3 * (i % 2), 0) }) }
   },
 }
-/** A range's herd: three or four of it, however many run there. */
+/** A range's herd: a few of it, each as far from the rest as its field lets it be, however many run there. */
 function herd(m: HighCut, f: HighPlan['fields'][number], wide: number, cell: number): void {
-  const cells = [...f.cells], x = cells.map((c) => c % wide), z = cells.map((c) => Math.floor(c / wide)), x0 = Math.min(...x), x1 = Math.max(...x), z0 = Math.min(...z), z1 = Math.max(...z)
-  let k = 0
-  for (const [h, { who, ink, n }] of f.herds.entries()) for (let i = 0; i < Math.min(h ? 2 : 4, n); i++) {
-    // Spread along the field, on cells of it alone.
-    const u = ((k + 0.5) * 0.618) % 1, v = ((k + 0.5) * 0.382 + 0.25) % 1, wantX = x0 + 1 + u * (x1 - x0 - 1), wantZ = z0 + 1 + v * (z1 - z0 - 1)
-    const at = cells.reduce((b, c) => (Math.hypot((c % wide) - wantX, Math.floor(c / wide) - wantZ) < Math.hypot((b % wide) - wantX, Math.floor(b / wide) - wantZ) ? c : b)), px = ((at % wide) + 0.5) * cell, pz = (Math.floor(at / wide) + 0.5) * cell
-    m.grows(px, pz, 2, () => figure(m, who, ink, px, pz, 34))
-    k++
+  const inner = [...f.cells].filter((c) => [1, -1, wide, -wide].every((d) => f.cells.has(c + d))), cells = inner.length ? inner : [...f.cells], at = (c: number): P => [((c % wide) + 0.5) * cell, (Math.floor(c / wide) + 0.5) * cell]
+  if (!cells.length) return
+  const many = Math.min(5, Math.max(1, Math.round(f.cells.size / 26))), all = f.herds.flatMap((h, i) => Array.from({ length: Math.min(h.n, f.herds.length > 1 ? (i ? Math.floor(many / 2) : Math.ceil(many / 2)) : many) }, () => h)), stand: P[] = []
+  for (const { who, ink } of all) {
+    // Right and left of each other they would stand in each other's way more than one behind the other.
+    const free = (c: number): number => { const [x, z] = at(c); return stand.length ? Math.min(...stand.map(([a, b]) => Math.hypot((x - a - (z - b)) * 0.7, x - a + (z - b)))) : -Math.abs((c % wide) - cells.reduce((n, d) => n + (d % wide), 0) / cells.length) }
+    const p = at(cells.reduce((b, c) => (free(c) > free(b) ? c : b)))
+    stand.push(p)
+    m.grows(p[0], p[1], 2, () => figure(m, who, ink, p[0], p[1], 34))
   }
 }
 /** The cliffs' net: its masts, the cables between them, and those who fly under it. */

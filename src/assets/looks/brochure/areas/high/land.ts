@@ -27,8 +27,8 @@ export function veilFromHigh(m: HighCut): void {
   m.shades(VEIL, () => { for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, p = reach[i]! - 30, q = reach[(i + 1) % n]! - 30; m.tri(PALE, [x, 0, z], [x + p * Math.sin(a), 0, z + p * Math.cos(a)], [x + q * Math.sin(b), 0, z + q * Math.cos(b)]) } })
 }
 export function landFromHigh(m: HighCut, l: HighLand): void {
-  for (const s of soft(l.water, l.wide, l.cell, 16, 4)) m.flat('#fff4cf', s.line, 0.05, s.holes)
-  for (const s of soft(l.water, l.wide, l.cell, 14, -1)) m.flat('#58c5e4', s.line, 0.1, s.holes)
+  for (const s of soft(l.water, l.wide, l.cell, 90, 4)) m.flat('#fff4cf', s.line, 0.05, s.holes)
+  for (const s of soft(l.water, l.wide, l.cell, 86, -1)) m.flat('#58c5e4', s.line, 0.1, s.holes)
   for (const r of l.roads) m.line(ROADSIDE, r as readonly P[], 21, 0.15)
   for (const r of l.roads) m.line(ROAD, r as readonly P[], 13, 0.25)
   clumps(m, l.woods, l.wide, l.cell, 1.2, '#86bb7c', '#a3d08f')
