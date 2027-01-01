@@ -20,9 +20,9 @@ const till = (run: Run, day: number, t: number): void => { while (runs(run) && (
 /** On to the post that brings it. */
 const printed = (run: Run): void => { while (runs(run) && run.page!.printed === undefined) tickRun(run) }
 
-it('is asked a month after the keepers\', and printed with the next post, with his line under it', () => {
+it('is asked in the month of his own, and printed with the next post, with his line under it', () => {
   const run = morning(), day = run.park.day + 1, pen = run.park.pens.at(-1)!, had = cashOf(run)
-  expect(run.carers!.on).toBeLessThan(day)
+  expect(run.carers!.on).toBe(day)
   expect(pageAsks(run)).toBe(true)
   expect(enter(run, { tick: run.tick, kind: 'page', pen: pen.id, line: 'x'.repeat(PAGE_MAX + 1) })).toBe(false)
   expect(enter(run, { tick: run.tick, kind: 'page', pen: -4, line: '' })).toBe(false)
