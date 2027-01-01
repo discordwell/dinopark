@@ -73,7 +73,18 @@ const CASES: Readonly<Record<string, Case>> = {
   },
   // 5: the third star, and the evenings.
   star: { zoo: () => zooWhen(3, 'follower', { days: 8, post: 'waits' }, goal(2)), async does(p) { await p.skip(3); await p.step(0.6); await p.press('.b-guests'); await p.page.evaluate(() => { const i = document.querySelector('.b-win .in'); if (i) i.scrollTop = i.scrollHeight }); await p.shot('as the second goal is met', WIN) } },
-  evenings: { zoo: () => zooWhen(3, 'follower', { days: 12, post: 'waits', answers: 'closed' }, goal(3)), async does(p) { await p.skip(3); await p.step(0.6); const s = p.page.locator('[data-b="sign:evenings"]'); await s.click({ force: true }); await s.hover(); await p.step(0.6); await p.shot('as the last goal is met', { x: 0, y: 520, width: 640, height: 200 }, `${await s.getAttribute('data-tip')} | ${await p.page.locator('.b-tray, .b-tile').allInnerTexts()}`) } },
+  evenings: { zoo: () => zooWhen(3, 'follower', { days: 12, post: 'waits', answers: 'closed' }, goal(3)), async does(p) { await p.skip(3); await p.step(0.6); const s = p.page.locator('[data-b="sign:evenings"]'); await s.click({ force: true }); await s.hover(); await p.step(0.6); await p.shot('as the last goal is met', { x: 0, y: 520, width: 640, height: 200 }, `${await s.getAttribute('data-tip')} | ${await p.page.locator('.b-tray, .b-tile').allInnerTexts()}`)
+    if (!(await has(p, '[data-b="tile:evening"]'))) return
+    await p.press('[data-b="tile:evening"]')
+    await p.shot('its card', '.run-eve')
+    await p.press('.run-eve button.go')
+    await p.page.keyboard.press('Escape')
+    await p.skip(20)
+    await p.step(0.6)
+    await s.hover()
+    await p.step(0.6)
+    await p.shot('planned', { x: 0, y: 520, width: 640, height: 200 }, `${(await p.page.locator('.b-tray').allInnerTexts()).join()} | ${JSON.stringify(await p.page.evaluate(() => (window as unknown as Hooked).__run.run().evenings?.map((e) => ({ on: e.on, name: e.name, stage: (window as unknown as Hooked).__run.run().stage }))))}`)
+  } },
   // 4 and 10: the Threat window and its shield.
   station: { zoo: () => zooWhen(1, 'follower', { days: 8, answers: 'closed' }, (r) => r.park.round === 2 && r.met.length === 0 && r.first !== undefined), async does(p) { await p.step(0.6); await p.press('.b-shield'); await p.shot('before the first escape', '.run-threatens') } },
   shield: { zoo: () => zooWhen(101, 'follower', { days: 22, leaves: true }, (r) => r.met.length > 0 && !r.escape && laterNow(r).length > 0 && r.unrest.size > 0 && r.tick - r.lastOver > 2.5 * MONTH_TICKS && laterNow(r)[0]!.months > 2.5), async does(p) { await p.step(0.6); const s = p.page.locator('.b-shield'), tip = await s.getAttribute('data-tip'); await p.press('.b-shield'); await p.shot('nobody within two months', '.run-threatens', `${tip} | ${await p.page.locator('.run-threatens').innerText()}`) } },
@@ -124,7 +135,7 @@ const CASES: Readonly<Record<string, Case>> = {
       await p.page.reload()
       const plate = p.page.locator('text=/Zoo, \\w+, year/').first()
       await plate.waitFor()
-      await p.shot('the plate of a game begun in March', { x: 340, y: 130, width: 600, height: 460 }, `the bar: ${bar} | the title: ${await plate.innerText()} (${corner >= 0})`)
+      await p.shot('the plate of a game begun in March', { x: 640, y: 60, width: 560, height: 560 }, `the bar: ${bar} | the title: ${await plate.innerText()} (${corner >= 0})`)
     },
   },
   // 17: the first escape of a zoo that is closed: nobody is there to send away.
