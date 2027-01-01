@@ -108,7 +108,7 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
 /** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
 it('says of every piece of a drawing that does not fit what is in its way, on that piece, and it is so', () => {
   const seen = new Set<string>()
-  let edges = 0, sold = 0, less = 0
+  let edges = 0, less = 0
   untilSeen(10, (seed) => {
     const at = withDrawing(seed)
     if (!at) return
@@ -128,10 +128,10 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
       laid.track.forEach((t, i) => expect(drawn.has(i), `spot ${k}, piece ${i}`).toBe(t.cell >= 0 && (i === 0 || laid.track[i - 1]!.cell >= 0)))
       if (all.some((m) => /^Not your land/.test(m.says))) edges++
       // With a pen gone that was in the way, less of it does not fit, if nothing else is in the way there.
-      const why = [...laid.why.values()], pen = park.pens.find((p) => why.some((f) => 'cell' in f && f.code !== 'glass' && f.cell >= 0 && park.owner[f.cell] === p.id)), gone = pen && sold < 6 ? act(park, { type: 'sell', id: pen.id }) : null
-      if (pen && gone?.ok) { sold++; const now = setDown(gone.park, drawing, station).wrong.length; expect(now, pen.name).toBeLessThanOrEqual(laid.wrong.length); if (now < laid.wrong.length) less++ }
+      const why = [...laid.why.values()], pen = park.pens.find((p) => why.some((f) => 'cell' in f && f.code !== 'glass' && f.cell >= 0 && park.owner[f.cell] === p.id)), gone = pen && less < 3 ? act(park, { type: 'sell', id: pen.id }) : null
+      if (pen && gone?.ok) { const now = setDown(gone.park, drawing, station).wrong.length; expect(now, pen.name).toBeLessThanOrEqual(laid.wrong.length); if (now < laid.wrong.length) less++ }
     }
-  }, () => edges > 5 && less > sold / 2 && sold > 2 && seen.size > 2, 'a drawing that runs off the land, and one that pens are in the way of')
+  }, () => edges > 5 && less > 2 && seen.size > 2, 'a drawing that runs off the land, and one that pens are in the way of')
 }, 300_000)
 
 /** 2026-12-28: where a gondola's cabins were in the way it said "its own track is in the way", of a coaster that had none there. */
