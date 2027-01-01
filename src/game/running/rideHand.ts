@@ -178,6 +178,8 @@ export interface OneRideHand extends RideHand {
   tests(): boolean
 }
 export interface AllRides extends RideHand {
+  /** A gondola's station into the hand, as from its tile; one that is there stays. */
+  lays(): void
   /** The standing gondola its hand draws itself just now; null with none. */
   held(): number | null
   /** The squares of whatever is drawn and not built yet (R360). */
@@ -231,6 +233,7 @@ export function createRideHand(host: RideHost): AllRides {
       if (action === 'shelf') for (const other of both) if (other !== of) { other.putDown(); other.close() }
       of.shelfDid(action, data)
     },
+    lays: () => line.lays(),
     holding: () => both.some((h) => h.holding()),
     showing: () => both.some((h) => h.showing()),
     pick: () => (now().holding() ? now().pick() : both.some((h) => h.pick())),

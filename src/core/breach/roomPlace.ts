@@ -9,7 +9,7 @@ import { cellX, cellY } from '../ids.ts'
 import type { LandTunnelMouth } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { HallWay, PenNight, RoomLevel, RoomsNight, ZoneRoom } from '../../contract/room.ts'
-import { floorBelow } from '../land/place/below.ts'
+import { floorAtDoor } from '../land/place/below.ts'
 import { ARCH, HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
 import type { Kind } from '../data/areas.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
@@ -136,11 +136,10 @@ export function layAt(h: PenNight, i: number): Vec2 {
 /** How high the floor lies before a way's door: in his tunnel, in a house, or on the ground; undefined on a night without heights. */
 export function beforeDoor(level: BreachLevel, w: HallWay): number | undefined {
   if (level.heights === undefined) return undefined
-  const { x, z } = w.door.before, below = floorBelow(level.land?.below, x, z)
-  return below ?? groundAt(level, w.door.before)
+  return floorAtDoor(level.land?.below, w.door) ?? groundAt(level, w.door.before)
 }
 /** Whether a way's door stands in the wall of one of his tunnels. */
-export const inHisTunnel = (level: Pick<BreachLevel, 'land'>, { door: { before } }: HallWay): boolean => floorBelow(level.land?.below, before.x, before.z) !== undefined
+export const inHisTunnel = (level: Pick<BreachLevel, 'land'>, { door }: HallWay): boolean => floorAtDoor(level.land?.below, door) !== undefined
 const deeper = new WeakMap<RoomLevel, number>()
 /** How much lower than ROOM.floorDepthMetres a hall and its passages lie: as far as the lowest of its doors. */
 export function depthUnder(level: BreachLevel, room: RoomLevel): number {

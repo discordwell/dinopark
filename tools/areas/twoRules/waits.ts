@@ -19,7 +19,7 @@ interface Hand { readonly tray: string; readonly tile: string; readonly held: st
 const handOf = async (asked: Asked, at: { x: number; y: number }): Promise<Hand> => {
   const { page, step } = asked
   await page.mouse.move(at.x - 3, at.y - 2); await page.mouse.move(at.x, at.y); await step(0.5)
-  const box = await page.evaluate(() => { const seen = (s: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0); return { tray: document.querySelector<HTMLElement>('.b-sign.on')?.dataset.sign ?? '', tile: seen('.ar .tools .tile.on, .ar .tools .dp-tile.on, .fb-pal .dp-tile.on').map((e) => (e.querySelector('b, span')?.textContent ?? '').trim()).join() } })
+  const box = await page.evaluate(() => { const seen = (s: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0); return { tray: document.querySelector<HTMLElement>('.b-sign.on[data-b^="sign:"]')?.dataset.sign ?? '', tile: seen('.ar .tools .tile.on, .ar .tools .dp-tile.on, .fb-pal .dp-tile.on').map((e) => (e.querySelector('b, span')?.textContent ?? '').trim()).join() } })
   // Of what is laid so far the count and the price: how many would ride and who would see it are the park's, and an alarm changes that.
   const says = (await text(page, TIP)).split(/ \/ | \|\| /), laid = says.filter((l) => /squares|Finished|^Path|^Tunnel|^Hedge|pylon|station|track/i.test(l)).join(' / ')
   return { ...box, held: (await stateOf(page)).held, laid }

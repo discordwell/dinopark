@@ -67,7 +67,7 @@ import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
 import { GUARDS_NEED, OUT_WAS, asHead } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
-import { goodSpot, moveSpot } from './goodSpot.ts'
+import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
@@ -76,7 +76,7 @@ import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
 import { wayOut, type Way } from './penReason.ts'
-import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
+import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow, stormIn, type StormRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
 import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
@@ -381,7 +381,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { /** What it may say in a moment, once that is worked out: its place is kept for that from the first picture on, or the buttons under it would jump (2026-12-31). */ readonly room?: string; /** It is so, and nothing is to be done about it: no trouble, and no reason for a star that is missing. */ readonly note?: true; /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
+export type HeldBack = Says & { /** What it may say in a moment, once that is worked out: its place is kept for that from the first picture on, or the buttons under it would jump (2026-12-31). */ readonly room?: string; /** It is so, and nothing is to be done about it: no trouble, and no reason for a star that is missing. */ readonly note?: true; /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees' | 'gondola'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -432,7 +432,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) {
     // With what helps it is the line of its card, and a press on that; where nothing does there it is a note (2026-12-31: "3 guests gave up: too crowded." stood in red with nothing to press).
-    const room = worst.why === 'full' ? roomHelps(park, pen) : '', does = room ? 'tower' as const : worst.why === 'far' && moveSpot(park, pen) !== null ? 'move' as const : null, text = HELD_BY[worst.why](worst.n)
+    const room = worst.why === 'full' ? roomHelps(park, pen) : '', does = room ? 'tower' as const : worst.why === 'far' ? farEnds(park, pen) : null, text = HELD_BY[worst.why](worst.n)
     return does ? { ...count, held: { icon: worst.why, text: [text, room].filter(Boolean).join(' '), does } } : { ...count, held: FINE, note: text }
   }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).
@@ -689,9 +689,11 @@ function visitOffer(run: Run, p: FbPen, cashM: number): AnimalView['visit'] {
   return { text: VISIT_LACKS(listOf(lacks.map((k) => PIECE_NAME[k].toLowerCase()))), way: priceM === null ? null : wayOut('visit', CARD_WORDS.furnish, priceM, cashM) }
 }
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
-const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
-  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+const mayGo = (goes: ThreatRow, when: string, cashM: number, storm: StormRow | null): NonNullable<AnimalView['mayGo']> => {
+  // In a storm before there are stations nothing else helps but that nobody is there: "May escape in the storm." had nothing to press (2027-01-01).
+  const closes: Way | null = when === THREAT_WORDS.inIt && storm && !storm.shut ? { action: 'closes', data: {}, says: THREAT_WORDS.close, brings: THREAT_WORDS.closing(storm.closingM), priceM: 0 } : null
+  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : closes && ends === closes ? { room: { text: THREAT_WORDS.may(when, goes.why, null), way: closes } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
@@ -726,7 +728,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 

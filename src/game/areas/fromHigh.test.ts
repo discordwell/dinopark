@@ -17,8 +17,9 @@ it('draws every zone on its own squares, and whoever lives there in the pen that
     const plan = planOf(isle, a), m = new HighCut(), s = areaSpec(a.id), squares = zonesOn(isle).find((z) => z.id === a.id)!.squares
     zoneFromHigh(m, plan)
     const { solid } = m.finish(), at = solid.getAttribute('position'), root = solid.getAttribute('root')
+    // A foot on the line between two squares of his is on both: asked for more than the one and less than the other, a tree that stood there was off his land (islands 1 to 7, 2027-01-01).
     // What grows stands with its foot on his land; of all else no more hangs over its edge than near by (areasScene.ts OVER_EDGE).
-    const on = (x: number, z: number, over: number): boolean => squares.some((q) => x > colOf(q) * SQUARE_M - s.x - over && x < (colOf(q) + 1) * SQUARE_M - s.x + over && z > rowOf(q) * SQUARE_M - s.z - over && z < (rowOf(q) + 1) * SQUARE_M - s.z + over)
+    const on = (x: number, z: number, over: number): boolean => squares.some((q) => x >= colOf(q) * SQUARE_M - s.x - over && x <= (colOf(q) + 1) * SQUARE_M - s.x + over && z >= rowOf(q) * SQUARE_M - s.z - over && z <= (rowOf(q) + 1) * SQUARE_M - s.z + over)
     let off = 0
     for (let i = 0; i < at.count; i++) { const stands = root.getZ(i) !== 1, x = stands ? root.getX(i) : at.getX(i), z = stands ? root.getY(i) : at.getZ(i); if ((stands || at.getY(i) < 3) && !on(x, z, stands ? 0 : 30)) off++ }
     expect(off, a.id).toBe(0)

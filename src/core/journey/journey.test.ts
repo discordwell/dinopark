@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Goal } from '../../contract/journey.ts'
+import type { MemberId } from '../../contract/ids.ts'
 import { playIsle } from '../areas/play.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { areaName, areaOf, firstOf, waysOn, type Isle } from '../areas/state.ts'
@@ -80,13 +81,15 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
 }
 
 describe('the night across the island', () => {
-  let isle: Isle, landing: BreachAct, road: BreachAct
+  let isle: Isle, landing: BreachAct, road: BreachAct, fell: MemberId
   beforeAll(() => {
     isle = playIsle(1, landingZoo(1), 'sensible', 8, { desk: 'good' }).isle
     const cut = cutJourney(isle)!
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+    // Of his men one whom the opening has not taken: by the number 2 it was one it had, on the version before R468, and the card said so (2027-01-01).
+    fell = laid.park.detail.map((m) => m.id).find((id) => ![...laid.level.detail.culled, ...laid.level.detail.injured].includes(id))!
     // Past the guard post, hurt, two rounds fired, one man gone.
-    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [2 as never], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: 2 as never, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
+    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [fell], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: fell, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
     // He took two rounds, and turned the wheel, long before he goes out by the gate.
     landing = { ...landing, breach: { ...landing.breach, hands: { ...landing.breach.hands!, took: { tick: landing.breach.tick, what: 'rounds', rounds: 2 }, shotAt: landing.breach.tick } } }
     road = nextLeg(isle, goneOut(landing))
@@ -144,13 +147,13 @@ describe('the night across the island', () => {
 
   it('has whoever fell in one area on the card at the end of the whole night', () => {
     // The road's own clock stands at nothing yet, long before the tick he went down at on the landing's.
-    expect(endingCard(road).fates.find((f) => f.member === (2 as never))).toMatchObject({ fate: 'died', shown: true })
-    expect(breachView(road, []).entities.map((e) => e.key), 'and he lies where he fell, not at the same place on the road').not.toContain('member:2')
+    expect(endingCard(road).fates.find((f) => f.member === fell)).toMatchObject({ fate: 'died', shown: true })
+    expect(breachView(road, []).entities.map((e) => e.key), 'and he lies where he fell, not at the same place on the road').not.toContain(`member:${fell}`)
   })
 
   // day-4, 2026-12-26 (7885): the guard who had died for him on the landing answered on the radio in the stables, "Marsh. Still here."
   it('nobody who died for him comes back in a later area, nor in a night kept there before that was mended', () => {
-    const area = onToLeg(isle, landing, 2), { breach: b, level } = area, dead = 2 as never, others = b.withYou
+    const area = onToLeg(isle, landing, 2), { breach: b, level } = area, dead = fell, others = b.withYou
     expect(b.dead).toEqual([dead])
     expect(b.waiting.flatMap((w) => w.members), 'nobody waits at a hut further on').toEqual([])
     for (const { cell } of level.stations) {

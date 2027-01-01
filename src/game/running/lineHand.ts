@@ -77,6 +77,8 @@ export const takenUp = <D extends Draft>(draft: D): D => (draft.closed ? { ...dr
 export const lessOne = <D extends Draft>(draft: D): D => ({ ...draft, posts: draft.posts.slice(0, draft.posts.at(-1)!.what === 'mouth' ? -2 : -1), closed: null })
 
 export interface LineHand extends OneRideHand {
+  /** A gondola's station into the hand, as from its tile; one that is there stays. */
+  lays(): void
   /** The homes its lines go through in glass, and what goes through them now. */
   glass(): readonly GlassNow[]
 }
@@ -551,6 +553,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.filter((n) => n !== 'glass' || !goesOut(draft.posts)).map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${n === 'glass' ? `${esc(TUNNEL_HAND.tile)}<small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}` : `${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}`}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
     },
+    lays() { if (!inHand) takeUp() },
     shelfDid(action, data) {
       if (action === 'next' && data.next) { draft = { ...draft, next: data.next as Draft['next'] }; aimKey = ''; host.play('ui.click', 0.6); return }
       if (action !== 'shelf') return

@@ -8,6 +8,7 @@ import { counting } from '../keep/keep.ts'
 import { parkShape } from '../keep/parkShape.ts'
 import { createRng } from '../rng.ts'
 import { layPlan, liftPlan } from '../view/layWay.ts'
+import { LAY_SAYS } from '../view/runWords.ts'
 import { act, type Action, type Outcome } from './actions.ts'
 import { W, cellOf, doorOf, doorSquare, isLane, isPath, newFbPark, penById, penEnds, type FbPark } from './park.ts'
 import { reading } from './hand.ts'
@@ -52,6 +53,14 @@ describe('a walk laid by hand', () => {
     expect(out.priceM).toBeCloseTo(way.length * LAY.path.open, 9)
     expect(out.park.below).toEqual(with_.below)
     expect(read(out.park).kept).toBe(true)
+  })
+  // "No path can reach it." was said there, and one could (2027-01-01).
+  it('is laid nowhere where he keeps to a staff path from end to end, and the hand says that paths only cross one', () => {
+    // Rock on both sides of the staff path: a bridge over it has nowhere to go.
+    const dry = does(meadow(), pen(18, 4, 'back')), lane = Array.from(dry.kind.keys()).filter((c) => isLane(dry.kind[c]!) && !isPath(dry.kind[c]!)), wet = new Set(lane.flatMap((c) => [c + 1, c - 1, c + W, c - W]).filter((c) => dry.kind[c] === 0))
+    const park: FbPark = { ...dry, terrain: dry.terrain.map((t, c) => (wet.has(c) ? 'ridge' : t)) }, pulls = lane.flatMap((c) => [[c], ...(lane.includes(c + W) ? [[c, c + W]] : []), ...(lane.includes(c + 1) ? [[c, c + 1]] : [])]), none = pulls.map((p) => layPlan(park, 'path', p)!).filter((l) => l.action.type === 'walk' && !l.action.put.length)
+    expect(none.length).toBeGreaterThan(3)
+    for (const l of none) expect(l.lines).toMatchObject([{ text: LAY_SAYS.along, bad: true }])
   })
   it('closes the way round a pen served from below, and the pen has what that brings', () => {
     const with_ = does(bare, pen(8, 10)), p = last(with_), ring = roundWay(with_, p).filter((c) => !isPath(with_.kind[c]!)), order: number[] = []

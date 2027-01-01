@@ -34,10 +34,13 @@ export function fearFitOf(fear: number): { readonly band: FearBand; readonly fit
   return { band: 'right', fit: 1 }
 }
 
+/** Whose animal is there. One that got away by day, or that somebody rode off on, is met on the roads and is no headline: it stood in its pen and out there as well (islands 4, 5 and 7 of 12, 2027-01-01). */
+const atHome = (pen: PenState): boolean => !pen.strayed && !pen.ridden
+
 /** r34: the most menacing species' pen; on a tie the larger pen, then the one placed first. */
 export function headlinePen(park: Pick<ParkState, 'pens'>): PenState | null {
   let best: PenState | null = null
-  for (const pen of park.pens) {
+  for (const pen of park.pens.filter(atHome)) {
     if (best === null) {
       best = pen
       continue
@@ -56,7 +59,8 @@ export function headlinePen(park: Pick<ParkState, 'pens'>): PenState | null {
  */
 function headlineOf(park: ParkState, list: readonly Moment[], gapOverride: Gap | undefined): Headline | null {
   let seen: Moment | null = null
-  for (const m of list) {
+  const away = new Set(park.pens.filter((p) => !atHome(p)).map((p) => p.id))
+  for (const m of list.filter((x) => !away.has(x.pen))) {
     const menace = SPECIES[m.species].builder.menace
     const best = seen === null ? -Infinity : SPECIES[seen.species].builder.menace
     if (menace > best) seen = m

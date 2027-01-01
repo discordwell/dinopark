@@ -5,6 +5,7 @@
  */
 import { createWholeLines } from './wholeLines.ts'
 import { MORE_WIDE } from './style.ts'
+import { SHOW_NAMES } from '../../core/view/showNamesWords.ts'
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { CLICK } from '../../core/view/outWords.ts'
@@ -121,6 +122,8 @@ function createPage(overlay: HTMLElement): BarPage {
   let walks: HTMLButtonElement | null = null
   /** "Show tunnels": there with the first tunnel, beside what else changes the view. */
   let tunnels: HTMLButtonElement | null = null
+  /** "Show names": of the zones, from over the whole island. */
+  let names: HTMLButtonElement | null = null
   const hours = el('b-pages b-hours')
   hours.hidden = true
   root.append(hours)
@@ -246,6 +249,8 @@ function createPage(overlay: HTMLElement): BarPage {
   /** Of a reason that is about several the first is gone to, and at each press after that the next: by the one he was at last, for those he has mended are in the list no more. */
   const been = new Map<string, string>()
   const nextOf = (key: string, all: readonly string[]): string => { const to = all[(all.indexOf(been.get(key) ?? '') + 1) % all.length]!; been.set(key, to); return to }
+  /** To it. What spares the walk to one that is too far is another thing for each of them, and is known where it is gone to. */
+  const leads = (key: string, all: readonly string[]): void => { const to = nextOf(key, all); if (key === 'far') on!.gondola(to); else on!.why(to, key) }
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
   let awaits: string | null = null
   /** The window and the tray that stood open as somebody else took the page. */
@@ -395,6 +400,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'tunnels': on.tunnels?.(); break
+      case 'names': on.names?.(); break
       case 'hours': on.hours?.(of); play('press'); break
       case 'page': { const { book: opens } = host.pages(sign!).find((p) => p.id === of) ?? {}; if (opens) host.book?.(opens); else openSign(sign, of); play('press'); break }
       case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
@@ -426,8 +432,8 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to), s.key); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
-      case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) on.why(nextOf(what, l.to)); if (l?.tray) openSign(l.tray); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) leads(s.key, s.to); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
+      case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) leads(l.why, l.to); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }
@@ -511,6 +517,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (walks) { walks.hidden = !v.walk; walks.classList.toggle('on', !!v.walk?.where); walks.setAttribute('aria-pressed', String(!!v.walk?.where)) }
     if (v.tunnels && !tunnels) { tunnels = key('b-sign', 'tunnels', SHOW_TUNNELS.name); tunnels.dataset.sign = 'tunnels'; tunnels.innerHTML = `<i>${art.tunnels}</i>`; bar.insertBefore(tunnels, news) }
     if (tunnels) { tunnels.hidden = !v.tunnels; tunnels.classList.toggle('on', !!v.tunnels?.on); tunnels.setAttribute('aria-pressed', String(!!v.tunnels?.on)); tunnels.dataset.tip = `${SHOW_TUNNELS.name} (${KEY.tunnels})` }
+    if (v.names && !names) { names = key('b-sign', 'names', SHOW_NAMES.name); names.dataset.sign = 'names'; names.innerHTML = `<i>${art.names}</i>`; bar.insertBefore(names, news) }
+    if (names) { names.hidden = !v.names; names.style.visibility = v.names?.here ? '' : 'hidden'; names.classList.toggle('on', !!v.names?.on); names.setAttribute('aria-pressed', String(!!v.names?.on)); names.dataset.tip = `${SHOW_NAMES.name} (${KEY.names})` }
     // Over its sign, while he looks for the place: when he goes.
     const when = v.walk?.where ? v.walk.hours ?? [] : []
     hours.hidden = when.length === 0

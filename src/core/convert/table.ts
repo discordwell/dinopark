@@ -44,7 +44,7 @@ export const CONVERSION: Conversion = {
   range: theOldWay(owes('what is left out', 'missing', 'nobody lives on it, or it is a length by its gate, its corner or a house', 'fence'), owes('what is left out', 'missing', 'nobody hands it over', 'gate'), owes('what is left out', 'missing', 'nobody hands it over', 'platform')),
   crate: theOldWay(owes('what is left out', 'missing', 'nobody hands it over')),
   river: theOldWay(owes('the one ground', 'anew', 'a bed of five metres where the day has twenty of water'), some([7, 0.78], 'the one ground', 'missing', 'the bed goes round it')),
-  ridge: theOldWay(owes('the one ground', 'anew', 'a hill of earth where the day has rock')),
+  ridge: ({ built }) => (built ? theOldWay(owes('the one ground', 'anew', 'a hill of earth where the day has rock'), owes('what is left out', 'missing', 'nobody hands it over')) : theOldWay(owes('the one ground', 'anew', 'a hill of earth where the day has rock')))(),
 }
 
 /** What the table says of one thing. Its place is the day's. */

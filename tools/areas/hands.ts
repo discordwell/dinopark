@@ -355,8 +355,29 @@ await driveBuild(6000, async (page, url) => {
       await step(1.5)
       await out_()
       says(first_ > 0 && high > 470 && (await words(TOOLS)).length > 0, `the tray of "${list}" from ${Math.round(high)} m: there at once, and there still when he goes out again`)
-      await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on')?.click())
+      await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on[data-b^="sign:"]')?.click())
       await step(0.1)
+    }
+    // "Show names" (R469): every zone's name from over the whole island, and none but the one under the mouse without it; by its button, and by its key.
+    {
+      await page.keyboard.press('Escape')
+      await out_()
+      await page.mouse.move(8, 300)
+      await step(0.3)
+      const named = (): Promise<number> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .area .nm')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) }).length), all = first.areas.length, KEY_ = '.b-key[data-b="names"]', on = await named()
+      await shot('names-on')
+      await page.locator(KEY_).click()
+      await page.mouse.move(8, 300)
+      await step(0.3)
+      const off = await named()
+      await shot('names-off')
+      await page.keyboard.press('n')
+      await step(0.3)
+      const again = await named()
+      await look(first.areas[0]!.id, 200)
+      await step(0.3)
+      const near = await page.locator(KEY_).isVisible()
+      says(all > 1 && on === all && off === 0 && again === all && !near, `"Show names": ${on} of ${all} zones named from over the island, ${off} with the button off, ${again} by its key again; nearer the button is ${near ? 'there' : 'not there'}`)
     }
     const CARD = '.run-animal', takes = async (what: string): Promise<boolean> => { const there = await page.evaluate((w) => { const b = document.querySelector<HTMLElement>(`.run-animal [data-action="${w}"]`); b?.scrollIntoView({ block: 'nearest' }); return b !== null }, what); await step(0.1); const b = there ? await page.locator(`${CARD} [data-action="${what}"]`).boundingBox() : null; if (b) { await page.mouse.move(b.x + b.width / 2 - 5, b.y + b.height / 2); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) } await step(0.4); return b !== null }
     /** Whose card is open: his name is a field to write in, and no part of its words. */
@@ -370,7 +391,8 @@ await driveBuild(6000, async (page, url) => {
         const was = await view()
         if (await takes('move')) {
           await step(2)
-          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button:not([data-a="buildBest"])')?.click())
+          // Only the button that leads the view to a place: "Build here" beside it sets the animal down (2026-12-31).
+          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button[data-a="showRoom"]')?.click())
           await step(2)
           const there = await view()
           await page.keyboard.press('Escape')

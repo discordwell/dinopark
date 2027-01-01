@@ -5,6 +5,7 @@ import type { Area } from '../areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { treesStanding } from '../frontback/hides.ts'
 import { YAW, onPaving } from '../frontback/meadow.ts'
+import { ridesOf } from '../frontback/rides.ts'
 import { KIND, W, isLane, sideOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -53,17 +54,17 @@ const OF_SITE: Sources<FbPark> = {
     ]
   },
   terrain: ({ area, laid }) => {
-    const trees = new Map<number, number>(), { site } = area, joined = new Map<number, number>(laid.walk.map((c, i) => [c, laid.joins[i]!]))
+    const trees = new Map<number, number>(), { site } = area, joined = new Map<number, number>(laid.walk.map((c, i) => [c, laid.joins[i]!])), ridden = new Set(ridesOf(site).map((l) => l.id))
     return [
       ...laid.growth.map(({ cell, at, yaw, ...is }) => thing('clump', cell, at, is, { facing: yaw })),
       ...laid.trees.map(({ byWalk, ...at }) => { const c = Math.floor(at.z / M) * W + Math.floor(at.x / M), n = trees.get(c) ?? 0; trees.set(c, n + 1); return thing('tree', `${c}.${n}`, at, byWalk === true ? { built: 'beside a walk' } : {}) }),
-      // The day draws a wood's trees wherever it has not laid a pen over them (game/builder/fbScene.ts).
+      // The day draws a wood's trees wherever it has not laid a pen over them (game/builder/fbScene.ts), and rock where a coaster's foot stands on it as well (island 3, 2027-01-01).
       ...site.terrain.flatMap((t, c) => (t !== 'forest' || site.kind[c] === KIND.free || site.kind[c] === KIND.pen && !area.ranges.some((r) => r.id === site.owner[c]) || site.owner[c] === NOT_HIS ? [] : treesStanding(site, c).flatMap(({ x, z }, n) => {
         const joins = joined.get(c)
         if (joins !== undefined && !onPaving(c, joins, x, z)) return []
         return [thing('tree', `${c}:${n}`, { x, z }, { built: joins !== undefined ? 'on a walk' : isLane(site.kind[c]!) ? 'by a staff way' : 'on a range or under a ride' })]
       }))),
-      ...site.terrain.flatMap((t, c) => (site.owner[c] === NOT_HIS ? [] : t === 'water' ? [thing('river', c, centre(c), {}, { covers: CELL })] : t === 'ridge' && site.kind[c] === KIND.free && area.sky === null ? [thing('ridge', c, centre(c), {}, { covers: CELL })] : [])),
+      ...site.terrain.flatMap((t, c) => (site.owner[c] === NOT_HIS ? [] : t === 'water' ? [thing('river', c, centre(c), {}, { covers: CELL })] : t === 'ridge' && area.sky === null && (site.kind[c] === KIND.free || ridden.has(site.owner[c]!)) ? [thing('ridge', c, centre(c), site.kind[c] === KIND.free ? {} : { built: 'under a ride' }, { covers: CELL })] : [])),
     ]
   },
   decor: ({ own }) => (own?.pieces ?? []).map(({ x, z, turn, ...is }) => thing(`garden.${is.kind}`, is.id, { x, z }, is, { facing: YAW[turn] })),

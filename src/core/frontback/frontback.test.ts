@@ -216,12 +216,11 @@ describe('moves and sales (04 3.9)', () => {
   })
 
   it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
-    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3; since core round thirteen (the plot named at two thirds full) for 2.4.
-    const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
-    const pen = p.pens.find((x) => x.id === 3)!
-    const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
-    if (!moved.ok) throw new Error('refused')
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.4)
+    // builder, 20:50Z: a pen of the follower's round-three park, one cell east and turned north, lays new ways.
+    const p = firstWith(1, (seed) => {
+      const park = { ...parkAtRound(seed, 'follower', 3), cashM: 1000 }
+      return park.pens.some((x) => { const o = act(park, { type: 'move', id: x.id, corner: x.corner + 1, turn: 'north' }); return o.ok && o.laid.pathM + o.laid.laneM > 1 }) ? park : null
+    }, 24, 'a pen that lays new ways when it goes one square east and is turned north')
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {

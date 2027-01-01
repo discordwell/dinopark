@@ -209,6 +209,8 @@ export const LAY_SAYS = {
   over: (m: string): string => `Over a staff path: ${m}`,
   /** Of a pull along what is walk already. */
   lies: 'A path is here already.',
+  /** Of one that keeps to a staff path from end to end: "No path can reach it." was said there, and one could (128 of 5,320 pulls, tools/areas/pulls.ts, 2027-01-01). */
+  along: 'Paths only cross a staff path.',
 } as const
 export const HAND_SAYS = {
   /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */

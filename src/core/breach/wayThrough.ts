@@ -15,8 +15,7 @@ import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec
 import { groundAt, inTheWay, isEdge } from '../ground/world.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
-import { onFoot, penGround, waysIn } from './roomPlace.ts'
-import { floorBelow } from '../land/place/below.ts'
+import { inHisTunnel, onFoot, penGround, waysIn } from './roomPlace.ts'
 import { tunnelMetres } from '../ground/tunnelNet.ts'
 
 /** A person who does not mind a drop. */
@@ -27,7 +26,7 @@ export interface Goal { readonly name: string; readonly at: Vec2; readonly withi
 
 /** Everywhere the night sends him on foot above ground: each pen's gate, the step inside its round door, each hall's door that is above, a hut's rack, the radio, the town's gate. */
 export function sentTo(level: BreachLevel): readonly Goal[] {
-  const pens = (level.rooms ?? []).flatMap((r) => r.pens), above = waysIn(level).filter(({ w }) => floorBelow(level.land?.below, w.door.before.x, w.door.before.z) === undefined)
+  const pens = (level.rooms ?? []).flatMap((r) => r.pens), above = waysIn(level).filter(({ w }) => !inHisTunnel(level, w))
   return [
     ...above.map(({ w }) => ({ name: 'the door of a hall', at: w.door.before, within: ROOM.reachMetres })),
     ...pens.filter((h) => h.comesUp === true).map((h) => ({ name: `the round door of pen ${h.pen}`, at: h.gate.inside, within: ROOM.reachMetres, pen: h.pen })),

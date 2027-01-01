@@ -170,7 +170,7 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState; /** The zone converted (core/convert), of which `state` has what has gone over to it. */ readonly zone: ConvertedPark }
 /** What of the island a night on one of its areas is cut from. */
 export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'> & Partial<Pick<Isle, 'lost' | 'day' | 'crates'>>
-export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
+export function areaNight(isle: Cuttable, heart: HeartId, ridden?: number): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
@@ -181,22 +181,22 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const day = zoneDay(area, park, isle.crates), zone = converted(day), { stands, laid: lies, ...his } = handedOver(zone, day.own?.cells ?? [])
   const all = parkStateOf(park, his, new Set((stands ?? []).flatMap((s) => (s.walls === 'solid' || s.walls === 'rooms' ? s.cells : [])))), strip = all.noShelter === true ? besideStrip(area) : undefined
   // With no pen here it is led by what hunts on its range, or, where nothing does, by what hunts on the island. (Till 2026-12-28 such a zone was lent a pen he had never built.)
-  const led = park.pens.length > 0 ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
+  const led = park.pens.some((p) => !out.has(p.id) && p.id !== ridden) ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
   const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: lies, ...(strip === undefined ? {} : { strongpoint: strip }) }
   // Whoever has a name on one of its ranges (R425).
   const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
   const herds = area.ranges.flatMap((r): ParkHerd[] => (r.prey && namelessIn(r, 'prey') > 0 ? [{ ground: r.id, species: r.prey.kind, head: namelessIn(r, 'prey') }] : []))
   // 316: each hut looks the way it does by day, its door to the walk it was set by.
   const hutTurns = Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, ({ south: 0, east: 1, north: 2, west: 3 } as const)[b.turn]]))
-  return { heart, park, zone, state: { ...state, hutTurns, pens: gatesByDay(park, state.pens).map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands, ...(zone.failed.length === 0 ? {} : { unsaid: zone.failed }),...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}), ...(herds.length ? { herds } : {}) } }
+  return { heart, park, zone, state: { ...state, hutTurns, pens: gatesByDay(park, state.pens).map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : (p.id as number) === ridden ? { ...p, ridden: true as const } : p)), stands, ...(zone.failed.length === 0 ? {} : { unsaid: zone.failed }),...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}), ...(herds.length ? { herds } : {}) } }
 }
 
 /**
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId, shut = false): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
-  const night = areaNight(isle, heart)
+export function cutArea(isle: Cuttable, heart: HeartId, shut = false, ridden?: number): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
+  const night = areaNight(isle, heart, ridden)
   if (!night) return null
   // `shut`: nobody has got out, and the ranges' fences stand (R444, a visit on a calm night).
   const park = shut ? { ...night.state, shut: true as const, ...(night.state.grounds ? { grounds: night.state.grounds.map((g) => ({ ...g, out: false })) } : {}) } : night.state

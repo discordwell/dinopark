@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandBelow } from '../../contract/land.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { LaidByDay } from '../../contract/park.ts'
+import type { LaidByDay, ParkState } from '../../contract/park.ts'
 import { areaAct } from '../areas/acts.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
@@ -18,7 +18,7 @@ import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { laidByDay, yardHouse } from '../frontback/meadow.ts'
-import { W } from '../frontback/park.ts'
+import { W, cheb } from '../frontback/park.ts'
 import { cellAt, cellCentreWorld } from '../ids.ts'
 import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow, rampOf } from './place/below.ts'
 import { shutBy } from './place/site.ts'
@@ -38,11 +38,22 @@ function dugAllRound(isle: Isle): Isle {
   const dug = [yard - W, yard + 1, yard + W, yard - 1].reduce((now, c) => { const out = areaAct(now, { do: 'site', area: id, action: { type: 'dig', put: [c as SiteCell], take: [] } }); return out.ok ? out.isle : now }, { ...isle, cashM: 1e5 })
   return { ...dug, cashM: isle.cashM }
 }
+/** And with one dug by hand from his tunnels to the gate of the landing, and under it, along the row and then the column: with the triceratops a tenth dearer none of twelve islands had a tunnel under a gate (2027-01-01). */
+function dugToTheGate(isle: Isle): Isle {
+  const { id, site } = isle.areas[0]!, { at } = layLeg(isle, startJourney(isle)).level.way!.town.gate, to = Math.floor(at.z / M) * W + Math.floor(at.x / M), his = laidByDay(site).tunnels!.map((t) => t.cell as number)
+  for (const from of [...his].sort((a, b) => cheb(a, to) - cheb(b, to))) {
+    const put: SiteCell[] = []
+    for (let c = from; c !== to;) { c += c % W !== to % W ? Math.sign((to % W) - (c % W)) : Math.sign(to - c) * W; if (!his.includes(c)) put.push(c as SiteCell) }
+    const out = areaAct({ ...isle, cashM: 1e5 }, { do: 'site', area: id, action: { type: 'dig', put, take: [] } })
+    if (out.ok) return { ...out.isle, cashM: isle.cashM }
+  }
+  return isle
+}
 const all = (of: (z: Zone) => number): number => zones.reduce((n, z) => n + of(z), 0)
 beforeAll(() => {
-  // Island after island till there is enough to ask, and both of those among it; from the first with a tunnel under a gate, which is rare.
+  // Island after island till there is enough to ask, and both of those among it; a tunnel beside a track is rare, and one under a gate is dug in the first.
   for (let seed = 21; seed < 45 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0); seed++) {
-    const his = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, isle = zones.length === 0 ? dugAllRound(his) : his, j = startJourney(isle)
+    const his = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, isle = zones.length === 0 ? dugToTheGate(dugAllRound(his)) : his, j = startJourney(isle)
     for (const [n, area] of j.areas.entries()) {
       const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }), dug = level.land?.below
       if (dug !== undefined) zones.push({ id: `${seed} ${area}`, level, dug, squares: park.laid!.tunnels!.map((t) => t.cell), fourWays: park.laid!.tunnels!.filter((t) => t.mouth === true && t.joins === 15).length })
@@ -178,6 +189,9 @@ describe('his tunnels by night', () => {
     // Its tunnels go on north: east is left. And north and east: then before the yard itself.
     expect(comes(1)).toMatchObject({ x: 1, z: 0 })
     expect(comes(1 | 2)).toMatchObject({ x: -1, z: 0 })
+    // A safari's range on the side that was left: not against its fence either.
+    const range = shutBy({ pens: [], grounds: [{ id: 1, cells: [cellAt(x + 1, y)!] }] as unknown as NonNullable<ParkState['grounds']>, laid: { houses: [yard] } as unknown as LaidByDay })
+    expect(rampOf({ houses: [yard] }, { cell, joins: 0, over: 'staff', mouth: true }, range).out).toMatchObject({ x: 0, z: -1 })
     // A tunnel on every side: it goes off from one of them.
     expect(rampOf({ houses: [yard] }, { cell, joins: 15, over: 'staff', mouth: true }, shut)).toMatchObject({ on: expect.anything(), free: true })
   })

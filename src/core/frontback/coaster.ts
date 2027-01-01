@@ -313,12 +313,19 @@ export function brakedAll(station: CoasterStation, track: readonly TrackNode[]):
   return out
 }
 
-const runs = new WeakMap<readonly TrackNode[], TrackRun | null>()
-/** `runOf`, remembered by its track: a coaster's never changes under it, and every change of the hand's is a new one. */
+/** Whether two stations stand in the same place, the same way round. */
+export const sameStation = (a: CoasterStation, b: CoasterStation): boolean => a === b || (a.corner === b.corner && a.turn === b.turn && a.door === b.door && a.flip === b.flip)
+const runs = new WeakMap<readonly TrackNode[], { readonly station: CoasterStation; readonly run: TrackRun | null }>()
+/**
+ * `runOf`, remembered by its track: a coaster's never changes under it, and every change of the hand's is a new one. But the track before its first piece is the same for every station: one that was set, taken back and set again beside it was
+ * asked with the run of the first, and no ring was lit (one station in some forty, zoos 1 to 3, 2027-01-01).
+ */
 export function runFor(c: Laid): TrackRun | null {
-  let r = runs.get(c.track)
-  if (r === undefined) runs.set(c.track, (r = runOf(c)))
-  return r
+  const kept = runs.get(c.track)
+  if (kept && sameStation(kept.station, c.station)) return kept.run
+  const run = runOf(c)
+  runs.set(c.track, { station: c.station, run })
+  return run
 }
 
 /** The point of a run where `of` (its `s` or its `t`) comes to `x`, between the two it lies between. */

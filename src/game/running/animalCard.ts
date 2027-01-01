@@ -130,6 +130,10 @@ export interface AnimalCardHandlers {
   rooms?(): void
   /** A security station into the hand, for this one: guards are there sooner. */
   station?(pen: number): void
+  /** The zoo closed for the storm that is told. */
+  closes?(): void
+  /** A gondola's station into the hand, over the ground where it fits by this pen: too many turn back from the walk. */
+  gondola?(pen: number): void
   /** Shows the staff areas its guests see: nothing put between, dug or moved takes them out of sight, but what they are of can be moved (2026-12-31: "Staff areas in view." stood there with nothing to press). */
   sees?(pen: number): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
@@ -209,6 +213,8 @@ export function takesWay(on: AnimalCardHandlers, pen: number, { action, data }: 
     case 'tower': return on.tower(pen)
     case 'sees': return on.sees?.(pen)
     case 'visit': return on.visit?.(pen)
+    case 'closes': return on.closes?.()
+    case 'gondola': return on.gondola?.(pen)
   }
 }
 
@@ -288,7 +294,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'home') on.home?.(pen)
-    else if (action === 'hides' || action === 'feeds' || action === 'digs' || action === 'planes' || action === 'rooms' || action === 'station' || action === 'sees') takesWay(on, pen, { action, data })
+    else if (action === 'hides' || action === 'feeds' || action === 'digs' || action === 'planes' || action === 'rooms' || action === 'station' || action === 'sees' || action === 'gondola') takesWay(on, pen, { action, data })
     else if (action === 'helps') takesWay(on, pen, wayOf(data))
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }

@@ -58,7 +58,7 @@ export interface Look {
   readonly css: string
   readonly signs: Readonly<Record<Sign, string>>
   /** The rest of its set. The shield says by its shape, too, how it stands: calm, restless, somebody at the fence. */
-  readonly art: Readonly<Record<'up' | 'down' | 'guests' | 'goals' | 'rating' | 'letter' | 'pause' | 'menu' | 'shut' | 'walk' | 'tunnels', string>> & { readonly shield: readonly [string, string, string]; readonly speeds: readonly [string, string, string] }
+  readonly art: Readonly<Record<'up' | 'down' | 'guests' | 'goals' | 'rating' | 'letter' | 'pause' | 'menu' | 'shut' | 'walk' | 'tunnels' | 'names', string>> & { readonly shield: readonly [string, string, string]; readonly speeds: readonly [string, string, string] }
   readonly sounds: Readonly<Record<Heard, { readonly sound: SoundCue['sound']; readonly volume: number }>>
 }
 
@@ -69,6 +69,6 @@ export function chooseLook(name: string | null): void { now = name === 'b' ? LOO
 export const lookCss = (): string => `
 .with-bar{${Object.entries(now.values).map(([k, v]) => `--b-${k}:${v}`).join(';')}}
 ${SIGNS.map((s) => `.with-bar[data-sign="${s}"],.b [data-sign="${s}"]{--hue:${now.hues[s]}}`).join('\n')}
-.b [data-sign="walk"],.b [data-sign="tunnels"]{--hue:var(--b-ink)}
+.b [data-sign="walk"],.b [data-sign="tunnels"],.b [data-sign="names"]{--hue:var(--b-ink)}
 ${WINDOW_CSS}${ASK_CSS}${ENDS_CSS}
 ${now.css}`

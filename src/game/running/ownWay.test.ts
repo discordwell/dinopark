@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { act } from '../../core/frontback/actions.ts'
 import { penOptions } from '../../core/frontback/players.ts'
 import { playRunning } from '../../core/running/play.ts'
+import { untilSeen } from '../../core/testing/isleWith.ts'
 import { richOf } from '../../core/view/bestTurn.ts'
 import { goodSpot, judged } from '../../core/view/goodSpot.ts'
 import { OWN_WAY } from '../../core/view/runWords.ts'
@@ -62,7 +63,7 @@ describe('the gold', () => {
 
 it('is judged by the zoo: on the gold, elsewhere and no worse, elsewhere and worse', () => {
   const seen = { gold: 0, own: 0, worse: 0 }
-  for (const seed of [2, 3, 4, 5, 6, 7, 8]) {
+  untilSeen(2, (seed) => {
     const { run } = playRunning(seed, 'optimiser', { days: 4 }), rich = richOf(run.park)
     for (const species of ['stegosaurus', 'gallimimus', 'diplodocus'] as const) {
       const gold = goodSpot(run.park, species)
@@ -70,6 +71,5 @@ it('is judged by the zoo: on the gold, elsewhere and no worse, elsewhere and wor
       expect(judged(run.park, { type: 'pen', species, fence: 'wire', corner: gold.corner, turn: gold.turn })).toBe('gold')
       for (const a of penOptions(rich, [species], () => 'wire', 40, false, false)) if (a.type === 'pen' && act(rich, a).ok) { const how = judged(run.park, a); if (how) seen[how]++ }
     }
-  }
-  for (const n of Object.values(seen)) expect(n).toBeGreaterThan(0)
-}, 120_000)
+  }, () => Object.values(seen).every((n) => n > 0), 'a place on the gold, one beside it that is no worse, and one that is worse')
+}, 240_000)

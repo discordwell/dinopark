@@ -6,6 +6,7 @@ import { LOTS, PLANES } from '../../core/data/areas.ts'
 import { withBrought } from '../../core/areas/brought.ts'
 import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
+import { idleLookouts } from '../../core/areas/net.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
 import { moveHelps, type Spared } from '../../core/areas/moveHelps.ts'
@@ -23,6 +24,7 @@ export const LOSES_SAYS = {
   kind: (from: string): string => `Takes guests from ${from}: same kind`,
   danger: (rating: number): string => `Frightens guests: safety ${rating}/10`,
   few: 'Too few animals',
+  idle: (n: number): string => `${n} ${n === 1 ? 'lookout' : 'lookouts'} without guests`,
 } as const
 
 const NAMED = (isle: Isle, { area, kind, id }: Holding): string => { const a = areaOf(isle, area)!; return kind === 'net' ? 'the pteranodons' : a.site.pens.find((p) => p.id === id)?.name ?? THING(a, id) }
@@ -39,6 +41,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
     case 'danger': return LOSES_SAYS.danger(a.rating)
     case 'nests': return nestsSay(a, t.id)
+    case 'trail': return SAY.crosses(Math.max(1, Math.round(l.guests)))
     case 'hungry': return fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === t.id)!, false).text.replace(/\.$/, '')
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
@@ -48,15 +51,16 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'seats': return SAY.noSeats
     case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)
     case 'path': return LOOSE_SAYS.seen(0, false)
+    case 'idle': return LOSES_SAYS.idle(idleLookouts(a.sky!).length)
     case 'bare': case 'few': return LOSES_SAYS.few
     default: return null
   }
 }
 /** What is paid for a sale stands in it, for a press on the line sells. */
 const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
-  const name = t.kind === 'pen' ? NAMED(isle, t) : ''
+  const name = t.kind === 'pen' ? NAMED(isle, t) : h.act.do === 'sellFlyer' ? 'pteranodon' : t.kind === 'net' ? 'lookout' : ''
   const lot = h.act.do === 'lot' ? h.act.kind : null
-  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : lot ? `${LOTS.find((l) => l.kind === lot)!.heads} ${ANIMAL_PLURAL[lot] ?? animalName(lot).toLowerCase()} ${money(h.priceM)}` : h.how === 'sell' && t.kind === 'range' ? SAY.openUp : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : lot ? `${LOTS.find((l) => l.kind === lot)!.heads} ${ANIMAL_PLURAL[lot] ?? animalName(lot).toLowerCase()} ${money(h.priceM)}` : h.how === 'sell' && t.kind === 'range' ? `${SAY.openUp}${h.priceM < 0 ? ` +${money(-h.priceM)}` : ''}` : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
 /** The longest that can come of it, by its words: to another zone, or sold with whom that hurts. */

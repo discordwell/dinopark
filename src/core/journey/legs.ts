@@ -70,7 +70,7 @@ function printed(isle: Cuttable, j: Journey): Journey {
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
   const journey = printed(isle, startJourney(isle))
-  const cut = cutArea(isle, journey.areas[0]!)
+  const cut = cutFor(isle, journey.areas[0]!, journey)
   return cut === null ? null : { act: { ...cut.act, level: { ...riddenOff(awayFrom(cut.act), journey), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
 }
 
@@ -147,16 +147,18 @@ export function layLeg(isle: Cuttable, j: Journey, bare = false): BreachAct {
   wayOutWhole(act.level)
   return act
 }
+/** An area cut for a night: whoever somebody rode away on is not at home in it (R434), and is not its headline. */
+const cutFor = (isle: Cuttable, id: HeartId, { rode }: Pick<Journey, 'rode'>): ReturnType<typeof cutArea> => cutArea(isle, id, false, rode?.area === id ? rode.pen : undefined)
 const withoutHis = (isle: Cuttable, id: HeartId): Cuttable => ({ ...isle, areas: isle.areas.map((a) => (a.id !== id ? a : { ...a, site: { ...withoutRides(a.site), decor: [] } })) })
 function laid(whole: Cuttable, j: Journey, bare: boolean): BreachAct {
   const { leg } = j, isle = bare && leg.kind === 'area' ? withoutHis(whole, leg.area) : whole
   // The men and the books are the night's: those of its first area's cut.
-  const first = cutArea(isle, j.areas[0]!)
+  const first = cutFor(isle, j.areas[0]!, j)
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
   if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, ...(leg.road.big?.fed === true ? { breach: { ...road.breach, headline: { ...road.breach.headline, fed: true as const } } } : {}), level: bare ? road.level : { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how: Laying = { ...layingOf(isle, j), ...(bare ? { finds: [], passing: [] } : {}) }
   if (how.chair === true) return { ...withOneNight({ ...first.act, level: riddenOff(awayFrom(first.act), j) }, { built: first.park, how }), journey: printed(isle, j) }
-  const cut = cutArea(isle, leg.area)
+  const cut = cutFor(isle, leg.area, j)
   if (cut === null) throw new Error(`the night has no ${leg.area}`)
   // Nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
@@ -168,13 +170,13 @@ function laid(whole: Cuttable, j: Journey, bare: boolean): BreachAct {
 function awayFrom({ level, park }: BreachAct): BreachAct['level'] {
   const away = new Set(park.pens.filter((p) => p.strayed === true).map((p) => p.id))
   if (away.size === 0) return level
-  return { ...level, animals: level.animals.map((a) => (away.has(a.pen) && a.state !== 'headline' ? { ...a, away: true as const } : a)), packs: level.packs.filter((p) => !(p.cause.kind === 'fence' && away.has(p.cause.pen))) }
+  return { ...level, animals: level.animals.map((a) => (away.has(a.pen) ? { ...a, away: true as const } : a)), packs: level.packs.filter((p) => !(p.cause.kind === 'fence' && away.has(p.cause.pen))) }
 }
 
 /** R434, 650: the one that somebody rode away on is not in its area: its pen stands open. */
 function riddenOff(level: BreachAct['level'], { rode, leg, areas }: Journey): BreachAct['level'] {
   if (rode === undefined || (leg.kind === 'area' ? leg.area : areas[0]) !== rode.area) return level
-  return { ...level, animals: level.animals.map((a) => ((a.pen as number) === rode.pen && a.state !== 'headline' ? { ...a, state: 'loose' as const, away: true as const } : a)) }
+  return { ...level, animals: level.animals.map((a) => ((a.pen as number) === rode.pen ? { ...a, state: 'loose' as const, away: true as const } : a)) }
 }
 
 /** Every tick a part of him keeps, moved to the new leg's clock, which begins at nothing. */

@@ -224,8 +224,8 @@ export const BAR_CSS = `
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 /* Near and far. */
 .with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board:not(.plan),.with-bar[data-far] .gd-plates div:not(.bare):not(.at),.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
-/* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
-.with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
+/* From over the whole island each zone has its bare name while "Show names" is on (R469), the one under the pointer its card, and only what needs him wears a mark. */
+.with-bar .ar .area:not(.at){pointer-events:none}.with-bar .ar .area:not(.at,.plain){opacity:0}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
 @container page (max-width:${SHORT_DATE}px){.b-bar .b-sign{width:${PART.closeSign}px}.b-bar .b-date{width:${PART.shortDate}px;padding:0 4px;font-size:var(--b-size)}.b-date .short{display:inline}.b-date .long{display:none}}
 @container page (max-width:${NARROW}px){

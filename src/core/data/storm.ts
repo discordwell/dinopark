@@ -15,6 +15,8 @@ export const STORM = {
   goes: 0.35,
   /** A zone closed for it is emptied from so long before. */
   empties: 0.15,
+  /** What closing for it costs, of what a month takes there: a month played with it and without, the zoo 0.42 to 0.49, a zone of the island 0.14 to 0.40 [tools/areas/stormCosts.ts]. */
+  takes: { zoo: 0.46, zone: 0.24 },
   /** The first escape of the game, for whoever has the fence already round the one that was to go: within so many months after it has been told, not before the third month of the zoo is over and not after the sixth. */
   first: { within: 1, from: 3, by: 6 },
 } as const

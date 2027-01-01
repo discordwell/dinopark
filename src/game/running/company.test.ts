@@ -34,14 +34,15 @@ const frame = { signs: [], mends: [], need: { kind: 'open' as const } }
 
 describe('two of a kind, a pen each', () => {
   it('call to one another over the rail where they see each other: one calls, the other comes and answers', () => {
-    const { run, a, b } = zoo(true), life = createLife()
+    const { run } = zoo(true), life = createLife()
     let calls = 0, answers = 0
     for (let t = 0; t < 400; t += 0.1) {
       const poses = life.frame(run, 0.1)
       for (const c of life.called()) {
         if (c.to === undefined) continue
         const [from, to] = [c.pen, c.to].map((id) => penById(run.park, id)!) as [FbPen, FbPen], pose = poses.get(`pen:${from.id}:animal`)!, toward = Math.atan2(middle(to).x - middle(from).x, middle(to).z - middle(from).z)
-        expect([a.id, b.id]).toContain(to.id)
+        // To one of its kind that it sees: these two, or others of the zoo.
+        expect(kinOf(run.park).get(from.id)).toContain(to.id)
         // It stands on that side of its pen, and looks there.
         expect((pose.x - middle(from).x) * Math.sin(toward) + (pose.z - middle(from).z) * Math.cos(toward)).toBeGreaterThan(sideOf(from) * 24 * 0.25)
         expect(Math.cos(pose.facing! - toward)).toBeGreaterThan(0.9)

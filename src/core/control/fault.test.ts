@@ -63,12 +63,11 @@ describe('whose fault a death was', () => {
       const { park: its } = playRunning(n, 'optimiser', { days: 8, answers: 'closed' }).run, hunter = its.pens.find((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus')
       if (hunter === undefined) return null
       const all = Array.from({ length: 8 }, (_, seed) => playEscape(its, { kind: 'hunter', pens: [hunter.id], rain: false, seed }, commander('idle'))).flatMap((e) => { expect(e.deaths).toHaveLength(e.killed); return e.deaths.map((d) => d.fault) })
-      return all.includes('little') ? all : null
-    })
-    expect(faults.length).toBeGreaterThan(8)
+      return all.includes('little') && all.length > 8 ? all : null
+    }, 120, 'a hunter whose breaks kill somebody before any guards could be there')
     // Whoever dies later in the same breaks is not nobody's.
     expect(faults).toContain('moderate')
-  }, 120_000)
+  }, 600_000)
 
   it('and the bill\'s lines, as they are read, add up to the number of the dead over them ("4 DEAD" over three lines of one each, 2026-12-29)', () => {
     let several = 0

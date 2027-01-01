@@ -147,7 +147,7 @@ describe('a path pulled along a staff path', () => {
     h.hand.hold('path')
     for (const [x, y] of along) h.hand.drawn(h.at(cellOf(x, y)), false)
     const now = h.hand.frame(h.at(last))!
-    expect([now.lines.map((l) => [l.text, l.bad]), now.marks.every((m) => m.colour === '#ed4034') && now.marks.length > 0]).toEqual([[['A path is here already.', true]], true])
+    expect([now.lines.map((l) => [l.text, l.bad]), now.marks.every((m) => m.colour === '#ed4034') && now.marks.length > 0]).toEqual([[['Paths only cross a staff path.', true]], true])
     h.hand.drawn(h.at(last), true)
     expect(h.park()).toBe(shut)
   })
