@@ -827,14 +827,20 @@ export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, mo
   return start === -1 || goal === -1 ? null : wayOf(net, g, from, to, search(net, g, start, goal, most, price), price)
 }
 
-/** The same, so many places of the net at a time: each call looks at so many more, and gives the way once it has it; undefined: not yet. One at a time: whoever begins another has done with this one. */
+/** The same, so many places of the net at a time: each call looks at so many more, and gives the way once it has it; undefined: not yet. They share one ground to search on: where another was begun meanwhile, this one begins anew, and finds the same. */
 export function wayInSteps(level: BreachLevel, g: Gait, from: Spot, to: Spot, most: number, price: Price): (more: number) => Way | null | undefined {
   const net = netOf(level), start = beginsAt(net, g, from), goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return () => null
-  slow = scratchOf(slow, net.nodes)
-  const q: Search = { net, g, goal, most, price, s: slow, turn: slow.turn, near: start, nearBy: -1, looked: 0 }
-  let way: Way | undefined
-  return (more) => { if (way === undefined) { const found = lookOn(q, more); if (found !== null) way = wayOf(net, g, from, to, found, price) } return way }
+  const begun = (): Search => { slow = scratchOf(slow, net.nodes); return { net, g, goal, most, price, s: slow, turn: slow.turn, near: start, nearBy: -1, looked: 0 } }
+  let q = begun(), way: Way | undefined
+  return (more) => {
+    if (way !== undefined) return way
+    // Carried on over what the other has written there, its steps led round in a ring.
+    if (q.s.turn !== q.turn) q = begun()
+    const found = lookOn(q, more)
+    if (found !== null) way = wayOf(net, g, from, to, found, price)
+    return way
+  }
 }
 
 /** What was found as places a body walks straight between. */

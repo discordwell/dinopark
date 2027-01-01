@@ -17,7 +17,7 @@ import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { alongOf, cellsTo, closeKinds, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
-import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
+import { mindsWorks, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
 import { createGoldRows, fillsGold, type GoldRow } from './goldRows.ts'
 import type { Run } from '../running/state.ts'
@@ -134,7 +134,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   const names = (ids: readonly number[]): string => namesOf(ids.map((id) => penById(after, id)?.name ?? ''))
   // It does something here, though no line says so: the price has what it brings.
   let serves = false
-  if (hiding(kind) && park.round >= STAR_ROUND.unspoilt) {
+  if (hiding(kind) && mindsWorks(park)) {
     const saw = now.filter((p) => was.get(p.pen.id)!.spoiledBy.length > 0)
     const freed = saw.filter((p) => !p.spoiledBy.length), less = saw.filter((p) => p.spoiledBy.length && p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length && screenFor(after, p.pen.id))
     const gold = kind === 'roof' || !put.length ? null : shown === undefined ? goldRow(park, middleOf(put[0]!)) : shown, wants = gold?.put[0]?.kind
@@ -267,7 +267,7 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
   if (p.kind === 'bench' || isFolkThing(p.kind)) says = PIECE_SAYS.guests(n)
   else if (p.kind === 'stall') says = PIECE_SAYS.bought(n, small(n * SCENERY_DOES.stallM))
   else if ((SCENERY_DOES.worth as readonly string[]).includes(p.kind)) says = PIECE_SAYS.guests(n)
-  else if (hiding(p.kind) && park.round >= STAR_ROUND.unspoilt) {
+  else if (hiding(p.kind) && mindsWorks(park)) {
     const out = act(park, { type: 'decor', put: [], take: [p.id] })
     const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.spoiledBy.length]))
     const shown = out.ok ? reading(out.park).pens.filter((r) => was.get(r.pen.id) === 0 && r.spoiledBy.length).map((r) => r.pen.name) : []

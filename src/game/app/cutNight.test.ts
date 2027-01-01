@@ -4,6 +4,9 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
 import type { Laid, LayWord } from './oneNight.worker.ts'
 
+// None of them lays one on the page, and its rules take seconds to load anew for each.
+vi.mock('../../core/journey/layAnyway.ts', () => ({ layAnyway: () => { throw new Error('no') } }))
+
 class Hand {
   static all: Hand[] = []
   heard: LayWord[] = []

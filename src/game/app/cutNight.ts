@@ -10,6 +10,7 @@ import type { Journey, Laying } from '../../contract/journey.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
+import { layAnyway } from '../../core/journey/layAnyway.ts'
 import type { VisitKind } from '../../core/visit/lay.ts'
 import type { Laid, LayAsk, LayWord, LIES_READY } from './oneNight.worker.ts'
 
@@ -62,10 +63,11 @@ function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise
       worker.terminate()
       const { night, made } = data
       if (night === null || made === null) return done(night as T)
-      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts'), import('../../core/view/placeName.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }, { heardHere }]) => {
+      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts'), import('../../core/data/told.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }, { hears }]) => {
+        hears(made.told)
         haveMade(night.level, made)
         postsMade(night.level, made.posts)
-        sceneryMade(night.level, { ...made.scenery, entities: made.scenery.entities.map((e) => (e.variant === undefined ? e : { ...e, variant: heardHere(e.variant, made.told) })) })
+        sceneryMade(night.level, made.scenery)
         done(night as T)
       })
     }
@@ -90,7 +92,7 @@ export const layOneNight = (cut: BreachAct, built?: MapSource, how?: Laying): Pr
   offThePage({ cut, ...(built === undefined ? {} : { built: mapOf(built) }), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
 
 /** The night on an island as it stands: on one of its areas, or a leg of the night across it (R339), its first or one laid while he is still on the leg before. */
-export const layOnIsle = (isle: Cuttable, on: HeartId | Journey): Promise<BreachAct> => offThePage(asked(isle, on), () => here(isle, on))
+export const layOnIsle = (isle: Cuttable, on: HeartId | Journey, /** Where no worker is to be had the page lays it, and stands still for it: not before this. */ dark?: Promise<void>): Promise<BreachAct> => offThePage(asked(isle, on), async () => (await dark, here(isle, on)))
 /** The night of an area for one who only visits it (R444), begun at once: it takes some seconds, and he is on his way there meanwhile. `drop`: he goes another way, or not at all. */
 export function layVisitTo(isle: Isle, area: HeartId, visit: VisitKind): { readonly night: Promise<BreachAct>; drop(): void } {
   // A worker of its own: the great night that is laid ahead stays where it is.
@@ -107,7 +109,8 @@ export const layIsleLeft = (left: string, isle: Cuttable, on: HeartId | Journey)
   offThePage(asked(isle, on, left), async () => (await import('../../core/keep/nightKeep.ts')).openNight(left, await here(isle, on, true)))
 
 async function here(isle: Cuttable, on: HeartId | Journey, left = false): Promise<BreachAct> {
-  if (typeof on !== 'string') return (await import('../../core/journey/layAnyway.ts')).layAnyway(isle, on, left)
+  // With the page from the first: each leg of a night asks for a worker, and where there is none to be had any more (a new version is out, the connection is gone) this is all there is between him and a shut gate (2027-01-01).
+  if (typeof on !== 'string') return layAnyway(isle, on, left)
   const [{ withOneNight }, { cutArea }] = await Promise.all([import('../../core/breach/oneNight.ts'), import('../../core/areas/night.ts')])
   const { act, park } = cutArea(isle, on)!
   return withOneNight(act, { built: park })

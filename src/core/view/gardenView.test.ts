@@ -14,6 +14,7 @@ import { playRunning } from '../running/play.ts'
 import { settled } from '../running/rounds.ts'
 import { darkWalk, gardenList, goldRow, plantSays, type Decor } from './gardenView.ts'
 import { GARDEN_SAYS, HEDGE_FIRST, HEDGE_NEED } from './gardenWords.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
 const put = (kind: SceneryKind, spot: number): Put => ({ kind, spot, turn: 'south', look: 0, ink: 0 })
 const lay = (...pieces: Put[]): Decor => ({ type: 'decor', put: pieces, take: [] })
@@ -117,10 +118,14 @@ describe('a roof in hand', () => {
   beforeAll(() => { TUNNELS.offered = false })
   afterAll(() => { TUNNELS.offered = offered })
   it('says what it does for the riders over the works they see, and points there from anywhere else', () => {
-    const park: FbPark = { ...settled(playRunning(7, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
-    const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
+    // A ride that looks down on staff areas.
+    const { park, ride, seen } = firstWith(9, (n) => {
+      const of: FbPark = { ...settled(playRunning(n, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, line = of.lines?.find((l) => l.open)
+      const works = new Set(line && readingOf(of, line.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
+      return line && works.size ? { park: of, ride: line, seen: works } : null
+    })
     const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
-    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('Place it over'))
+    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('Place it over') && !t.includes('on the gold squares'))
     expect([...seen].some((c) => over(c).includes(`${ride.name}: View +`))).toBe(true)
     expect(off.length).toBeGreaterThan(0)
     for (const t of off) expect(t).toContain(`Fill the gold squares to hide staff areas from ${ride.name}`)

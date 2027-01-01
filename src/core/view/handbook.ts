@@ -14,7 +14,7 @@ import { GUNS, HUNT, LASTS, TYRANT, WILD } from '../data/control.ts'
 import { STORM } from '../data/storm.ts'
 import { ALL_ROUND, BRIDGE, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, NOVELTY, ROUNDS, SCENE_SPECIES, STARS, STAR_SHARE, TAGS, TOWER, TUNNELS, type Tag } from '../data/frontBack.ts'
 import { LINE_CARRIES, LINE_DRAW, RIDE_SEES, RIDE_THRILL } from '../data/gondola.ts'
-import { RUN_DRAW, RUN_GUESTS, RUN_KEEPERS, RUN_MENDS, RUN_MISSED, RUN_MONEY, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_DRAW, RUN_GUESTS, RUN_KEEPERS, RUN_MENDS, RUN_MISSED, RUN_MONEY, RUN_ROUNDS, ZOO_ENDS_AT } from '../data/running.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import { GLASS_ANSWERS, GLASS_TIRES } from '../data/tunnel.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -52,6 +52,8 @@ const ZOO = [
     `Until the ${NTH[STAR_ROUND.kept - 1]!.toLowerCase()} goal pens can only get ★, until the ${NTH[STAR_ROUND.unspoilt - 1]!.toLowerCase()} ★★.`,
     table(['Animal', 'Guests a month at ★★★', 'Themes'], ...ANIMALS.map((s) => [kinds(s), FB_SPECIES[s].crowd, themes.filter((t) => FB_SPECIES[s].tags.includes(t)).map((t) => THEME[t][0]).join(', ')])),
     points(
+      // Its 420 guests were planned for all year, and looked for in the lab (two of four players, 2027-01-01). Not "in the zoo", which says that there is somewhere else.
+      ...(FB_SPECIES.tyrannosaurus.round >= ZOO_ENDS_AT ? ['Your zoo can never buy a tyrannosaurus.'] : []),
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
       `A new pen brings all its guests after ${share(RUN_DRAW.rises)} of a month.`,
       ...(TUNNELS.offered ? [`If guests can walk all the way round a pen, ${percent(ALL_ROUND.whole)} more come. With a staff path behind it they cannot.`] : []),

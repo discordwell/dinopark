@@ -263,6 +263,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       const water = (scene.water ?? []).map((w) => onScreen(scene, w)).sort((a, b) => b.gain - a.gain)[0]
       river.gain.setTargetAtTime(water ? R.gain * Math.min(1.5, water.gain) : 0, now, MIX.bedRise)
       if (water) riverPan.pan.setTargetAtTime(water.pan * 0.7, now, MIX.bedRise)
+      nextBubble = Math.max(nextBubble, now)
       while (water && nextBubble < until) {
         const t = nextBubble
         const hz = between(rng, R.bubbleHz)
@@ -275,6 +276,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       }
       if (!water) nextBubble = until
       const share = scene.turnstiles ?? 0
+      nextTurn = Math.max(nextTurn, now)
       while (share > 0 && nextTurn < until) {
         const g = gain(ctx, T.gain * (0.6 + rng() * 0.4))
         g.connect(new StereoPannerNode(ctx, { pan: rng() * 0.6 - 0.3 })).connect(parts.turnstiles)
@@ -287,6 +289,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       }
       if (share <= 0) nextTurn = until
       const mending = scene.mending ?? []
+      nextHammer = Math.max(nextHammer, now)
       while (mending.length && nextHammer < until) {
         const seen = onScreen(scene, pick(rng, mending))
         const g = gain(ctx, K.gain * seen.gain)
@@ -308,6 +311,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
         coast = scene.coast
         shore.gain.setTargetAtTime(W.gain * coast, now, MIX.bedRise)
       }
+      nextWave = Math.max(nextWave, now)
       if (nextWave < until) {
         const seconds = between(rng, W.everySeconds)
         const k = 0.6 + rng() * 0.4
@@ -320,15 +324,18 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
         foamLevel.gain.setTargetAtTime(0, nextWave + seconds * 0.4, seconds * 0.15)
         nextWave += seconds
       }
+      nextEvent = Math.max(nextEvent, now)
       if (nextEvent < until) {
         event(nextEvent, scene)
         nextEvent += between(rng, E.everySeconds)
       }
+      nextGust = Math.max(nextGust, now)
       if (nextGust < until) {
         gust(nextGust)
         nextGust += between(rng, DAY_BED.breeze.gustSeconds)
       }
       crowd.gain.setTargetAtTime(C.gain * Math.sqrt(Math.min(1, scene.guests / C.fullGuests)), now, MIX.bedRise)
+      nextTalk = Math.max(nextTalk, now)
       if (nextTalk < until) {
         const seconds = between(rng, C.swellSeconds)
         talk.gain.setTargetAtTime(C.least + rng() * (1 - C.least), nextTalk, seconds / 3)
@@ -339,6 +346,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       const rate = B.perSecond * (0.5 + scene.growth) * (scene.morning ? FB_SOUND.dawnChorus : 1)
       if (scene.morning && !dawn) nextBird = Math.min(nextBird, now + 0.1)
       dawn ||= scene.morning === true
+      nextBird = Math.max(nextBird, now)
       while (nextBird < until) {
         const t = nextBird
         const far = rng()
@@ -359,12 +367,14 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       // Someone laughing, a child squealing: more of them the more guests there are.
       const crowdShare = Math.min(1, scene.guests / C.fullGuests)
       if (crowdShare > 0) {
+        nextLaugh = Math.max(nextLaugh, now)
         while (nextLaugh < until) {
           laugh(nextLaugh)
           nextLaugh += -Math.log(1 - rng() * 0.95) / (C.laughsPerSecond * crowdShare)
         }
       } else nextLaugh = until
       // A far call from a pen, the voice it will have at night, heard from safety.
+      nextCall = Math.max(nextCall, now)
       if (nextCall < until) {
         // The pens in view call more often, and nearer the closer the view.
         const heard = scene.pens.map((p) => ({ pen: p, ...onScreen(scene, p.at) }))
@@ -465,7 +475,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         if (rain?.on) rain.level.gain.setTargetAtTime((scene.rain ? 1 : tuning.rain) * (still ? STILL.rain : 1), now, still ? 1 : 5)
       }
       if (rain?.on) {
-        for (; rain.next < until; rain.next += (rng() * 2) / RAIN.drips) {
+        for (rain.next = Math.max(rain.next, now); rain.next < until; rain.next += (rng() * 2) / RAIN.drips) {
           const p = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
           p.connect(rain.drips)
           tick({ ctx, out: p, t: rain.next, rng }, between(rng, RAIN.dripHz), RAIN.dripSeconds, 0.4 + rng() * 0.6, 4)
@@ -473,12 +483,14 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       } else if (rain) rain.next = until
       // The sounds placed in the world (the park's things, far calls) are heard alone or with everything.
       const placed = !scene.solo || scene.solo === 'calls'
+      nextGust = Math.max(nextGust, now)
       if (nextGust < until) {
         gust(nextGust)
         wbp.frequency.setTargetAtTime(between(rng, N.wind.whistleHz), nextGust, 3)
         wg.gain.setTargetAtTime(rng() < 0.4 ? tuning.whistle * rng() : 0, nextGust, 2)
         nextGust += between(rng, N.wind.gustSeconds)
       }
+      nextWave = Math.max(nextWave, now)
       if (nextWave < until) {
         const seconds = between(rng, S.everySeconds)
         const k = 0.6 + rng() * 0.4
@@ -495,6 +507,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         hush.gain.setTargetAtTime(near ? 0 : 1, now, (near ? I.hushSeconds : tuning.insects.backSeconds) / 3)
       }
       for (const c of crickets) {
+        c.next = Math.max(c.next, now)
         while (c.next < until) {
           const pulses = Math.round(between(rng, I.pulses))
           for (let k = 0; k < pulses; k++) {
@@ -534,6 +547,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         }
       }
       // A far call, placing an animal somewhere out there.
+      nextCall = Math.max(nextCall, now)
       if (nextCall < until) {
         const far = scene.animals.filter((a) => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) >= N.calls.minMetres)
         if (placed && far.length && scene.still !== true) {
@@ -574,8 +588,9 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
   air.connect(filter(ctx, 'lowpass', R.airHz)).connect(gain(ctx, R.air)).connect(bus.level)
   let nextSpark = at + R.quietSeconds
   return {
-    update(scene, _now, until) {
+    update(scene, now, until) {
       if (scene.kind !== 'room') return
+      nextSpark = Math.max(nextSpark, now)
       while (nextSpark < until) {
         // A dying screen's spark, and the hum faltering with it.
         const t = nextSpark
@@ -775,10 +790,12 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
         boom.connect(filter(ctx, 'lowpass', B.sea.boomHz, 0.7)).connect(be).connect(shore.p)
         shore.next += seconds
       }
+      nextWind = Math.max(nextWind, now)
       if (nextWind < until) {
         wind(nextWind)
         nextWind += between(rng, B.wind.gustSeconds)
       }
+      nextGust = Math.max(nextGust, now)
       if (nextGust < until) {
         const k = rng()
         const seconds = between(rng, B.palms.gustSeconds)
@@ -792,11 +809,13 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
       const metres = Math.hypot(dx, scene.town.z - scene.centre.z)
       townLevel.gain.setTargetAtTime(T.least + (1 - T.least) * Math.min(1, T.nearMetres / Math.max(1, metres)), now, MIX.bedRise)
       townPan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, dx / Math.max(1, scene.span))), now, MIX.bedRise)
+      nextBand = Math.max(nextBand, now)
       if (nextBand < until) {
         started.push({ key: 'bed.band', gain: townLevel.gain.value, pan: townPan.pan.value, at: nextBand })
         band(nextBand)
         nextBand += between(rng, T.band.everySeconds)
       }
+      nextBird = Math.max(nextBird, now)
       while (nextBird < until) {
         bird(nextBird)
         nextBird += between(rng, R.everySeconds)
@@ -807,6 +826,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
       const share = Math.min(1, near / (G.perResort * 2))
       crowd.gain.setTargetAtTime(G.murmur * Math.sqrt(share), now, MIX.bedRise)
       if (share > 0) {
+        nextLaugh = Math.max(nextLaugh, now)
         while (nextLaugh < until) {
           started.push({ key: 'bed.guests', gain: share, pan: 0, at: nextLaugh })
           const L = DAY_BED.laugh
@@ -824,6 +844,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
         }
       } else nextLaugh = until
       // A pen's animal calling: those in view more often and nearer; a meat-eater's only while in view.
+      nextCall = Math.max(nextCall, now)
       if (nextCall < until) {
         const pens = pensHeard(scene)
         const weights = pens.map((h) => (h.inView ? B.view.inViewWeight : 1))
@@ -842,6 +863,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
         nextCall += between(rng, P.everySeconds) / Math.min(P.callsMost, Math.max(1, pens.length * P.callsPerPen))
       }
       // A herd or pack loose: only while the view is close on it, its calls and its feet, more often the more there are.
+      nextHerd = Math.max(nextHerd, now)
       if (nextHerd < until) {
         const herds = herdsHeard(scene)
         const chosen = herds.length ? pick(rng, herds) : null

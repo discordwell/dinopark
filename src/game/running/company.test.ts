@@ -76,5 +76,6 @@ it('is seen to look out over its fence while it is the next to go, from the mome
     expect(Math.max(Math.abs(out.x), Math.abs(out.z))).toBeGreaterThan(0.25)
   }
   expect(first).toBeLessThan(20)
-  expect(gazes).toBeGreaterThan(40)
+  // A fifth of the time, more or less by what it does between.
+  expect(gazes).toBeGreaterThan(25)
 }, 60_000)

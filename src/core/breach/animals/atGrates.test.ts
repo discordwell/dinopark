@@ -37,7 +37,8 @@ function beside({ level }: BreachAct, g: LandGrate, metres: number): { readonly 
   }
   return null
 }
-const { pair, large } = firstWith(5, (n) => {
+// Where a large one comes over the middle of a grate with him beside it: not on every island (6 had none before 2027-01-01, 5 has none since).
+const { pair, large } = firstWith(6, (n) => {
   const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle), acts = j.areas.map((area, k) => layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }))
   const [p, l] = [overIn(acts, true), overIn(acts, false)]
   return p === null || l === null ? null : { pair: p, large: l }

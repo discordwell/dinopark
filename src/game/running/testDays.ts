@@ -16,7 +16,8 @@ import { actNow, setPark, settled } from '../../core/running/rounds.ts'
 import { tunnelCoaster, tunnelLine } from '../../core/running/tunnelBuilders.ts'
 import type { RunLog } from '../../core/running/step.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
+import { playZoo, toIsland } from './runDay.ts'
+import { ZOO_ENDS_AT } from '../../core/data/running.ts'
 import type { RunGameOptions } from './runGame.ts'
 
 /** For a tool that asks the same zoo twice: its months are played once (tools/areas/twoRules/harness.ts). */

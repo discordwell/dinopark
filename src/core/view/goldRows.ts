@@ -6,7 +6,7 @@ import type { Put } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { laidOn, refusedAt } from '../frontback/pieces.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { mindsWorks } from '../frontback/rules.ts'
 import { railOf } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { hypot2 } from '../geom/exactMath.ts'
@@ -39,7 +39,7 @@ export function createGoldRows(): GoldRows {
   }
   return {
     at(park, point, asked = null) {
-      if (park.round < STAR_ROUND.unspoilt) return null
+      if (!mindsWorks(park)) return null
       const seen = reading(park).pens.filter((p) => p.kept && p.spoiledBy.length)
       const far = (p: (typeof seen)[number]): number => { const r = railOf(p.pen); return hypot2(r.x - point.x, r.z - point.z) }
       for (const p of seen.map((p) => ({ p, d: p.pen.id === asked ? -1 : far(p) })).sort((a, b) => a.d - b.d)) { const row = rowOf(park, p.p.pen.id, p.p.pen.name, p.p.spoiledBy); if (row) return row }

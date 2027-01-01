@@ -17,7 +17,7 @@ import { TEAM } from '../data/control.ts'
 import { buildingsOf, doorOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { crossingsOn } from './crossings.ts'
 import { withDeeds } from './deeds.ts'
@@ -95,7 +95,7 @@ export const bigAfter = (on: number, storms: Storms | undefined): number => (sto
 
 export interface NextOut extends Next { readonly area: HeartId }
 export interface GoesOut extends Goes { readonly area: HeartId }
-interface Comes { readonly tick: number; readonly next: NextOut | null; /** In how many ticks. */ readonly ticks: number; /** Whom the Threat window names (unrest.ts `comingOf`), over all the areas. */ readonly all: readonly GoesOut[]; /** One is owed yet. */ readonly owed: boolean }
+interface Comes { readonly tick: number; readonly next: NextOut | null; /** In how many ticks. */ readonly ticks: number; /** Whom the Threat window names (unrest.ts `comingOf`), over all the areas. */ readonly all: readonly GoesOut[]; /** Those it does not name yet, and who will go all the same if they are kept as they are. */ readonly later: readonly GoesOut[]; /** One is owed yet. */ readonly owed: boolean }
 const comes = new WeakMap<Isle, Comes>()
 function comesOn(isle: Isle, tick: number): Comes {
   const was = comes.get(isle)
@@ -106,10 +106,11 @@ function comesOn(isle: Isle, tick: number): Comes {
   const firstOf = (all: typeof herds): NextOut | undefined => all.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]
   const late = moment(isle.seed, isle.outs), since = isle.outs > 0 ? tick - isle.lastOver : null, now_ = firstOf(herds), then = now_ && reckoned(now_, late, since, tick)
   // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
-  const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!, (tick % STEP_TICKS) / MONTH_TICKS) }))) ?? now_), months: now_.months, near: now_.near }
-  const storm = stormOn(isle), all = herds.flatMap(({ area, herd }) => comingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest).map(rested)
+  const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!) }))) ?? now_), months: now_.months, near: now_.near }
+  const storm = stormOn(isle), going = herds.flatMap(({ area, herd }) => goingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest)
   const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, late, since, (_, n): NextOut => ({ ...n, area: storm!.area }))
-  const now: Comes = { tick, next, ticks, all: withStorm(all, storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area })), owed: herds.some(({ herd }) => herd.owed !== null) }
+  const all = withStorm(going.filter(named).map(rested), storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area }))
+  const now: Comes = { tick, next, ticks, all, later: going.filter((g) => !all.some((a) => a.area === g.area && a.pen === g.pen)), owed: herds.some(({ herd }) => herd.owed !== null) }
   comes.set(isle, now)
   return now
 }
@@ -117,6 +118,8 @@ function comesOn(isle: Isle, tick: number): Comes {
 export const nextOn = (isle: Isle, tick: number): NextOut | null => comesOn(isle, tick).next
 /** Everybody the Threat window names, the soonest first. */
 export const comingOn = (isle: Isle, tick: number): readonly GoesOut[] => comesOn(isle, tick).all
+/** And whoever goes later than that, if they are kept as they are. */
+export const laterOn = (isle: Isle, tick: number): readonly GoesOut[] => comesOn(isle, tick).later
 /** The break the island would have now, by its pens, its fences and how they are fed. */
 export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
   const next = nextOn(isle, tick)

@@ -187,6 +187,14 @@ describe('R233: C under the prowling night', () => {
     input.release('ShiftLeft')
     expect(crouched(input)).toBe(false)
   })
+  // The check that plays whole nights on the page, 2027-01-01: on a slow machine C got him down and never up again.
+  it('pressed and let go within one picture it gets you down, and as quickly up again', () => {
+    const input = createInput(), tap = (): void => { input.press('KeyC', false); input.release('KeyC') }
+    for (const low of [true, false, true]) {
+      tap()
+      for (let i = 0; i < 40; i++) expect(crouched(input)).toBe(low)
+    }
+  })
   it('a pause, or another window, does not stand you up; another night does', () => {
     const input = createInput()
     input.press('KeyC', false); crouched(input)

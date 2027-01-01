@@ -10,7 +10,7 @@ import { struck } from './voices.ts'
 
 export interface Tune {
   /** Schedules the tune up to `until` at the park's growth (0 to 1). */
-  play(growth: number, until: number): void
+  play(growth: number, now: number, until: number): void
   /** Silences it at `at`, whatever it was in the middle of. */
   stop(at: number): void
 }
@@ -108,8 +108,9 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
   }
 
   return {
-    play(growth, until) {
+    play(growth, now, until) {
       if (stopped) return
+      next = Math.max(next, now)
       while (next < until) {
         for (const note of score.bar(growth).notes) play(note, next + note.beat * beat + human())
         next += bar

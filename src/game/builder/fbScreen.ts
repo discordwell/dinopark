@@ -29,7 +29,7 @@ import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
 import { landSays } from '../../core/view/landSays.ts'
-import { STAR_ROUND, hasKeepers } from '../../core/frontback/rules.ts'
+import { STAR_ROUND, hasKeepers, mindsWorks } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
@@ -718,7 +718,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
       // From the first lanes on, before the star for it comes.
-      const early = park.round < STAR_ROUND.unspoilt, mine = h.held.kind === 'moving' ? h.held.id : park.nextId
+      const early = !mindsWorks(park), mine = h.held.kind === 'moving' ? h.held.id : park.nextId
       const fronts = (early ? viewsLost(park, after) : viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null)).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
       const spoils = hasKeepers(park) ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       const gain = shownGain(park, pr)

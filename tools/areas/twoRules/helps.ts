@@ -168,6 +168,7 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   }
   // Nothing on the ground has guards there sooner: it says how soon they are, and there is no more to be done.
   if (!t.sel && t.least === 0.5 && t.pen && /first escape/.test(t.says) && !stationWould(before, t.pen)) return tell('', `guards in ${bad.toFixed(0)} s, and no station would be sooner`)
+  if (!t.sel && !isle && /first escape/.test(t.says)) return tell('', 'nothing is to be had against the first in the zoo, and nothing is promised')
   if (!t.sel && t.later) return tell('', `nothing to be had yet, and it says when: ${t.later}`)
   if (!t.sel) return tell('mute', 'no press')
   await timed('open', t.open)
@@ -183,7 +184,7 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   // The card that asks whether he goes to the island: that is where a zoo that closes leads.
   if (await shown(page, '.run-leave')) return tell('', 'asks whether he goes to the island')
   const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
-  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && /Security station\W+after your \w+ goal/.test(via) ? tell('', 'nothing to be had yet, and the window it leads to says when') : tell(how, via)
+  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && !isle && /No fence stops the first escape/.test(via) ? tell('', 'nothing is to be had against the first in the zoo, and the window it leads to says so') : tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`
   if (better <= (t.least ?? 0.001)) return tell('same', much)
@@ -244,7 +245,8 @@ async function few(asked: Asked, isle: boolean): Promise<Trouble[]> {
   const open = (): Promise<void> => guests(asked)
   await open()
   const rows = await asked.page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-win .b-short')].map((e) => ({ key: e.dataset.b ?? null, says: e.innerText.replace(/\s+/g, ' ').trim(), n: Number((e.querySelector('.brings')?.textContent ?? '').replace(/\D/g, '')) })))
-  return rows.map((r) => ({ at: 'guests window', says: r.says, bad: (g) => -(/room|seat/i.test(r.says) ? stays(g) : come(g)), open, sel: r.key ? `.b-win .b-short[data-b="${r.key}"]` : null, ...(r.n ? { said: /room|seat/i.test(r.says) || !isle ? Math.min(r.n, 20) : r.n } : {}), least: 0.5 }))
+  // Of a gate that was shut for a while the rating says what it cost: that has passed.
+  return rows.filter((r) => !/^Closed: /.test(r.says)).map((r) => ({ at: 'guests window', says: r.says, bad: (g) => -(/room|seat/i.test(r.says) ? stays(g) : come(g)), open, sel: r.key ? `.b-win .b-short[data-b="${r.key}"]` : null, ...(r.n ? { said: /room|seat/i.test(r.says) || !isle ? Math.min(r.n, 20) : r.n } : {}), least: 0.5 }))
 }
 /** The bar's own lines that name an animal and something wrong with it, each said of one it is true of. */
 async function lines(asked: Asked, isle: boolean, pens: readonly (Of & { readonly name: string })[], names: readonly string[]): Promise<void> {

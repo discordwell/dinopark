@@ -338,6 +338,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const loads = (arms: Arms): void => { const id = held ?? choice.now(), order: Order = { kind: 'arms', arms, ...(id === null ? {} : { unit: id }) }; if (takes(e, order)) give(order); else sound.play('ui.click', 0.5) }
   /** One press sends away those by the animal he has just clicked, or by the one that attacks first (core/control/clearing.ts); others he clicks on. The ring on the map, the button's words and what is called over it all ask here. */
   let next: { readonly key: string; readonly to: Clears | null } | null = null, meant: number | null = null
+  /** Whom a press on CLEAR would send away now; null while the button is grey. */
+  const clearsNow = (): Clears | null => (inside() && !big ? clearsNext() : null)
   const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.orders.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
   /** The one ring that is drawn: about the animal he has just clicked, else about the one that attacks first. */
   const ringNow = (): Ring | null => [...threats].sort((p, q) => Number(q.beast.id === meant) - Number(p.beast.id === meant) || (p.danger?.seconds ?? 999) - (q.danger?.seconds ?? 999)).map((x) => ringOf(e, x.beast)).find((r) => r !== null) ?? null
@@ -503,14 +505,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (!teaches || beat !== 'fight' || t < 1.6 || held !== null) return null
     const calm = quietOne(), hunts = e.beasts.find((b) => loose(b) && b !== calm), from = { x: width / 2, y: height - 120 * u }, at = ((t - 1.6) % 2.4) / 2.4
     if (hunts) return onTheirWay() ? null : { from, to: picture.beastAt(e, hunts, 1), t: at }
-    if (!calm || e.orders.some((o) => o.order.kind === 'clear')) return null
+    // Only to a button that does something: with the zoo closed there was nobody to send away, and it pointed at a grey one (2027-01-01).
+    if (!calm || e.orders.some((o) => o.order.kind === 'clear') || !clearsNow()) return null
     const b = bar.clear.getBoundingClientRect()
     return { from: { x: b.left - 180 * u, y: b.top - 120 * u }, to: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, t: at }
   }
   /** What is called over CLEAR, of a quiet one whenever the button would send away its people, and till it has. */
   const calls = (): string | null => {
     const calm = quietOne()
-    return inside() && !big && calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNext()?.beast === calm.id ? CALLS.quiet(calm.name) : null
+    return calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNow()?.beast === calm.id ? CALLS.quiet(calm.name) : null
   }
   /** And by the animal itself the first time of all, until somebody has been sent. */
   const asks = (): { readonly beast: number; readonly text: string } | null => {
@@ -528,7 +531,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
-    const can = inside() && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
+    const can = inside() && !big, to = clearsNow(), out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
     if ((beat === 'fetch' || beat === 'bill') && e.beasts.some((b) => b.fate === 'carried')) picture.fetch(k, e, (fetched = beat === 'fetch' ? Math.min(t, FETCH.all) : fetched), clock)
     else picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? ringNow() : null, wonNow(), asks())
     bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can || out_.some((b) => b.mood === 'wake') ? null : harmless ? { by: harmless.name, harmless: true } : ringNow() || e.guests.some((g) => about(g) && g.told >= 0 && g.mood !== 'stroll') ? 'leaving' : 'nobody') : { by: e.beasts[to.beast]!.name }, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])), stopsIn())

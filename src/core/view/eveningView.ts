@@ -1,11 +1,10 @@
 /** The night by lamplight as its card reads it (running/evening.ts), pure: who could be on the posters, which rides run late, which nights there are and how many more would come; and what is said of one that is planned, tonight's, or over. */
 import type { SpeciesId } from '../../contract/park.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
-import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_EVENING } from '../data/running.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { penById } from '../frontback/park.ts'
-import { eveningAhead, eveningBrings, eveningRefused, eveningsPast, ridesOpen, type EveningAsked, type EveningRefused } from '../running/evening.ts'
+import { eveningAhead, eveningBrings, eveningRefused, eveningsCome, eveningsPast, pastItsEnd, ridesOpen, type EveningAsked, type EveningRefused } from '../running/evening.ts'
 import { monthNamed, monthOf } from '../running/clock.ts'
 import { pull } from '../running/guests.ts'
 import { cashOf, type Evening, type Run } from '../running/state.ts'
@@ -23,16 +22,16 @@ export interface EveningView {
   readonly refused: EveningRefused | null
 }
 
-/** Null while none can be put on: not in the closing year, or one is planned already. */
+/** Null while none can be put on: before the last goal is met, or one is planned already. */
 export function eveningView(run: Run, picked: Partial<EveningAsked>): EveningView | null {
-  if (run.stage !== 'closing' || !run.move || eveningAhead(run)) return null
+  if (!eveningsCome(run) || eveningAhead(run)) return null
   const who = attentionOrder(run.park).flatMap(({ pen }) => { const p = penById(run.park, pen), coat = p && (p.coat ?? bornCoat(p.genes)); return p ? [{ pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }] : [] })
   const rides = ridesOpen(run.park), past = eveningsPast(run)
   if (!who.length) return null
   // Whoever has not had a night yet, and a ride if there is one.
   const pen = who.find((w) => w.pen === picked.pen)?.pen ?? (who.find((w) => !past.some((e) => e.pen === w.pen)) ?? who[0]!).pen
   const ride = picked.ride === null ? null : rides.find((r) => r.id === picked.ride)?.id ?? rides.at(-1)?.id ?? null
-  const can = RUN_EVENING.posters.map((_, ahead) => ahead).filter((ahead) => run.move!.month + ahead < MOVE_CLOCK.months && eveningRefused(run, { pen, ride, ahead }) !== 'late')
+  const can = RUN_EVENING.posters.map((_, ahead) => ahead).filter((ahead) => !pastItsEnd(run, ahead) && eveningRefused(run, { pen, ride, ahead }) !== 'late')
   const ahead = can.includes(picked.ahead ?? -1) ? picked.ahead! : can.includes(1) ? 1 : can[0] ?? 0, asked = { pen, ride, ahead }
   return {
     who, rides, asked, priceM: RUN_EVENING.priceM, haveM: cashOf(run), refused: eveningRefused(run, asked),

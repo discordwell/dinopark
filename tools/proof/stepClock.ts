@@ -17,8 +17,9 @@ export interface HandClock {
   /**
    * Runs `count` frames, frame k at k * frameMs of the page's time, with the page's own tasks run between two frames.
    * The first `unseen` of them are frames nobody will look at: the game runs them whole, and the GPU is spared (below).
+   * `ms`: these frames come so long after one another instead, as on a slow machine.
    */
-  run(count: number, unseen?: number): Promise<void>
+  run(count: number, unseen?: number, ms?: number): Promise<void>
   /** Runs the page's frame callbacks once at the time it is: the page draws as it stands and no clock on it moves; `unseen` as above. */
   redraw(unseen?: boolean): void
   /** Waits until every pointer lock asked for or given up has been answered, or 3 s of wall time have passed since it was. */
@@ -53,6 +54,8 @@ declare global {
 export function installStepClock(frameMs: number): void {
   let frame = 0
   let now = 0
+  /** What frames of another length than `frameMs` have put the clock on, or back, in all. */
+  let off = 0
   let nextId = 1
   let queued = new Map<number, FrameRequestCallback>()
   let running = new Map<number, FrameRequestCallback>()
@@ -187,10 +190,11 @@ export function installStepClock(frameMs: number): void {
       draw()
       blind = was
     },
-    async run(count, unseen = 0) {
+    async run(count, unseen = 0, ms = frameMs) {
       for (let k = 0; k < count; k++) {
         frame++
-        now = frame * frameMs
+        off += ms - frameMs
+        now = frame * frameMs + off
         blind = k < unseen
         callFrame()
         blind = false

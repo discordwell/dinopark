@@ -7,7 +7,7 @@
  */
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { THREAT_WORDS as SAYS, stationWay, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
+import { THREAT_WORDS as SAYS, stationWay, type Later, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
 import type { Pressed } from '../../core/view/penReason.ts'
 import { wayHtml, wayOf } from './wayOut.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
@@ -60,6 +60,8 @@ export interface ThreatCardView {
   readonly storm: (StormRow & { readonly guards?: number | null }) | null
   /** None has been out here yet. */
   readonly noneYet?: boolean
+  /** The first who will go later than it names anybody, as they are kept now. */
+  readonly later?: Later | null
   /** The last escape, in a line (outWords.ts OUT_WAS): a press opens its closing card. */
   readonly last?: string | null
 }
@@ -131,12 +133,12 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
     const key = `data-key="${esc(r.key)}"`, lacks = lacksOf(r)
     const costs = r.fence?.costs, guests = costs ? `<small>${esc(SAYS.fewer(costs.guests))}</small>` : ''
     const fence = r.lacks ? (r.lacks === 'station' && r.later ? `<button class="pay" disabled>${esc(SAYS.station)}<small>${esc(r.later)}</small></button>` : '') : r.later ? `<button class="pay" disabled>${esc(CARD_WORDS.fence)}<small>${esc(r.later)}</small></button>` : (calm && (r.fenced || r.holds)) || r.enough ? '' : r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(costs ? `${CARD_WORDS.fence}. ${costs.why}` : CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
-    return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<div class="whose"><button class="name" data-action="open" ${key}>${esc(r.name)}</button>${zone(r)}${r.next && r.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${r.when ? `<span class="when${r.soon ? ' soon' : ''}">${esc(asHead(r.when))}</span>` : calm ? `<span>${esc(SAYS.stands(r))}</span>` : ''}${lacks}${soon(r)}</div>${pays([fence, ...ways(r, only)])}</div>`
+    return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<div class="whose"><button class="name" data-action="open" ${key}>${esc(r.name)}</button>${zone(r)}${r.next && r.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${r.when ?? r.then ? `<span class="when${r.soon ? ' soon' : ''}">${esc(asHead((r.when ?? r.then)!))}</span>` : calm ? `<span>${esc(SAYS.stands(r))}</span>` : ''}${lacks}${soon(r)}</div>${pays([fence, ...ways(r, only)])}</div>`
   }
   /** Wire holds a fed one of its kind for good, as its card says: nothing is offered for it, and "Fence all" does not count it (the fifth jobs, 2026-12-30: "Fence $1.0M" beside each under "All fences hold."). */
   const fences = (r: ThreatRow): boolean => r.fence !== null && !r.enough && !r.lacks
   /** A button for what ends it where no fence does, and one for what brings guards where no road leads. `whose`: of two in one row. */
-  const ways = (r: ThreatRow, only: boolean, whose = ''): string[] => !r.way && !r.road && !r.later && r.lacks === 'station' && waited.has(r.key) ? [`<button class="pay" style="visibility:hidden" disabled data-action="helps" ${wayHtml(stationWay(cash), whose)}</button>`] : [r.way, r.road].flatMap((w, i, [first]) => (!w || (i > 0 && first?.action === w.action) ? [] : [`<button class="pay${only ? ' buy' : ''}" data-action="helps" data-key="${esc(r.key)}" ${wayHtml(w, whose)}</button>`]))
+  const ways = (r: ThreatRow, only: boolean, whose = ''): string[] => !r.way && !r.road && !r.later && !r.never && r.lacks === 'station' && waited.has(r.key) ? [`<button class="pay" style="visibility:hidden" disabled data-action="helps" ${wayHtml(stationWay(cash), whose)}</button>`] : [r.way, r.road].flatMap((w, i, [first]) => (!w || (i > 0 && first?.action === w.action) ? [] : [`<button class="pay${only ? ' buy' : ''}" data-action="helps" data-key="${esc(r.key)}" ${wayHtml(w, whose)}</button>`]))
   const pays = (keys: readonly string[]): string => { const all = keys.filter(Boolean); return all.length > 1 ? `<div class="pays">${all.join('')}</div>` : all.join('') }
   /** How soon guards would be there, at every one of them. */
   const soon = (r: ThreatRow): string => {
@@ -186,9 +188,9 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
       // Of two alone their own key is the one for all of them.
       all ||= wires.length > 1 && (!two || rest)
       // Nor is it said that all fences hold while one stands there that no fence helps.
-      const button = !all ? '' : wires.length ? `<button class="buy" data-action="all" ${priceM <= v.cashM + 1e-9 ? '' : unpaid(priceM)}>${esc(rows.some((r) => r.lacks && r.when) ? SAYS.others : SAYS.all)}: ${money(priceM)}</button>` : rows.some((r) => r.lacks && r.when) ? '' : `<p class="calm">${esc(SAYS.calm(v.noneYet === true))}</p>`
+      const button = !all ? '' : wires.length ? `<button class="buy" data-action="all" ${priceM <= v.cashM + 1e-9 ? '' : unpaid(priceM)}>${esc(rows.some((r) => r.lacks && r.when) ? SAYS.others : SAYS.all)}: ${money(priceM)}</button>` : rows.some((r) => r.lacks && r.when) ? '' : `<p class="calm">${esc(SAYS.calm(v.noneYet === true, v.later))}</p>`
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        (v.storm ? storm(v.storm, v.storm.station !== false && v.storm.shut && !wires.length) : '') + (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map((r) => (!two ? row(r, !all) : r === two[0] ? both(two[0]!, two[1]!, !rest) : r === two[1] ? '' : row(r, !all))).join('')}</div>` : v.storm ? '' : `<p class="calm">${esc(SAYS.calm(v.noneYet === true))}</p><div class="rows" data-scrolls="threat">${pens.map((r) => row(r, false, true)).join('')}</div>`) +
+        (v.storm ? storm(v.storm, v.storm.station !== false && v.storm.shut && !wires.length) : '') + (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map((r) => (!two ? row(r, !all) : r === two[0] ? both(two[0]!, two[1]!, !rest) : r === two[1] ? '' : row(r, !all))).join('')}</div>` : v.storm ? '' : `<p class="calm">${esc(SAYS.calm(v.noneYet === true, v.later))}</p><div class="rows" data-scrolls="threat">${pens.map((r) => row(r, false, true)).join('')}</div>`) +
         (rows.some((r) => fences(r) || r.fenced || r.first) || pens.some((r) => fences(r) && !r.holds) ? `<div class="foot">${button}${rows.some((r) => r.first && r.when) ? `<small>${esc(SAYS.first)}</small>` : ''}${rows.some((r) => fences(r) || r.fenced) || pens.length ? `<small>${esc(CARD_WORDS.fence)}: ${esc(CARD_WORDS.fenceDoes)}</small>` : ''}</div>` : '') +
         (v.last ? `<button class="last" data-action="last">${esc(v.last)} &#9656;</button>` : ''))
       place.at('threat', overlay.querySelector('.b-shield')?.getBoundingClientRect() ?? null, seconds, true)

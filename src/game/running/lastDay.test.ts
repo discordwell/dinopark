@@ -26,7 +26,8 @@ import { EVENING, LAST_TRAIN, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, la
 const PATIENCE = 900_000
 let run: Run
 beforeAll(() => {
-  run = playRunning(6, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed' }).run
+  // Till the zoo is told to close, and no further: in the year after that he says goodbye to the town himself.
+  run = playRunning(6, 'careful', { days: 16, coasters: 'good', lines: 'good', answers: 'closed' }).run
   while (run.move!.month < LAST_DAY.from) tickRun(run)
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park

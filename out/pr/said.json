@@ -1,0 +1,21 @@
+{
+ "pond": {
+  "after": [
+   {
+    "name": "a pool 1",
+    "words": "Bruno",
+    "file": "pond-a-pool-1.after.jpg"
+   },
+   {
+    "name": "no pool 2",
+    "words": "Daisy",
+    "file": "pond-no-pool-2.after.jpg"
+   },
+   {
+    "name": "a pool 3",
+    "words": "Oscar",
+    "file": "pond-a-pool-3.after.jpg"
+   }
+  ]
+ }
+}

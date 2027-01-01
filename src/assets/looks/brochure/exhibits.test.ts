@@ -1,4 +1,5 @@
 import { Box3, Mesh } from 'three'
+import { habitatPlan } from '../../../core/data/habitatPlan.ts'
 import { expect, it } from 'vitest'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { cellAt } from '../../../core/ids.ts'
@@ -24,6 +25,17 @@ it('places exactly one cut identically from plan or unordered survey cells', () 
   expect(exhibitPieces('stegosaurus', floor(48), 15)[0]!.variant).not.toBe(result[0]!.variant)
 })
 
+// Most pens were drawn with a pond, which three of four players took for the Pool a party had asked for (2027-01-01).
+it('has no water in any pen of itself, by day or by night', () => {
+  for (const species of residents) for (let id = 0; id < 6; id++) for (const look of ['builder', 'breach'] as const) {
+    const a = cut(species, id, species === 'compy' ? 3 : SPECIES[species].builder.side, look), paint = (a.root as Mesh).geometry.getAttribute('paint')
+    let wet = 0
+    for (let i = 0; i < paint.count; i++) if (Math.abs(paint.getW(i) - tile.pond) < 0.5) wet++
+    expect(wet, `${species} ${id} ${look}`).toBe(0)
+    a.dispose()
+  }
+})
+
 it.each(residents)('keeps all six %s orientations in bounds and identical after closing', (species) => {
   const side = species === 'compy' ? 3 : SPECIES[species].builder.side
   const cuts = new Set<string>()
@@ -32,8 +44,7 @@ it.each(residents)('keeps all six %s orientations in bounds and identical after 
     const b = cut(species, id, side, 'breach')
     const root = a.root as Mesh,
       geo = root.geometry
-    const points = geo.getAttribute('position'),
-      paint = geo.getAttribute('paint')
+    const points = geo.getAttribute('position')
     if (process.env.LOOK_COSTS) console.log('exhibit', species, id, points.count / 3, geo.userData.casts / 3)
     expect(a.clips).toEqual([])
     expect(root.children).toHaveLength(0)
@@ -50,16 +61,14 @@ it.each(residents)('keeps all six %s orientations in bounds and identical after 
       expect(box.min[axis]).toBeCloseTo(-12, 4)
     }
     expect(box.min.y).toBeGreaterThanOrEqual(-0.005)
-    let above = 0,
-      north = -12
+    let above = 0
     for (let i = 0; i < points.count; i++) {
       const x = points.getX(i),
         z = points.getZ(i)
       if (Math.abs(x) < 7.68 && z >= 1.44 && z <= 9.12) above = Math.max(above, points.getY(i) * side)
-      if (paint.getX(i) < 0.06 && paint.getZ(i) > 0.72 && paint.getY(i) > 0.64) north = Math.max(north, z)
     }
     expect(above, 'low cover in the roaming box').toBeLessThan(0.3)
-    expect(north, 'pond crosses the centre line').toBeLessThan(0)
+    for (const [, z, , d, bend, slope] of habitatPlan(species, id % 3).hollows) for (let s = -1; s <= 1; s += 0.05) expect(z + d * 1.07 * Math.sqrt(1 - Math.min(1, s * s)) + slope * s + bend * Math.sin(3.1 * s), 'hollow crosses the centre line').toBeLessThan(50)
     // Hash the tall landmarks only. Ground scatter alone cannot distinguish a layout.
     let hash = 0
     for (let i = 0; i < points.count; i++)

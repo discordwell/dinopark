@@ -155,5 +155,6 @@ it('a game kept while he sees to it goes on with him, his order and all', () => 
   for (let i = 0; i < MONTH_TICKS / 2; i++) { tickIsle(r); tickIsle(open.run) }
   expect([open.run.isle.planes, r.isle.planes]).toEqual([1, 1])
   // Not to the cent: guests on their way over to the next zone are no part of a save (crossOver.ts).
-  expect(Math.abs(open.run.isle.cashM - r.isle.cashM)).toBeLessThan(0.1)
+  // From nothing to two million on other islands; an order that is lost is ten times as much.
+  expect(Math.abs(open.run.isle.cashM - r.isle.cashM)).toBeLessThan(PLANES.bigger[0]!.priceM / 10)
 })

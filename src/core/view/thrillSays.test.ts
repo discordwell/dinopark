@@ -53,7 +53,7 @@ it('says on which side of the gap more would ride, and they would', () => {
 
 // A newcomer of 2027-01-01 took his from Thrill 3.8 to 6.1 for $26M and had 171 guests, then 196, then 155: longer and higher it goes fewer times a month, and more want to ride than it has seats.
 it('says before it is paid that a higher piece brings fewer guests, and of a ride that it has no seat free', () => {
-  const { run } = playRunning(2, 'careful', { days: 10, coasters: 'good', answers: 'closed', post: 'opens' }), has = { more: 0, fewer: 0, full: 0 }
+  const { run } = playRunning(3, 'careful', { days: 10, coasters: 'good', answers: 'closed', post: 'opens' }), has = { more: 0, fewer: 0, full: 0 }
   let park = { ...run.park, cashM: 1e5 }
   for (let n = 0; n < 5; n++) {
     const c = park.coasters![0]!, now = readCoaster(park, c)!

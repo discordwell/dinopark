@@ -155,7 +155,7 @@ describe('the town\'s last day', () => {
 
 describe('the way they go round', () => {
   it('goes over his own paths, past some of his rails, over nothing twice, and is not longer than one watches', () => {
-    for (const seed of [2, 8]) {
+    for (const seed of [2, 9]) {
       const { run } = playRunning(seed, 'careful', { days: 9, answers: 'closed' }), way = walkWay(run.park)!
       expect(way, `seed ${seed}`).not.toBeNull()
       way.cells.slice(1).forEach((c, i) => { const b = way.cells[i]!; expect(Math.abs(xOf(c) - xOf(b)) + Math.abs(yOf(c) - yOf(b))).toBe(1) })

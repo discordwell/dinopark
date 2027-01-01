@@ -136,7 +136,8 @@ describe('a pair and its eggs', () => {
     // Hunters of one kind do not mind each other: they pair.
     const hunters = find(watched!, 'velociraptor', (i) => read(i).brood!.pairs.length > 1)!
     expect(read(hunters).brood!.pairs.map((p) => p.species)).toEqual(['stegosaurus', 'velociraptor'])
-  })
+  // 18 seconds by itself, and beside others more than the usual 30.
+  }, 120_000)
 
   it('has a building of the player\'s for a wall as well as a house of its own', () => {
     // A raptor that looks on from where one house of his would shut it out.

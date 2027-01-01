@@ -6,7 +6,9 @@ import { councilSeal, cruiseSeal, paperSeal, parties, recordSeal, seal, televisi
 import type { SpeciesId } from '../../contract/park.ts'
 import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView.ts'
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
+import type { Later } from '../../core/view/threatRows.ts'
 import type { Short } from '../../core/view/whyGuests.ts'
+import type { RatingLoss } from '../../core/view/ratingView.ts'
 import type { GuestMonth, MoneyMonth, PenView } from '../bar/books.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
 import type { News } from '../bar/seam.ts'
@@ -37,6 +39,8 @@ export interface HudView {
   readonly told?: string | null
   /** None has been out here yet, and the first always comes. */
   readonly noneYet?: boolean
+  /** The first who will go later than that window names anybody, as they are kept now. */
+  readonly later?: Later | null
   /** That window is open. */
   readonly threatOpen: boolean
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
@@ -57,6 +61,8 @@ export interface HudView {
   readonly guests: readonly GuestMonth[]
   /** Why not more of them come, the largest reason first, and his pens by their stars: worked out while the window is open. */
   short(): readonly Short[]
+  /** What takes points from the rating, likewise. */
+  rated(): readonly RatingLoss[]
   pens(): readonly PenView[]
   /** What the clock will take besides its bills, said before it goes (R327). */
   readonly bills?: readonly BillRow[]

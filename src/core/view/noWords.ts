@@ -63,7 +63,7 @@ export const MOST = {
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: NO_WHY.late, months: NO_WHY.closed, lastDay: 'Farewell parade that month. Choose another.', pen: NO_WHY.gone, ride: NO_WHY.rideClosed,
+  closed: 'It comes after your last goal.', planned: 'One is planned already.', late: NO_WHY.late, months: NO_WHY.closed, lastDay: 'Farewell parade that month. Choose another.', pen: NO_WHY.gone, ride: NO_WHY.rideClosed,
 }
 
 /** Why the town's last day is not to be so; for want of money the button itself says it. */

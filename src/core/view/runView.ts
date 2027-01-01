@@ -30,7 +30,8 @@ import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import { nextNow, wireEnough } from '../running/escapes.ts'
-import { restless } from '../running/unrest.ts'
+import { COMFORTS, missingAt } from '../running/further.ts'
+import { disturbedAt, restless } from '../running/unrest.ts'
 import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
@@ -59,7 +60,7 @@ import { noSays, purseOf } from './noWords.ts'
 import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
-import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
 import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
@@ -78,7 +79,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -202,6 +203,9 @@ export interface Why {
 const goneName = ({ park, gone, events }: Run, id: number): string =>
   emptyOf(park, id)?.name ?? gone?.find((g) => g.pen === id)?.name ?? park.sold?.map((s) => s.pen ?? s.line ?? s.coaster).find((x) => x?.id === id)?.name
   ?? events.flatMap((e) => (e.kind === 'back' ? e.result.animals : [])).findLast((a) => a.pen === id)?.name ?? ''
+
+/** What guests came for by its name, whether or not it is there yet. */
+export const nameOrGone = (run: Run, id: number): string => run.offers?.sights.find((s) => s.pen === id)?.name || nameOf(run.park, id) || goneName(run, id) || NOW_GONE
 
 /** Whether more come than in the last month, and the one thing that did most of it. */
 export function whyToday(run: Run): Why {
@@ -356,7 +360,7 @@ function overNow(run: Run, line: FbLine, p: Party): string {
 }
 
 /** What would take more people where there was no room, as this zoo stands; '' where nothing would (day-1 saw them give up for days and never found what to do about it). */
-function roomHelps(park: FbPark, id: number): string {
+export function roomHelps(park: FbPark, id: number): string {
   const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
   if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
   if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
@@ -432,7 +436,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
     return does ? { ...count, held: { icon: worst.why, text: [text, room].filter(Boolean).join(' '), does } } : { ...count, held: FINE, note: text }
   }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).
-  return { ...count, held: r.kept && park.round < STAR_ROUND.unspoilt ? { icon: null, text: PEN_SAYS.starLater } : FINE }
+  return { ...count, held: r.kept && !mindsWorks(park) ? { icon: null, text: PEN_SAYS.starLater } : FINE }
 }
 
 /** What a path cell says: how many came this way today, and where it leads; and the pen on it too far to walk to. */
@@ -482,9 +486,6 @@ export interface OfferView {
   /** A third answer, where he may be asked again (R422). */
   readonly later?: string
 }
-/** Those who wait yet from months gone by, a small button each. */
-export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>
-  (run.waiting ?? []).flatMap((o) => { const pen = penById(run.park, o.pen); return pen && (o.kind === 'buyer' || o.kind === 'company' || o.kind === 'sign' || o.kind === 'museum') ? [{ month: o.month, says: WAITS_YET[o.kind](pen.name, o.nth) }] : [] })
 /** How many more a month come to a pen once whoever had it to himself for a month has gone, as the zoo draws now. */
 function visitBrings(run: Run, pen: number, kind: 'film' | 'class'): number {
   const s = sightsOf(run.park).find((x) => x.pen === pen)
@@ -553,7 +554,7 @@ export function threatView(run: Run): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = nextNow(run)
   if (!next) return { pen: null, pens: [], soon: false, warns: null }
-  const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
+  const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = openTo(run.park) >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[!fence ? 'hungry' : next.why === 'first' || next.storm ? 'soon' : 'fence'](names) : null }
 }
@@ -590,6 +591,8 @@ export interface AnimalView {
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
+  /** What a party that is to come would not see at its front yet, and what sets that there (further.ts). */
+  readonly visit?: { readonly text: string; readonly way: Way | null }
   /** When there will be one, while there is none to be had. */
   readonly fenceLater?: string | undefined
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null; /** Wire holds it for good: nobody is to pay for nothing (a60 of the fifteen jobs, 2026-12-29). */ readonly enough: boolean } | null
@@ -674,10 +677,21 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   return p.fence === 'wire' && !fenceLater(run.park, p) ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
+const visitsOf = new WeakMap<FbPark, Map<number, number | null>>()
+/** What a party that is to come would miss at a pen, with the key that sets all of it there at one press; no key where none of it finds room. */
+function visitOffer(run: Run, p: FbPen, cashM: number): AnimalView['visit'] {
+  const lacks = missingAt(run, p)
+  if (!lacks.length) return undefined
+  let known = visitsOf.get(run.park)
+  if (!known) visitsOf.set(run.park, (known = new Map()))
+  let priceM = known.get(p.id)
+  if (priceM === undefined) { const all = atItsRail(run.park, p.id, COMFORTS), set = all && act({ ...run.park, cashM: 1e6 }, all); known.set(p.id, (priceM = set?.ok ? set.priceM : null)) }
+  return { text: VISIT_LACKS(listOf(lacks.map((k) => PIECE_NAME[k].toLowerCase()))), way: priceM === null ? null : wayOut('visit', CARD_WORDS.furnish, priceM, cashM) }
+}
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
 const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
   const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
@@ -710,7 +724,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     // In the zoo from the morning on on which they asked; on the island from the first day.
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
-    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
+    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
     ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
@@ -758,7 +772,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const r = pr.refusal
     // What it would do here is said before it can be paid for: he was saving for one, and could not compare (day-3, 2026-12-25).
     if (r.code === 'cash') {
-      const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
+      const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, cashOf(run)), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
       return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
@@ -781,7 +795,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   if (house > 0) out.push(line(null, HAND_SAYS.monthly(house, gain ? gain * A_GUEST_M - house : null)))
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))
-  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : hasKeepers(park) ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
+  const spoilt = mindsWorks(park) ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : hasKeepers(park) ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
   // A pen where few could walk to it.
   const long = pr.stars !== null ? walkTo(pr.after, id) : 1
   if (mine) {
@@ -792,7 +806,10 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : HAND_SAYS.hungry, true))
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     } else if (!park.pens.length) out.push(line('bowl', HAND_SAYS.first(KEEPERS_AT)))
-    if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
+    const trains = disturbedAt(pr.after, mine.pen, mine.lack === 'bowl')
+    // On a row of its own: among the others it took the place of "Too far for almost all guests".
+    if (trains) out.push({ ...line(null, HAND_SAYS.trains(trains.months, trains.calm), true), own: true })
+    if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, openTo(park) >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))
     // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
@@ -812,4 +829,4 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
 
 /** The standing pens whose view is crossed out on the ground now, of these: the one clicked, and the one the advisor speaks of. */
 export const crossedOut = (park: FbPark, ...pens: readonly (number | null)[]): number[] =>
-  park.round < STAR_ROUND.unspoilt ? [] : [...new Set(pens.flatMap((p) => p ?? []))].filter((id) => (reading(park).pens.find((p) => p.pen.id === id)?.spoiledBy.length ?? 0) > 0)
+  !mindsWorks(park) ? [] : [...new Set(pens.flatMap((p) => p ?? []))].filter((id) => (reading(park).pens.find((p) => p.pen.id === id)?.spoiledBy.length ?? 0) > 0)

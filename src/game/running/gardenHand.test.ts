@@ -8,6 +8,7 @@ import { tunnelFeeds } from '../../core/frontback/serves.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { NOT_HERE, STATUE_STANDS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 
 /** What hears a click, with the panel it was given to. */
 const hears: { readonly on: Record<string, unknown>; readonly click: (e: unknown) => void }[] = []
@@ -226,10 +227,14 @@ it('over the ground next door it holds what it held: the same animal’s statue,
 
 // jobs-4, 2026-12-30 (a 24 to 31): the press on a hungry animal's line gave the plain tile, and $3.3M went into a tunnel that touched no pen.
 it('a tunnel taken into the hand for one animal is that one’s wherever he clicks, says what it is, and leaves the hand as it lies', () => {
-  const { run } = playRunning(2, 'careful', { days: 7 }), rich: FbPark = { ...run.park, cashM: 90 }, id = rich.nextId, isFed = (p: FbPark): boolean => reading(p).pens.find((x) => x.pen.id === id)!.kept
-  let park: FbPark | undefined
-  for (let i = 0; i < 2400 && !park; i++) { const t = act(rich, { type: 'pen', species: 'stegosaurus', corner: i >> 2, turn: TURNS[i % 4]!, fence: 'wire', way: 'back' }); if (t.ok && !isFed(t.park) && tunnelFeeds(t.park, id)) ({ park } = t) }
-  let on = 'here', now = park!
+  const fed = (p: FbPark, id: number): boolean => reading(p).pens.find((x) => x.pen.id === id)!.kept
+  // A zoo with ground where a staff path does not feed a new one and a tunnel would.
+  const { run, park, id } = firstWith(3, (n) => {
+    const { run: r } = playRunning(n, 'careful', { days: 7 }), rich: FbPark = { ...r.park, cashM: 90 }, its = rich.nextId
+    for (let i = 0; i < 2400; i++) { const t = act(rich, { type: 'pen', species: 'stegosaurus', corner: i >> 2, turn: TURNS[i % 4]!, fence: 'wire', way: 'back' }); if (t.ok && !fed(t.park, its) && tunnelFeeds(t.park, its)) return { run: r, park: t.park, id: its } }
+    return null
+  }), isFed = (p: FbPark): boolean => fed(p, id)
+  let on = 'here', now = park
   const hand = createGardenHand(fakePage(), {
     park: () => now, run: () => run, act(a) { const out = act(now, a); if (out.ok) now = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
     moments: () => [], ground: () => on, look() {}, aside() {}, covered: () => false,

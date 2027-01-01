@@ -8,6 +8,10 @@ import { ALL_ROUND, FB_SPECIES } from '../data/frontBack.ts'
 import { costsOn, handServed } from './servedOn.ts'
 import { animalName } from '../view/fbWords.ts'
 import { soonM, type Purse } from '../view/noWords.ts'
+import { ratingLost, type RatingLoss } from '../view/ratingView.ts'
+import { nameOrGone, roomHelps } from '../view/runView.ts'
+import { penById } from '../frontback/park.ts'
+import type { Run } from '../running/state.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
 import { SOUGHT, bestOf, does } from './places.ts'
@@ -142,3 +146,9 @@ export function pensOn(isle: Isle): readonly PenLine[] {
   const r = readIsle(isle)
   return byStars(r.areas.flatMap((a) => a.pens.map((row, i): PenLine => ({ to: goesTo({ area: a.area.id, kind: 'pen', id: row.pen }), pen: row.pen, name: a.site.pens[i]!.pen.name, species: a.site.pens[i]!.pen.species, stars: a.site.pens[i]!.stars, guests: guestsAt(r, a, row), lack: row.lack }))))
 }
+
+/** What takes points from the island's rating, over all its zones. */
+export const ratingIsle = (runs: ReadonlyMap<HeartId, { readonly run: Run }>): readonly RatingLoss[] => ratingLost([...runs].map(([area, { run }]) => ({ area, run, today: run.today, past: run.past })), ({ area, run }, id, why) => {
+  const name = nameOrGone(run, id), to = (kind: 'pen' | 'zone'): string => goesTo({ area, kind, id })
+  return why === 'full' && roomHelps(run.park, id) ? { name, to: to(penById(run.park, id) ? 'pen' : 'zone') } : why === 'far' ? { name, to: to('zone'), tray: 'rides' } : { name }
+})
