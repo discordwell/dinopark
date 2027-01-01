@@ -52,7 +52,7 @@ import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
 /** How the hand takes what is shut. */
 const GRIPS = {
-  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
+  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press', bars: 'take',
 } as const satisfies Record<LockedThing['what'], string>
 
 /** 592: how his hand slides off what he only tapped at (SLIPS); null: it does not. */

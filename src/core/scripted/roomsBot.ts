@@ -16,7 +16,7 @@ import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
 import { usableOf } from '../breach/usable.ts'
-import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, openDoorAt, penGround, stairAt, standsOpen, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
+import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, openDoorAt, opensToHim, penGround, stairAt, standsOpen, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
 import { floorBelow } from '../land/place/below.ts'
 import { holesIn, rimOf } from '../breach/holes.ts'
 import { below as inTunnelNow, spotOf } from '../ground/world.ts'
@@ -143,7 +143,8 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
 function outBy(level: BreachLevel, b: BreachState, zone: number, by: ReadonlySet<string>): { readonly at: Vec2; readonly use: Vec2; readonly on?: Vec2; readonly metres: number } | null {
   const room = level.rooms![zone]!, dug = level.land!.below!, night = b.rooms!.zones[zone]!
   const all = [
-    ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, ...((b.rooms!.arches?.[n] ?? 0) >= 1 ? { on: add(m.at, scale(m.out, 2)), more: by.has(`below:bars:${m.cell}`) ? 400 : 0 } : { more: by.size > 0 ? 40 : 12 }) })),
+    // Those that lead past the shut gate do not give (roomPlace.ts opensToHim).
+    ...dug.mouths.flatMap((m, n) => ((b.rooms!.arches?.[n] ?? 0) < 1 && !opensToHim(level, b, m) ? [] : [{ at: add(m.at, scale(m.out, -1)), use: m.at, ...((b.rooms!.arches?.[n] ?? 0) >= 1 ? { on: add(m.at, scale(m.out, 2)), more: by.has(`below:bars:${m.cell}`) ? 400 : 0 } : { more: by.size > 0 ? 40 : 12 }) }])),
     ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(standsOpen(h, b.rooms) ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) || by.has(`below:door:${h.pen}`) ? 400 : 0) }])),
     // Up by a hole, over its earth: in a pen that somebody is up in as dear as that one's door.
     ...holesIn(level, b.rooms).flatMap((h) => { const up = rimOf(level, h.g)[0], pen = up === undefined ? undefined : room.pens.find((x) => within(up, squareOf(level, x))); return up === undefined ? [] : [{ at: h.earth.foot, use: h.earth.at, more: (pen === undefined || pen.hold === 'out' ? 8 : 95) + (by.has(h.key) ? 400 : 0) }] }),

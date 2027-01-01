@@ -6,6 +6,7 @@
 import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import { cellX, cellY } from '../ids.ts'
+import type { LandTunnelMouth } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { HallWay, PenNight, RoomLevel, RoomsNight, ZoneRoom } from '../../contract/room.ts'
 import { floorBelow } from '../land/place/below.ts'
@@ -19,6 +20,7 @@ import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
+import { townSide } from './townWall.ts'
 import { below, groundAt } from '../ground/world.ts'
 import { aloft, offTheGround, inATunnel } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
@@ -446,6 +448,13 @@ export function archAt(level: BreachLevel, player: You): number | null {
   const n = level.land?.below?.mouths.findIndex((m) => distance(player.at, m.at) <= ARCH.reachMetres + m.half && Math.abs(dot(sub(player.at, m.at), m.out)) <= ARCH.reachMetres && onSill(level, player, m.y)) ?? -1
   return n < 0 ? null : n
 }
+
+/**
+ * Whether the bars of a yard's ramp give under his hand from inside: those that lead out past the zone's shut gate are held by the sensors that hold that, and go up when it does. Till 2027-01-01 they were wound up at once (island 10's landing), and who came out there stood behind
+ * the locked gate and looked for a winch for it.
+ */
+export const opensToHim = (level: BreachLevel, b: Pick<BreachState, 'mapNight'>, m: LandTunnelMouth): boolean =>
+  b.mapNight?.gateOpens !== undefined || b.mapNight?.gateUnlocked !== undefined || !townSide(level, add(m.at, scale(m.out, m.long + 1)))
 
 /** The front of a hall's terminal, where his hand goes round its casing. */
 export const casingAt = (room: Pick<RoomLevel, 'lever'>): Vec2 => add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))

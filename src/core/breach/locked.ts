@@ -11,6 +11,7 @@
  */
 import { sillOf, type PenAt } from './roomPlace.ts'
 import type { SiteCell } from '../../contract/ids.ts'
+import type { LandTunnelMouth } from '../../contract/land.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, ShutKind } from '../../contract/ownHands.ts'
@@ -79,6 +80,11 @@ export function boltedDoor(level: BreachLevel, { h, zone }: Pick<PenAt, 'h' | 'z
   return { id: `bolt:${zone}`, what: 'bay', at: { x: h.gate.at.x, y: sillOf(level, h) + 1.24, z: h.gate.at.z }, along: { x: -out.z, z: out.x }, half: 0.4, zone }
 }
 
+/**
+ * The bars of a ramp, from where they do not open to him: from outside, or from inside where they lead past the zone's shut gate. The remark at usable.ts `arch` said since 2026-12-29 that he has words for them here, and there were none: no hand went to them, and E was silent.
+ */
+export const shutBars = (m: LandTunnelMouth): LockedThing => ({ id: `bars:${m.cell}`, what: 'bars', at: { x: m.at.x, y: m.y + 1.15, z: m.at.z }, along: { x: m.out.z, z: 0 - m.out.x }, half: m.half - 0.2 })
+
 /** Where your hand lies on it from where you stand. */
 export function handOn(t: LockedThing, you: Vec2): Vec2 {
   if (t.box !== undefined) { const { min, max } = t.box; return { x: Math.max(min.x, Math.min(max.x, you.x)), z: Math.max(min.z, Math.min(max.z, you.z)) } }
@@ -93,7 +99,7 @@ export const secondRoll = (id: string | number, at: LockedThing['at'], zone?: nu
 /** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
 export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
 const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
-const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine'])
+const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine', 'bars'])
 
 /** Of what his hand has tried, what it knows of everywhere: the kinds, and no one door of the place he leaves. */
 export const kindsTried = (hands: { readonly tried?: readonly string[] }): readonly string[] => (hands.tried ?? []).filter((x) => SHUT_KINDS.has(x))

@@ -9,6 +9,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
+import type { LandTunnelMouth } from '../../contract/land.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { LOW_DOOR } from '../data/roomArt.ts'
 import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
@@ -26,9 +27,9 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
+import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll, shutBars } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { archAt, beforeDoor, casingAt, gateAt, gateOf, inHisTunnel, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
+import { archAt, beforeDoor, casingAt, gateAt, gateOf, inHisTunnel, openDoorAt, opensToHim, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { offTheGround } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
@@ -122,7 +123,7 @@ export type RoomUsable =
   | { readonly kind: 'bottle'; readonly slot: number | null; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young' | 'scope'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'mapNight' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young' | 'scope'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -226,13 +227,16 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   const n = archAt(level, b.player)
   if (n !== null) {
     const m = level.land!.below!.mouths[n]!, up = (b.rooms.arches?.[n] ?? 0) >= 1
-    // From outside nothing moves them: there his hand finds nothing (locked.ts has what he says).
-    if (!up && (at.x - m.at.x) * m.out.x + (at.z - m.at.z) * m.out.z < 0) add({ kind: 'arch', n, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, b.useHeld)
+    // From outside nothing moves them, nor from inside where they lead past the zone's shut gate: there they rattle (`usableOf`, locked.ts shutBars).
+    if (!up && within(m, at) && opensToHim(level, b, m)) add({ kind: 'arch', n, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, b.useHeld)
   }
   const climb = climbAt(level, b.rooms, b.player)
   if (climb !== null) add({ kind: 'hole', climb, at: climb.hand }, climb.up ? BREAKS_IN.heap.along : 1, false)
   return found
 }
+
+/** Whether he stands inside the bars of a ramp, and not on its slope. */
+const within = (m: LandTunnelMouth, p: Vec2): boolean => (p.x - m.at.x) * m.out.x + (p.z - m.at.z) * m.out.z < 0
 
 /** What use works of his gondola from where he is, with how far off his look it is. */
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
@@ -402,6 +406,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (t.zone === undefined && level.heights !== undefined && !clear(level, yourEye(level, b.player), before)) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
   }
+  const nth = b.rooms === undefined ? null : archAt(level, b.player), ramp = nth === null ? undefined : level.land!.below!.mouths[nth]!
+  if (ramp !== undefined && (b.rooms!.arches?.[nth!] ?? 0) < 1 && !(within(ramp, at) && opensToHim(level, b, ramp))) locked(shutBars(ramp))
   // R371: the bolt that went home behind him.
   const g = gateAt(level, b.player, b.rooms)
   if (g !== null && boltHolds(b, g)) locked(boltedDoor(level, g))

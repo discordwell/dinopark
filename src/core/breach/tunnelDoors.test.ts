@@ -3,15 +3,18 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { HallWay } from '../../contract/room.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { floorBelow } from '../land/place/below.ts'
 import { firstWith, isleWith, legTo } from '../testing/isleWith.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { gateAt, inHisTunnel } from './roomPlace.ts'
+import { pickUpMap } from './map.ts'
+import { stepMapNight } from './mapNight.ts'
+import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 
 /** An island whose landing has a hall's door in the wall of a tunnel, and a ramp. */
@@ -46,5 +49,35 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
     const wall = { a: add(mid, scale(side, -3)), b: add(mid, scale(side, 3)), from: d.y - 3, to: d.y + 3 }, walled = { ...level, land: { ...level.land!, below: { ...below, walls: [...below.walls, wall] } } }
     expect(gateAt(walled, b.player, b.rooms)).toBeNull()
     for (const m of below.mouths) for (const w of doors) { const p = add(m.at, scale(m.out, 0.5)); expect(usableOf(level, stands(p, groundAt(level, p), w.door.at))?.kind).not.toBe('way') }
+  })
+})
+
+describe('the bars of a ramp', () => {
+  /** That ramp as if it came up on the town's side of the gate: the gate put where its slope ends. */
+  const pastTheGate = (m: (typeof below.mouths)[number]): typeof level => { const yaw = Math.atan2(m.out.x, m.out.z); return { ...level, way: { ...level.way!, town: { ...level.way!.town, gate: { ...level.way!.town.gate, at: add(m.at, scale(m.out, m.long - 1)), yaw } } } } }
+  it('are wound up from inside; from outside they rattle under his hand, and so they do from inside where they lead past the zone’s shut gate, till that opens', () => {
+    for (const m of below.mouths) {
+      const slope = add(m.at, scale(m.out, 0.9)), from = usableOf(level, stands(slope, groundAt(level, slope), m.at))
+      expect(from?.kind === 'locked' ? from.thing.what : from?.kind, 'from outside').toBe('bars')
+      const past = pastTheGate(m), b = stands(add(m.at, scale(m.out, -0.9)), m.y, m.at), shut = usableOf(past, b)
+      expect(opensToHim(past, b, m)).toBe(false)
+      expect(shut?.kind === 'locked' ? shut.thing.what : shut?.kind, 'past the gate').toBe('bars')
+      expect(usableOf(past, { ...b, mapNight: { ...b.mapNight!, gateUnlocked: b.tick } })?.kind, 'the gate’s sensors seen to').toBe('arch')
+    }
+    // Most of a zone's ramps lead into the zone.
+    const b = stands(below.mouths[0]!.at, 0, below.mouths[0]!.at), free = below.mouths.filter((m) => opensToHim(level, b, m))
+    expect(free.length).toBeGreaterThan(0)
+    for (const m of free) expect(usableOf(level, stands(add(m.at, scale(m.out, -0.9)), m.y, m.at))?.kind, 'into the zone').toBe('arch')
+  })
+  it('he says that the gate is locked at the gate, and not in the tunnel under it', () => {
+    const t = below.tunnels[0]!, at = { x: (t.a[0] + t.b[0]) / 2, z: (t.a[1] + t.b[1]) / 2 }, { gate } = level.way!.town, way = { ...level.way!, town: { ...level.way!.town, at, gate: { ...gate, at: add(at, scale(forward(gate.yaw), -1)) } } }
+    const says = (feet: number, land: typeof level.land): boolean => {
+      const b = stands(at, feet, at), long = (b.tick - 200 * TICK_HZ) as typeof b.tick, events: GameEvent[] = []
+      const now = { ...b, map: b.map ?? pickUpMap(level, b.tick), mapNight: { ...b.mapNight!, armedAt: long, wrecksFound: long, radioAt: long, gateFound: long, lockdown: { tick: long, at: 'airfield' as const } } }
+      stepMapNight({ ...level, land: land!, way }, now, now, false, events)
+      return events.some((e) => e.kind === 'gateStill')
+    }
+    expect(says(t.a[2], { ...level.land!, below: { ...below, tunnels: [] } }), 'with no tunnel there').toBe(true)
+    expect(says(t.a[2], level.land)).toBe(false)
   })
 })
