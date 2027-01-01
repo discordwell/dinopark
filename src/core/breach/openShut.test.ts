@@ -65,7 +65,7 @@ const on = (level: BreachLevel, p: Vec2): Spot => ({ ...p, y: groundAt(level, p)
 
 describe('what looks open is open, what looks shut is shut', () => {
   it('a round door has its leaf and is used from his tunnel, also where the animal of its pen stands in the house tonight', () => {
-    const { act, it: asleep } = zoneWith(1, (a) => pensIn(a.level).find(({ h }) => h.stall !== undefined && h.keeps !== undefined && a.level.land?.below?.doors.some((d) => d.pen === h.pen) === true)?.h.pen ?? null), { level } = act
+    const { act, it: asleep } = zoneWith(6, (a) => pensIn(a.level).find(({ h }) => h.stall !== undefined && h.keeps !== undefined && a.level.land?.below?.doors.some((d) => d.pen === h.pen) === true)?.h.pen ?? null), { level } = act
     // And so has every other on that ground: none is shut by the ground alone.
     for (const d of level.land!.below!.doors) expect(pensIn(level).some(({ h }) => h.pen === d.pen && h.comesUp === true), `the door of pen ${d.pen}`).toBe(true)
     const pen = pensIn(level).find(({ h }) => h.pen === asleep && h.comesUp === true)!.h, door = level.land!.below!.doors.find((d) => d.pen === asleep)!, from = put(act, { ...pen.gate.outside, y: door.y }, pen.gate.at)
@@ -75,7 +75,7 @@ describe('what looks open is open, what looks shut is shut', () => {
   }, 120_000)
 
   it('behind the store of a keepers’ yard he walks, up its steps he comes on to the dock, and a round goes out between its rails', () => {
-    const { act, it: yard } = zoneWith(1, (a) => breachScenery(a.level, a.park, a.risk).entities.find((e) => e.asset === 'building.yard') ?? null), { level } = act, w = worldOf(level)
+    const { act, it: yard } = zoneWith(6, (a) => breachScenery(a.level, a.park, a.risk).entities.find((e) => e.asset === 'building.yard') ?? null), { level } = act, w = worldOf(level)
     const c = Math.cos(yard.facing), s = Math.sin(yard.facing), at = (x: number, z: number): Spot => on(level, { x: yard.at.x + (x * c + z * s) * yard.scale, z: yard.at.z + (z * c - x * s) * yard.scale })
     // Between the store's back and the rail, along all of it.
     const [a, b] = [at(8, -11.25), at(-4, -11.25)], went = goes(put(act, a, b), 12, { moveZ: 1 }).breach.player
@@ -83,14 +83,14 @@ describe('what looks open is open, what looks shut is shut', () => {
     const foot = at(YARD.steps.x, YARD.steps.foot + 0.5), up = goes(put(act, foot, at(YARD.steps.x, 0)), 3.5, { moveZ: 1 }).breach.player
     expect(up.feet! - foot.y).toBeCloseTo(YARD.dock.high * YARD.scale, 1)
     // Out by its left side, where nothing stands before the rail; the rail itself holds him.
-    const inside = put(act, at(-10.9, 4), at(-14, 4)), { player } = inside.breach, eye = yourEye(level, player), stop = lineStop(level, eye, forward(player.yaw), 0, 4, roundStops(goneNow(level, inside.breach)))
+    const inside = put(act, at(-10.9, 2), at(-14, 2)), { player } = inside.breach, eye = yourEye(level, player), stop = lineStop(level, eye, forward(player.yaw), 0, 4, roundStops(goneNow(level, inside.breach)))
     expect(stop.by === null || stop.by === 'ground' || !stop.by.id.startsWith('yard')).toBe(true)
-    expect(fitsAt(w, at(-11.82, 4), groundAt(level, at(-11.82, 4)), PLAYER.radius, HEIGHTS.you.stand)).toBe(false)
+    expect(fitsAt(w, at(-11.82, 2), groundAt(level, at(-11.82, 2)), PLAYER.radius, HEIGHTS.you.stand)).toBe(false)
   }, 120_000)
 
   it('at the foot and at the head of every stair of a zone’s houses he goes on', () => {
-    const { act } = zoneWith(1, (a) => (a.level.houses?.houses.some((h) => h.plan === 'motherHouse') === true ? true : null)), { level } = act, w = worldOf(level), held: string[] = []
-    const walked = (from: Spot, d: Vec2, far: number): { readonly far: boolean; readonly at: Spot } => { const end = goes(put(act, from, add(from, d)), far / PLAYER.walk + 1, { moveZ: 1 }).breach.player; return { far: (end.at.x - from.x) * d.x + (end.at.z - from.z) * d.z > far, at: { ...end.at, y: end.feet! } } }
+    const { act } = zoneWith(6, (a) => (a.level.houses?.houses.some((h) => h.plan === 'motherHouse') === true ? true : null)), { level } = act, w = worldOf(level), held: string[] = []
+    const walked = (from: Spot, d: Vec2, far: number, crouch = false): { readonly far: boolean; readonly at: Spot } => { const end = goes(put(act, from, add(from, d)), far / (crouch ? PLAYER.crouch : PLAYER.walk) + 1, { moveZ: 1, crouch }).breach.player; return { far: (end.at.x - from.x) * d.x + (end.at.z - from.z) * d.z > far, at: { ...end.at, y: end.feet! } } }
     for (const h of level.houses!.houses.filter((x) => x.plan === 'motherHouse')) for (const s of surfacesOf([h])) {
       if (s.axis === null || Math.abs(s.y1 - s.y0) < 1) continue
       const { min, max } = s.box, along = s.axis, wide = (along === 'x' ? max.z - min.z : max.x - min.x) / 2
@@ -98,16 +98,16 @@ describe('what looks open is open, what looks shut is shut', () => {
         const d: Vec2 = along === 'x' ? { x: end, z: 0 } : { x: 0, z: end }, edge: Vec2 = { x: d.x === 0 ? (min.x + max.x) / 2 : end < 0 ? min.x : max.x, z: d.z === 0 ? (min.z + max.z) / 2 : end < 0 ? min.z : max.z }, high = end < 0 ? s.y0 : s.y1
         const from = add(edge, scale(d, -0.8)), y = floorAt(w, from, high + 1)
         if (!fitsAt(w, from, y, PLAYER.radius, HEIGHTS.you.stand)) continue
-        // Straight on, or off it to a side from as far as he comes.
+        // Straight on, stooped where it goes in under the boards, or off it to a side from as far as he comes.
         const on_ = walked({ ...from, y }, d, 1.3)
-        if (!on_.far && ![{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => walked(on_.at, a, wide + 0.5).far)) held.push(`${high.toFixed(1)} up at ${edge.x.toFixed(1)},${edge.z.toFixed(1)}`)
+        if (!on_.far && !walked({ ...from, y }, d, 1.3, true).far && ![{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => walked(on_.at, a, wide + 0.5).far)) held.push(`${high.toFixed(1)} up at ${edge.x.toFixed(1)},${edge.z.toFixed(1)}`)
       }
     }
     expect(held).toEqual([])
   }, 120_000)
 
   it('the command center is as square to his feet as to his eyes, and its door keeps him out', () => {
-    const { act } = zoneWith(1, (a) => (a.level.byRoad !== true && a.level.geometry.colliders.some((c) => c.id.startsWith('bunker:')) ? true : null)), { level } = act, w = worldOf(level), dome = openingPoint(level, { u: 0, v: 32 }), door = openingPoint(level, { u: 0, v: 0 }), facing = Math.atan2(door.x - dome.x, door.z - dome.z)
+    const { act } = zoneWith(6, (a) => (a.level.byRoad !== true && a.level.geometry.colliders.some((c) => c.id.startsWith('bunker:')) ? true : null)), { level } = act, w = worldOf(level), dome = openingPoint(level, { u: 0, v: 32 }), door = openingPoint(level, { u: 0, v: 0 }), facing = Math.atan2(door.x - dome.x, door.z - dome.z)
     const stands = (p: Vec2): boolean => fitsAt(w, p, groundAt(level, p), PLAYER.radius, HEIGHTS.you.stand)
     // No corner of it has room for him: each outline's own corners, a hand inside.
     for (const [x0, x1, z0, z1] of FOOTPRINTS['building.bunker:breached']!) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]] as const) {
@@ -123,7 +123,7 @@ describe('what looks open is open, what looks shut is shut', () => {
   }, 120_000)
 
   it('a wall of a sunk pen he begins to climb at a walk he is over, and none he sinks back from', () => {
-    const { act } = zoneWith(1, (a) => ((a.level.land?.pits ?? []).some((p) => p.pen !== undefined && p.y < 0) ? true : null)), { level } = act, w = worldOf(level), g = groundOf(level.land!), sank: string[] = []
+    const { act } = zoneWith(6, (a) => ((a.level.land?.pits ?? []).some((p) => p.pen !== undefined && p.y < 0) ? true : null)), { level } = act, w = worldOf(level), g = groundOf(level.land!), sank: string[] = []
     let over = 0
     for (const [k, e] of g.edges.entries()) {
       if (e.pen === undefined || k % 3 !== 0) continue
@@ -152,7 +152,7 @@ describe('what looks open is open, what looks shut is shut', () => {
   }, 120_000)
 
   it('the leaves of the great gate, once it stands open, stop no round', () => {
-    const { act } = zoneWith(1, (a) => (a.level.byRoad === true && a.level.rooms !== undefined ? true : null)), { level } = act, { at: gate, yaw } = level.way!.town.gate, from = add(gate, scale(forward(yaw), 6))
+    const { act } = zoneWith(6, (a) => (a.level.byRoad === true && a.level.rooms !== undefined ? true : null)), { level } = act, { at: gate, yaw } = level.way!.town.gate, from = add(gate, scale(forward(yaw), 6))
     const shot = (night: BreachAct): string | null => { const { player } = put(night, on(level, from), gate).breach, by = lineStop(level, yourEye(level, player), forward(player.yaw), 0, 9, roundStops(goneNow(level, night.breach))).by; return by === null || by === 'ground' ? null : by.id }
     const tick = 9000 as BreachAct['breach']['tick'], open = { ...act, breach: { ...act.breach, tick, mapNight: { ...act.breach.mapNight!, gateOpens: 8000 as typeof tick } } }
     expect(shot({ ...act, breach: { ...act.breach, tick } })).toMatch(/way:gate/)
@@ -173,7 +173,7 @@ describe('what looks open is open, what looks shut is shut', () => {
       }
       return Math.max(0, ...[...by.values()].map((ys) => Math.max(...ys) - Math.min(...ys)))
     }
-    const { act } = zoneWith(1, (a) => (falls(a.level) > 1.2 ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
+    const { act } = zoneWith(6, (a) => (falls(a.level) > 1.2 ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
     for (const c of level.geometry.colliders) {
       if (!/^(fence|groundFence):/.test(c.id) || c.shape.kind !== 'wall') continue
       const { a, b } = c.shape, n = Math.max(1, Math.round(distance(a, b)))

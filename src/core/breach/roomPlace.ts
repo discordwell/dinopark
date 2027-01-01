@@ -410,7 +410,7 @@ function walledOff(level: BreachLevel, you: You, door: Vec2): boolean {
   if (level.heights === undefined || far < 0.35) return false
   const feet = you.feet ?? groundAt(level, you.at), under = below(level, { ...you.at, y: feet }) !== null, y = feet + PLAYER.eyeHeight * 0.7, d = scale(sub(door, you.at), 1 - 0.3 / far), to = add(you.at, d)
   const slim = (c: Collider): boolean => c.shape.kind === 'circle' && c.shape.radius < 0.3
-  return collidersIn(worldOf(level).set, { min: { x: Math.min(you.at.x, to.x), z: Math.min(you.at.z, to.z) }, max: { x: Math.max(you.at.x, to.x), z: Math.max(you.at.z, to.z) } }, (c) => c.blocksMove && c.id.startsWith('below:') === under && !slim(c) && !c.id.startsWith('edge:') && (c.band === undefined || (c.band.from < y && c.band.to > y)))
+  return collidersIn(worldOf(level).set, { min: { x: Math.min(you.at.x, to.x), z: Math.min(you.at.z, to.z) }, max: { x: Math.max(you.at.x, to.x), z: Math.max(you.at.z, to.z) } }, (c) => c.blocksMove && (!under || c.id.startsWith('below:')) && !slim(c) && !c.id.startsWith('edge:') && (c.band === undefined || (c.band.from < y && c.band.to > y)))
     .some((c) => raySpan(c.shape, you.at, d) !== null)
 }
 
