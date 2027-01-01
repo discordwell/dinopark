@@ -7,6 +7,7 @@ import { penById, penEnds, type FbPark } from '../../core/frontback/park.ts'
 import { DAY_TICKS, months } from '../../core/running/clock.ts'
 import { ridesOpen } from '../../core/running/evening.ts'
 import { playRunning } from '../../core/running/play.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { enter, tickRun } from '../../core/running/step.ts'
 import type { Run } from '../../core/running/state.ts'
 import { lastDayPicks, lastDayView } from '../../core/view/lastDayView.ts'
@@ -27,8 +28,11 @@ const PATIENCE = 900_000
 let run: Run
 beforeAll(() => {
   // Till the zoo is told to close, and no further: in the year after that he says goodbye to the town himself.
-  run = playRunning(6, 'careful', { days: 16, coasters: 'good', lines: 'good', answers: 'closed' }).run
-  while (run.move!.month < LAST_DAY.from) tickRun(run)
+  run = firstWith(6, (seed) => {
+    const run = playRunning(seed, 'careful', { days: 16, coasters: 'good', lines: 'good', answers: 'closed' }).run
+    while (run.move && run.stage === 'closing' && run.move.month < LAST_DAY.from) tickRun(run)
+    return run.stage === 'closing' && run.park.coasters?.length && run.park.pens.length > 4 ? run : null
+  }, 24, 'a coaster and five animals as its last day may be asked for')
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park
   if (!enter(run, { tick: run.tick, kind: 'lastDay', walk: pens.slice(0, 5).map((p, i) => ({ pen: p.id, float: i % 2 === 0 })), sky: [pens[0]!.id], ride: ridesOpen(run.park)[0]!.id, face: pens[1]!.id, ahead: 0 })) throw new Error('no last day')
