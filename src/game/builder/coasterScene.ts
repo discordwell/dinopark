@@ -73,7 +73,8 @@ export interface CoasterModel {
   readonly mpp: number
 }
 
-const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+/** How a station is turned on its square. */
+export const STATION_YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 const CHALK = { ink: [1, 0.985, 0.93], share: 0.55, held: 0.3 }
 /** The chalk by how fast the train is there: metres a second, and the ink from there on. */
 export const SPEED_INKS: readonly (readonly [number, string])[] = [[0, '#2a6f97'], [8, '#2ec4c7'], [12, '#a7cf39'], [16, '#ffd23f'], [20, '#ff9a3a'], [24, '#ed4034']]
@@ -93,7 +94,7 @@ function legClear(room: RideRoom, p: TrackPoint, before: TrackPoint, ground: num
 }
 const propsKept = new WeakMap<readonly TrackPoint[], { readonly look: CoasterStyle; readonly id: number; readonly room: RideRoom | null; readonly kind: FbPark['kind']; readonly owner: FbPark['owner']; readonly out: readonly number[] }>()
 /** Where along a track it is held up: by the squares it may stand on, timber often and steel seldom. Nobody's walk, lane or pen has a leg in it, and no ride goes through one. */
-function propsOf(park: FbPark, id: number, station: CoasterStation, points: readonly TrackPoint[], look: CoasterStyle): readonly number[] {
+export function propsOf(park: FbPark, id: number, station: CoasterStation, points: readonly TrackPoint[], look: CoasterStyle): readonly number[] {
   // Asked in every frame: told again while nothing under it has changed.
   const room = rideRoomOf(park), known = propsKept.get(points)
   if (known && known.look === look && known.id === id && known.room === room && known.kind === park.kind && known.owner === park.owner) return known.out
@@ -175,8 +176,8 @@ export function createCoasterScene(): CoasterScene {
   const spotsFor = (run: TrackRun): readonly TrackSpot[] => { let s = spotsKept.get(run); if (!s) spotsKept.set(run, (s = spotsOf(run.points, run.whole))); return s }
 
   const stationAt = (m: Cut, st: CoasterStation, look: CoasterStyle, ink: CoasterInks, room: RideRoom | null = null): void => {
-    const x0 = (xOf(st.corner) + 1) * M, z0 = (yOf(st.corner) + 1) * M, c = Math.cos(YAW[st.turn]), s = Math.sin(YAW[st.turn])
-    m.at([x0, 0, z0], YAW[st.turn], () => coaster.station(m, look, ink, (x, z, low, top) => !room?.strikes(x0 + x * c + z * s, z0 - x * s + z * c, 0.6, low, top)))
+    const x0 = (xOf(st.corner) + 1) * M, z0 = (yOf(st.corner) + 1) * M, c = Math.cos(STATION_YAW[st.turn]), s = Math.sin(STATION_YAW[st.turn])
+    m.at([x0, 0, z0], STATION_YAW[st.turn], () => coaster.station(m, look, ink, (x, z, low, top) => !room?.strikes(x0 + x * c + z * s, z0 - x * s + z * c, 0.6, low, top)))
   }
   /** What lies between the rails: the chains, and the brakes. */
   const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) { if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)); if (q.to.brake) coaster.brake(m, spots.slice(q.a, q.b + 1)) } }

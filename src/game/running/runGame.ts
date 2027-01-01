@@ -159,7 +159,8 @@ import { boxOf } from '../bar/window.ts'
 import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, zooWhen, type Evening } from './zooBar.ts'
 import { barPage } from '../bar/bar.ts'
 import { furnishes, quietPens } from '../bar/boards.ts'
-import { pieceUnder } from '../../core/view/gardenView.ts'
+import { TALL, pieceUnder } from '../../core/view/gardenView.ts'
+import { zooRideUnder, type RideUnder } from './ridesUnder.ts'
 import { towerAt, towerPlaces, towerRows, type TowerAt } from '../../core/view/towerHand.ts'
 import { towerRings } from '../builder/towerRings.ts'
 import { BACK } from '../bar/books.ts'
@@ -275,6 +276,8 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 const AT_HAND = 150
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
+/** Metres up: what of a ride is higher than this is over the heads of those who stand about it. */
+const HEADS_M = 4
 const M = CELL_WORLD_METRES
 /** Metres of half the window's height over which a piece of the garden is a few pixels. */
 const GARDEN_FAR = 60
@@ -556,6 +559,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const at = held || rides.holding() || garden.holding() !== null || !building() ? null : screen.pointer(), p = at && pieceUnder(run.park, at.x, at.z)
     return p ? { id: p.id, sign: signUnder('prop.sign.gate', 'platform.tower') } : null
   }
+  /** The ride he points at with nothing in his hand, by what is drawn of it. */
+  const rideNow = (): RideUnder | null => { const at = held || rides.holding() || garden.holding() !== null || !building() ? null : screen.pointer(); return at && zooRideUnder(run.park, at, screen.metresPerPixel()) }
   const own = createOwnWay({ read: ownWayKept, write: keepOwnWay })
   /** His key is held (R407). */
   let asks = false
@@ -595,8 +600,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return
       }
       // A piece of the garden before a sign that is only there because he points into its pen, and with the garden's tray open before all else (2026-12-29).
-      const piece = pieceNow()
-      if (piece && (furnishes() || piece.sign === null || quietPens(run.park, screen.half(), [inspecting]).some((p) => p.id === piece.sign))) { naming = asked = null; inspecting = null; folkCard.close(); place.close(); rides.close(); garden.open(piece.id); sound?.play('ui.click', 0.6); return }
+      const ride = rideNow(), opensRide = (): void => { tab = 'rides'; rides.open(ride!.id) }, piece = pieceNow()
+      if (piece && !(ride && ride.up > TALL[run.park.decor!.find((p) => p.id === piece.id)!.kind]) && (furnishes() || piece.sign === null || quietPens(run.park, screen.half(), [inspecting]).some((p) => p.id === piece.sign))) { naming = asked = null; inspecting = null; folkCard.close(); place.close(); rides.close(); garden.open(piece.id); sound?.play('ui.click', 0.6); return }
       // A sign is its animal's, whatever ground or post of an open ride lies behind it (D183, D191).
       const signed = held || rides.holding() ? null : signUnder('prop.sign.gate', 'platform.tower')
       // The morning at the yard (R410): one of the six spoken to, and then the animal he is to go to.
@@ -644,6 +649,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       folkCard.close()
       if (!held && rides.pick()) return
       if (!held) {
+        // Over people's heads it is what he sees there; lower down whoever stands on it is.
+        if (ride && ride.up > HEADS_M) return opensRide()
         naming = null
         asked = null
         const guest = guestAt()
@@ -657,6 +664,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           inspecting = null
           return
         }
+        if (ride) return opensRide()
         const { park } = run
         const owner = park.owner[cell] ?? -1
         if (isRide(park, owner)) {

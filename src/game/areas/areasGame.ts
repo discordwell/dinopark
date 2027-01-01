@@ -3044,6 +3044,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (on && on !== active) { setActive(on); movedFor = slid; if (lines.has(active) && lines.hand().pick()) return }
       if (thing?.is.kind === 'piece') return opensPiece(thing.on, thing.is.id)
       if (thing?.is.kind === 'crate') { tab = 'animals'; if (tool?.kind !== 'crate') hold({ kind: 'crate', key: thing.is.id }); return }
+      if (thing?.is.kind === 'ride') { tab = 'rides'; lines.now().open(thing.is.id); return }
       const c = cellAt(pointer), owner = c === null ? -1 : areaOf(r.isle, active)?.site.owner[c] ?? -1
       if (!thing && isRide(areaOf(r.isle, active)?.site ?? {}, owner)) { tab = 'rides'; lines.now().open(owner); return }
       if (thing?.is.kind === 'gate') { inspect = null; asked = { kind: 'gate' }; if (lines.has(active)) lines.now().close(); sound('ui.card', 0.7); return }
@@ -3114,7 +3115,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && !tool && !carried && view.half <= WHOLE_FROM && !looking && garden.hand.holding() === null && !lining() ? scene.groundAt(pointer.x, pointer.y) : null
     if (!g) return null
     const { areas, crates } = r.isle, drawn = (id: HeartId): Drawn[] => { const at = scene.stageOf(id); return at ? areaOf(r.isle, id)!.site.pens.flatMap((p) => { const b = at.animalAt(p.id); return b ? [{ pen: p.id, x: b.x, z: b.z, long: b.long, tall: b.tall }] : [] }) : [] }
-    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates, false, drawnThere)
+    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates, false, drawnThere, (2 * view.half) / Math.max(1, innerHeight))
   }
   /** This pen's sign hangs there only for as long as he points at the pen (bar/boards.ts). */
   const signGives = (pen: number | undefined): boolean => pen === undefined || quietPens(areaOf(r.isle, active)!.site, view.half, [inspect?.kind === 'pen' ? inspect.id : null]).some((p) => p.id === pen)
@@ -3129,7 +3130,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const windowOf = (is: Pointed['is'] | null, c: number | null): Inspect | null => {
     const area = areaOf(r.isle, active)!
     if (is?.kind === 'nursery' && is.id === area.nursery?.id) return pick(area.nursery.corner)
-    return is === null ? (c === null ? null : pick(c) ?? houseOn(area, c) ?? (byTrail(area.ride, pointOf(pointer)) && !isPath(area.site.kind[c]!) ? { kind: 'loop' } : null)) : is.kind === 'piece' || is.kind === 'crate' || is.kind === 'gate' ? null : is
+    return is === null ? (c === null ? null : pick(c) ?? houseOn(area, c) ?? (byTrail(area.ride, pointOf(pointer)) && !isPath(area.site.kind[c]!) ? { kind: 'loop' } : null)) : is.kind === 'piece' || is.kind === 'crate' || is.kind === 'gate' || is.kind === 'ride' ? null : is
   }
   const HALLS: ReadonlySet<string> = new Set(OF_THE_HALL)
   const pick = (c: number): Inspect | null => {
