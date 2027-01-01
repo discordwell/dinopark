@@ -23,6 +23,7 @@ import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 import { createGoldEdge, redOf } from './goldEdge.ts'
+import { FITS_EDGE } from '../builder/edgeMark.ts'
 import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
@@ -458,7 +459,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
   const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
-  const edge = createGoldEdge(host)
+  const edge = createGoldEdge(host, { colour: '#ffb928', icon: FITS_EDGE })
   const tool: LineHand = {
     glass() {
       const park = host.park()

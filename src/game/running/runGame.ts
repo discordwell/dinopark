@@ -350,8 +350,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const at = held.part.type !== 'building' ? null : held.part.kind === 'station' ? guardSpots?.guardSpot(park, pen, comesHere(false)) : yardToFeed(park, pen)
     return at ? { ...at, side: BUILDING_SIDE } : null
   }
-  /** The way round it takes by itself on a square: on that place the one that feeds it. */
-  const itsTurn = (park: FbPark, of: Held, cell: number): Turn => { const y = placeFor(park); return y && heldCorner(park, of, cell, y.turn) === y.corner ? y.turn : bestTurn(park, of, cell, turn, gain) }
+  /** The way round it takes by itself on a square: on that place the one that feeds it, and on the best place the one it is the best with. */
+  const itsTurn = (park: FbPark, of: Held, cell: number): Turn => { const y = placeFor(park) ?? (of.kind === 'part' && of.part.type === 'pen' ? goodSpot(park, of.part.species) : null); return y && heldCorner(park, of, cell, y.turn) === y.corner ? y.turn : bestTurn(park, of, cell, turn, gain) }
   let inspecting: number | null = null
   /** Where the button went down last, on the plan. */
   let pressedAt: { readonly x: number; readonly z: number } | null = null

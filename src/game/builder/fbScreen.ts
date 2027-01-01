@@ -33,7 +33,7 @@ import { STAR_ROUND, hasKeepers } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
-import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
+import { FITS_EDGE, GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { boardHangs, buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldWay, fitsKept, lostLines, momentPast, openFirst, ownerMoment, saleSign, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { YARD_DOES, ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
@@ -59,7 +59,7 @@ import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { betweenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
-import { goodSpot } from '../../core/view/goodSpot.ts'
+import { bestPlaceM } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from './leastKept.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
@@ -596,7 +596,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * gold square's (zoo-1 looked for ground a keeper reaches in about twenty places).
    */
   /** What the best place for the animal in hand costs with the way to it. */
-  const bestM = ({ park, held }: FbModel): string | null => { const spot = held?.kind === 'part' && held.part.type === 'pen' ? goodSpot(park, held.part.species) : null; return spot && money(spot.priceM) }
+  const bestM = ({ park, held }: FbModel): string | null => { const m = held && bestPlaceM(park, held); return m === null ? null : money(m) }
   /** The place the star is for, and where the star stands if that is over the place itself; at the window's edge it is a button (edgeMark.ts). On the star he means the place: at the edge no pen was to be seen while he pointed at it (player a of 2026-12-30). */
   let star: { readonly cell: number; readonly over: { readonly x: number; readonly y: number } | null } | null = null
   const mouse = { x: -1, y: -1 }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
@@ -1388,7 +1388,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Refused by the ground, the nearest that would take it (view/nearFit.ts): what the hand calls white is pointed at too while it is off the window.
       const blocked = hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code) ? { hand, held: m.held } : null
       const white = blocked ? nearFit(m.park, blocked.held, cellOf(xOf(blocked.hand.corner) + (blocked.hand.side >> 1), yOf(blocked.hand.corner) + (blocked.hand.side >> 1)), ways(m))?.cells ?? [] : []
-      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE, says: BEST_PLACE(bestM(m)) }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
+      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: FITS_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE, says: BEST_PLACE(bestM(m)) }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
