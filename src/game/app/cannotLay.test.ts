@@ -6,13 +6,17 @@ import { whileItIsLaid } from './cutNight.ts'
 import { legsOf } from './journeyLegs.ts'
 
 vi.mock('../../core/journey/legs.ts', () => ({ headedFor: () => 'road', journeyToward: () => ({}), stepInto: (_: unknown, laid: unknown) => laid }))
-vi.mock('../../core/journey/layAnyway.ts', () => ({ layAnyway: () => { throw new Error('no') } }))
+/** What the page itself lays, where it can. */
+let lays: (() => unknown) | null = null
+const asked = vi.fn()
+vi.mock('../../core/journey/layAnyway.ts', () => ({ layAnyway: () => { asked(); if (lays === null) throw new Error('no'); return lays() } }))
 /** A worker that cannot lay it, and the page cannot either: its own way to try is that same stand-in, which has none. */
 class Fails { onerror: (() => void) | null = null; postMessage(): void { queueMicrotask(() => this.onerror?.()) } terminate(): void {} }
 
 let covers: number
 beforeEach(() => {
   covers = 0
+  lays = null
   const canvas = () => ({ style: {}, getContext: () => ({ createImageData: () => ({ data: new Uint8ClampedArray(4), width: 1 }), putImageData() {} }), remove() { covers-- } })
   vi.stubGlobal('document', { createElement: canvas, body: { append() { covers++ } } })
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 1))
@@ -39,6 +43,19 @@ it('tells him who stands in a gate with nothing behind it, and not before he is 
   legs.ahead(act)
   await soon()
   expect(fails).not.toHaveBeenCalled()
-  for (let i = 0; i < 5; i++) expect(legs.next(act)).toBeNull()
+  for (let i = 0; i < 5; i++) { expect(legs.next(act)).toBeNull(); await soon() }
   expect(fails).toHaveBeenCalledTimes(1)
+})
+
+it('lays the next one on the page where no worker is to be had, and not before it is dark: the page stands still for it', async () => {
+  const legs = legsOf({} as Isle), act = { journey: { seen: ['landing'], leg: { kind: 'area' } } } as unknown as BreachAct, laid = { act: 'breach', park: {} }
+  lays = () => laid
+  asked.mockClear()
+  legs.ahead(act)
+  await soon()
+  expect(asked).not.toHaveBeenCalled()
+  expect(legs.next(act)).toBeNull()
+  await soon()
+  expect(asked).toHaveBeenCalledTimes(1)
+  expect(legs.next(act)).toBe(laid)
 })

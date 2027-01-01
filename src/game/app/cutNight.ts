@@ -92,7 +92,7 @@ export const layOneNight = (cut: BreachAct, built?: MapSource, how?: Laying): Pr
   offThePage({ cut, ...(built === undefined ? {} : { built: mapOf(built) }), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
 
 /** The night on an island as it stands: on one of its areas, or a leg of the night across it (R339), its first or one laid while he is still on the leg before. */
-export const layOnIsle = (isle: Cuttable, on: HeartId | Journey): Promise<BreachAct> => offThePage(asked(isle, on), () => here(isle, on))
+export const layOnIsle = (isle: Cuttable, on: HeartId | Journey, /** Where no worker is to be had the page lays it, and stands still for it: not before this. */ dark?: Promise<void>): Promise<BreachAct> => offThePage(asked(isle, on), async () => (await dark, here(isle, on)))
 /** The night of an area for one who only visits it (R444), begun at once: it takes some seconds, and he is on his way there meanwhile. `drop`: he goes another way, or not at all. */
 export function layVisitTo(isle: Isle, area: HeartId, visit: VisitKind): { readonly night: Promise<BreachAct>; drop(): void } {
   // A worker of its own: the great night that is laid ahead stays where it is.
