@@ -436,7 +436,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const spot = { x: a.x + base.x, z: a.z + base.z, r: 'half' in a ? a.half * WINDOW : (a.long + a.tall) * WINDOW }
       if (!looked.some((s) => Math.hypot(s.x - spot.x, s.z - spot.z) < spot.r / 4)) for (const s of stages.values()) if (s.root.parent === root) s.whole()
       looks = [...looks, spot]
-      const hidden = [...st.boards(), over3d].filter((o) => o.visible)
+      const hidden = [...st.boards(), over3d, high.root].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
@@ -470,8 +470,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
-      // From high up it is another drawing: over the near one while it comes, and then alone.
-      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm })
+      // From high up it is another drawing: over the near one while it comes, and then alone. Not while he looks into the ground, or sets something down on it.
+      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || tunnels?.on === true || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm })
       const near = high.there < 1
       if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far && near; for (const f of walls.fences) f.visible = !far }
       if (made) for (const o of made.wild) o.visible = near
