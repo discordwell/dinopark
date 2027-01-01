@@ -143,13 +143,6 @@ export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
  */
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
 export const LIT_GROUND = 'It fits on the light squares, best on the gold ones.'
-/**
- * Round twenty-three (stranger Y): a second animal of a kind drew +30 to +56 guests against the first's +112, and
- * nothing said why. Said once, when an animal the park already has is first in hand. `share`: NOVELTY's.
- */
-export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
-  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first’s guests.`
-
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()}: move a pen.`
 /** Round twenty-three, stranger Y (047): 'save' on the round's last day, when no day is left to buy in before the verdict. */

@@ -400,13 +400,6 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
   museum: { promised: (who) => `Sold: ${who}’s statue goes at month’s end.`, fetched: (who, m) => `The museum picked up ${who}’s statue: +${sum(m)}.` },
 }
 export const GIFT_BACK = 'Keep it after all'
-/** Whoever asked in a month gone by and waits yet, on a small button under the purse. */
-export const WAITS_YET: Readonly<Record<'buyer' | 'company' | 'sign' | 'museum', (who: string, nth: number) => string>> = {
-  buyer: (who, nth) => `${nth ? 'The shipping man' : 'The rancher'} still asks for ${who}`,
-  company: (who, nth) => `${nth ? 'The twins still ask' : 'The small zoo still asks'} for ${who}`,
-  sign: (who) => `The two still ask for ${who}’s sign`,
-  museum: (who) => `The museum still asks for the statue of ${who}`,
-}
 /** Under the price of what goes for half of it, in the list. */
 export const SALE_TILL = 'this month'
 /** The advisor, at each of DinoTopia's animals: the one that goes for half its price now. */
@@ -418,8 +411,6 @@ export const LOBBY_SAYS = {
   answer: (says: string): string => `“${says}”. The lobbyists failed: the zoo must close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
-/** The row the cards are folded to while something is in his hand (D311): whose they are. */
-export const FOLDED = { who: (from: readonly string[]): string => (from.length > 2 ? `${from[0]!}, and ${from.length - 1} more` : from.join(', and ').replace(/, and (An?|The|Two|Somebody)\b/g, (s) => s.toLowerCase())), when: 'When your hands are free.' } as const
 export const PASS = { button: 'Skip to next month', brought: (month: number): string => `in ${monthNamed(month)}` } as const
 
 /** A letter that lies there, not opened (R308): on the strip. */

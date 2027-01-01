@@ -123,14 +123,6 @@ export function heldPriceM(park: FbPark, held: Held): number {
 }
 export const heldPaid = (park: FbPark, held: Held): boolean => heldPriceM(park, held) <= park.cashM + 1e-9
 
-/** An animal in hand the park already has: which of its kind it would be and its share of the first's draw (NOVELTY); null otherwise. */
-export function repeatKind(park: FbPark, held: Held | null): { readonly species: SpeciesId; readonly nth: number; readonly share: number } | null {
-  if (held?.kind !== 'part' || held.part.type !== 'pen') return null
-  const species = held.part.species
-  const nth = park.pens.filter((p) => p.species === species).length + 1
-  return nth < 2 ? null : { species, nth, share: NOVELTY[Math.min(nth, NOVELTY.length) - 1]! }
-}
-
 /**
  * A click with a part in hand that the core refuses, on a pen: the pen whose card it opens, the part put down.
  * Round twenty-three (stranger Y): with a keeper yard in hand the advisor said "Click a pen to move it." and a click

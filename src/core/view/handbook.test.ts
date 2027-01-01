@@ -7,6 +7,7 @@ import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, RATING } from '../data/areas.ts'
 import { MONTH_TICKS, TOLD, UNREST } from '../data/breaks.ts'
+import { ZOO_ENDS_AT } from '../data/running.ts'
 import { STORM } from '../data/storm.ts'
 import { LAB } from '../data/breeding.ts'
 import { COASTER_ANSWERS, COASTER_CLEAR } from '../data/coaster.ts'
@@ -26,7 +27,7 @@ import { CLOSING_STAGE } from './handbookClosing.ts'
 import { FOUND_STAGE } from './handbookFound.ts'
 import { ISLAND_STAGE } from './handbookIsland.ts'
 import { NIGHT_STAGE } from './handbookNight.ts'
-import { bound, type Article } from './handbookSays.ts'
+import { ANIMALS, bound, type Article } from './handbookSays.ts'
 
 /** The handbook as it is at each of its stages, in their order, and the file whose text comes with each. */
 const STAGES = [['the first day', []], ['the notice', [CLOSING_STAGE]], ['the island found', [CLOSING_STAGE, FOUND_STAGE]], ['the island', [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE]], ['the night', [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE, NIGHT_STAGE]]] as const
@@ -65,6 +66,10 @@ describe('the handbook takes its numbers from the tables', () => {
   it('and a number put into it changes its text', () => {
     // The tables are read as the page is made: what stands there is what stands in the text.
     expect(textOf('why-guests-come')).toContain(`| Tyrannosaurus | ${FB_SPECIES.tyrannosaurus.crowd} |`)
+    // The one that no zoo sells is named as that, and nobody else (2027-01-01).
+    const never = ANIMALS.filter((s) => FB_SPECIES[s].round >= ZOO_ENDS_AT)
+    expect(never).toEqual(['tyrannosaurus'])
+    expect(textOf('why-guests-come')).toContain('No tyrannosaurus is for sale in the zoo.')
     expect(textOf('safety-of-a-zone')).toContain(`A zone starts at ${RATING.base}.`)
     expect(textOf('when-it-comes')).toContain(`from the ${BIG_ONE.from}th month`)
   })

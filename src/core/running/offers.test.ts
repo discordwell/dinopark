@@ -14,7 +14,7 @@ import { STEP_TICKS } from './unrest.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { giftGoes, offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
-import { offerView, packSays, waitsView } from '../view/runView.ts'
+import { offerView, packSays } from '../view/runView.ts'
 import { CLOSING_LINE, PACK_READY } from '../view/runWords.ts'
 import { settled } from './rounds.ts'
 import { sightsOf } from './sights.ts'
@@ -62,7 +62,6 @@ describe('a question about one of his own that nobody has answered', () => {
     if (run.offer) enter(run, { tick: run.tick, kind: 'offer', take: false })
     nextMonth(run)
     expect(run.waiting?.map((o) => [o.kind, o.month])).toEqual([['museum', month]])
-    expect(waitsView(run)).toEqual([{ month, says: `The museum still asks for the statue of ${run.park.pens.find((p) => p.id === of)!.name}` }])
     // Beside whatever this month asks, which stays as it is.
     const now = run.offer, cash = cashOf(run), statues = (): number => (run.park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === of).length, had = statues()
     expect(offerView(run, run.waiting![0]!)?.patient).toBe(true)

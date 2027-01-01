@@ -3,7 +3,6 @@ import { expect, it } from 'vitest'
 import { readIsle } from '../../core/areas/reading.ts'
 import { NOTHING } from '../../core/areas/looksFor.ts'
 import { pairOn, stepped } from '../../core/testing/nursery.ts'
-import { FOLDED } from '../../core/view/runWords.ts'
 import { nextStep } from '../../core/areas/goal.ts'
 import { BAR_CSS } from '../bar/style.ts'
 import { WINDOW_CSS } from '../bar/window.ts'
@@ -39,13 +38,6 @@ it('what he shows of his design on the main screen is hidden by no rule of the b
   const isle = pairOn('triceratops', { marking: ['stripes', null] }, { marking: ['stripes', null] }), want = { species: 'triceratops', name: 'Tiger', genes: { marking: ['stripes', 'stripes'] } } as const
   const html = stripHtml(want, nextStep(isle, want), () => null, false, 0), at = isle.areas[0]!.site.pens.map((p) => ({ kind: 'pen', area: 'landing', pen: p.id }))
   expect([...html.matchAll(/data-b="fly" data-at='([^']+)'[^>]*>(\w+)</g)].map((m) => [JSON.parse(m[1]!), m[2]])).toEqual([[at[0], 'Ada'], [at[1], 'Bea']])
-})
-
-// D311: "the cards of offers cover the map's right side".
-it('whoever waits while something is in his hand is one row, by name', () => {
-  expect(FOLDED.who(['The Book of Records'])).toBe('The Book of Records')
-  expect(FOLDED.who(['A sculptor', 'The airline'])).toBe('A sculptor, and the airline')
-  expect(FOLDED.who(['A sculptor', 'The airline', 'Class 3b'])).toBe('A sculptor, and 2 more')
 })
 
 // D322: "'Find them good homes' is chosen by itself as soon as I ask for less".

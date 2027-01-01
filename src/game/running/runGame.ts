@@ -164,7 +164,7 @@ import { towerAt, towerPlaces, towerRows, type TowerAt } from '../../core/view/t
 import { towerRings } from '../builder/towerRings.ts'
 import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
-import { ratingOf } from '../../core/view/ratingView.ts'
+import { ratingOf, ratingZoo } from '../../core/view/ratingView.ts'
 import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherStill } from '../../core/view/furtherWords.ts'
@@ -1328,6 +1328,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     speed: setSpeed,
     why(to, key) {
       const pen = Number(to), p = penById(run.park, pen)
+      if (!p && rideById(run.park, pen) && building()) { inspecting = null; tab = 'rides'; return rides.open(pen) }
       if (!p) return
       if (key === 'round') card.means('round')
       const side = sideOf(p)
@@ -1960,7 +1961,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tunnels: hasTunnels(run.park) ? { on: tunnelView.on() } : null,
       alarm: goesNow(), told: run.talk?.name ? TOLD_OF(run.talk.name, talkShare(run.talk, run.tick) - 1) : null, noneYet: run.met.length === 0, ended: run.ended ? { n: Math.floor(run.lastOver / MONTH_TICKS) + 1, says: lastSays(run.ended)! } : null, passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, later: laterFirst(), threatOpen: threatens.isOpen(),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
-      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
+      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), rated: () => ratingZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,
     }, seconds)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')

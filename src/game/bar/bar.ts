@@ -30,7 +30,7 @@ import { askMark } from './ask.ts'
 import { BRINGS_CSS, bringsHtml } from './brings.ts'
 import { WAYS_CSS } from './wayPlates.ts'
 import { STARS_CSS } from './stars.ts'
-import { CLOSES_IN, PAGES, agreedHtml, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
+import { CLOSES_IN, PAGES, agreedHtml, goalsHtml, guestsHtml, moneyHtml, pagesHtml, ratingHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
@@ -317,7 +317,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '', v.ended ?? null)
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
-        `${v.told ? `<p class="up">${esc(v.told)}</p>` : ''}${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.kind === 'hurt' ? `<p class="low">${esc(v.why.text)}</p>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`)}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())
+        `${v.told ? `<p class="up">${esc(v.told)}</p>` : ''}${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.kind === 'hurt' ? `<p class="low">${esc(v.why.text)}</p>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`) + ratingHtml(v.rated())}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Headphones<span>${settings().ears === 'headphones' ? 'on' : 'off'}</span></button></div>`
     }
@@ -427,6 +427,7 @@ function createPage(overlay: HTMLElement): BarPage {
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
       case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to), s.key); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
+      case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) on.why(nextOf(what, l.to)); if (l?.tray) openSign(l.tray); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }

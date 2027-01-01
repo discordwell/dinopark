@@ -17,6 +17,8 @@ export const WHY_FEW = {
   broken: (who: readonly string[]) => `Broken fence: ${at(who)}`,
   far: (who: readonly string[]) => `Too far to walk: ${at(who)}`,
   full: (who: readonly string[]) => `Too crowded: ${at(who)}`,
+  /** Of the rating alone. */
+  shut: (who: readonly string[]) => `Closed: ${at(who)}`,
   /** Nothing is wrong with it, and there is more to be had: by the name of its card's button. */
   round: (who: readonly string[]) => `${WAY_NAMES.round}: ${at(who)}`,
   leaving: () => LEAVING,

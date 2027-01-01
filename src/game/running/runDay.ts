@@ -13,6 +13,7 @@ import { stayed } from '../../core/frontback/move.ts'
 import { keepZoo, openZoo, openZooLog, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import type { Gone } from '../../core/keep/keep.ts'
 import { goneLine } from '../../core/view/keptWords.ts'
+import { ZOO_ENDS_AT } from '../../core/data/running.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { refusedIsle, refusedRun } from '../app/continue.ts'
@@ -38,8 +39,6 @@ export interface RunDayStart {
   readonly tell: (line: string) => void
 }
 
-/** The zoo's rounds end where the closure begins (its letter in place of the fourth). */
-export const ZOO_ENDS_AT = 3
 /** Said once as a new game begins beside a save of the game there was before this one (R314). */
 const OLDER = 'Your old save is kept but does not work here.'
 

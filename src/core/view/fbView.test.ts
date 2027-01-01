@@ -6,11 +6,11 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, SAVE_LAST, REPEAT_KIND } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, SAVE_LAST } from './fbWords.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, momentPast, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
+import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, momentPast, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { firstWith } from '../testing/isleWith.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
@@ -78,21 +78,6 @@ describe('the ground a held part fits on', () => {
     expect(f.suggested.length).toBeGreaterThan(0)
     expect(f.suggested.every((c) => lit.has(c))).toBe(true)
     expect(FB_VIEW.suggestedOpacity).toBeGreaterThanOrEqual(2 * FB_VIEW.fitsOpacity)
-  })
-})
-
-// Stranger Y: a second animal of a kind drew far fewer guests and nothing said why.
-describe('an animal of a kind the park has, in hand', () => {
-  it("is named as the second of its kind with its share of the first one's draw, and a new kind is not", () => {
-    let park = newFbPark(1)
-    while (park.pens.length === 0) park = (act(park, advice(park).click!) as { readonly park: FbPark }).park
-    const first = park.pens[0]!.species
-    const again = repeatKind(park, { kind: 'part', part: { type: 'pen', species: first, fence: 'wire' } })
-    expect(again).toEqual({ species: first, nth: 2, share: 0.5 })
-    expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe('A second Triceratops draws 50% of the first’s guests.')
-    const other = (['gallimimus', 'stegosaurus', 'triceratops'] as const).find((s) => s !== first)!
-    expect(repeatKind(park, { kind: 'part', part: { type: 'pen', species: other, fence: 'wire' } })).toBeNull()
-    expect(repeatKind(park, null)).toBeNull()
   })
 })
 

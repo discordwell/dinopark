@@ -79,7 +79,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -203,6 +203,9 @@ export interface Why {
 const goneName = ({ park, gone, events }: Run, id: number): string =>
   emptyOf(park, id)?.name ?? gone?.find((g) => g.pen === id)?.name ?? park.sold?.map((s) => s.pen ?? s.line ?? s.coaster).find((x) => x?.id === id)?.name
   ?? events.flatMap((e) => (e.kind === 'back' ? e.result.animals : [])).findLast((a) => a.pen === id)?.name ?? ''
+
+/** What guests came for by its name, whether or not it is there yet. */
+export const nameOrGone = (run: Run, id: number): string => run.offers?.sights.find((s) => s.pen === id)?.name || nameOf(run.park, id) || goneName(run, id) || 'a pen'
 
 /** Whether more come than in the last month, and the one thing that did most of it. */
 export function whyToday(run: Run): Why {
@@ -357,7 +360,7 @@ function overNow(run: Run, line: FbLine, p: Party): string {
 }
 
 /** What would take more people where there was no room, as this zoo stands; '' where nothing would (day-1 saw them give up for days and never found what to do about it). */
-function roomHelps(park: FbPark, id: number): string {
+export function roomHelps(park: FbPark, id: number): string {
   const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
   if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
   if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
@@ -483,9 +486,6 @@ export interface OfferView {
   /** A third answer, where he may be asked again (R422). */
   readonly later?: string
 }
-/** Those who wait yet from months gone by, a small button each. */
-export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>
-  (run.waiting ?? []).flatMap((o) => { const pen = penById(run.park, o.pen); return pen && (o.kind === 'buyer' || o.kind === 'company' || o.kind === 'sign' || o.kind === 'museum') ? [{ month: o.month, says: WAITS_YET[o.kind](pen.name, o.nth) }] : [] })
 /** How many more a month come to a pen once whoever had it to himself for a month has gone, as the zoo draws now. */
 function visitBrings(run: Run, pen: number, kind: 'film' | 'class'): number {
   const s = sightsOf(run.park).find((x) => x.pen === pen)
