@@ -9,12 +9,12 @@ import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, elsewhere, goesOut, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { LEAST_LINE_M, cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
+import { LEAST_LINE_M, cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, same as samePost, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { endsFault, stationsTaken, towersOn, towersToward, type StationTaken } from '../frontback/lineWay.ts'
 import { emptyOf } from '../frontback/left.ts'
-import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, isSolid, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
+import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, isSolid, linesHere, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, HUNT_SAYS, LINE_CARD, LINE_HAND, LINE_STUCK, LINE_THRILL, MARK_SAYS, REACTS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, TOO_FAR, WORKS_CALLED } from './lineWords.ts'
@@ -296,14 +296,16 @@ function stuckSays(park: FbPark, posts: readonly LinePost[], post: number, fault
   const what = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' && fault.code !== 'turn' ? thingAt(park, fault.cell) : null
   return LINE_STUCK.says(called, what, after(handNo(fault.code, true) ?? noSays(park, null, fault, NO_PURSE)))
 }
-/** The first post of a line so far that does not fit there, or the one its cable cannot come to. A turn is said of the post it is at. */
+/** The first post of a line so far that does not fit there, or the one its cable cannot come to. A turn is said of the post it is at. What stands of it already is not asked again, as by the act (lineAct.ts lineFault). */
 function wrongIn(park: FbPark, posts: readonly LinePost[], ring: boolean, own: number): { readonly post: number; readonly fault: Refusal } | null {
+  const was = own < 0 ? undefined : linesHere(park).find((l) => l.id === own)?.posts, stands = (p: LinePost): boolean => was?.some((q) => samePost(q, p)) === true
   for (let i = 0; i < posts.length; i++) {
+    if (stands(posts[i]!)) continue
     const fault = postFault(park, posts[i]!, own, posts.slice(0, i)), turn = fault ? null : turnFault(park, posts.slice(0, i), posts[i]!, own)
     if (fault ?? turn) return { post: turn ? i - 1 : i, fault: (fault ?? turn)! }
   }
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
-    const j = (i + 1) % posts.length, fault = cableFault(park, posts[i]!, posts[j]!, own)
+    const j = (i + 1) % posts.length, fault = stands(posts[i]!) && stands(posts[j]!) ? null : cableFault(park, posts[i]!, posts[j]!, own)
     if (fault) return { post: j, fault }
   }
   return null

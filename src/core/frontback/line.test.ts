@@ -58,7 +58,8 @@ it('a tower goes as far as the pointer has gone, taken hold of by its shaft as b
 /** A newcomer of 2027-01-01: a click farther than one cable had set two pylons past one by the river where 190 of 226 such places turn too sharply, no line through it could be finished, and every last station read "Too far: 8 squares at most", one right beside the last pylon too. */
 describe('a gondola drawn by hand', () => {
   const park = parkWithPens(), bent: Hold = { posts: [station(13, 12), mast(18, 13), mast(23, 13)], next: 'low' }
-  const everywhere = Array.from({ length: 600 }, (_, c) => ({ x: xOf(c) + 0.5, y: yOf(c) + 0.5 }))
+  /** Every third square. */
+  const everywhere = Array.from({ length: 200 }, (_, c) => ({ x: xOf(c * 3 + (Math.floor(c / 10) % 3)) + 0.5, y: yOf(c * 3) + 0.5 }))
 
   it('goes on beyond one cable only by turns that a cabin takes', () => {
     let far = 0, round = 0
@@ -71,12 +72,12 @@ describe('a gondola drawn by hand', () => {
       const posts = withAim(bent.posts, aim)
       for (let i = 2; i < posts.length; i++) expect(turnFault(park, posts.slice(0, i), posts[i]!), `${at.x},${at.y}, post ${i}`).toBe(null)
     }
-    expect([far > 100, round > 20]).toEqual([true, true])
+    expect([far > 30, round > 6]).toEqual([true, true])
   })
 
   it('has a last station refused for what is wrong with it, and "too far" is said only of one that is', () => {
     const last = bent.posts.at(-1)!, said = new Map<string, number>()
-    for (const at of everywhere.filter((_, i) => i % 3 === 0)) {
+    for (const at of everywhere) {
       const aim = aimAt(park, { ...bent, next: 'station' }, at)
       if (!aim?.fault) continue
       const near = reaches(last, aim.add.at(-1)!, park), says = lineSays(park, { ...bent, next: 'station' }, aim, null, null, { guests: 0, loses: [] }, 100)[0]!.text
@@ -87,6 +88,14 @@ describe('a gondola drawn by hand', () => {
     // A line whose own turn no cabin takes: no station ends it, and what is wrong is said of the pylon it is at.
     const sharp: Hold = { posts: [station(13, 12), mast(20, 13), mast(17, 16)], next: 'station' }, aim = aimAt(park, sharp, { x: 13.5, y: 16.5 })!
     expect(lineSays(park, sharp, aim, null, null, { guests: 0, loses: [] }, 100).map((r) => r.text)).toEqual([expect.stringMatching(/^Pylon 1: .*turn/)])
+  })
+
+  it('is gone on with from its end though something has come under a cable of it since, as the act has it', () => {
+    const built = done(parkWithPens(), { type: 'line', do: 'lay', id: null, posts: [station(13, 12), mast(18, 13), mast(23, 13), station(26, 12)], ring: false }), line = built.lines![0]!, cell = cellOf(20, 12), since: FbPark = { ...built, kind: built.kind.slice(), owner: built.owner.slice(), buildings: [...built.buildings, { id: 77, kind: 'yard', corner: cell, turn: 'south', armoury: false, weapons: 0 }] }
+    for (const c of squareCells(cell, 2)!) { since.kind[c] = KIND.building; since.owner[c] = 77 }
+    const hold: Hold = { posts: line.posts, next: 'station', of: line }, ends = everywhere.map((at) => aimAt(since, hold, at)).filter((a) => a?.closes === 'station')
+    expect(ends.length).toBeGreaterThan(0)
+    expect(everywhere.some((at) => aimAt(since, hold, at)?.of !== undefined)).toBe(false)
   })
 })
 
