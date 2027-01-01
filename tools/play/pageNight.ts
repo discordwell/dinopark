@@ -10,7 +10,8 @@
  *
  * A night is SEED:DAYS:BUILDER:BY. By `cut` it is the night's own address (`?areas=1&seed=..&days=..&player=..&tunnels=1&cut=landing&journey=1`), which keeps no save. By `break` the island lies in the browser as a kept
  * game on the evening its great night is due: the title, the day, the control screen, the night, left twice by a reload (in the middle of its second area and on the road after it), and the next morning. By `zoo` it is the
- * night of a zoo that falls (`?day=run`), one park and no roads. `--by=turns`: cut and break by turns.
+ * night of a zoo that falls (`?day=run`), one park and no roads. `--by=turns`: cut and break by turns. The short form is three pieces of one night side by side (pageNightFrom.ts): `zones` from the first hall over the road, with a
+ * reload on it, to the second's and a death there; `begins` from the day to the first steps on foot; `ends` from the last gate to the next morning.
  *
  * `--gone`: as its night begins a new version goes out, and the scripts of the one he plays are on the server no more; all there is of the night goes on.
  * `--trace`: how it goes, each minute of the night. `--shots`: a picture of each leg. `--profile`: what the page's time went to, by function.
@@ -32,6 +33,8 @@ import { build } from 'vite'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
+import { bigNow } from '../../src/core/areas/bigOne.ts'
+import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../src/core/areas/run.ts'
 import { encodeGame } from '../../src/game/app/gameSave.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { installStepClock } from '../proof/stepClock.ts'
@@ -161,7 +164,9 @@ async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
 
 // ---------------------------------------------------------------- the island it is on
 
-type By = 'cut' | 'break' | 'zoo'
+type By = 'cut' | 'break' | 'zoo' | 'zones' | 'begins' | 'ends'
+/** Those of the short form, each a piece of a night of a kept game. */
+const PIECES: ReadonlySet<By> = new Set<By>(['zones', 'begins', 'ends']), DONE: ReadonlySet<string> = new Set(['town', 'two zones', 'begun'])
 interface Asked { readonly seed: number; readonly days: number; readonly player: string; readonly by: By }
 const nameOf = (a: Asked): string => `${a.seed}:${a.days}:${a.player}:${a.by}`
 const askedOf = (text: string): Asked => { const [seed, days, player = 'sensible', by = 'cut'] = text.split(':'); return { seed: Number(seed), days: Number(days), player, by: by as By } }
@@ -178,11 +183,26 @@ async function isleOf({ seed, days, player }: Asked): Promise<Isle> {
   renameSync(`${file}.${process.pid}`, file)
   return isle
 }
-/** That island as a kept game: on the evening its great night is due, or with a night on it. */
-async function gameOf(asked: Asked, night?: string): Promise<string> {
-  const [{ encodeIsle }, { startIsle }] = await Promise.all([import('../../src/core/keep/isleKeep.ts'), import('../../src/core/areas/run.ts')]), isle = await isleOf(asked)
-  const text = encodeIsle({ run: startIsle(night === undefined ? { ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle) }, Date.now())
-  return encodeGame(night === undefined ? { at: 'island', isle: text } : { at: 'night', isle: text, night }, Date.now(), { where: nameOf(asked) })
+/** That island as a kept game: on the day its great night is due, or with a night on it. */
+async function gameOf(asked: Asked, night?: string, run?: IsleRun): Promise<string> {
+  const { encodeIsle } = await import('../../src/core/keep/isleKeep.ts'), isle = encodeIsle({ run: run ?? (night === undefined ? await dayOf(asked) : startIsle(await isleOf(asked))) }, Date.now())
+  return encodeGame(night === undefined ? { at: 'island', isle } : { at: 'night', isle, night }, Date.now(), { where: nameOf(asked) })
+}
+/** The morning of the day on whose evening its great one comes. */
+async function dayOf(asked: Asked): Promise<IsleRun> { const isle = await isleOf(asked); return startIsle({ ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS }) }
+/** And that evening, as the night is cut from it (isleDay.ts `toNight`). */
+async function eveningOf(asked: Asked): Promise<IsleRun> {
+  const r = await dayOf(asked)
+  while (!(bigNow(r) && enterIsle(r, { tick: r.tick, kind: 'big' }))) tickIsle(r)
+  while (isleRuns(r)) tickIsle(r)
+  return r
+}
+/** What lies in the browser as the page is opened. */
+async function begins(asked: Asked): Promise<string | null> {
+  if (asked.by === 'cut' || asked.by === 'zoo') return null
+  if (asked.by === 'break' || asked.by === 'begins') return gameOf(asked)
+  const { beforeTheTown, inTheHall } = await import('./pageNightFrom.ts'), run = await eveningOf(asked)
+  return gameOf(asked, asked.by === 'ends' ? beforeTheTown(run.isle) : inTheHall(run.isle, 'run'), run)
 }
 const KEY = 'dinopark.game'
 
@@ -192,29 +212,34 @@ interface Fault { readonly what: string; readonly second: number; readonly leg: 
 interface Leg { readonly leg: string; minutes: number; heap: number; card: Hands.GlCount; wall: number }
 interface Row { readonly night: string; readonly ended: string; readonly minutes: number; readonly wall: number; readonly legs: readonly Leg[]; readonly faults: readonly Fault[]; readonly hurts: number; readonly deaths: number; readonly terminals: number; readonly maps: number; readonly died: string; readonly reloads: number; readonly longest: number; readonly pictures: number; readonly mind: number; readonly page: number; readonly frames: number; readonly slowCard: number; /** Steps that took long and did not when they were played again: the machine's. */ readonly stood: readonly string[] }
 
-/** Broken off: nothing more can come of this page. */
+/** Broken off: nothing more can come of this page; `Stopped`: as it says itself. */
 class Over extends Error {}
+class Stopped extends Over {}
 
 async function playOne(asked: Asked): Promise<Row> {
-  const way = flag('way', WAYS[(asked.seed + Math.floor(asked.days / 2)) % WAYS.length]!) as Way, name = nameOf(asked), dir = join(OUT, name.replaceAll(':', '-')), more = new Map([['/blank', BLANK]])
+  const way = flag('way', PIECES.has(asked.by) ? 'run' : WAYS[(asked.seed + Math.floor(asked.days / 2)) % WAYS.length]!) as Way, name = nameOf(asked), dir = join(OUT, name.replaceAll(':', '-')), more = new Map([['/blank', BLANK]])
   mkdirSync(dir, { recursive: true })
-  const script = await handsScript(), game = asked.by === 'break' ? await gameOf(asked) : null
+  const script = await handsScript(), game = await begins(asked)
   const began = Date.now(), site = await serve(more), browser = await launch(), page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage()
   const faults: Fault[] = [], told = new Set<string>(), legs: Leg[] = [], wall = (): number => (Date.now() - began) / 1000
   let said: Said | null = null, ticks = 0, hurts = 0, deaths = 0, terminals = 0, maps = 0, died = 'not asked', reloads = 0, longest = 0, pictures = 0, mindMs = 0, pageMs = 0, frames = 0, slowCard = 0, black = 0, same = 0, now = 'before the night', lastKept: ReturnType<typeof Hands.kept> = null
   const say = (text: string): void => { if (!args.includes('--quiet')) console.log(`   ${name} ${wall().toFixed(0).padStart(4)} s  ${text}`) }
 
+  /** The night as it stood some seconds ago, as a game file with what his hands did since. */
+  async function writes(called: string, what: string): Promise<string | null> {
+    if (lastKept === null) return null
+    const file = join(dir, `${called}.json`)
+    // By the break the browser's own text is the island it was cut from; the address keeps none, and it is played again for it. A zoo that falls is no kept game: its night lies by itself.
+    const text = asked.by === 'zoo' ? JSON.stringify({ stands: { at: 'night', night: lastKept.night } }) : await gameOf(asked, lastKept.night)
+    writeFileSync(file, JSON.stringify({ ...(JSON.parse(text) as object), fault: { what, night: name, tick: lastKept.tick, tape: lastKept.tape } }))
+    return file
+  }
   /** One fault of a kind is told once. */
   async function fault(what: string): Promise<void> {
     const key = what.replace(/\d+(\.\d+)?/g, '#').slice(0, 120)
     if (told.has(key)) return
     told.add(key)
-    const kept = lastKept, second = Math.round(ticks / 30), file = kept === null ? null : join(dir, `fault-${faults.length + 1}.json`)
-    if (file !== null) {
-      // By the break the browser's own text is the island it was cut from; the address keeps none, and it is played again for it. A zoo that falls is no kept game: its night lies by itself.
-      const text = asked.by === 'zoo' ? JSON.stringify({ stands: { at: 'night', night: kept!.night } }) : await gameOf(asked, kept!.night)
-      writeFileSync(file, JSON.stringify({ ...(JSON.parse(text) as object), fault: { what, night: name, tick: kept!.tick, tape: kept!.tape } }))
-    }
+    const kept = lastKept, second = Math.round(ticks / 30), file = await writes(`fault-${faults.length + 1}`, what)
     faults.push({ what, second, leg: now, last: (kept?.last ?? []).map(([t, d]) => `${(t / 30).toFixed(1)}:${d}`).join(' '), kept: file })
     say(`FAULT ${now}, second ${second}: ${what}`)
   }
@@ -229,13 +254,29 @@ async function playOne(asked: Asked): Promise<Row> {
   await page.addInitScript(installStepClock, 1000 / 30)
   await page.addInitScript(sparesCard)
 
-  const answer = <T>(what: string, of: Promise<T>): Promise<T> => { let t: NodeJS.Timeout; return Promise.race([of.finally(() => clearTimeout(t)), new Promise<never>((_, no) => { t = setTimeout(() => no(new Over(`the page gives no answer for ${ANSWERS} s: ${what}`)), ANSWERS * 1000) })]) }
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Debugger.enable')
+  // A break of the tool's own alone, and it goes on at once.
+  const stands = (): Promise<string> => new Promise((done) => {
+    const late = setTimeout(() => done('it does not say where'), 15_000)
+    cdp.once('Debugger.paused', ({ callFrames }) => { clearTimeout(late); void cdp.send('Debugger.resume').catch(() => {}); done(callFrames.slice(0, 14).map((f) => `${f.functionName || '(no name)'} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}:${f.location.columnNumber ?? 0}`).join(' < ')) })
+    void cdp.send('Debugger.pause').catch(() => {})
+  })
+  /** What the page answers; where it has none in so many seconds, it is asked where it stands. */
+  const answer = async <T>(what: string, of: Promise<T>, seconds = ANSWERS): Promise<T> => {
+    let t: NodeJS.Timeout | undefined
+    const late = new Promise<'late'>((done) => { t = setTimeout(() => done('late'), seconds * 1000) })
+    of.catch(() => {})
+    const got = await Promise.race([of.then((v) => ({ v })), late]).finally(() => clearTimeout(t))
+    if (got !== 'late') return got.v
+    throw new Over(`the page gives no answer for ${seconds} s (${what}); it stands at ${await stands()}`)
+  }
   /** Frames run with nobody at the keys, so many of them and so far apart, and the page given some real time. */
   const run = (n: number, ms = 1000 / 30, seen = false): Promise<void> => answer('frames', page.evaluate(([n, ms, seen]) => window.__handClock!.run(n, seen ? n - 1 : n, ms), [n, ms, seen] as const))
   const hears = async (): Promise<void> => {
     for (const e of errors.splice(0)) await fault(e)
     const line = await answer('its line', page.evaluate(() => document.getElementById('status')?.textContent ?? null))
-    if (line !== null && /reload|error|stopped|cannot/i.test(line)) { await fault(`the page says: ${line}`); throw new Over('the page has stopped') }
+    if (line !== null && /reload|error|stopped|cannot/i.test(line)) { await fault(`the page says: ${line}`); throw new Stopped('the page has stopped') }
   }
   /** Till the page is so far, its frames run meanwhile. */
   const until = async (what: string, is: () => boolean, seconds: number, ms = 100): Promise<void> => {
@@ -297,10 +338,12 @@ async function playOne(asked: Asked): Promise<Row> {
       await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v) }, [KEY, game] as const)
       await page.goto(`${site.base}${addressOf(asked)}`)
       await goesOn()
+      if (asked.by === 'break' || asked.by === 'begins') {
       await until('the island by day', () => '__areas' in window && window.__areas !== undefined, 120)
       await run(20, 33, true)
       await page.keyboard.press('3')
       say('by day, its evening comes')
+      }
     }
     await opened()
     await looksRound()
@@ -309,7 +352,7 @@ async function playOne(asked: Asked): Promise<Row> {
     site.asked.length = 0
     let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null
     for (;;) {
-      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' || SHORT ? 1 : 2, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }))
+      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' ? 1 : 2, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
       if (s.leg !== now) { if (legs.length > 0) { legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10 } now = s.leg; legTicks = 0; reloadAt = -1 }
       ticks += s.ticks; legTicks += s.ticks
       hurts += s.hurts - (said?.hurts ?? 0); deaths += s.told.deaths - (said?.told.deaths ?? 0); terminals += s.told.terminals - (said?.told.terminals ?? 0); maps += s.told.maps - (said?.told.maps ?? 0)
@@ -320,7 +363,7 @@ async function playOne(asked: Asked): Promise<Row> {
       if (spent && s.slow.some((x) => x.ms - x.card > STEP_MS / 2)) await spent(`where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was`)
       await hears()
       if (s.act !== 'breach') { ended = s.out ?? s.act; break }
-      lastKept = await answer('the night in words', page.evaluate((whole) => window.Night.kept(whole), asked.by === 'zoo'))
+      lastKept = (await answer('the night in words', page.evaluate((whole) => window.Night.kept(whole), asked.by === 'zoo'))) ?? lastKept
       if (measured !== now && legTicks > 20 * 30) { measured = now; await measures(); await shot(now) }
       // Through a gate it is dark till the next zone lies there, and his feet go on meanwhile: black is all he sees if it never does.
       darkSince = s.veil >= 1 ? darkSince ?? Date.now() : null
@@ -332,9 +375,12 @@ async function playOne(asked: Asked): Promise<Row> {
         await sleep(100)
       } else halted = 0
       if (args.includes('--trace') && ticks % Number(flag('trace-every', '1800')) < CHUNK) say(`${now} ${(legTicks / 30).toFixed(0)} s at ${s.at.join(',')} ${s.where}, ${s.hurts} hurts; ${(ticks / wall()).toFixed(0)} ticks a second; mind ${(mindMs / ticks).toFixed(2)}, page ${(pageMs / ticks).toFixed(2)} ms a tick, ${(ticks / frames).toFixed(1)} ticks a frame${args.includes('--wants') ? `\n        ${s.wants}` : ''}`)
-      // In the middle of the second area, and on the road after it.
-      if (asked.by === 'break' && reloadAt === -1 && /^2:/.test(now) && legTicks > 75 * 30 && s.where === 'on foot') { reloadAt = ticks; await leaves(); said = null; await hears() }
-      if (s.stands > 7 * 60 * 30) { ended = `he finds no way on, ${now} at ${s.at.join(',')}`; break }
+      if (asked.by === 'begins' && legTicks > 90 * 30 && s.where === 'on foot') { ended = 'begun'; break }
+      if (asked.by === 'zones' && /^2:(?!road)/.test(now) && s.told.terminals > 0 && s.where === 'on foot') { ended = 'two zones'; break }
+      // In the middle of the second area, and on the road after it; in the short form on the road between the two.
+      if ((asked.by === 'break' ? /^2:/.test(now) && legTicks > 75 * 30 : asked.by === 'zones' && /^1:road/.test(now) && legTicks > 20 * 30) && reloadAt === -1 && s.where === 'on foot') { reloadAt = ticks; await leaves(); said = null; await hears() }
+      // The scripted player's own fault, or a place that holds whoever comes there: his kept night tells which.
+      if (s.stands > 7 * 60 * 30 || legTicks > 30 * 60 * 30) { ended = `he finds no way on, ${now} at ${s.at.join(',')} (${await writes('stands', 'he finds no way on')}); he wants ${s.wants.slice(0, 200)}`; break }
       if (ticks > MOST_MINUTES * 1800 || wall() > MOST_WALL * 60) { ended = `given up after ${(ticks / 1800).toFixed(0)} minutes, on ${now}`; break }
     }
     if (legs.length > 0) legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10
@@ -342,7 +388,8 @@ async function playOne(asked: Asked): Promise<Row> {
     if (said?.act === 'ending') await theEnd()
   } catch (e) {
     for (const x of errors.splice(0)) await fault(x).catch(() => {})
-    if (!(e instanceof Over) || faults.length === 0) await fault((e as Error).message.split('\n')[0]!)
+    // What the page has said of itself is told already.
+    if (!(e instanceof Stopped)) await fault((e as Error).message.split('\n')[0]!)
     ended = `broken off on ${now}`
   }
   /** The card, its button, and where that leads: the next morning on the island, or a page that begins anew. */
@@ -370,11 +417,15 @@ async function playOne(asked: Asked): Promise<Row> {
     await shot('the day')
     await hears()
   }
+  if (PIECES.has(asked.by) && !DONE.has(ended) && faults.length === 0) await fault(`it did not come to its end: ${ended}`)
+  if (asked.by === 'zones' && (terminals < 2 || deaths < 1 || reloads < 1) && faults.length === 0) say(`seen: ${terminals} terminals, ${deaths} deaths, ${reloads} reloads`)
   const grown = growing(legs)
   if (grown !== null) await fault(grown)
   // A step that took long is the page's only if it does again: another's work on this machine holds it up as well.
   const stood: string[] = []
   for (const f of faults.filter((x) => x.what.startsWith(HOLDS) && x.kept !== null)) {
+    // With no worker to be had the page lays each zone by itself, and stands still for it.
+    if (GONE) { faults.splice(faults.indexOf(f), 1); stood.push(`second ${f.second}, ${f.leg}: ${f.what}`); continue }
     const went = await answer('the step again', replayed(browser, f.kept!)).catch((e: Error) => { say(`not played again: ${e.message.split('\n')[0]}`); return null })
     if (went === null || went.longest > STEP_MS / 2) { say(`played again that step holds it for ${went?.longest ?? '?'} ms`); continue }
     faults.splice(faults.indexOf(f), 1)
@@ -463,7 +514,7 @@ mkdirSync(own)
 for (const f of readdirSync(DIST)) if (!/^look/.test(f)) cpSync(join(DIST, f), join(own, f), { recursive: true, filter: (from) => !/\/assets\/.*\.(png|jpg)$/.test(from) })
 const BYS: readonly By[] = ['cut', 'break'], by = flag('by', 'turns'), players = flag('players', 'sensible').split(','), days = flag('days', '18').split(',').map(Number)
 const nights: Asked[] = named.length > 0 ? named.map(askedOf)
-  : SHORT ? [{ seed: 1225, days: 14, player: 'sensible', by: 'break' }]
+  : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1225')), days: days[0]!, player: players[0]!, by }))
   : seedsOf(flag('islands', '1225')).filter((s) => s !== undefined).flatMap((seed, i) => days.flatMap((d, j) => players.map((player, k) => ({ seed, days: d, player, by: by === 'turns' ? BYS[(i + j + k) % 2]! : (by as By) }))))
 const rows: Row[] = [], passed = [...args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by|dist)=/.test(a)), `--dist=${own}`], todo = [...nights], from = Date.now()
 await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs', String(Math.max(1, Math.floor(availableParallelism() / 2))))) ) }, async () => {
@@ -483,4 +534,4 @@ await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs',
   }
 }))
 rmSync(own, { recursive: true })
-console.log(`${rows.length} nights, ${rows.filter((r) => r.faults.length > 0).length} with a fault, ${rows.filter((r) => r.ended === 'town').length} out by the town, ${Math.round((Date.now() - from) / 1000)} s`)
+console.log(`${rows.length} nights, ${rows.filter((r) => r.faults.length > 0).length} with a fault, ${rows.filter((r) => r.ended === 'town').length} out by the town, ${rows.filter((r) => !DONE.has(r.ended)).length} not to their end, ${Math.round((Date.now() - from) / 1000)} s`)

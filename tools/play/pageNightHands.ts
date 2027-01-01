@@ -231,6 +231,8 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
       mind = player(way)
       errands = { terminal: 0, map: 'no', mapAt: b.tick, dies: 'no', diesAt: b.tick, again: b.reloads }
       stood = { at: b.player.at, since: b.tick }
+      // What he did last on the zone before is the way to whatever stops the page on this one.
+      before_ = kept(wasWhole)
       past = []
       diedAt = -1e9
       hands.tape = []
@@ -275,11 +277,17 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
   return say()
 }
 
+interface Kept { readonly night: string; readonly tick: number; readonly tape: readonly Did[]; readonly last: readonly Did[] }
+/** That of the zone before, till he has been some seconds on this one. */
+let before_: Kept | null = null, wasWhole = false
 /** The night as it stood some seconds ago, in the words the game keeps it in, and all his hands did since. `whole`: with its ground, for one of a zoo that falls, which is no kept game. */
-export function kept(whole = false): { readonly night: string; readonly tick: number; readonly tape: readonly Did[]; readonly last: readonly Did[] } | null {
-  const now = hands.tick, from = past.find((p) => now - p.did >= 5 * TICK_HZ) ?? past[0]
-  if (from === undefined) return null
-  return { night: whole ? JSON.stringify(from.act) : encodeNight(from.act, Date.now()), tick: from.did, tape: hands.tape.filter(([t]) => t >= from.did), last: hands.tape.slice(-20) }
+export function kept(whole = false): Kept | null {
+  wasWhole = whole
+  const now = hands.tick, from = past.find((p) => now - p.did >= 5 * TICK_HZ)
+  if (from === undefined && before_ !== null) return { ...before_, last: [...before_.last, ...hands.tape].slice(-20) }
+  const has = from ?? past[0]
+  if (has === undefined) return null
+  return { night: whole ? JSON.stringify(has.act) : encodeNight(has.act, Date.now()), tick: has.did, tape: hands.tape.filter(([t]) => t >= has.did), last: hands.tape.slice(-20) }
 }
 
 /** What the page holds, once all it has let go of is gone. */
@@ -294,7 +302,13 @@ export async function again(tape: readonly Did[], ticks: number): Promise<{ read
   const clock = window.__handClock!, codes = Object.fromEntries(Object.entries(NAMES).map(([code, name]) => [name, code])), left = [...tape]
   let longest = 0, at = 0
   const tickNow = (): number => { const { game } = window.__dino!.state(); return game.act === 'breach' ? game.breach.tick : Infinity }
-  for (const end = tickNow() + ticks; tickNow() < end;) {
+  const legNow_ = (): string => { const { game } = window.__dino!.state(); return game.act === 'breach' ? legOf(game) : 'over' }, goes = (): boolean => { const { game } = window.__dino!.state(); return game.act === 'breach' && game.journey?.through !== undefined }
+  const leg = legNow_(), began = page.__wall()
+  // Through a gate it goes on till he has been some seconds behind it, or the page says something, or nothing comes.
+  let end = tickNow() + ticks, on = leg
+  while (tickNow() < end || (goes() && page.__wall() - began < 90_000)) {
+    if (legNow_() !== on) { on = legNow_(); end = tickNow() + 4 * TICK_HZ; left.length = 0 }
+    if (on !== leg && document.getElementById('status') !== null) break
     for (const t = tickNow(); left.length > 0 && left[0]![0] <= t;) {
       const what = left.shift()![1], mouse = /^m(-?\d+),(-?\d+)$/.exec(what), key = /^(.+)([+-])$/.exec(what)
       if (mouse) hands.mouse(Number(mouse[1]), Number(mouse[2]))
@@ -306,7 +320,7 @@ export async function again(tape: readonly Did[], ticks: number): Promise<{ read
     await clock.run(1, 1, 1000 / TICK_HZ)
     const took = page.__wall() - from - page.__own.waits
     if (took > longest) { longest = took; at = tick }
-    await wait(0)
+    await wait(goes() ? 30 : 0)
   }
   clock.redraw()
   return { status: document.getElementById('status')?.textContent ?? null, longest: Math.round(longest), at }
