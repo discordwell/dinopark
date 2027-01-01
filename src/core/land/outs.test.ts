@@ -8,6 +8,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { isReached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
+import { firstWith, isleWith, legTo } from '../testing/isleWith.ts'
 import { oneNight } from '../testing/oneNight.ts'
 
 describe.each(['compact', 'sprawling', 'exposed'] as const)('the ways out of the pens of %s', (park) => {
@@ -37,3 +38,13 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('the ways out of the
     }
   }, 120_000)
 })
+
+it('the small door in a great gate has one as well, and the round door of that pen keeps its own', () => {
+  const act = firstWith(5, (n) => { const night = legTo(isleWith(() => true, 10, n, { keepers: 'tunnel' }), 'landing'); return night.level.rooms![0]!.pens.some((h) => h.front !== undefined) ? night : null }, 6), { level } = act, outs = level.land!.outs!
+  for (const h of level.rooms![0]!.pens) if (h.front !== undefined) for (const way of [h.front, h.gate]) {
+    const its = outs.filter((o) => o.pen === h.pen && distance(o.glass, way.at) < 4)
+    expect(its.length, `pen ${h.pen}`).toBeGreaterThan(0)
+    // On the pen's side of it, where he stands who looks for the way out.
+    expect(its.some((o) => distance(o.glass, way === h.front ? way.inside : way.at) < 3)).toBe(true)
+  }
+}, 120_000)

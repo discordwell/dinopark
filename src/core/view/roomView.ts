@@ -21,6 +21,7 @@ import { liftFloor } from '../breach/chair.ts'
 import { archAt, atLeaf, beforeDoor, depthUnder, inHisTunnel, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
+import { LAND } from '../data/land.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
 import { FURNITURE, LOW_DOOR, ROOM_ART } from '../data/roomArt.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
@@ -128,7 +129,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.ways.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
+      return [...cameInBy(level, b).map(({ key: its, at, into }) => entity(its, 'keeper.exit', at, { facing: facingAlong(into) })), ...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.ways.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
         ...roomDoors(level, room, b.rooms!.doors, key, b.rooms!.plates), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z), isAtIt(b) ? (level.bigOne!.pen as number) : null), ...dinnerThings(level, b, room, key),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), ...terminalEntities(level, b, room, night, z, key, FLOOR_Y, journey),
       ])])]
@@ -229,9 +230,20 @@ const ease = (t: number): number => {
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
+/** The green lamp of a way out (land/outs.ts) in a hall: by the door he came in by, which leads out again, and by no other. It had none, and from inside that door looked like the rest (2026-12-31: all four players took another for it). */
+function cameInBy(level: BreachLevel, b: Pick<BreachState, 'player'>): readonly { readonly key: string; readonly at: Vec3; readonly into: Vec2 }[] {
+  const room = zoneBelow(level, b.player), way = room?.ways.find((w) => w.id === b.player.underground)
+  if (room === undefined || way === undefined) return []
+  const [mouth, on] = tunnelLegs(way)[0]!, d = Math.max(1e-6, distance(mouth, on)), into = { x: (mouth.x - on.x) / d, z: (mouth.z - on.z) / d }, { half, off, up } = JAMB
+  return [{ key: `exit:${way.id}`, at: v3(mouth.x + into.z * half + into.x * off, FLOOR_Y - depthUnder(level, room) + up, mouth.z - into.x * half + into.z * off), into }]
+}
+/** On the door's jamb: so far off its middle, off its wall and over the floor. */
+const JAMB = { half: 1.42, off: 0.32, up: 2.5 } as const
+
 /** home/rooms: the heat lamp over each bed; its sensor seen to, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
 export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
-  if (level.rooms === undefined || belowRoom(level, b)) return []
+  if (level.rooms === undefined) return []
+  if (belowRoom(level, b)) return cameInBy(level, b).map(({ key, at }) => ({ key: `lamp:${key}`, at: v3(at.x, 0, at.z), lightY: at.y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }))
   const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
   return level.rooms.flatMap((r, z) => {
     const out: LampView[] = []

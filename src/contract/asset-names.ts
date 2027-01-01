@@ -244,6 +244,7 @@ export const ASSETS = [
   // Branch home/room-art, 2026-12-22: the keepers' way down and their room (src/core/view/roomPieces.ts).
   { name: 'keeper.tunnel', size: [4, 3, 3.2], pivot: 'base', clips: [], what: 'Four metres of keeper tunnel, floor, walls, ceiling and no ends, local +X toward the pen. Variant kind + 10 x animal + 100 x pen (roomPieces.ts tunnelVariant).' },
   { name: 'keeper.along', size: [4, 3, 3.2], pivot: 'base', clips: [], what: "What stands along one keepers' way and no other, laid over a plain bay of keeper.tunnel, local +X toward the pen: two a kind of animal in the order of the plates (feed, and what it left), then the keepers' own things." },
+  { name: 'keeper.exit', size: [0.3, 0.42, 0.4], pivot: 'centre', clips: [], what: 'The green lamp of a way out in a cage, on the jamb of a door, +Z off it.' },
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it. 0 amber, 1 a cold tube, 2 dead and hanging by one end.' },
   { name: 'keeper.shaft', size: [4, 6.4, 5.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },

@@ -139,7 +139,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const off = (s: LandStand): boolean => level.way === undefined || (!onTheTownsRoad(level.way, s.at, s.radius) && !givesWay(level, s))
   const stood = [...flat.stands, ...planted.filter(off)], lies = harmed ? overWalks(site, { ...flat, stands: stood }, cuts, solids, gate, seed, down) : []
   const stands = [...stood.filter((s) => !lies.some((l) => l.felled === s.id)), ...lies.map((l) => l.stand)]
-  const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, below?.doors ?? [], flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
+  const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, new Map((level.rooms ?? []).flatMap((r) => r.pens.flatMap(({ pen, front: f }) => (f === undefined ? [] : [[pen, { at: f.at, out: scale(sub(f.outside, f.at), 1 / Math.max(1e-6, distance(f.outside, f.at))) }] as const])))), below?.doors ?? [], flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
   // A park made by hand has no escape to have left anything.
   if (park.laid === undefined) return grownLand
   return { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }
