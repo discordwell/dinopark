@@ -47,7 +47,7 @@ describe('what takes points from the rating', () => {
       expect(all.reduce((m, r) => m + r.points, 0)).toBe(rating === null ? 0 : 100 - rating)
       for (const r of all) {
         rows++
-        expect(r.says).not.toMatch(/a pen|undefined/)
+        expect(r.says).not.toMatch(/now gone|undefined/)
         for (const id of (r.to ?? []).map(Number)) expect(penById(run.park, id) ?? lineById(run.park, id) ?? coasterById(run.park, id)).toBeDefined()
       }
     } })

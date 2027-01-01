@@ -121,6 +121,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
   shut: (n) => `${count(n, 'guest')} gave up: pen was closed.`,
 }
 
+/** In place of the name of one that is here no more and that nobody knows any longer. */
+export const NOW_GONE = 'an animal now gone'
 /** On a pen's card, while a party is to come that would not see all it comes for there (running/further.ts missingAt). */
 export const VISIT_LACKS = (what: string): string => `Missing for the visit: ${what}.`
 /** What a pen's card says of its month. */

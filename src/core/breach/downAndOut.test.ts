@@ -48,7 +48,7 @@ const goneDownBy = ({ level }: BreachAct) => level.rooms![0]!.pens.find((x) => x
 
 describe('where his keepers go below', () => {
   /** Of the first island with several such zones, in three of which at the least the hall has such a pen. */
-  const zones = firstWith(7, (n) => {
+  const zones = firstWith(8, (n) => {
     const its = zonesOf(n, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
     return its.length > 3 && its.filter((a) => goneDownBy(a) !== undefined).length > 2 ? its : null
   })

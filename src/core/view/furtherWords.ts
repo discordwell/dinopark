@@ -7,6 +7,7 @@ import { isThere, shows } from '../running/further.ts'
 import type { Further, Run, Want } from '../running/state.ts'
 import { LETTER } from './fbWords.ts'
 import { nameOf } from './runView.ts'
+import { NOW_GONE } from './runWords.ts'
 
 const sum = (m: number): string => `$${Math.round(m * 10) / 10}M`
 
@@ -57,7 +58,7 @@ export const FURTHER_WORDS = {
   ready: (has: number, of: number, pens: boolean): string => `${has} of ${of}${pens ? ' pens ready' : ''}`,
 } as const
 
-const aboutOf = (run: Pick<Run, 'park'>, f: Further): About => ({ day: f.by, n: 'n' in f.want ? f.want.n : 0, who: f.want.kind === 'kin' ? nameOf(run.park, f.want.pen) || 'an animal now gone' : '' })
+const aboutOf = (run: Pick<Run, 'park'>, f: Further): About => ({ day: f.by, n: 'n' in f.want ? f.want.n : 0, who: f.want.kind === 'kin' ? nameOf(run.park, f.want.pen) || NOW_GONE : '' })
 const partyOf = (f: Further): PartyId => ROUNDS[f.round]!.partyId
 /** "the investors come". */
 const theyCome = (f: Further): string => { const { from } = LETTER[partyOf(f)]; return `${from.charAt(0).toLowerCase()}${from.slice(1)} ${partyOf(f) === 'welfare' ? 'comes' : 'come'}` }

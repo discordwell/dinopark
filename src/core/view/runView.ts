@@ -79,7 +79,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -205,7 +205,7 @@ const goneName = ({ park, gone, events }: Run, id: number): string =>
   ?? events.flatMap((e) => (e.kind === 'back' ? e.result.animals : [])).findLast((a) => a.pen === id)?.name ?? ''
 
 /** What guests came for by its name, whether or not it is there yet. */
-export const nameOrGone = (run: Run, id: number): string => run.offers?.sights.find((s) => s.pen === id)?.name || nameOf(run.park, id) || goneName(run, id) || 'a pen'
+export const nameOrGone = (run: Run, id: number): string => run.offers?.sights.find((s) => s.pen === id)?.name || nameOf(run.park, id) || goneName(run, id) || NOW_GONE
 
 /** Whether more come than in the last month, and the one thing that did most of it. */
 export function whyToday(run: Run): Why {
