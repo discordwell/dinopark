@@ -33,7 +33,7 @@ import { PLAYER } from '../../src/core/data/breach.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { packHolds, aidAt } from '../../src/core/breach/power.ts'
-import { usableOf } from '../../src/core/breach/usable.ts'
+import { BINDING } from '../../src/core/data/ownHands.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { cutJourney, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
@@ -68,6 +68,10 @@ export function isleOf(seed: number, days: number): Isle {
 }
 
 const has = (b: BreachState): number => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) + (b.hands?.loose ?? 0) }
+/** Not a live round in either gun, whatever his coat holds. */
+const clicks = (b: BreachState): boolean => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) === 0 }
+/** The loose rounds of this leg he has not taken. */
+const leftLying = ({ level, breach: b }: BreachAct): number => looseNow(level, b).reduce((m, r) => m + (b.hands?.taken.includes(r.id) === true ? 0 : r.rounds), 0)
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
 /** On his feet below ground, at nothing. */
@@ -187,7 +191,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   let plays = player(way, trolley), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
-  const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, /** In his tunnels: how often a pair followed him to a way in, one of it was in there, and it bit him there; how often one over a grate growled down at him. */ followed: 0, inThere: 0, bitThere: 0, growled: 0, /** Iron grates that gave under something heavy, that came down, and came down on him; holes he climbed by. */ gives: 0, brokeIn: 0, brokeOn: 0, climbed: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, /** Ticks armed with both guns empty; loose rounds left lying, over all the legs. */ unloaded: 0, leftLying: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, /** In his tunnels: how often a pair followed him to a way in, one of it was in there, and it bit him there; how often one over a grate growled down at him. */ followed: 0, inThere: 0, bitThere: 0, growled: 0, /** Iron grates that gave under something heavy, that came down, and came down on him; holes he climbed by. */ gives: 0, brokeIn: 0, brokeOn: 0, climbed: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   let atJeep: number | undefined
@@ -206,7 +210,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   }
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
-  const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
+  const done = (): void => { const lying = leftLying(act); n.leftLying += lying; legs.push({ leg: name(act), lying, minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
   /** The minute of the night, and the leg, in which one of his men was heard of (menHeard.ts). */
   const men: string[] = []
   /** What he met in the areas' own ways down, how often he went in by one, and the seconds he was in them. */
@@ -263,11 +267,11 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
     if (b.hurt !== undefined) n.bled++
     if (b.hurt === undefined || again) calm = { bled: 0, had: 0 }
-    else if (usableOf(act.level, b)?.kind === 'arm') calm = { bled: calm.bled + 1, had: calm.had + (b.hands?.roll === true ? 1 : 0) }
+    else if (b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ) calm = { bled: calm.bled + 1, had: calm.had + (b.hands?.roll === true ? 1 : 0) }
     if (b.jeeps?.[0]?.dead !== undefined && b.tick - (b.jeeps[0].dead as number) === 20 * TICK_HZ) say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${new Set(hunters(b).filter((a) => distance(a.at, b.jeeps![0]!.at) < 30).map((a) => a.pack)).size} pairs at the jeep, he is ${distance(b.player.at, b.jeeps[0].at).toFixed(0)} m off`)
     if (ticks % (2 * TICK_HZ) === 0) past = [...past.slice(-14), act]
     if (b.jeeps?.[0] !== undefined && (b.player.jeep !== undefined) !== (atJeep !== undefined)) { say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${b.player.jeep !== undefined ? 'gets in' : `down after ${Math.round((ticks - atJeep!) / TICK_HZ)} s`}${b.hurt === undefined ? '' : ', hurt'}${b.hands?.roll === true ? ', a roll' : ''}, ${b.jeeps[0].bitten ?? 0} bites at the window`); atJeep = b.player.jeep !== undefined ? ticks : undefined }
-    if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }
+    if (b.armed) { n.armed++; if (has(b) === 0) n.dry++; if (clicks(b)) n.unloaded++ }
     if (b.player.underground !== null) n.below++
     else if (inATunnel(act.level, b.player)) n.tunnel++
     else if (b.player.jeep !== undefined) n.jeep++
@@ -294,6 +298,6 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
 if (process.argv[1]?.endsWith('play/ways.ts')) {
   const flag = (name: string): string | undefined => process.argv.find((x) => x.startsWith(`--${name}=`))?.slice(name.length + 3)
   const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, flag('states'), flag('roads'), flag('from'), undefined, flag('lamp')) as Record<string, unknown>
-  for (const k of ['bled', 'dry', 'armed', 'below', 'tunnel', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
+  for (const k of ['bled', 'dry', 'unloaded', 'armed', 'below', 'tunnel', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
   console.log(JSON.stringify(r))
 }
