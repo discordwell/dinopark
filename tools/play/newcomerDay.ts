@@ -199,19 +199,18 @@ const TIMERS = String.raw`() => {
   requestAnimationFrame(each);
 }`
 
-/** A page of the game on this port. `kept`: what its storage holds before the game looks into it. */
-async function page(query: string, port: number, kept: string | null): Promise<number> {
-  await hold(dir, query, port)
-  return pieceOf<number>(port, String.raw`
-await page.addStyleTag({ content: '#__nudge{display:none!important}' });
+/** The game begun anew on the page held on this port. `kept`: what its storage holds before the game looks into it. */
+const begin = (query: string, port: number, kept: string | null): Promise<number> => pieceOf<number>(port, String.raw`
 const kept = ${JSON.stringify(kept)};
-await page.addInitScript(${TIMERS});
-await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#__nudge{display:none!important}'; document.documentElement.append(s) }));
+if (!e.begun) { e.begun = true; await page.addInitScript(${TIMERS}); await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#__nudge{display:none!important}'; document.documentElement.append(s) })) }
 await page.evaluate((k) => { window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); localStorage.clear(); if (k) for (const [key, v] of Object.entries(JSON.parse(k))) localStorage.setItem(key, v) }, kept);
 await e.open(${JSON.stringify(query)});
 await e.move(640, 360);
 await e.run(20);
 return JSON.stringify(await page.evaluate(() => window.__handClock.frame))`)
+async function page(query: string, port: number, kept: string | null): Promise<number> {
+  await hold(dir, query, port)
+  return begin(query, port, kept)
 }
 
 async function open(query: string): Promise<void> {
@@ -269,20 +268,21 @@ function spent(): void {
 
 /** The last picture of each quarter, in which he has the whole of his park drawn for him by the page's own photograph. */
 async function quarters(out: string): Promise<void> {
-  const all = rows(), cells: string[] = []
+  const all = rows(), cells: string[] = [], port = Number(flag('port', '4899'))
+  await hold(dir, '', port)
   for (let q = 1; q <= MONTHS / 3; q++) {
     const l = all.filter((x) => x.truth.month >= 0 && x.truth.month < q * 3).at(-1)
     if (!l || (q > 1 && l.truth.month < (q - 1) * 3)) continue
-    const shot = join(dir, `quarter-${q}.jpg`), port = Number(flag('port', '4899'))
-    await page('', port, kept(l.n))
+    const shot = join(dir, `quarter-${q}.jpg`)
+    await begin('', port, kept(l.n))
     const url = await pieceOf<string>(port, String.raw`
 for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window.__run ?? window.__areas))); i++) { const go = await e.find('Go on') ?? await e.find('Continue'); if (go) await e.click(go.x, go.y); await e.run(10) }
 await e.run(30);
 return JSON.stringify(await page.evaluate(() => window.__run?.photo?.()?.whole ?? '') || 'data:image/jpeg;base64,' + (await e.picture()).toString('base64'))`)
     writeFileSync(shot, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
-    await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '/*close*/' }).catch(() => undefined)
     cells.push('-label', `${l.truth.date}: ${l.truth.cash}, ${l.truth.guests} guests`, shot)
   }
+  await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '/*close*/' }).catch(() => undefined)
   const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '15', ...cells, '-tile', '2x', '-geometry', '560x315+6+6', '-quality', '84', out])
   if (made.status !== 0) throw new Error(String(made.stderr))
   console.log(`${out}: ${cells.length / 3} quarters`)
