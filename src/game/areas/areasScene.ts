@@ -471,7 +471,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
       // From high up it is another drawing: over the near one while it comes, and then alone. Not while he looks into the ground, or sets something down on it.
-      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || tunnels?.on === true || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm })
+      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || tunnels?.on === true || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm, time: lived, guests: new Map(shown.map((a) => [a.area.id, a.guests])) })
       const near = high.there < 1
       if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far && near; for (const f of walls.fences) f.visible = !far }
       if (made) for (const o of made.wild) o.visible = near

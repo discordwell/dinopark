@@ -29,6 +29,7 @@ import { ropeAt, ropeOf } from '../../core/frontback/line.ts'
 import { KIND, W, isPath, sideOf, xOf, yOf, type FbBuilding, type FbPen } from '../../core/frontback/park.ts'
 import { DEEP, WIDE, type IsleGround } from '../../core/squares/ground.ts'
 import { hotelKind } from './areaEntities.ts'
+import { createWalkersFromHigh } from './walkersFromHigh.ts'
 
 const M = SQUARE_M / SQUARE_CELLS
 /** Half the view's height, metres: where it begins to come, where it is all there, and where what stands in it is as large as it gets. */
@@ -96,7 +97,7 @@ const ink = (more: Partial<ConstructorParameters<typeof ShaderMaterial>[0]> = {}
 })
 
 /** After the pictures of the zones (6 and a little), and before what goes over them (8). */
-const ORDER = { veil: 7, first: 7.1, deep: 7.2, solid: 7.3, soft: 7.4 } as const
+const ORDER = { veil: 7, first: 7.1, deep: 7.2, solid: 7.3, soft: 7.4, walkers: 7.5 } as const
 interface Drawn { readonly root: Group; readonly deep: readonly Mesh[]; dispose(): void }
 
 export interface FromHigh {
@@ -105,7 +106,7 @@ export interface FromHigh {
   /** How much of it is there, 0 to 1: with all of it there nothing of the near drawing is to be seen. */
   readonly there: number
   /** `half`: half the view's height; `near`: something is in his hand that goes down here, or he is on his feet: the near drawing is wanted. One zone that has changed is drawn anew a picture. */
-  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly half: number; readonly seconds: number; readonly near: boolean; readonly ground: IsleGround; readonly roads: readonly Line[]; readonly tin: string | undefined; /** What roads and wild land change with. */ readonly key: string; readonly alarm: Alarm | null }): void
+  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly half: number; readonly seconds: number; readonly near: boolean; readonly ground: IsleGround; readonly roads: readonly Line[]; readonly tin: string | undefined; /** What roads and wild land change with. */ readonly key: string; readonly alarm: Alarm | null; /** Seconds of the island's life, and how many guests are in each zone. */ readonly time: number; readonly guests: ReadonlyMap<HeartId, number> }): void
   dispose(): void
 }
 
@@ -130,13 +131,15 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
   const clean = mesh(drawn((m) => m.tri('#000000', [0, 0, 0], [0, 0, 0], [0, 0, 0])).deep[0]!.geometry, deep, ORDER.first)
   clean.frustumCulled = false
   clean.onBeforeRender = () => { renderer.state.buffers.depth.setMask(true); renderer.clearDepth() }
-  root.add(clean)
+  const walkers = createWalkersFromHigh((more) => { const m = ink(more); inks.push(m); return m })
+  walkers.mesh.renderOrder = ORDER.walkers
+  root.add(clean, walkers.mesh)
   const zones = new Map<HeartId, { readonly of: Area; readonly beside: string; readonly is: Drawn }>()
   let land: { readonly key: string; readonly is: Drawn } | null = null, wrong: { readonly key: string; readonly is: Drawn } | null = null, there = 0, was = 0, still = 0
   return {
     root,
     get there() { return there },
-    frame({ isle, half, seconds, near, ground, roads, tin, key, alarm }) {
+    frame({ isle, half, seconds, near, ground, roads, tin, key, alarm, time, guests }) {
       const by = Math.min(1, Math.max(0, Math.log(half / COMES.from) / Math.log(COMES.all / COMES.from)))
       still = Math.abs(half - was) < 0.5 ? still + seconds : 0
       was = half
@@ -147,9 +150,10 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
       const rise = Math.min(1, Math.max(0, Math.log(half / COMES.from) / Math.log(COMES.top / COMES.from)))
       for (const m of inks) { m.uniforms.rise!.value = rise * rise * (3 - 2 * rise); m.uniforms.seen!.value = there }
       for (const d of [...zones.values()].map((z) => z.is).concat(land ? [land.is] : [], wrong ? [wrong.is] : [])) for (const m of d.deep) m.visible = there < 1
+      if (root.visible) walkers.frame(time, guests)
       // Its shadows are drawn after all that is whole, and would lie on this: while it is there they are among the rest.
       lookStock('builder').shadow!.transparent = there === 0
-      for (const [id, z] of zones) if (!isle.areas.some((a) => a.id === id)) { z.is.dispose(); zones.delete(id) }
+      for (const [id, z] of zones) if (!isle.areas.some((a) => a.id === id)) { z.is.dispose(); zones.delete(id); walkers.zone(id, null) }
       const his = alarm && isle.areas.find((a) => a.id === alarm.area), bad = his ? `${his.id}:${alarm.pens.join()}:${alarm.out}` : ''
       if ((wrong?.key ?? '') !== bad) {
         wrong?.is.dispose()
@@ -171,7 +175,8 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
         const z = zones.get(a.id)
         if (z?.of === a && z.beside === beside) continue
         z?.is.dispose()
-        const is = drawn((m) => zoneFromHigh(m, planOf(isle, a))), s = areaSpec(a.id)
+        const plan = planOf(isle, a), is = drawn((m) => zoneFromHigh(m, plan)), s = areaSpec(a.id)
+        walkers.zone(a.id, plan.walks.map(([p, q]) => [[p[0] + s.x, p[1] + s.z], [q[0] + s.x, q[1] + s.z]]))
         is.root.position.set(s.x, 0, s.z)
         zones.set(a.id, { of: a, beside, is })
         break
@@ -183,6 +188,7 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
       land?.is.dispose()
       wrong?.is.dispose()
       pale.dispose()
+      walkers.dispose()
       clean.geometry.dispose()
       for (const m of inks) m.dispose()
       root.removeFromParent()
