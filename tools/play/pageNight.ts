@@ -14,6 +14,7 @@
  * reload on it, to the second's and a death there; `begins` from the day to the first steps on foot; `ends` from the last gate to the next morning.
  *
  * `--gone`: as its night begins a new version goes out, and the scripts of the one he plays are on the server no more; all there is of the night goes on.
+ * `--sounds`: how many parts of sound there are, each ten seconds of the night; `--pace`: the night at its own pace.
  * `--trace`: how it goes, each minute of the night. `--shots`: a picture of each leg. `--profile`: what the page's time went to, by function.
  * The scripted player is waysPlayer.ts, his hands and his errands pageNightHands.ts. The page's clock is the tool's (../proof/stepClock.ts); every frame is run and builds its scene, one in `--every` is drawn and looked at.
  * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "put back" on the page of his games.
@@ -59,7 +60,7 @@ const ANSWERS = 180, STEP_MS = 1000, BLACK = 5, STILL = 4
 /** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; how little of it is another when it stands still; metres he walked meanwhile. */
 const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
-const QUICKER = 8
+const QUICKER = args.includes('--pace') ? 1 : 8
 const DARK_SECONDS = 75, DARKEST = 5, SAME = 0.02, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
@@ -114,7 +115,7 @@ function sparesCard(): void {
 function quickSound(times: number): void {
   const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!.get!, contexts: BaseAudioContext[] = [], Made = window.AudioContext
   // Nobody hears it, and at a loudspeaker's own rate it takes as much of the machine as the night does.
-  window.AudioContext = class extends Made { constructor(how: AudioContextOptions = {}) { super({ ...how, sampleRate: 8000 }); contexts.push(this) } }
+  window.AudioContext = class extends Made { constructor(how: AudioContextOptions = {}) { super(times === 1 ? how : { ...how, sampleRate: 8000 }); contexts.push(this) } }
   const at = (t: number): number => (contexts.length === 0 ? t : (real.call(contexts[0]) as number) + Math.max(0, t - performance.now() / 1000) / times)
   const turns = (of: object, name: string, how: (a: number[]) => number[]): void => { const it = of as Record<string, (...a: unknown[]) => unknown>, was = it[name]!; it[name] = function (...a) { return was.apply(this, how(a as number[])) } }
   const P = AudioParam.prototype, S = AudioScheduledSourceNode.prototype, B = AudioBufferSourceNode.prototype
@@ -160,6 +161,20 @@ async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
     const top = (of: Map<string, number>, n: number): string => [...of].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, ms]) => `      ${ms.toFixed(0).padStart(6)} ms  ${k}`).join('\n')
     console.log(`   ${why}\n     their own\n${top(self, 25)}\n     with what they called\n${top(whole, 40)}`)
     await cdp.send('Profiler.start')
+  }
+}
+
+/** How many parts of sound the browser holds, by kind, and how much of its time the loudspeaker's thread is at them. */
+async function sounding(page: Page): Promise<() => Promise<string>> {
+  const cdp = await page.context().newCDPSession(page), live = new Map<string, string>(), contexts = new Set<string>()
+  cdp.on('WebAudio.contextCreated', ({ context }) => { if (context.contextType === 'realtime') contexts.add(context.contextId) })
+  cdp.on('WebAudio.audioNodeCreated', ({ node }) => live.set(node.nodeId, node.nodeType))
+  cdp.on('WebAudio.audioNodeWillBeDestroyed', ({ nodeId }) => live.delete(nodeId))
+  await cdp.send('WebAudio.enable')
+  return async () => {
+    const kinds = new Map<string, number>(), takes = await Promise.all([...contexts].map((contextId) => cdp.send('WebAudio.getRealtimeData', { contextId }).then(({ realtimeData: r }) => r.renderCapacity, () => 0)))
+    for (const k of live.values()) kinds.set(k, (kinds.get(k) ?? 0) + 1)
+    return `${live.size} parts of sound (${[...kinds].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k} ${n}`).join(', ')}), its thread busy ${takes.map((t) => `${Math.round(t * 100)} %`).join(' ')}`
   }
 }
 
@@ -329,7 +344,7 @@ async function playOne(asked: Asked): Promise<Row> {
     }
     for (const x of s.slow) { if (x.ms - x.card > STEP_MS) await fault(`${HOLDS} ${x.ms} ms, ${x.card} of them its card: ${x.what}`); else slowCard++ }
   }
-  const spent = args.includes('--profile') ? await profiled(page) : null
+  const spent = args.includes('--profile') ? await profiled(page) : null, sounds = args.includes('--sounds') ? await sounding(page) : null
   const measures = async (): Promise<void> => { const h = await answer('what it holds', page.evaluate(() => window.Night.holds())); legs.push({ leg: now, minutes: 0, heap: h.heap, card: h.card, wall: Math.round(wall()) }); say(`${now}: heap ${h.heap} MB, ${h.card.textures} textures, ${h.card.buffers} buffers, ${h.card.programs} programs, ${h.card.surfaces} surfaces`) }
 
   let ended = 'not out'
@@ -352,6 +367,7 @@ async function playOne(asked: Asked): Promise<Row> {
     say(`the night is up (${way})`)
     if (GONE) { site.gone = true; say('a new version is out: the scripts of this one are gone') }
     site.asked.length = 0
+    const paceFrom = Date.now()
     let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null
     for (;;) {
       const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' ? 1 : 2, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
@@ -362,6 +378,9 @@ async function playOne(asked: Asked): Promise<Row> {
       longest = Math.max(longest, s.longest); mindMs += s.mind; pageMs += s.page; frames += s.frames
       said = s
       await watches(s)
+      if (sounds) say(`${now} ${(legTicks / 30).toFixed(0)} s: ${await sounds()}`)
+      // At the night's own pace, as it goes for a person.
+      if (args.includes('--pace')) await sleep(Math.max(0, paceFrom + (ticks * 1000) / 30 - Date.now()))
       if (spent && s.slow.some((x) => x.ms - x.card > STEP_MS / 2)) await spent(`where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was`)
       await hears()
       if (s.act !== 'breach') { ended = s.out ?? s.act; break }

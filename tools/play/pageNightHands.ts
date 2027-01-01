@@ -199,7 +199,7 @@ export interface Said {
 export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** In which leg, counted from one, he goes to his death; 0: in none. */ readonly diesIn: number; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
 
 const hands = new Hands()
-let wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, looked: Vec2 = { x: 0, z: 0 }, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
+let spells = 0, wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, looked: Vec2 = { x: 0, z: 0 }, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
 /** The night as it stood a while ago, each some seconds: a state is never changed, so that holding one costs nothing. */
 let past: { readonly act: BreachAct; readonly did: number }[] = [], diedAt = -1e9
 /** Ticks after a death in which it is dark before his eyes, and he lies. */
@@ -212,6 +212,8 @@ const whereOf = (b: BreachState): string => (b.opening !== null ? `opening ${b.o
 
 /** Plays so many ticks on, or till the leg or the night is over. */
 export async function play({ ticks, way, every, diesIn, longFrames, errands: sees }: Plays): Promise<Said> {
+  // What is done with is let go once a minute of the night, as the browser does by itself at a person's pace: here the sounds that are over outran it, thousands in every second of the loudspeaker's.
+  if (++spells % 6 === 0) page.gc?.()
   const dino = window.__dino!, clock = window.__handClock!, slow: Slow[] = [], looks: Said['looks'][number][] = [], canvas = document.querySelector('canvas')!
   let ran = 0, still = 0, mindMs = 0, pageMs = 0, drawn = 0, longest = 0
   const say = (): Said => {
