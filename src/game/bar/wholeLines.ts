@@ -45,7 +45,7 @@ export interface WholeLines { frame(seconds: number): void; dispose(): void }
 export function createWholeLines(overlay: HTMLElement): WholeLines {
   interface Ends { readonly head: HTMLElement; readonly foot: HTMLElement; is: string }
   const ends = new Map<HTMLElement, Ends>()
-  let since = LOOKS, pages: readonly HTMLElement[] = []
+  let since = LOOKS, pages: readonly HTMLElement[] = [], shown: readonly HTMLElement[] = []
   /** The scrolled parts of each window, looked for again when what is in it has another length. */
   const found = new WeakMap<HTMLElement, { readonly of: string; readonly parts: readonly HTMLElement[] }>()
   const partsOf = (w: HTMLElement): readonly HTMLElement[] => {
@@ -61,9 +61,12 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
   return {
     frame(seconds) {
       since += seconds
-      if (since >= LOOKS) {
+      // One that opens is looked at with its first picture: the row at its lower edge stood there, and was gone a third of a second later (2027-01-01).
+      const all = [...overlay.querySelectorAll<HTMLElement>(WINDOWS)], open = all.filter((w) => w.clientHeight > 0), opens = open.some((w) => !shown.includes(w))
+      shown = open
+      if (since >= LOOKS || opens) {
         since = 0
-        pages = [...overlay.querySelectorAll<HTMLElement>(WINDOWS)].filter((w) => w.offsetParent !== null || w.clientHeight > 0).flatMap(partsOf).filter((e, i, all) => all.indexOf(e) === i)
+        pages = all.filter((w) => w.offsetParent !== null || w.clientHeight > 0).flatMap(partsOf).filter((e, i, all) => all.indexOf(e) === i)
         for (const [page, e] of ends) if (!pages.includes(page)) { e.head.remove(); e.foot.remove(); ends.delete(page) }
       }
       for (const page of pages) {
