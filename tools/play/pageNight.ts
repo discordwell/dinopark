@@ -271,6 +271,7 @@ async function playOne(asked: Asked): Promise<Row> {
     faults.push({ what, second, leg: now, last: (kept?.last ?? []).map(([t, d]) => `${(t / 30).toFixed(1)}:${d}`).join(' '), kept: file })
     say(`FAULT ${now}, second ${second}: ${what}`)
   }
+  let fetched: readonly string[] | null = null
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`error: ${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim()).join(' | ')}`))
   page.on('console', (m) => { if (m.type() === 'error' && !(site.gone && /Failed to load resource.*404/.test(m.text()))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url.split('/').pop() ?? ''}`) })
@@ -401,7 +402,7 @@ async function playOne(asked: Asked): Promise<Row> {
       if (args.includes('--pace')) await sleep(Math.max(0, paceFrom + (ticks * 1000) / 30 - Date.now()))
       if (spent && s.slow.some((x) => x.ms - x.card > STEP_MS / 2)) await spent(`where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was`)
       await hears()
-      if (s.act !== 'breach') { ended = s.out ?? s.act; break }
+      if (s.act !== 'breach') { ended = s.out ?? s.act; fetched = [...site.asked]; break }
       lastKept = (await answer('the night in words', page.evaluate((whole) => window.Night.kept(whole), asked.by === 'zoo'))) ?? lastKept
       if (measured !== now && legTicks > 20 * 30) { measured = now; await measures(); await shot(now) }
       // Through a gate it is dark till the next zone lies there, and his feet go on meanwhile: black is all he sees if it never does.
@@ -480,7 +481,7 @@ async function playOne(asked: Asked): Promise<Row> {
   }
   await Promise.race([browser.close(), sleep(10_000)])
   site.close()
-  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard, stood, asked: [...new Set(site.asked.map((q) => q.split('/').pop()!.split('?')[0]!))] }
+  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard, stood, asked: [...new Set((fetched ?? site.asked).map((q) => q.split('/').pop()!.split('?')[0]!))] }
   writeFileSync(join(dir, 'row.json'), `${JSON.stringify(row)}\n`)
   return row
 }
