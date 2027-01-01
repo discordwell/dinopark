@@ -94,16 +94,16 @@ it('moves no row under the pointer: the fenced keep theirs, and whoever comes wa
 it('has the storm over all of them, with the zone to close, and to open again, and a station where none stands', () => {
   const w = opened([]), of = (action: string) => w.buttons().find((b) => b.data.action === action)
   expect(w.el.innerHTML).toContain('All fences hold.')
-  w.storms({ where: 'Stables', month: 'June', station: false, shut: false })
+  w.storms({ where: 'Stables', month: 'June', station: false, shut: false, closingM: 6.2 })
   expect(w.el.innerHTML).toContain('Storm in June: fences without power')
   expect(w.el.innerHTML).not.toContain('All fences hold.')
   w.press(of('closes')!)
   expect(of('closes')).toMatchObject({ text: 'Closed &#10003;', data: { shut: 'yes' } })
   w.press(of('closes')!)
-  expect(of('closes')).toMatchObject({ text: 'Close it', data: { shut: 'no' } })
-  w.storms({ where: 'The zoo', month: null, station: null, shut: false })
+  expect(of('closes')).toMatchObject({ text: 'Close itabout −$6M', data: { shut: 'no' } })
+  w.storms({ where: 'The zoo', month: null, station: null, shut: false, closingM: 6.2 })
   expect(of('station')).toBeUndefined()
-  w.storms({ where: 'Stables', month: null, station: false, shut: false })
+  w.storms({ where: 'Stables', month: null, station: false, shut: false, closingM: 6.2 })
   w.press(of('station')!)
   expect(w.helped).toEqual(['station'])
   expect(w.card.isOpen()).toBe(false)
@@ -168,7 +168,7 @@ it('fences all of them with one button, whose price is theirs together, and says
 })
 
 it('says that all is done for a storm once there is a station, the zone is closed and everybody has a fence, and how soon guards are there', () => {
-  const w = opened(['Frank']), told: StormRow = { where: 'Stables', month: 'May', station: true, shut: false }
+  const w = opened(['Frank']), told: StormRow = { where: 'Stables', month: 'May', station: true, shut: false, closingM: 6.2 }
   w.storms(told)
   expect(w.el.innerHTML).toContain('Close it')
   w.press(w.buttons().find((b) => b.data.action === 'fence')!)

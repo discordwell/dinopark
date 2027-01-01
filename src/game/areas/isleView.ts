@@ -15,7 +15,7 @@ import { fenceM } from '../../core/areas/empty.ts'
 import { saysOf, soonIn, stationHelps } from '../../core/areas/soonOn.ts'
 import { comingOn, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
-import { isStorming } from '../../core/running/storm.ts'
+import { closingM, isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
 import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
@@ -138,7 +138,7 @@ export function laterFirst(r: IsleRun): Later | null {
 /** The storm that is told: its row in the Threat window, and what is said of it aloud once. */
 export function stormTold(r: IsleRun): { readonly row: StormRow; readonly on: number; readonly area: HeartId; readonly warns: string } | null {
   const s = stormOn(r.isle), site = s && !s.went && areaOf(r.isle, s.area)?.site, where = s ? areaName(r.isle, s.area) : ''
-  return s && site ? { row: stormRow(s, r.tick, r.isle.since, { where, station: buildingsOf(site, 'station').length > 0 }), on: s.on, area: s.area, warns: STORM_WARNS(where) } : null
+  return s && site ? { row: stormRow(s, r.tick, r.isle.since, { where, closingM: closingM(s, r.tick, readIsle(r.isle).areas.find((a) => a.area.id === s.area)!.takesM, 'zone'), station: buildingsOf(site, 'station').length > 0 }), on: s.on, area: s.area, warns: STORM_WARNS(where) } : null
 }
 /** Every pen of the island, the weakest fence first: while the Threat window names nobody. */
 export const fenceRowsOn = (r: IsleRun): readonly ThreatRow[] => pensByFence(r.isle).flatMap(({ area, pen }) => threatRowOf(r, area, pen) ?? [])

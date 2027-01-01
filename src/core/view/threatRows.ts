@@ -11,7 +11,7 @@ import { comingNow, laterNow, nextNow, pensByFence, wireEnough } from '../runnin
 import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
 import { MONTH_TICKS } from '../data/breaks.ts'
-import type { Storm } from '../running/storm.ts'
+import { closingM, type Storm } from '../running/storm.ts'
 import { stirsOf, wireDoes, type Goes, type Restless } from '../running/unrest.ts'
 import { PART_NAME } from './fbWords.ts'
 import { reading } from '../frontback/hand.ts'
@@ -82,9 +82,11 @@ export interface StormRow {
   /** Whether a security station stands there; null where none can be had yet. */
   readonly station: boolean | null
   readonly shut: boolean
+  /** About what it costs to close it from now on, $M. */
+  readonly closingM: number
 }
 /** `since`: months gone by before the first of this ground's. */
-export const stormRow = (s: Storm, tick: number, since: number, own: Pick<StormRow, 'where' | 'station'>): StormRow => ({ ...own, month: tick < s.on ? monthOf(since + Math.floor(s.on / MONTH_TICKS)) : null, shut: s.shut === true })
+export const stormRow = (s: Storm, tick: number, since: number, own: Pick<StormRow, 'where' | 'station' | 'closingM'>): StormRow => ({ ...own, month: tick < s.on ? monthOf(since + Math.floor(s.on / MONTH_TICKS)) : null, shut: s.shut === true })
 
 /** The first who will go later than the window names anybody. */
 export interface Later { readonly name: string; readonly months: number }
@@ -100,6 +102,7 @@ export const THREAT_WORDS = {
   close: 'Close it',
   closed: 'Closed',
   closeDoes: 'No guests, no takings during the storm',
+  closing: (m: number): string => `about −$${Math.max(1, Math.round(m))}M`,
   fence: 'Fence',
   all: 'Fence all',
   /** While one stands among them that no fence helps: the loudest button in the window was for everybody but the one that comes next (three readers, 2026-12-31). */
@@ -155,7 +158,7 @@ const stationLater = (run: Run): string | null | undefined => { const { round } 
 /** The zoo's storm. */
 export function stormIn(run: Run): StormRow | null {
   const s = run.storms?.now
-  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, station: openTo(run.park) >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
+  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, closingM: closingM(s, run.tick, run.past.at(-1)?.takenM ?? run.today.takenM, 'zoo'), station: openTo(run.park) >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
 }
 /** Seconds till guards are at the animal of a pen, in a storm or not (control/soon.ts, which the page fetches with the control screen); null while nobody knows. */
 export type GuardsAt = (pen: number, storm: boolean) => number | null
