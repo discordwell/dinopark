@@ -278,7 +278,7 @@ function spent(): void {
   }
   const sum = FORS.reduce((x, f) => x + total[f], 0)
   console.log(`in all ${Math.round(sum)} s: ${FORS.map((f) => `${f} ${Math.round((100 * total[f]) / sum)} %`).join(', ')}`)
-  const at = all.filter((l) => acts(l).length > 0 || l.truth.control || l.truth.did.some((d) => /"kind":"(open|further|storm)"/.test(d))), gaps = at.slice(1).map((l, i) => ({ from: at[i]!, to: l, s: l.second - l.took - at[i]!.second }))
+  const at = all.filter((l) => acts(l).length > 0 || l.truth.control || l.truth.did.some((d) => /"kind":"(open|further|storm|evening|lobby|offer|page|back)"/.test(d))), gaps = at.slice(1).map((l, i) => ({ from: at[i]!, to: l, s: l.second - l.took - at[i]!.second }))
   for (const g of gaps.sort((a, b) => b.s - a.s).slice(0, 3)) console.log(`${Math.round(g.s)} s with no decision: pictures ${g.from.n} to ${g.to.n}, ${g.from.truth.date} to ${g.to.truth.date}, with ${g.from.truth.cash} to ${g.to.truth.cash}`)
 }
 
