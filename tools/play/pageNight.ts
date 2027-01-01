@@ -335,9 +335,12 @@ async function playOne(asked: Asked): Promise<Row> {
   async function leaves(): Promise<void> {
     await page.evaluate(() => window.Night.letGo())
     const was = (await standing())!
+    // Whoever asks for the page anew has the new version whole.
+    site.gone = false
     await page.reload({ waitUntil: 'load' })
     await goesOn()
     await opened()
+    site.gone = GONE
     await looksRound()
     await run(2)
     const is = await standing()
