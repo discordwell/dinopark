@@ -550,6 +550,16 @@ describe('what lies in the night', () => {
   })
 })
 
+// 2027-01-01 (C 790: on the platform of the Mounting Steps he knelt 0.2 m from two rounds and pressed E five times; no hand ever went to them).
+it('rounds come to hand wherever they lie, high over the ground as on it, and not from under them or over them', () => {
+  const act = oneNight('compact'), { level } = act, b = act.breach, lying = level.loose!.find((r) => r.zone === undefined && r.on === undefined)!, ground = groundAt(level, lying.at)
+  for (const high of [0, 1.2, 3.1, 3.4, 5, 9]) {
+    const up: BreachAct['level'] = { ...level, loose: [{ ...lying, on: ground + high }] }
+    const from = (feet: number) => { const at = { x: lying.at.x + 0.6, z: lying.at.z }; return usableOf(up, { ...b, opening: null, player: { ...b.player, at, yaw: Math.PI / 2, pitch: 0, inside: null, underground: null, feet: ground + feet } } as BreachState)?.kind }
+    expect([from(high), from(high + 4), ...(high > 2 ? [from(high - 2.5)] : [])], `${high} m up, from over them and from under them`).toEqual(['rounds', expect.not.stringMatching('rounds'), ...(high > 2 ? [expect.not.stringMatching('rounds')] : [])].map((x) => (x === 'rounds' ? x : undefined)))
+  }
+})
+
 // "I found no loose rounds all night" (playtest far-3, 2026-12-24): those by a terminal lay on the ground over its room, and a house's under its floor.
 it('rounds by a terminal are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor', () => {
   const act = oneNight('compact'), { level } = act, b = act.breach

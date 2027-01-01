@@ -121,6 +121,8 @@ export const SWAP = { seconds: 0.8 } as const
 export const ARM = {
   metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9, locked: 1.7, aid: 2 },
   lookDegrees: 34,
+  /** Rounds come to hand so far under his feet and over them, metres: on a floor, a table, a tower's platform. */
+  rounds: { under: 0.6, over: 1.9 },
   heldDegrees: 75,
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
   roomDegrees: 48,

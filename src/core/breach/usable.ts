@@ -24,7 +24,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
-import { groundAt } from '../ground/world.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { archAt, beforeDoor, casingAt, gateAt, gateOf, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
@@ -428,7 +428,19 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined) return best()
-  if (b.player.jeep === undefined) { const feet = b.player.feet ?? groundAt(level, at); for (const t of shutThings(level)) if (t.zone === undefined) shut(t, feet) }
+  if (b.player.jeep === undefined) for (const t of shutThings(level)) if (t.zone === undefined) shut(t, b.player.feet ?? groundAt(level, at))
+  // 2027-01-01: rounds first, wherever he stands: until then none came to his hand more than three metres up, not even those laid on a tower's platform for whoever climbs it (five presses 0.2 m from them).
+  const feet = feetOf(level, b.player)
+  if (b.player.jeep === undefined) for (const r of looseNow(level, b)) {
+    const y = liesAt(level, r)
+    if (r.zone !== undefined || b.hands.taken.includes(r.id) || y < feet - ARM.rounds.under || y > feet + ARM.rounds.over) continue
+    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: y + 0.05, z: r.at.z })); continue }
+    for (const p of [r.at, ...(r.his ?? [])]) {
+      const at3 = { x: p.x, y: y + (p === r.at ? 0.05 : 0.14), z: p.z }, far = gap(at, p), off = far < 0.35 ? 0 : offLook(at, yaw, p)
+      if (far > ARM.metres.rounds || off > radians(ARM.lookDegrees)) continue
+      found.push({ u: { kind: 'rounds', rounds: r, at: at3 }, off })
+    }
+  }
   if (offTheGround(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
@@ -472,10 +484,5 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
-  for (const r of looseNow(level, b)) {
-    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
-    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
-    for (const p of [r.at, ...(r.his ?? [])]) add({ kind: 'rounds', rounds: r, at: { x: p.x, y: liesAt(level, r) + (p === r.at ? 0.05 : 0.14), z: p.z } }, ARM.metres.rounds)
-  }
   return best()
 }
