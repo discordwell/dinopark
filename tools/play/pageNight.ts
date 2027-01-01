@@ -17,7 +17,7 @@
  * `--sounds`: how many parts of sound there are, each ten seconds of the night; `--pace`: the night at its own pace.
  * `--trace`: how it goes, each minute of the night. `--shots`: a picture of each leg. `--profile`: what the page's time went to, by function.
  * The scripted player is waysPlayer.ts, his hands and his errands pageNightHands.ts. The page's clock is the tool's (../proof/stepClock.ts); every frame is run and builds its scene, one in `--every` is drawn and looked at.
- * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "put back" on the page of his games.
+ * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "Load from file" on the page of his saved games.
  * What is a fault: an error or a promise nobody caught, of the page or of a worker; a line in the console as an error; the page's own line that it has stopped; a picture that stays black, or stands still while he walks; a step that
  * holds the page for more than a second by itself, or for three in the dark between two zones, and does so again when it is played again (what it waits for its card is told apart: here that is software); a flood of sounds as he comes
  * back from another tab; a night that does not go on; a reload that comes back to another place; memory, or what lies on the card,
