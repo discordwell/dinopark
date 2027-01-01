@@ -34,10 +34,6 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { build } from 'vite'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
-import { DAY_TICKS } from '../../src/core/running/clock.ts'
-import { bigNow } from '../../src/core/areas/bigOne.ts'
-import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../src/core/areas/run.ts'
-import { encodeGame } from '../../src/game/app/gameSave.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { installStepClock } from '../proof/stepClock.ts'
 import { seedsOf } from './one-night.ts'
@@ -225,27 +221,16 @@ async function isleOf({ seed, days, player }: Asked): Promise<Isle> {
   renameSync(`${file}.${process.pid}`, file)
   return isle
 }
-/** That island as a kept game: on the day its great night is due, or with a night on it. */
-async function gameOf(asked: Asked, night?: string, run?: IsleRun): Promise<string> {
-  const { encodeIsle } = await import('../../src/core/keep/isleKeep.ts'), isle = encodeIsle({ run: run ?? (night === undefined ? await dayOf(asked) : startIsle(await isleOf(asked))) }, Date.now())
-  return encodeGame(night === undefined ? { at: 'island', isle } : { at: 'night', isle, night }, Date.now(), { where: nameOf(asked) })
-}
-/** The morning of the day on whose evening its great one comes. */
-async function dayOf(asked: Asked): Promise<IsleRun> { const isle = await isleOf(asked); return startIsle({ ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS }) }
-/** And that evening, as the night is cut from it (isleDay.ts `toNight`). */
-async function eveningOf(asked: Asked): Promise<IsleRun> {
-  const r = await dayOf(asked)
-  while (!(bigNow(r) && enterIsle(r, { tick: r.tick, kind: 'big' }))) tickIsle(r)
-  while (isleRuns(r)) tickIsle(r)
-  return r
-}
 /** What lies in the browser as the page is opened. */
 async function begins(asked: Asked): Promise<string | null> {
   if (asked.by === 'cut' || asked.by === 'zoo') return null
-  if (asked.by === 'break' || asked.by === 'begins') return gameOf(asked)
-  const { beforeTheTown, inTheHall } = await import('./pageNightFrom.ts'), run = await eveningOf(asked)
-  return gameOf(asked, asked.by === 'ends' ? beforeTheTown(run.isle) : inTheHall(run.isle, 'run'), run)
+  const { beforeTheTown, dayOf, eveningOf, inTheHall, keptGame } = await import('./pageNightFrom.ts'), isle = await isleOf(asked), where = nameOf(asked)
+  if (asked.by === 'break' || asked.by === 'begins') return keptGame(dayOf(isle), where)
+  const run = eveningOf(isle)
+  return keptGame(run, where, asked.by === 'ends' ? beforeTheTown(run.isle) : inTheHall(run.isle, 'run'))
 }
+/** Its island with that night on it, as a kept game. */
+async function gameOf(asked: Asked, night: string): Promise<string> { const { keptGame, notCut } = await import('./pageNightFrom.ts'); return keptGame(notCut(await isleOf(asked)), nameOf(asked), night) }
 const KEY = 'dinopark.game'
 
 // ---------------------------------------------------------------- one night

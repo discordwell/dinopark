@@ -4,21 +4,40 @@
 import type { BreachAct } from '../../src/contract/game.ts'
 import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
+import { bigNow } from '../../src/core/areas/bigOne.ts'
+import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../src/core/areas/run.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, forward, scale } from '../../src/core/geom/vec2.ts'
 import { cutJourney, layingOf, onToLeg } from '../../src/core/journey/legs.ts'
+import { encodeIsle } from '../../src/core/keep/isleKeep.ts'
 import { encodeNight } from '../../src/core/keep/nightKeep.ts'
+import { DAY_TICKS } from '../../src/core/running/clock.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { encodeGame } from '../../src/game/app/gameSave.ts'
 import { player, type Way } from './waysPlayer.ts'
 
-/** The night across that island from the guard's post on, its first scene over. */
-function landed(isle: Isle): BreachAct {
+/** The morning of the day on whose evening its great one comes. */
+export const dayOf = (isle: Isle): IsleRun => startIsle({ ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS })
+/** The island as it was built, no evening come. */
+export const notCut = (isle: Isle): IsleRun => startIsle(isle)
+/** And that evening, as the night is cut from it (isleDay.ts `toNight`). */
+export function eveningOf(isle: Isle): IsleRun {
+  const r = dayOf(isle)
+  while (!(bigNow(r) && enterIsle(r, { tick: r.tick, kind: 'big' }))) tickIsle(r)
+  while (isleRuns(r)) tickIsle(r)
+  return r
+}
+/** A kept game as the browser has it (gameSave.ts): the island `run`, or the `night` on it that it was cut to. `where`: what the title says of it. */
+export const keptGame = (run: IsleRun, where: string, night?: string): string => { const isle = encodeIsle({ run }, Date.now()); return encodeGame(night === undefined ? { at: 'island', isle } : { at: 'night', isle, night }, Date.now(), { where }) }
+
+/** The night across that island from the guard's post on, its first scene over; `scene`: from its first moment, in the control room. */
+export function landed(isle: Isle, scene = false): BreachAct {
   const cut = cutJourney(isle)
   if (cut === null) throw new Error('no night goes over this island')
-  return { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  return { ...withOneNight(scene ? cut.act : atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
 }
 /** `act` played on by `hands` till `there`. */
 function playedTo(act: BreachAct, minutes: number, hands: (act: BreachAct, stands: number) => FirstPersonInput, there: (act: BreachAct) => boolean): BreachAct {

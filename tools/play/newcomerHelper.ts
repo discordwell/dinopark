@@ -61,6 +61,13 @@ export function heardSaid(heard: readonly Heard[], from: number, silence = 'You 
   return [...(others.length ? ['You hear:', ...others.map((o) => `  after ${o.at.toFixed(1)} s: ${o.words}${o.where === '' ? '' : ` - ${o.where}`}${times(o.n)}`)] : [silence]), ...(own.size ? [`Your own sounds: ${[...own].map(([w, n]) => `${w}${times(n)}`).join('; ')}.`] : [])].join('\n')
 }
 
+/** What the page's own sounds sound like: heardWords.ts has the night's and the control screen's. By the name, or by what it begins with. */
+const DAY_SOUNDS: readonly (readonly [RegExp, string])[] = [
+  [/^ui\.cash|^island\.coin/, 'coins'], [/^ui\.refuse/, 'a short dull note, as for no'], [/^ui\.letter/, 'a letter dropping into a box'], [/^ui\./, 'a click of the page'],
+  [/^build\./, 'hammering, something being built'], [/^verdict\.met/, 'a short fanfare'], [/^verdict\./, 'a few low notes'], [/^island\.crate/, 'a crate set down'], [/^island\.young/, 'a small animal\'s cry'], [/^advisor\.say/, 'somebody clearing his throat to speak'],
+]
+export const daySound = (key: string): string | null => DAY_SOUNDS.find(([of]) => of.test(key))?.[1] ?? null
+
 // ---------------------------------------------------------------- his tools
 
 export interface Tool { readonly name: string; readonly description: string; readonly inputSchema: object }
@@ -109,14 +116,14 @@ export interface Played {
   readonly where: () => string
 }
 
-/** Helper after helper plays till it is over. In DIR: hands-N.json, helper-N.jsonl (all he said and did) and said-N.md (his last words, which the next is given). */
+/** Helper after helper plays till it is over; the first is given `said-0.md`, where there is one. In DIR: hands-N.json, helper-N.jsonl (all he said and did) and said-N.md (his last words, which the next is given). */
 export async function playOn(p: Played): Promise<void> {
   const { dir } = p
   for (let helper = Number(flag('helper', '1')); ; helper++) {
     const why = p.over()
     if (why !== null) { console.log(`${dir}: ${why}, helper ${helper - 1}`); return }
     if (p.stopped()) { console.log(`${dir}: the page has stopped (stopped.txt)`); process.exitCode = 1; return }
-    const before = join(dir, `said-${helper - 1}.md`), handed = helper > 1 && existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
+    const before = join(dir, `said-${helper - 1}.md`), handed = existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
     const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
     mkdirSync(home, { recursive: true })
     writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: p.hands(helper) } } }))
