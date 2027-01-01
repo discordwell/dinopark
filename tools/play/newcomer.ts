@@ -44,7 +44,7 @@ const LOOKS_AFTER = 5
 const CLOSE = 25
 
 interface Move { readonly hold?: string[]; readonly tap?: string[]; readonly turn?: number; readonly up?: number; readonly fire?: number; readonly seconds?: number }
-interface Went { readonly from: number; readonly to: number; readonly asked: number; readonly broke: boolean; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly leg: string; readonly over: boolean; readonly truth: unknown }
+interface Went { /** What the page says of a fault of its own (src/game/main.ts `say`). */ readonly stopped: string | null; readonly from: number; readonly to: number; readonly asked: number; readonly broke: boolean; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly leg: string; readonly over: boolean; readonly truth: unknown }
 
 const KEYS: Readonly<Record<string, string>> = { w: 'w', a: 'a', s: 's', d: 'd', shift: 'Shift', c: 'c', e: 'e', m: 'm', r: 'r', q: 'q', l: 'l', f: 'f', '1': '1', '2': '2', enter: 'Enter', space: ' ', escape: 'Escape', right: 'mouse:right', left: 'mouse:left' }
 const keyOf = (k: string): string => {
@@ -113,7 +113,8 @@ const truth = await page.evaluate(() => {
   const b = g.breach, p = b.player, d = (a) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z);
   return { x: +p.at.x.toFixed(1), z: +p.at.z.toFixed(1), yaw: Math.round(p.yaw * 57.2958), stance: p.stance, below: p.underground, inside: p.inside, feet: p.feet, jeep: p.jeep, reloads: b.reloads, hits: b.hits.length, opening: b.opening?.beat, armed: b.armed, rounds: b.rounds, holding: b.holding, map: b.map?.raisedSeconds, near: b.actors.filter((a) => a.mode !== 'dead').map((a) => ({ s: a.species ?? a.kind ?? a.id, d: Math.round(d(a)), m: a.mode })).sort((a, c) => a.d - c.d).slice(0, 4) };
 });
-return JSON.stringify({ from, to: await frame(), asked: M.seconds, broke, heard, small, big, leg: st.leg, over: st.over, truth });
+const said = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
+return JSON.stringify({ stopped: /^Error/.test(said) ? said : null, from, to: await frame(), asked: M.seconds, broke, heard, small, big, leg: st.leg, over: st.over, truth });
 `
 
 const pad = (n: number): string => String(n).padStart(4, '0')
@@ -150,6 +151,9 @@ export function heardSaid(heard: readonly Heard[], from: number): string {
 }
 
 interface Ended { readonly result?: string; readonly is_error?: boolean }
+/** A page that has stopped is no night any more: nobody plays on before it, and it eats the machine's memory. */
+const STOPPED = 'The game has stopped by a fault of its own. Play no further, and write down what you know.'
+const stopped = (): boolean => existsSync(join(dir, 'stopped.txt'))
 interface Begun { readonly frame: number }
 const begun = (): Begun => JSON.parse(readFileSync(join(dir, 'begun.json'), 'utf8')) as Begun
 const legs = (): string[] => (existsSync(join(dir, 'legs.txt')) ? readFileSync(join(dir, 'legs.txt'), 'utf8').trim().split('\n') : [])
@@ -157,6 +161,7 @@ const legs = (): string[] => (existsSync(join(dir, 'legs.txt')) ? readFileSync(j
 async function moved(raw: Move, helper: number): Promise<{ readonly words: string; readonly picture: Buffer; readonly over: boolean; readonly second: number; readonly n: number }> {
   const m = { hold: [...new Set((raw.hold ?? []).map(keyOf))], tap: (raw.tap ?? []).map(keyOf).filter((k) => !k.startsWith('mouse:')), turn: Math.max(-180, Math.min(180, raw.turn ?? 0)), up: Math.max(-120, Math.min(120, raw.up ?? 0)), fire: Math.max(0, Math.min(6, Math.round(raw.fire ?? 0))), seconds: Math.max(0, Math.min(LONGEST, raw.seconds ?? 0)) }
   const w = await piece<Went>(`const M = ${JSON.stringify(m)}, STARTS = ${STARTS}, LEAST = ${LEAST}, FORGETS = ${FORGETS}, CLOSE = ${CLOSE};\n${MOVE}`)
+  if (w.stopped !== null) { appendFileSync(join(dir, 'stopped.txt'), `${w.leg}: ${w.stopped}\n`); throw new Error(STOPPED) }
   const n = pictures() + 1, picture = composed(w, n), start = begun().frame, second = (w.to - start) / TICK_HZ
   if (!w.over) {
     const all = legs()
@@ -206,7 +211,7 @@ const TOLD = `You are playing a game you have never seen. It is a first-person g
 const TOOLS = [
   {
     name: 'move',
-    description: `Your hands on the keyboard and the mouse, for up to ${LONGEST} seconds of the game. First the mouse turns your head, then the keys go down and stay down while the seconds go by. Back come a picture of what you see at the end (under it, small, left to right, three from on the way there) and what you heard meanwhile. With 0 seconds and nothing else you only look. The picture is about 80 degrees wide. Keys you hold again in the next move are not let go in between.`,
+    description: `Your hands on the keyboard and the mouse, for up to ${LONGEST} seconds of the game. First the mouse turns your head, then the keys go down and stay down while the seconds go by. Back come a picture of what you see at the end (under it, small, left to right, three from on the way there) and what you heard meanwhile. With 0 seconds and nothing else you only look. If something hits or startles you, you stop by yourself and the move ends there, so long moves cost you nothing: where nothing presses, somebody at home walks on for five to twelve seconds between two looks at where he is. The picture is about 80 degrees wide. Keys you hold again in the next move are not let go in between.`,
     inputSchema: { type: 'object', properties: {
       hold: { type: 'array', items: { type: 'string' }, description: 'Keys held down all the while, such as ["w","shift"] or ["e"]; "right" and "left" are the mouse buttons.' },
       tap: { type: 'array', items: { type: 'string' }, description: 'Keys pressed once and let go at the beginning, such as ["m"].' },
@@ -262,6 +267,7 @@ async function play(): Promise<void> {
   for (let helper = Number(flag('helper', '1')); ; helper++) {
     const all = lines(), lastOne = all.at(-1)
     if (lastOne?.over || (lastOne?.second ?? 0) > MINUTES * 60 || thrice()) { console.log(`${dir}: ${lastOne?.over ? 'over' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${lastOne?.second}, helper ${helper - 1}`); return }
+    if (stopped()) { console.log(`${dir}: the page has stopped (stopped.txt)`); process.exitCode = 1; return }
     const before = join(dir, `said-${helper - 1}.md`), handed = helper > 1 && existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
     const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
     mkdirSync(home, { recursive: true })
@@ -269,7 +275,7 @@ async function play(): Promise<void> {
     // One whose line to the model broke goes on in his own session.
     let end: Ended | undefined
     for (let tries = 0; tries < 6 && end === undefined; tries++) {
-      const text = tries === 0 ? '' : readFileSync(log, 'utf8'), session = /"session_id":"([0-9a-f-]+)"/.exec(text)?.[1]
+      const text = existsSync(log) ? readFileSync(log, 'utf8') : '', session = /"session_id":"([0-9a-f-]+)"/.exec(text)?.[1]
       if (tries > 0) await new Promise((r) => setTimeout(r, 30_000 * tries))
       const said = await new Promise<string>((done) => {
         const p = spawn('claude', ['-p', ...(session === undefined ? [] : ['--resume', session]), '--model', flag('model', 'opus'), '--effort', flag('effort', 'high'), '--tools', '', '--strict-mcp-config', '--mcp-config', config, '--allowedTools', 'mcp__game__move,mcp__game__note', '--setting-sources', '', '--system-prompt', 'You are a person at home, playing a game.', '--output-format', 'stream-json', '--verbose'], { cwd: home, stdio: ['pipe', 'pipe', openSync(join(dir, 'helper.err'), 'a')] })
@@ -284,6 +290,7 @@ async function play(): Promise<void> {
     }
     if (end === undefined) { process.exitCode = 1; return }
     writeFileSync(join(dir, `said-${helper}.md`), `${end.result}\n`)
+    if (!lines().some((x) => x.helper === helper)) { console.log(`${dir}: helper ${helper} could not move: is the page there?`); process.exitCode = 1; return }
     const l = lines().at(-1)
     console.log(`${dir}: helper ${helper} done, picture ${l?.n}, second ${l?.second}, ${l?.leg}`)
     if (flag('one', '') === '1') return
