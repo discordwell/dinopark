@@ -220,7 +220,9 @@ node tools/play/newcomer.ts play DIR 4891 --pictures=70 --minutes=90
 
 A whole night across an island on the built page, from the control room on, whose clock stands between two moves. The player is a fresh helper with two tools and nothing else: one moves his hands and gives back a picture and,
 in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
-where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
+where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Nor of how long one reads the map: a look costs him a second of the night, so the ring round where he may be never closes, and he searches by a place 20 m off and more; `--reads=8` lets each look cost so many seconds. Four nights at once run on eight cores without a graphics card.
+`node tools/play/newcomerSpent.ts DIR ...` says what a night went on, a line a zone: seconds to the way down, in the room, out to the gate, deaths and what he had in his guns and his coat at each; `--doors DIR 2:` takes one zone and says of every way down to its
+room when it was before his eyes before he took one, and from how near; `--account DIR OUT.md` writes down all he said, word for word.
 
 ## The doors to the keepers' rooms
 

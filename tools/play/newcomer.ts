@@ -3,7 +3,7 @@
  *
  *   pnpm vite build
  *   node tools/play/newcomer.ts open DIR PORT 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'      a night from its first moment, in the control room; stays up in the background
- *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--until=wires] [--effort=high]                     helper after helper plays it, till it is over
+ *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--reads=8] [--until=wires] [--effort=high]                     helper after helper plays it, till it is over
  *   node tools/play/newcomer.ts move DIR PORT '{"hold":["w"],"seconds":3,"turn":90}'                                         one move by one's own hand
  *   node tools/play/newcomer.ts read DIR 130 154                                                                          his words beside what was true: second, place, keys, what was to be heard, and what he wrote of it
  *   node tools/play/newcomer.ts sheet OUT.jpg 'DIR/137=A, second 415: the parting under the pen' ...                          chosen pictures on one sheet, two in a row, each with its words under it
@@ -33,6 +33,11 @@ const piece = <T>(code: string): Promise<T> => pieceOf<T>(port, code)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '90'))
 /** `--until=wires`: he plays no further than till the wires behind a terminal are out. */
 const UNTIL_WIRES = flag('until', '') === 'wires'
+/**
+ * `--reads=8`: whoever takes the map up reads it for so many seconds of the night. Without it reading costs him nothing, and his ring, which closes in 10 to 20 seconds while one looks, stays as wide as it was: on 2027-01-01 four players had the map up for 1.3 seconds
+ * a look, 419 times, and the middle of their ring stood some 20 m off, 45 at the most. Left out it is as on 2026-12-31 and 2027-01-01.
+ */
+const READS = Number(flag('reads', '0'))
 /** Longest move, seconds: nobody walks on longer without looking. */
 const LONGEST = 15
 /** What makes one let go of the keys, if it was not to be heard in the last seconds. */
@@ -77,14 +82,18 @@ const starts = (some) => {
 const mouse = M.hold.filter((k) => k.startsWith('mouse:')).map((k) => k.slice(6)), keys = M.hold.filter((k) => !k.startsWith('mouse:'));
 // What he held and goes on holding stays down while he turns; the rest goes up first, and down after it.
 for (const b of nc.mouse) if (!mouse.includes(b)) await page.mouse.up({ button: b });
-await e.keys(...nc.keys.filter((k) => keys.includes(k)));
+const stays = nc.keys.filter((k) => keys.includes(k) && !M.tap.includes(k));
+await e.keys(...stays);
+// The game sees a key only tick by tick: let go of and pressed again between two of them it was one long press, and a tap of E after E held did nothing (2027-01-01).
+if (stays.length < nc.keys.length) await go(1);
 if (M.turn || M.up) await e.look(M.turn, M.up, Math.max(3, Math.min(18, Math.ceil(Math.hypot(M.turn, M.up) / 11))));
 for (const k of M.tap) { await page.keyboard.down(k); await go(3); await page.keyboard.up(k); await go(2) }
 await e.keys(...keys);
 const aims = mouse.includes('right') && !nc.mouse.includes('right');
 for (const b of mouse) if (!nc.mouse.includes(b)) await page.mouse.down({ button: b });
 nc.keys = keys; nc.mouse = mouse;
-const turned = await frame(), ticks = Math.round(M.seconds * T), quarters = ticks >= 2 * T ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [];
+const reads = READS > 0 && M.tap.includes('m') && await page.evaluate(() => (window.__dino.state().game.breach?.map?.raisedSeconds ?? 0) > 0);
+const turned = await frame(), ticks = Math.round(Math.max(M.seconds, reads ? READS : 0) * T), quarters = ticks >= 2 * T ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [];
 if (M.fire) { if (aims) await go(12); for (let i = 0; i < M.fire; i++) { await page.mouse.down(); await go(3); await page.mouse.up(); await go(10) } }
 for (let done = (await frame()) - turned; done < ticks;) {
   const to = quarters.find((q) => q > done) ?? ticks, n = Math.min(6, to - done);
@@ -131,7 +140,7 @@ const legs = (): string[] => (existsSync(join(dir, 'legs.txt')) ? readFileSync(j
 
 async function moved(raw: Move, helper: number): Promise<{ readonly words: string; readonly picture: Buffer; readonly over: boolean; readonly second: number; readonly n: number }> {
   const m = { hold: [...new Set((raw.hold ?? []).map(keyOf))], tap: (raw.tap ?? []).map(keyOf).filter((k) => !k.startsWith('mouse:')), turn: Math.max(-180, Math.min(180, raw.turn ?? 0)), up: Math.max(-120, Math.min(120, raw.up ?? 0)), fire: Math.max(0, Math.min(6, Math.round(raw.fire ?? 0))), seconds: Math.max(0, Math.min(LONGEST, raw.seconds ?? 0)) }
-  const w = await piece<Went>(`const M = ${JSON.stringify(m)}, STARTS = ${STARTS}, LEAST = ${LEAST}, FORGETS = ${FORGETS}, CLOSE = ${CLOSE};\n${MOVE}`)
+  const w = await piece<Went>(`const M = ${JSON.stringify(m)}, STARTS = ${STARTS}, LEAST = ${LEAST}, FORGETS = ${FORGETS}, CLOSE = ${CLOSE}, READS = ${READS};\n${MOVE}`)
   if (w.stopped !== null) { appendFileSync(join(dir, 'stopped.txt'), `${w.leg}: ${w.stopped}\n`); throw new Error(STOPPED) }
   const n = pictures(dir) + 1, picture = composed(w, n), start = begun().frame, second = (w.to - start) / TICK_HZ
   if (!w.over) {
@@ -221,7 +230,7 @@ function hands(): void {
     seen++
     // That it is over he is not told: whether the picture says so is one of the questions.
     if (m.over) after++
-    late = m.second > MINUTES * 60 || (UNTIL_WIRES && lines().at(-1)?.truth.wires === true)
+    late = Math.round(m.second * 10) / 10 >= MINUTES * 60 || (UNTIL_WIRES && lines().at(-1)?.truth.wires === true)
     const left = PICTURES - seen
     return [jpeg(m.picture), ...words(`${m.words}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
@@ -238,9 +247,9 @@ function thrice(): boolean {
 
 const play = (): Promise<void> => playOn({
   dir, told: TOLD, stopped,
-  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, ...(UNTIL_WIRES ? ['--until=wires'] : [])],
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--reads=${READS}`, ...(UNTIL_WIRES ? ['--until=wires'] : [])],
   over() {
-    const last = lines().at(-1), late = (last?.second ?? 0) > MINUTES * 60
+    const last = lines().at(-1), late = (last?.second ?? 0) >= MINUTES * 60
     const out = UNTIL_WIRES && last?.truth.wires === true
     return last?.over || out || late || thrice() ? `${last?.over ? 'over' : out ? 'the wires are out' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${last?.second}` : null
   },
