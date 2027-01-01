@@ -233,6 +233,9 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   return found
 }
 
+/** At the head of a ladder: he looks at its rungs or down the way it goes, whichever is nearer his look (2027-01-01: for who stood on its head and looked down it, it was behind him). */
+const downLadder = (at: Vec2, yaw: number, { top, foot }: { readonly top: Vec2; readonly foot: Vec2 }): number => Math.min(offLook(at, yaw, foot), gap(at, top) < 0.35 ? Infinity : offLook(at, yaw, top))
+
 /** What use works of his gondola from where he is, with how far off his look it is. */
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
 const ROPE_PITCH = -0.3
@@ -302,7 +305,7 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
           const bar = barOf(s.lever.at, s.lever.facing, at, pull)
           if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'cable', line, station, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
         }
-        if (gap(at, s.ladder.top) <= CLIMBS.reach) add({ kind: 'rungs', line, up: false, to: { ...s.ladder.foot, y: s.y }, mast: null, at: { x: s.ladder.top.x, y: s.deck + 0.9, z: s.ladder.top.z } })
+        if (gap(at, s.ladder.top) <= CLIMBS.reach) add({ kind: 'rungs', line, up: false, to: { ...s.ladder.foot, y: s.y }, mast: null, at: { x: s.ladder.top.x, y: s.deck + 0.9, z: s.ladder.top.z } }, downLadder(at, yaw, s.ladder))
       } else if (feet < s.y + 1 && gap(at, s.ladder.foot) <= CLIMBS.reach) add({ kind: 'rungs', line, up: true, to: { ...s.ladder.top, y: s.deck }, mast: null, at: { x: s.ladder.foot.x + (s.at.x - s.ladder.foot.x) * 0.1, y: s.y + 1.4, z: s.ladder.foot.z + (s.at.z - s.ladder.foot.z) * 0.1 } })
     })
     c.masts.forEach((m, mast) => {
