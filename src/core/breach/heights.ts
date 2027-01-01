@@ -11,7 +11,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
@@ -215,6 +215,12 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     if (/^mast:\d+$/.test(c.id) && c.shape.kind === 'circle') {
       const { center } = c.shape, y = groundAt(level, center)
       return (FOOTPRINTS['prop.mast#1'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], center, 0, 1).map((shape, k): Collider => ({ ...c, ...(i + k === 0 ? {} : { id: `${c.id}.${i}.${k}` }), shape, band: { from: y - 0.5, to: y + 2.6 } })))
+    }
+    // The command center as it is drawn, flat on eight sides with its door's posts out from the berm: a round one left the corners to walk into, and he stood in the wall and saw the room (2027-01-01); into the door as well, and there his hand was behind it.
+    if (c.id === 'bunker:dome' && c.shape.kind === 'circle') {
+      const { door, outward } = level.opening, out = forward(outward)
+      return ([['dome', 'building.bunker:breached', c.shape.center], ['door', 'opening.door:closed', door]] as const).flatMap(([id, print, at]) =>
+        (FOOTPRINTS[print] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], at, exact.atan2(out.x, out.z), 1).map((shape, k): Collider => ({ ...c, id: `bunker:${id}${i + k === 0 ? '' : `:${i}.${k}`}`, shape }))))
     }
     if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
       const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))

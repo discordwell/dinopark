@@ -12,6 +12,7 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { LOOKS } from '../data/growth.ts'
+import { OPENING_PLAN } from '../data/opening.ts'
 import { partsOfGrowth } from '../frontback/growth.ts'
 import { nightOf } from '../frontback/night.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -27,6 +28,7 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { firstWith } from '../testing/isleWith.ts'
 import { withOneNight } from './oneNight.ts'
+import { openingPoint } from './opening.ts'
 import { usableOf } from './usable.ts'
 import { shutOff, walksOf } from './wayThrough.ts'
 
@@ -72,7 +74,7 @@ it('one whose airfield has its step on the town’s own gate', () => {
 it('one whose night had to supply a hut near the room he wakes in: the dome of that is behind his door, and no hut in it', () => {
   // One zoo in 45 or fewer has such a hut (2026-12-31).
   const cut = firstWith(21, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null }, 120)
-  const dome = cut.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!.shape as { readonly center: Vec2 }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
+  const dome = { center: openingPoint(cut.level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres }) }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
   expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(-20)
   expect(Math.abs(d.x * f.z - d.z * f.x), 'metres off its line').toBeLessThan(1)
   for (const s of cut.level.stations) expect(distance(cellCentreWorld(s.cell, cut.level.cellWorldMetres), dome.center), `hut ${s.cell} from the middle of the dome`).toBeGreaterThan(12)
