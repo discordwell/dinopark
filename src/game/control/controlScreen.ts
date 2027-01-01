@@ -493,6 +493,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     // The ring that a press on the button would clear, or a click on those under the pointer.
     const next_ = overClear ? clearsNext() : null, place = (at: Spot): Ring => ({ at, metres: CLEAR.metres, left: 0, told: false }), ring = beat !== 'fight' ? null : next_ ? (now => (now && !now.told ? now : place(next_.at)))(ringNow()) : p && id === null && beast === null && gate === null && over === null ? ((at) => at && place(at))(guestsAt(p)) : null
     if (ring) return { unit: null, at: ring.at, beast: null, seconds: null, gate: null, clears: ring, over }
+    const whom = id !== null && overBar && beat === 'fight' && isWaiting(e, e.units[id]!) ? nextFor(e, meant) : null
+    if (whom) return { unit: id, at: whom.at, beast: whom.id, seconds: null, gate: null, clears: null, over, next: true }
     const unit = id ?? (beast !== null ? soonest(e.beasts[beast]!) : null)
     return { unit, at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, seconds: unit !== null && beast !== null ? soonFor(e.units[unit]!, e.beasts[beast]!) : null, gate, clears: null, over }
   }
