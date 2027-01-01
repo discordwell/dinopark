@@ -197,8 +197,7 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
     events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
   }
   // R369 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
-  const paper = paperPast({ ...b, player }, input, events)
-  const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events)
+  const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events), paper = paperPast(his, input, events)
   // The road begins once the leaves are together, what had to hit them has, and he goes on along it, as he likes: it is the one quiet place there is, "lovely" (far-9, 2207), and nobody is taken on by looking about
   // (far-3, 889). Whoever does nothing about it is not left there (386, far-8: ten seconds before a shut gate with his ring gone from the map, "I thought I had come out on the wrong side"): after `stays` it begins by
   // itself, though not from under his hands (far-9 binds his arm there, handsPast.ts).
