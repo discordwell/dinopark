@@ -30,9 +30,11 @@ export const INKED = {
   leastGuess: 19,
   /**
    * 2027-01-01: himself he marks with the lead pencil and the aims stay blue pen (his own ring, washed over and hatched in the aims' blue, was taken for the room he looked for, an animal, a place already
-   * searched, by four players of four): a cross in the middle of a loose ring, so large, sheet units to its ends; paler as the ring widens, for there the middle is no better than the rest of it (R174).
+   * searched, by four players of four): a loose ring with nothing in it, for while it is wide its middle is no better than the rest of it (R174). Once it has closed a small arrow stands in it, the way he faces: so much
+   * of the ring's reach from its tail to its tip, and there from so many sheet units past the closed ring on down.
+   * Never a cross: on his sheets that is what is done, or gone, and four of four read the one that stood here that day as "the road is crossed out".
    */
-  cross: 15,
+  arrow: { share: 1.25, from: 7 },
   /** What is left of a ring's ink once its place is done and crossed through. */
   doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
@@ -168,12 +170,33 @@ function paw(ctx: Ctx, x: number, y: number, r: number, seed: number, share: num
 
 const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.max(0, since / INKED.drawSeconds))
 
+/** A mark on the sheet as an oval: its middle, and how far it reaches across and down. */
+export interface Oval { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }
+/**
+ * The line from words of his to what they name, from their edge to the mark's: null where they stand no farther from it than they are high, with the edge of nothing of `his` between, and are plainly its own (2027-01-01: a
+ * player walked to the building beside which "Keepers' room" stood, and not to its mark). As the brochure ties a plate to its place (areaSheet.ts `tie`).
+ */
+export function tieOf(words: Box, of: Oval, his: readonly Box[] = []): readonly [from: Point, to: Point] | null {
+  const near = (v: number, a: number, long: number): number => Math.max(a, Math.min(a + long, v)), from: Point = [near(of.x, words.x - 2, words.w + 4), near(of.y, words.y, words.h + 1)]
+  const d = Math.hypot(of.x - from[0], of.y - from[1]) || 1, [ux, uy] = [(of.x - from[0]) / d, (of.y - from[1]) / d], rim = 1 / Math.hypot(ux / of.rx, uy / of.ry)
+  const into = his.some((b) => of.x > b.x && of.x < b.x + b.w && of.y > b.y && of.y < b.y + b.h)
+  return d - rim <= (into ? 2 : words.h) ? null : [from, [of.x - ux * rim, of.y - uy * rim]]
+}
+function tied(ctx: Ctx, words: Box, of: Oval, seed: number, his: readonly Box[] = []): void {
+  const line = tieOf(words, of, his)
+  if (line === null) return
+  const [[x0, y0], [x1, y1]] = line, by = (scatter(seed)() - 0.5) * 5, d = Math.hypot(x1 - x0, y1 - y0) || 1
+  pen(ctx, [[x0, y0], [(x0 + x1) / 2 - ((y1 - y0) / d) * by, (y0 + y1) / 2 + ((x1 - x0) / d) * by], [x1, y1]], 1.7)
+}
+
 /** What the marks' picture hangs on: drawn again only when this changes. */
 export function marksKey(night: MapNightView): string {
   return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2), r.hall?.spent]), night.points, night.sighted, night.struck?.map((s) => [s.a, s.b, drawn(s.since).toFixed(2)])])
 }
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. `keepOff`: where he is, which none of his words lies under. Gives back where he has written. */
+/** The names he writes: how large, sheet units. */
+const NAMES = { size: 16 } as const
 /** Where his crosses over what an animal has done stand on the sheet. */
 export const crossesOf = (shape: SheetShape, night: Pick<MapNightView, 'struck'>): readonly Point[] =>
   (night.struck ?? []).filter((s) => s.what !== 'pen').map((s) => onSheet(shape)({ x: ((s.a.x + s.b.x) / 2) * M, z: ((s.a.y + s.b.y) / 2) * M }))
@@ -223,7 +246,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     if (word !== undefined && share === 1) for (const [k, lean] of [[0.42, 1.6], [0.62, -1.4]] as const) pen(ctx, [[word.x - 3, word.y + word.h * k + lean], [word.x + word.w * 0.5, word.y + word.h * k - lean * 0.4], [word.x + word.w + 3, word.y + word.h * k - lean]], 2.1)
   }
   // The names he writes beside the marks whose place the park never printed (a keepers' room), each clear of every word and of where he is.
-  const size = 16
+  const { size } = NAMES
   const written = rings.filter((r) => r.name !== undefined && !printed.words.some((w) => w.text.toLowerCase() === r.name!.toLowerCase()))
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
   const ground: Ground[] = [
@@ -232,18 +255,19 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   ]
   const wishes = written.map((r, i): Wish => {
     const [x, y] = at(r), [w, h] = [ctx.measureText(r.name!).width + 2, size * 0.9], off = r.hall === undefined ? reach(r) * 0.75 : INKED.stair + 2
-    return { id: String(i), w, h, spots: around({ x: x - off, y: y - off, w: 2 * off, h: 2 * off }, w, h, 3, { rings: 9, step: 5, order: 'right' }) }
+    return { id: String(i), w, h, spots: around({ x: x - off, y: y - off, w: 2 * off, h: 2 * off }, w, h, 3, { rings: 14, step: 5, order: 'right' }) }
   })
   const field: Box = { x: 8, y: 8, w: shape.width - 16, h: shape.height - 16 }, places = placeWords(wishes, ground, field, 3)
   written.forEach((r, i) => {
     if (drawn(r.since) < 1 && !r.crossed) return
-    const box = places.get(String(i))!.box
+    const box = places.get(String(i))!.box, [x, y] = at(r), [rx, ry] = r.hall === undefined ? [reach(r), reach(r) / 2] : [INKED.stair + 4, INKED.stair + 4]
     ctx.save()
     ctx.translate(box.x, box.y + box.h * 0.86)
     ctx.rotate(-0.035)
     ctx.fillStyle = BLUE
     ctx.fillText(r.name!, 0, 0)
     ctx.restore()
+    tied(ctx, box, { x, y, rx, ry }, 47 + i, keepOff)
   })
   // R438: where they walked as he saw them from the head of his coaster: three claws, the large one's larger.
   for (const s of night.sighted?.hunters ?? []) {
@@ -271,10 +295,11 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   return [...places.values()].map((p) => p.box)
 }
 
-/** R438: a hut with a dressing in its box: the cross on its roof. */
+/** R438: a hut with a dressing in its box: the roll he takes out of it, and its loose end. (Till 2027-01-01 the cross that is on its roof, in outline: of the signs on his sheets a cross is what is done, or gone.) */
 function dressing(ctx: Ctx, x: number, y: number): void {
-  const [a, b] = [6.2, 2.2]
-  pen(ctx, [[x - b, y - a], [x + b, y - a], [x + b, y - b], [x + a, y - b], [x + a, y + b], [x + b, y + b], [x + b, y + a], [x - b, y + a], [x - b, y + b], [x - a, y + b], [x - a, y - b], [x - b, y - b], [x - b, y - a]], 1.4)
+  const turns: Point[] = Array.from({ length: 41 }, (_, i): Point => { const a = (i / 40) * 2.6 * 2 * Math.PI + 0.5 * Math.PI, r = 1 + (i / 40) * 4.4; return [x - 1.6 + Math.cos(a) * r, y - 0.8 + Math.sin(a) * r] })
+  pen(ctx, turns, 1.3)
+  pen(ctx, [turns.at(-1)!, [x - 1.6, y + 4.8], [x + 4.4, y + 4.7], [x + 7.6, y + 5.6]], 1.3)
 }
 
 /** A station that keeps rounds, as he notes it: three of them stood in a row, their feet on `foot`; struck through once he has emptied it. */
@@ -296,7 +321,7 @@ export interface Guess {
   readonly half: number
   /** What he writes by it (R386: he is where the print has no word for). */
   readonly says?: string
-  /** His crosses near by, from its middle, sheet units: he looks at a thing as he strikes it out, so its cross lay under his own pointer. Ring, cross and pointer leave each its place. Absent: none. */
+  /** His crosses near by, from its middle, sheet units: he looks at a thing as he strikes it out, so its cross lay under his own pointer. Ring and pointer leave each its place. Absent: none. */
   readonly spares?: readonly Point[]
 }
 
@@ -315,15 +340,20 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   }
 }
 
+/** How far the ring has closed on him: 0 while it is wide, 1 as small as it gets. */
+const closed = (g: Pick<Guess, 'r'>): number => Math.min(1, Math.max(0, 1 - (g.r - INKED.leastGuess) / INKED.arrow.from))
 /** How lost he is: 0 sure of himself, 1 from a ring of 40 on. */
 const lostBy = (g: Pick<Guess, 'r'>): number => Math.min(1, Math.max(0, (g.r - INKED.leastGuess) / (40 - INKED.leastGuess)))
-/** What his ring, his cross and his pointer take of the sheet: no word of his own lies under them. */
+/**
+ * What his ring and his pointer take of the sheet: no word of his own lies under them, nor so near his ring that it reads as the ring's (2027-01-01: of eight who had never seen it four read "Keepers' room", tight on the ring, as
+ * what the ring is round).
+ */
 export function guessTakes(g: Guess): readonly Box[] {
-  const { half, long } = INKED.pointer, tip = g.r + 4 + INKED.band + long, far = [g.r * 0.6, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out)), c = INKED.cross
-  return [{ x: g.x - g.r, y: g.y - g.r / 2, w: 2 * g.r, h: g.r }, { x: g.x - c, y: g.y - c, w: 2 * c, h: 2 * c }, ...far.map(([x, y]) => ({ x: g.x + x - half / 2, y: g.y + y - half / 2, w: half, h: half }))]
+  const { half, long } = INKED.pointer, tip = g.r + 4 + INKED.band + long, far = [g.r * 0.6, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out))
+  return [grown({ x: g.x - g.r, y: g.y - g.r / 2, w: 2 * g.r, h: g.r }, NAMES.size * 0.8), ...far.map(([x, y]) => ({ x: g.x + x - half / 2, y: g.y + y - half / 2, w: half, h: half }))]
 }
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, INKED.cross + 6, g.says === undefined ? 0 : SAYS.halfWide)
+export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.says === undefined ? 0 : SAYS.halfWide)
 /** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
 const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
@@ -348,16 +378,19 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   // His ring: gone round loosely with the lead, and wide of its own line where he is lost; nothing is shaded, as an aim's is not.
   const lost = lostBy(g)
   sparing(() => { for (const [k, out] of [1, 1 + 0.03 + 0.05 * lost].entries()) lead(ctx, loops(0, 0, r * out, 1.6, 5 + 3 * k), 3.1, 0.92) })
-  // And he: a cross, set down hard where he is sure.
-  const c = INKED.cross * (1 + 0.5 * lost)
-  lead(ctx, [[-c, -c * 0.86], [-c * 0.12, 0.6], [c * 1.06, c * 0.94]], 5.2, 0.97 - 0.55 * lost)
-  lead(ctx, [[c * 0.96, -c], [c * 0.06, -0.4], [-c * 0.94, c]], 5.2, 0.97 - 0.55 * lost)
   // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]
   const wide = Math.max(from + 0.24, to)
   const point = (out: number, aside: number): Point => lay(Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside)
   const { long, half } = INKED.pointer
+  // And he himself, once the ring has closed on him.
+  const sure = closed(g), a = (r * INKED.arrow.share) / 2
+  if (sure > 0) sparing(() => {
+    round([point(a, 0), point(-a, -a * 0.72), point(-a * 0.5, 0), point(-a, a * 0.72)])
+    ctx.fillStyle = `rgba(38,40,44,${(0.95 * sure).toFixed(2)})`
+    ctx.fill()
+  })
   sparing(() => {
     round([...arc(near, from, wide), ...arc(far, wide, from)])
     ctx.fillStyle = 'rgba(52,54,58,.3)'
@@ -403,5 +436,7 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
     const box: Box = placed.get(id)!.box
     ctx.fillStyle = BLUE
     ctx.fillText(text, box.x, box.y + box.h * 0.84)
+    const [tx, ty] = lie(Math.cos(g.facing) * (g.r + INKED.band + INKED.pointer.long * 0.6), Math.sin(g.facing) * (g.r + INKED.band + INKED.pointer.long * 0.6))
+    tied(ctx, box, id === 'circle' ? { x: g.x, y: g.y, rx: g.r + 4, ry: g.r / 2 + 4 } : { x: g.x + tx, y: g.y + ty, rx: 8, ry: 8 }, 53)
   }
 }
