@@ -23,6 +23,7 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { LAND } from '../data/land.ts'
 import { PEN_WAYS, ROOM_LOOK } from '../data/room.ts'
+import { waysDown } from './waysDown.ts'
 import { ROAD_LIES } from '../data/journey.ts'
 import { offLine } from '../journey/roadLine.ts'
 import { clear } from '../ground/sight.ts'
@@ -184,6 +185,8 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
         : level.land.lamps.filter((l) => l.on).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: LAND.lamp.metres }))),
       ...houseLampsOf(level).filter((l) => l.on).map((l) => ({ at: { x: l.at.x, z: l.at.z, y: l.y - 0.2 }, reach: l.reach, ...(l.beat === undefined ? {} : { beat: l.beat }) })),
       ...(level.rooms ?? []).flatMap((r) => r.pens.flatMap((h) => (h.bed === undefined ? [] : [{ at: on(h.bed, ROOM_LOOK.bedLampMetres), reach: PEN_WAYS.bedLitMetres }]))),
+      // The small lamps over the doors to a keepers' hall light who stands right under them; those in the tunnels nobody over the ground.
+      ...waysDown(level).filter((w) => w.is !== 'tunnel' && w.is !== 'round').map((w) => ({ at: w.glass, reach: ROOM_LOOK.hatchLitMetres })),
       // 2026-12-23: the lamp on a hatch's block lights who stands at it, and what the picture lights is lit (R220).
       ...(level.rooms ?? []).flatMap((r) => r.pens.map((h) => ({ at: on(h.gate.inside, ROOM_LOOK.hatchLampMetres), reach: ROOM_LOOK.hatchLitMetres }))),
     ]

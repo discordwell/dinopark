@@ -3,7 +3,7 @@
  *
  *   pnpm vite build
  *   node tools/play/newcomer.ts open DIR PORT 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'      a night from its first moment, in the control room; stays up in the background
- *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--effort=high]                     helper after helper plays it, till it is over
+ *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--until=wires] [--effort=high]                     helper after helper plays it, till it is over
  *   node tools/play/newcomer.ts move DIR PORT '{"hold":["w"],"seconds":3,"turn":90}'                                         one move by one's own hand
  *   node tools/play/newcomer.ts read DIR 130 154                                                                          his words beside what was true: second, place, keys, what was to be heard, and what he wrote of it
  *   node tools/play/newcomer.ts sheet OUT.jpg 'DIR/137=A, second 415: the parting under the pen' ...                          chosen pictures on one sheet, two in a row, each with its words under it
@@ -33,6 +33,8 @@ const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.sta
 const flag = (name: string, usual: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const dir = resolve(dirArg), port = Number(portArg)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '90'))
+/** `--until=wires`: he plays no further than till the wires behind a terminal are out. */
+const UNTIL_WIRES = flag('until', '') === 'wires'
 /** Longest move, seconds: nobody walks on longer without looking. */
 const LONGEST = 15
 /** Below this a sound is not heard at all (nightPlay.ts HEARING.leastGain); below the second it is faint. */
@@ -113,7 +115,7 @@ const truth = await page.evaluate(() => {
   const g = window.__dino.state().game;
   if (g.act !== 'breach') return { act: g.act, card: g.card };
   const b = g.breach, p = b.player, d = (a) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z);
-  return { x: +p.at.x.toFixed(1), z: +p.at.z.toFixed(1), yaw: Math.round(p.yaw * 57.2958), stance: p.stance, below: p.underground, inside: p.inside, feet: p.feet, jeep: p.jeep, reloads: b.reloads, hits: b.hits.length, opening: b.opening?.beat, armed: b.armed, rounds: b.rounds, holding: b.holding, map: b.map?.raisedSeconds, near: b.actors.filter((a) => a.mode !== 'dead').map((a) => ({ s: a.species ?? a.kind ?? a.id, d: Math.round(d(a)), m: a.mode })).sort((a, c) => a.d - c.d).slice(0, 4) };
+  return { x: +p.at.x.toFixed(1), z: +p.at.z.toFixed(1), yaw: Math.round(p.yaw * 57.2958), stance: p.stance, below: p.underground, inside: p.inside, feet: p.feet, jeep: p.jeep, reloads: b.reloads, hits: b.hits.length, opening: b.opening?.beat, armed: b.armed, rounds: b.rounds, holding: b.holding, map: b.map?.raisedSeconds, wires: b.rooms?.zones.some((z) => z.thrownAt !== undefined) === true, near: b.actors.filter((a) => a.mode !== 'dead').map((a) => ({ s: a.species ?? a.kind ?? a.id, d: Math.round(d(a)), m: a.mode })).sort((a, c) => a.d - c.d).slice(0, 4) };
 });
 const said = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
 return JSON.stringify({ stopped: /^Error/.test(said) ? said : null, from, to: await frame(), asked: M.seconds, broke, heard, small, big, leg: st.leg, over: st.over, truth });
@@ -266,7 +268,7 @@ function hands(): void {
     seen++
     // That it is over he is not told: whether the picture says so is one of the questions.
     if (m.over) after++
-    late = m.second > MINUTES * 60
+    late = m.second > MINUTES * 60 || (UNTIL_WIRES && lines().at(-1)?.truth.wires === true)
     const left = PICTURES - seen
     return [{ type: 'image', data: m.picture.toString('base64'), mimeType: 'image/jpeg' }, { type: 'text', text: `${m.words}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})` }]
   }
@@ -281,7 +283,7 @@ function hands(): void {
   })
 }
 
-const lines = (): { n: number; helper: number; second: number; over: boolean; leg: string; truth: { reloads?: number; x?: number; z?: number } }[] => (existsSync(join(dir, 'moves.jsonl')) ? readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [])
+const lines = (): { n: number; helper: number; second: number; over: boolean; leg: string; truth: { reloads?: number; x?: number; z?: number; wires?: boolean } }[] => (existsSync(join(dir, 'moves.jsonl')) ? readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [])
 
 /** Three deaths within thirty metres of one another. */
 function thrice(): boolean {
@@ -292,12 +294,12 @@ function thrice(): boolean {
 async function play(): Promise<void> {
   for (let helper = Number(flag('helper', '1')); ; helper++) {
     const all = lines(), lastOne = all.at(-1)
-    if (lastOne?.over || (lastOne?.second ?? 0) > MINUTES * 60 || thrice()) { console.log(`${dir}: ${lastOne?.over ? 'over' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${lastOne?.second}, helper ${helper - 1}`); return }
+    if (lastOne?.over || (UNTIL_WIRES && lastOne?.truth.wires === true) || (lastOne?.second ?? 0) > MINUTES * 60 || thrice()) { console.log(`${dir}: ${lastOne?.over ? 'over' : lastOne?.truth.wires === true ? 'the wires are out' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${lastOne?.second}, helper ${helper - 1}`); return }
     if (stopped()) { console.log(`${dir}: the page has stopped (stopped.txt)`); process.exitCode = 1; return }
     const before = join(dir, `said-${helper - 1}.md`), handed = helper > 1 && existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
     const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
     mkdirSync(home, { recursive: true })
-    writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`] } } }))
+    writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, ...(UNTIL_WIRES ? ['--until=wires'] : [])] } } }))
     // One whose line to the model broke goes on in his own session.
     let end: Ended | undefined
     for (let tries = 0; tries < 6 && end === undefined; tries++) {

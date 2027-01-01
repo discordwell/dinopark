@@ -231,9 +231,9 @@ export interface DroppedCases {
 
 /**
  * R369: what of the night looks as if E would do something and is shut (src/core/breach/shutThings.ts), by kind: a pen's great gate, the back of a hatch's block, a
- * building's front door, a door of a room in a house, a cupboard, a rack of guns, a jeep that goes nowhere, a crate, a kiosk, a cage or a turnstile, a machine.
+ * building's front door, a door of a room in a house, a cupboard, a rack of guns, a jeep that goes nowhere, a crate, a kiosk, a cage or a turnstile, a machine; and (2027-01-01) the bars of a ramp, from where they do not open to him.
  */
-export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine'
+export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine' | 'bars'
 
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
 export interface LockedThing {

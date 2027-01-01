@@ -451,7 +451,7 @@ function build(land: LandLevel): Ground {
   const below = (land.below?.walls ?? []).map((w, k): Collider => ({ id: `below:${k}`, shape: { kind: 'wall', a: w.a, b: w.b, thickness: 0.1 }, blocksMove: true, blocksSight: true, band: { from: w.from - 0.5, to: w.to } }))
   // A round door's leaf, and the bars the alarm let down in an arch: one goes through either by the hand's own move (breach/rooms.ts).
   const shutAt = (id: string, at: Vec2, out: Vec2, half: number, y: number, sight: boolean): Collider => ({ id, shape: { kind: 'wall', a: { x: at.x - out.z * half, z: at.z + out.x * half }, b: { x: at.x + out.z * half, z: at.z - out.x * half }, thickness: 0.12 }, blocksMove: true, blocksSight: sight, band: { from: y - 0.5, to: y + LAND.tunnel.high } })
-  below.push(...(land.below?.doors ?? []).flatMap((d) => (d.open === true ? [] : [shutAt(`below:door:${d.pen}`, d.at, d.out, d.half, d.y, true)])), ...(land.below?.mouths ?? []).map((m) => shutAt(`below:bars:${m.cell}`, m.at, m.out, m.half, m.y, false)))
+  below.push(...(land.below?.doors ?? []).flatMap((d) => (d.open === true ? [] : [shutAt(`below:door:${d.pen}`, d.at, d.out, d.half, d.y, true)])), ...(land.below?.mouths ?? []).map((m) => shutAt(`below:bars:${m.cell}`, m.at, m.out, m.half, m.y, false)), ...(land.below?.halls ?? []).map((h, i) => shutAt(`below:hall:${i}`, h.at, h.out, h.half, h.y, true)))
   return { ...shape, edges, stops: [...walls, ...posts, ...below, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...underDeck(shape, c)]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 

@@ -210,7 +210,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
-      const cut = lamps.filter((l) => l.on && l.cut === true).map((l): Light => { const power = l.light?.power ?? P.power.walkLamp, y = l.lightY ?? 0; return covered ? [l.at.x, y, l.at.z, power, undefined, 'tunnel'] : [l.at.x, y, l.at.z, power] })
+      const cut = lamps.filter((l) => l.on && l.cut === true).map((l): Light => { const power = l.light?.power ?? P.power.walkLamp, y = l.lightY ?? 0; return l.light?.pool !== undefined ? [l.at.x, y, l.at.z, power, undefined, l.light.pool] : covered ? [l.at.x, y, l.at.z, power, undefined, 'tunnel'] : [l.at.x, y, l.at.z, power] })
       const near = covered ? [...cut, ...grates.slice(0, GRATES).map((g): Light => [g.at.x, g.roof + 0.1, g.at.z, LAND_LOOK.grate.sky * (1 - g.shut) ** 1.5, undefined, 'sky']), ...[...carried, ...moving].filter((l) => underGround(l, ground))].sort((a, b) => flat(a) - flat(b)) : lamps
         .filter((l) => l.on && l.cut !== true)
         .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : alongWalk(l) ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, WALK_POOL, 'walk', undefined, ...(l.tint === undefined ? [] as const : [l.tint] as const)]

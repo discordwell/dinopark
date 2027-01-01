@@ -74,6 +74,27 @@ export function streak(m: Cut, x: number, y: number, z: number, w: number, long:
   m.quad(col, [x - w * 0.18, y - long, z], [x + w * 0.1, y - long, z], [x + w / 2, y, z], [x - w / 2, y, z])
 }
 
+/**
+ * The words on the board of a door to the keepers' room. 2026-12-31, the owner's, word for word: "a sign that says "Keepers only beyond this point"". They stay as they are; only how they are broken into lines goes by the board.
+ */
+export const KEEPERS_ONLY = ['Keepers only', 'beyond', 'this point'] as const
+/** Them painted on a board `w` wide and `h` high about `x`, `y`, its face to +Z at `z`: in the capitals of the park's other signs, its paint run with rust and gone at one corner. */
+export function keepersOnly(m: Cut, x: number, y: number, z: number, w: number, h: number): void {
+  const before = m.surface, line = h / 3.35, cap = line * 0.78, letter = (w * 0.93) / KEEPERS_ONLY[0].length
+  m.surface = tile.enamel
+  m.panel(K.soot, x, y, z, w + 0.06, h + 0.06)
+  m.panel(K.moss, x, y, z + 0.006, w, h)
+  for (const s of [-1, 1]) m.panel(K.ochre, x, y + s * h * 0.475, z + 0.01, w, h * 0.03)
+  if (m.night) m.surface = tile.kerb
+  for (const [i, words] of KEEPERS_ONLY.entries()) stencil(m, words.toUpperCase(), x, y + (1 - i) * line, z + 0.016, letter * words.length, cap, cap * 0.2)
+  m.surface = tile.enamel
+  // Where no letter stands: beside the shorter lines.
+  streak(m, x - w * 0.39, y + h * 0.14, z + 0.02, w * 0.05, h * 0.5)
+  streak(m, x + w * 0.36, y + h * 0.12, z + 0.02, w * 0.03, h * 0.24)
+  m.tri(K.rust, [x + w * 0.5, y - h * 0.5, z + 0.022], [x + w * 0.5, y - h * 0.3, z + 0.022], [x + w * 0.41, y - h * 0.5, z + 0.022])
+  m.surface = before
+}
+
 /** A ladder of two rails and rungs, facing +Z, from `y0` to `y1`. */
 export function rungs(m: Cut, x: number, z: number, y0: number, y1: number, wide = 0.56, every = 0.3) {
   for (const s of [-1, 1]) m.box(K.steel, x + (s * wide) / 2, (y0 + y1) / 2, z, 0.06, y1 - y0, 0.08)

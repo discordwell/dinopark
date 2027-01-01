@@ -9,6 +9,8 @@ import type { Tick } from '../../contract/ids.ts'
 import { notAtHome } from '../breach/atHome.ts'
 import { isLift } from '../breach/chair.ts'
 import { depthUnder, penSquare } from '../breach/roomPlace.ts'
+import { waysDown } from '../breach/waysDown.ts'
+import { DOWN_LAMP } from '../data/room.ts'
 import { groundAt } from '../ground/world.ts'
 import { firstWith, legTo, withKind } from '../testing/isleWith.ts'
 import { oneNight } from '../testing/oneNight.ts'
@@ -38,6 +40,16 @@ it('the bars of an arch stand on the floor of the tunnel they shut, at the foot 
   const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { mouths } = act.level.land!.below!
   expect(mouths.length).toBeGreaterThan(0)
   for (const m of mouths) expect(breachView(standing(act, { x: m.at.x + m.out.x * 5, z: m.at.z + m.out.z * 5 }), []).entities.find((e) => e.key === `arch:${m.cell}`)?.at.y).toBeCloseTo(m.y, 3)
+}, 240_000)
+
+it('the small lamp over a door to a keepers’ hall hangs as high over the sill of that door as its light, in a sunk pen and down a ramp as on the ground', () => {
+  const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), downs = waysDown(act.level).filter((w) => w.is !== 'tunnel')
+  expect(downs.some((w) => w.floor < -1)).toBe(true)
+  for (const w of downs) {
+    const view = breachView(standing(act, { x: w.at.x + w.out.x * 5, z: w.at.z + w.out.z * 5 }), []), near = <T extends { readonly at: { readonly x: number; readonly z: number } }>(e: T): boolean => Math.hypot(e.at.x - w.at.x, e.at.z - w.at.z) < 1
+    expect(view.entities.find((e) => e.asset === 'keeper.down' && near(e))?.at.y, w.is).toBeCloseTo(w.glass.y - DOWN_LAMP.foot, 3)
+    expect(view.lamps.find((l) => l.key.startsWith('lamp:door:') && near(l))?.lightY, w.is).toBeCloseTo(w.glass.y, 3)
+  }
 }, 240_000)
 
 it('the prints of one that is out, and what he can do for an animal, stand on the ground as it is there', () => {

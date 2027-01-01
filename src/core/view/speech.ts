@@ -93,7 +93,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       }
       case 'firstTime':
         if (e.what === 'eye') { out.push(say(e.by === undefined ? 'you.eye' : `eye.${e.by}`, SPEECH.eyeAfter)); break }
-        out.push(say(({ low: 'you.low', hatch: 'you.hatch', room: 'you.room', roll: 'you.roll' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : e.what === 'roll' ? 0 : SPEECH.seenAfter))
+        out.push(say(({ low: 'you.low', room: 'you.room', roll: 'you.roll' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : e.what === 'roll' ? 0 : SPEECH.seenAfter))
         break
       case 'manHeard':
         // Down the pipe he stands at, out loud; else by the radio, or the piece at his ear.

@@ -18,11 +18,12 @@ import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
+import { archAt, atLeaf, beforeDoor, depthUnder, inHisTunnel, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
+import { LAND } from '../data/land.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
-import { FURNITURE, ROOM_ART } from '../data/roomArt.ts'
+import { FURNITURE, LOW_DOOR, OUTER_DOOR, ROOM_ART } from '../data/roomArt.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
@@ -33,6 +34,7 @@ import { add, distance, forward, length, scale, sub, type Vec2 } from '../geom/v
 import { entity, v3 } from './parkPlan.ts'
 import { DRESSES } from '../data/dresses.ts'
 import { breathes } from './roomDress.ts'
+import { downEntities, downLamps } from './waysDownView.ts'
 import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments } from './hallView.ts'
 import { dazedBy, terminalEntities, terminalMoments, terminalReach } from './hubView.ts'
@@ -128,13 +130,13 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.ways.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
+      return [...cameInBy(level, b).map(({ key: its, at, into }) => entity(its, 'keeper.exit', at, { facing: facingAlong(into) })), ...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.ways.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
         ...roomDoors(level, room, b.rooms!.doors, key, b.rooms!.plates), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z), isAtIt(b) ? (level.bigOne!.pen as number) : null), ...dinnerThings(level, b, room, key),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), ...terminalEntities(level, b, room, night, z, key, FLOOR_Y, journey),
       ])])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
-    const out: EntityView[] = []
+    const out: EntityView[] = z === 0 ? downEntities(level, b) : []
     room.pens.forEach((h, i) => {
       // A stall's half door is its house's own; the ring and the hump a round door stands in are the land's (scene/below.ts).
       if ((h.fence !== 'broken' || h.comesUp === true) && h.stall === undefined && near(h.gate.at)) out.push(gateOf(level, b, h.gate, h, night, i, key))
@@ -160,21 +162,11 @@ const BAY = FURNITURE.kinds.bay.behind
 /** An area's own hall has none; with that margin the lamps of the last five metres of every tunnel to it were out as well (seen on the page, 2026-12-27). */
 const backOf = (room: ZoneRoom): number => (furnitureOf(room).some((f) => f.kind === 'bay') ? BAY : 0.4)
 
-/**
- * Where the lamp burns over a door down to a hall that stands above the ground: in the strip over the door's board (keeper.door); an area's own mouth is lit from before it. In his tunnels their own light it. It burned in the
- * air two steps before every door, with no lamp there: a disc of light on the empty sky (outside look at 336, row 12).
- */
-function overDoor(level: BreachLevel, w: HallWay): Vec3 | null {
-  const { at, before } = w.door, y = beforeDoor(level, w) ?? 0, k = w.own === undefined ? BOARD_LAMP.out / (distance(at, before) || 1) : 1
-  return y > -1 ? v3(at.x + (before.x - at.x) * k, y + (w.own === undefined ? BOARD_LAMP.high : ROOM_LOOK.hatchLampMetres), at.z + (before.z - at.z) * k) : null
-}
-const BOARD_LAMP = { high: 4.35, out: 0.5 } as const
-
 /** The door of a hall as it is come to from above: an area's own way down as its house has it, else the keepers' door, up while he goes in or out by it. */
 function hallDoor(level: BreachLevel, b: BreachState, w: HallWay, zone: number, i: number, key: string): EntityView {
   const move = b.rooms!.move, goes = move !== undefined && (move.kind === 'down' || move.kind === 'up') && move.zone === zone && move.n === i ? moveShare(move, b.tick) : null, t = goes === null ? 0 : move!.kind === 'down' ? goes : 1 - goes, open = goes === null ? 0 : Math.min(1, Math.max(0, 1 - Math.max(0, t - 0.25) / 0.4)) * Math.min(1, t / 0.08)
   const y = beforeDoor(level, w) ?? 0, facing = facingAlong(forward(w.door.facing + Math.PI))
-  return w.own !== undefined ? entity(`${key}:hatch:${i}`, 'keeper.way.mouth', at3(w.door.at, y), { facing, variant: mouthVariant(w), clip: 'open', clipTime: open }) : entity(`${key}:way:${i}`, ART.door, at3(w.door.at, y), { facing, clip: 'open', clipTime: open })
+  return w.own !== undefined ? entity(`${key}:hatch:${i}`, 'keeper.way.mouth', at3(w.door.at, y), { facing, variant: mouthVariant(w), clip: 'open', clipTime: open }) : entity(`${key}:way:${i}`, ART.door, at3(w.door.at, y), { facing, clip: 'open', clipTime: open, variant: inHisTunnel(level, w) ? LOW_DOOR.variant : OUTER_DOOR })
 }
 
 /** R402: in an area with a way of its own the lanterns of its pens' gates are out (gate.wicket). */
@@ -229,20 +221,29 @@ const ease = (t: number): number => {
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
+/** The green lamp of a way out (land/outs.ts) in a hall: by the door he came in by, which leads out again, and by no other. It had none, and from inside that door looked like the rest (2026-12-31: all four players took another for it). */
+function cameInBy(level: BreachLevel, b: Pick<BreachState, 'player'>): readonly { readonly key: string; readonly at: Vec3; readonly into: Vec2 }[] {
+  const room = zoneBelow(level, b.player), way = room?.ways.find((w) => w.id === b.player.underground)
+  if (room === undefined || way === undefined) return []
+  const [mouth, on] = tunnelLegs(way)[0]!, d = Math.max(1e-6, distance(mouth, on)), into = { x: (mouth.x - on.x) / d, z: (mouth.z - on.z) / d }, { half, off, up } = JAMB
+  return [{ key: `exit:${way.id}`, at: v3(mouth.x + into.z * half + into.x * off, FLOOR_Y - depthUnder(level, room) + up, mouth.z - into.x * half + into.z * off), into }]
+}
+/** On the door's jamb: so far off its middle, off its wall and over the floor. */
+const JAMB = { half: 1.42, off: 0.32, up: 2.5 } as const
+
 /** home/rooms: the heat lamp over each bed; its sensor seen to, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
 export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
-  if (level.rooms === undefined || belowRoom(level, b)) return []
+  if (level.rooms === undefined) return []
+  if (belowRoom(level, b)) return cameInBy(level, b).map(({ key, at }) => ({ key: `lamp:${key}`, at: v3(at.x, 0, at.z), lightY: at.y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }))
   const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
-  return level.rooms.flatMap((r, z) => {
+  return [...downLamps(level, b), ...level.rooms.flatMap((r, z) => {
     const out: LampView[] = []
     r.pens.forEach((h, i) => {
       if (h.bed !== undefined && near(h.bed)) out.push({ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: groundAt(level, h.bed) + ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true, light: { power: ROOM_LOOK.bedLampPower, pool: 'ember' } })
     })
-    // The door down to a hall above the ground, known from far off by its lamp; in his tunnels their own light it.
-    r.ways.forEach((w, i) => { const at = overDoor(level, w); if (at !== null && near(w.door.at)) out.push({ key: `lamp:door:${z}:${i}`, at: v3(at.x, 0, at.z), lightY: at.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower, mark: 'hatch' } }) })
     if (b.rooms?.zones[z]?.thrownAt !== undefined) out.push({ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, groundAt(level, r.mast.at) + ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true })
     return out
-  })
+  })]
 }
 
 /** The frame's `room`: below or not, in the room, its terminal's wires: of the zone you are under, or the one whose room is nearest. */
