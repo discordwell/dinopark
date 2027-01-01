@@ -92,7 +92,9 @@ function drawnOf(park: FbPark, c: NonNullable<FbPark['coasters']>[number] | unde
   if (c) {
     const run = runFor(c)!, high = run.points.filter((p) => p.h > 7)
     for (let i = 0; i < 10; i++) { const p = high[Math.floor((i + 0.5) * high.length / 10)]; if (p) put('a coaster, its raised track', c.id, p.x, p.y, p.h) }
-    for (const [i, j, h] of [[0.5, 0.5, 14], [1, 0.5, 19], [1.5, 0.5, 17], [0.7, 0.8, 18], [1.3, 0.8, 18], [1, 1, 20]] as const) put('a coaster, its roof', c.id, xOf(c.station.corner) + i, yOf(c.station.corner) + j, h)
+    // The roof lies over the rails, on that side of the station's middle the train goes by, whichever way it is turned (coasterScene.ts STATION_YAW, which only the page can load).
+    const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[c.station.turn], cos = Math.cos(yaw), sin = Math.sin(yaw)
+    for (const b of [-6, -15]) for (const a of [-12, 0, 12]) places.push({ what: 'a coaster, its roof', id: c.id, x: (xOf(c.station.corner) + 1) * M + a * cos + b * sin, z: (yOf(c.station.corner) + 1) * M - a * sin + b * cos, up: 15 })
   }
   for (const p of l?.posts ?? []) if (p.what === 'mast') { const q = postAt(p); put('a gondola, its tower', l!.id, q.x, q.y, headM(park, p) * 0.6) }
   return places
@@ -203,7 +205,7 @@ async function isleRides(asked: Asked): Promise<void> {
   let laid = 0
   for (const a of (await isleOf(page)).areas.filter((x) => x.site.pens.length)) {
     if (laid) break
-    const site = { ...a.site, cashM: 900 }, acts = [[seed, seed + 7, seed + 14, seed + 21].map((n) => goodCoaster(site, createRng(n), 60, 40)).find((x) => x && act(site, x).ok), [1, 2, 3, 4].map((k) => goodLine(site, createRng(seed + k), 30, 0)).find((x) => x && act(site, x).ok)]
+    const site = { ...a.site, cashM: 900 }, acts = [[seed, seed + 7, seed + 14, seed + 21].map((n) => goodCoaster(site, createRng(n), 60, 40)).find((x) => x && act(site, x).ok), Array.from({ length: 24 }, (_, k) => goodLine(site, createRng(seed + k), 40, 0)).find((x) => x && act(site, x).ok)]
     for (const x of acts) if (x && (await page.evaluate(([area, action]) => (window as Hooked).__areas!.act({ do: 'site', area, action } as never), [a.id, x] as const))) laid++
     await step(0.3)
     const now = (await isleOf(page)).areas.find((x) => x.id === a.id)!.site, c = now.coasters?.at(-1), l = now.lines?.at(-1), s = areaSpec(a.id)
@@ -215,6 +217,7 @@ async function isleRides(asked: Asked): Promise<void> {
       await page.mouse.move(p.x - 6, p.y - 4); await page.mouse.move(p.x, p.y); await step(0.1)
       await click(asked)
       const title = await rideOpen(asked), name = (what.startsWith('a coaster') ? c! : l!).name
+      if (title !== name) await shot(asked, `mute-${a.id}-${Math.round(p.x)}-${Math.round(p.y)}`)
       row(what, `${a.id} ${id} at ${say(p)}`, title === name ? '' : 'mute', title === name ? '' : `${title ?? 'no card of a ride'}; open: ${(await text(page, '.run-animal, .fb-card, .b-win, .ar .card')).slice(0, 60)}`)
     }
   }
