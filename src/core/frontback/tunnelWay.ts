@@ -90,6 +90,8 @@ function serversOf(park: FbPark, mouth: number, own: number): readonly LinePost[
   of.set(key, (out = all.sort((p, q) => p.rank - q.rank).map((x) => x.post)))
   return out
 }
+/** Pairs of mouths tried, and those among them to which more than one tower is looked for. With 40 tried, 16 of 2070 stations near a pen were told that there is no way in, and each had one; with 80 none (2027-01-01). */
+const PAIRS = { most: 100, far: 10 } as const
 /** The two mouths, and the towers to the first of them, that bring a cable from `last` through the place at the pointer; or why none does. */
 export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, own: number, already: readonly LinePost[]): { readonly add: readonly LinePost[] } | Refusal {
   const cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
@@ -118,14 +120,14 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
   }
   let tries = 0
   for (const { a, b } of found) {
-    if (++tries > 40) break
+    if (++tries > PAIRS.most) break
     const A: LinePost = { what: 'mouth', cell: a }, B: LinePost = { what: 'mouth', cell: b }
     if (reaches(last, A) && !cableFault(park, last, A, own)) { if (goes(A, B, [])) return { add: [A, B] }; continue }
     // By one tower more, that stands where the cable comes down right; or by as many as the way there takes.
     const by = serversOf(park, a, own).filter((t) => t.what === 'mast' && !taken.has(t.cell)).slice(0, 14)
     const near = by.filter((t) => reaches(last, t) && !cableFault(park, last, t, own)).sort((p, q) => gap(from, postAt(p)) - gap(from, postAt(q)))[0]
     if (near && goes(A, B, [near])) return { add: [near, A, B] }
-    if (near || tries > 10 || !by[0]) continue
+    if (near || tries > PAIRS.far || !by[0]) continue
     const way = towersToward(park, last, by[0], high, own, [...already, A, B])
     if (way && goes(A, B, [...way, by[0]])) return { add: [...way, by[0], A, B] }
   }
@@ -210,6 +212,8 @@ function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: 
   reachKept.set(h.before, { key, park, reach })
   return reach
 }
+/** Ways in tried whole at one asking. */
+const FRESH = 9
 /** The pieces that bring a track to the fence, through the place at the pointer and out of it; or why none do. */
 export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | Refusal {
   const own = h.of ?? -1, cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
@@ -225,11 +229,12 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
     // Where he points; then by the plainest way to it and through it, and out on the far side.
     return [{ r, up, rank: off * 2 + ways.get(keyOf(r.cell, r.way, up))!.length * 0.5 + gap(head, midOf(r.cell)) * 0.3 - gap(midOf(r.cell), midOf(r.out.cell)) * 0.25 + r.bends * 0.35 + r.inside.length * 0.15 }]
   }).sort((a, b) => a.rank - b.rank)
+  // What was tried is kept, and who asks again of the same place goes on from there.
   let fresh = 0, hung: Refusal | null = null
   for (const { r, up } of ranked) {
     let add = tried.get(r)
     if (add === undefined) {
-      if (++fresh > 9) break
+      if (++fresh > FRESH) break
       tried.set(r, (add = whole(park, h, r, ways.get(keyOf(r.cell, r.way, up))!)))
     }
     if (add && 'code' in add) hung ??= add
@@ -261,6 +266,14 @@ const FROM = { tries: 28, most: 5, apart: 2.5, back: 4 } as const
 export function* leadsIn(park: FbPark, h: Half, at: At, wish: number): Generator<void, readonly number[]> {
   const place = placeBy(park, at), own = h.of ?? -1, out: number[] = []
   if (!place || placeFault(park, place, 0, own)) return out
+  // First whether it does not get in from here after all: a pointer that passes has some ways in tried and no more (`FRESH`), and "cannot get in here" had been said with others left that it does by.
+  for (let tried = -1; ; ) {
+    if (Array.isArray(glassTo(park, h, at))) return out
+    const now = reachKept.get(h.before)?.reach.tried.size ?? 0
+    if (now === tried) break
+    tried = now
+    yield
+  }
   const head = midOf(headOf(h).cell), before = new Set<number>()
   for (const r of runsThrough(park, place, at, own, new Set(stationCells(h.station)))) for (let k = 1; k <= FROM.back; k++) { const c = cellOf(xOf(r.cell) - WAY[r.way]![0] * k, yOf(r.cell) - WAY[r.way]![1] * k); if (c >= 0 && park.kind[c] === KIND.free && !place.cells.has(c)) before.add(c) }
   yield

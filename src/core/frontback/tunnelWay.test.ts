@@ -6,7 +6,8 @@ import { createRng } from '../rng.ts'
 import { act, type Action } from './actions.ts'
 import { stationCells, stood } from './coasterAct.ts'
 import { goesOn, nextPieces, wayTo, type Half } from './coasterWay.ts'
-import { postFault, stationSpots } from './lineAct.ts'
+import { cableFault, postFault, reaches, stationSpots } from './lineAct.ts'
+import { postAt } from './line.ts'
 import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost } from './park.ts'
 import { glassTo, leadsIn, mouthsTo, towerIn } from './tunnelWay.ts'
 
@@ -17,8 +18,8 @@ const last = <T>(steps: Generator<void, T>): T => { for (;;) { const s = steps.n
 
 it('of a track: squares it can be led to first, and from there it goes in', () => {
   const rng = createRng(5), spots = stationSpots(park), at = middle(park.pens[0]!)
-  let shut = 0, shown = 0
-  for (let k = 0; k < 400 && shut < 4; k++) {
+  let shut = 0, shown = 0, late = 0
+  for (let k = 0; k < 1500 && !(shut > 1 && late > 2); k++) {
     const { corner, turn, door } = spots[rng.int(spots.length)]!.post, station = { corner, turn, door, flip: k % 2 === 0 }, on = stood(park, station)
     if ('code' in on || Math.hypot(xOf(corner) - at.x, yOf(corner) - at.y) > 9) continue
     let h: Half = { station, before: [], after: [], of: on.id }
@@ -27,29 +28,37 @@ it('of a track: squares it can be led to first, and from there it goes in', () =
     if (!goesOn(on.park, h, 3)) continue
     const no = glassTo(on.park, h, at)
     if (!('code' in no) || no.code !== 'glass' || no.why !== 'reach') continue
-    shut++
     const from = last(leadsIn(on.park, h, at, 2))
+    // The first asking tries some of the ways in and no more; the others are looked through before it is said that there is none.
+    if (!('code' in glassTo(on.park, h, at))) { late++; continue }
+    shut++
     if (from.length) shown++
     for (const cell of from) {
       expect(stationCells(station)).not.toContain(cell)
       expect('code' in glassTo(on.park, { ...h, before: [...h.before, ...wayTo(on.park, h, cell, 2)!] }, at), `from ${xOf(cell)},${yOf(cell)}`).toBe(false)
     }
   }
-  expect([shut > 2, shown > shut / 2], `${shut} shut, ${shown} with a way`).toEqual([true, true])
+  expect([shut > 1, shown > 0, late > 2], `${shut} shut, ${shown} with a way, ${late} found late`).toEqual([true, true, true])
 }, 60_000)
 
-it('of a cable: a tower one cable on, and from that it goes in', () => {
+it('of a cable: wherever a station stands on open ground it goes in, and past a pylon that is turned away from the pen a tower is shown from which it does', () => {
   let shut = 0, shown = 0
   const at = middle(park.pens[0]!)
-  for (const { post } of stationSpots(park).filter((_, i) => i % 5 === 0)) {
-    const no = mouthsTo(park, post, at, false, -1, [post])
+  for (const { post } of stationSpots(park).filter((_, i) => i % 9 === 0)) {
+    if ('code' in mouthsTo(park, post, at, false, -1, [post])) shut++
+  }
+  expect(shut).toBe(0)
+  for (const { post } of stationSpots(park).filter((_, i) => i % 9 === 0)) {
+    const q = postAt(post), away: LinePost = { what: 'mast', cell: cellOf(Math.round(q.x + Math.sign(q.x - at.x || 1) * 5), Math.round(q.y)), high: false }, all = [post, away]
+    if (away.cell < 0 || postFault(park, away, -1, [post]) || !reaches(post, away) || cableFault(park, post, away)) continue
+    const no = mouthsTo(park, away, at, false, -1, all)
     if (!('code' in no) || no.code !== 'glass' || no.why !== 'reach') continue
     if (++shut > 6) break
-    const tower: LinePost | null = last(towerIn(park, [post], at, -1))
+    const tower: LinePost | null = last(towerIn(park, all, at, -1))
     if (!tower) continue
     shown++
-    expect(postFault(park, tower, -1, [post])).toBe(null)
-    expect('code' in mouthsTo(park, tower, at, false, -1, [post, tower])).toBe(false)
+    expect(postFault(park, tower, -1, all)).toBe(null)
+    expect('code' in mouthsTo(park, tower, at, false, -1, [...all, tower])).toBe(false)
   }
   expect([shut > 2, shown > 0], `${shut} shut, ${shown} with a way`).toEqual([true, true])
 }, 60_000)
