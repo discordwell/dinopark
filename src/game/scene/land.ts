@@ -504,7 +504,7 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
 function settle(m: Cut, from: number, over: (x: number, z: number) => number, rise: (x: number, z: number) => number, foot: number, least = -Infinity): void {
   let low = Infinity
   m.reshape((p) => { low = Math.min(low, p[1]); return p }, from)
-  m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(Math.max(on, least), over(x, z) - 0.06), z] }, from)
+  m.reshape(([x, y, z]) => { const on = Math.max(y + rise(x, z), least); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
 }
 
 /** R370: the lamp left burning on a road's tall mark: a storm lantern on a short arm, its panes lit. */
