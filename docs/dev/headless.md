@@ -40,9 +40,12 @@ The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `
 - `node tools/areas/hands.ts all` lays, moves and sells everything of every tray in every kind of zone with the pointer, as a player does, and ends with what cannot be done by hand; it builds the page first.
 - `node tools/areas/twoRules.ts prices|back isles|zoos 1-12` asks the built page, by its own buttons and pointer, whether the price said first is the price paid, and whether Escape is one step back that costs nothing; build first.
 - `node tools/areas/threeRules.ts moves|numbers|stands isles|zoos 1-12` asks it three more things: whether the view, a list or a card moves back that the player has moved himself; whether a promised number is the one at its place and the one that comes of it; and whether the ground shows where a thing may stand, and a refusal names what is in the way.
+- `node tools/areas/threeRules.ts still isles|zoos 1-12` opens every card, window and tray with the clock standing and counts what of it moves, or is covered, in its first five seconds with nobody pressing; `--only=shield` or an animal's name asks one of them. `tools/areas/still-shots.ts` photographs such a card of two builds.
 - `node tools/play/runningShots.ts` plays a scripted player's zoo again on the built page, entry by entry at its own ticks, and photographs its moments.
 - `node tools/save-check.ts` (`pnpm check:save`) leaves the built game in the middle of each part by a reload and goes on from there.
 - `node tools/proof/hand.ts <url> --step` lets an agent play the page tick by tick ([docs/play/HOW.md](../play/HOW.md)).
 - `pnpm play:node [persona] [seed]` plays a run of the first builder's rules to its ending through `advanceGame`. No page builds by those rules any more; the night they end in is the game's.
+
+**Games the tests share.** In a test run a scripted player's game (`playIsle`, `playRunning`) is played by the first file that asks for it and kept for the others in `node_modules/.cache/plays`, under all the code of `src/core` and `src/contract`: a changed rule plays anew (`src/core/testing/playsKept.ts`). Within one file the second asking plays it, so a test that compares two plays still compares them.
 
 **Determinism.** The rules give the same bits in Node and in the browser (`src/core/geom/exactMath.ts`), so a log played again in Node must end in the page's own state. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
