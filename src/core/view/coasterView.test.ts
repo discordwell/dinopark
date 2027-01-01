@@ -8,19 +8,27 @@ import type { CoasterAction } from '../frontback/coasterAct.ts'
 import { readCoaster, readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome, goalOf, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
-import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode, type LinePost } from '../frontback/park.ts'
+import { W, plotOnOffer, type FbPark, xOf, yOf, type CoasterStation, type TrackNode, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
 import { NO_COASTER, aimCoaster, asksHome, cheapestHome, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, litForCoaster, misfitsOf, rideNotes, type CoasterHold } from './coasterView.ts'
 import { goodCoaster } from '../running/coasterBuilders.ts'
 import { stretchesOf } from '../frontback/coaster.ts'
 
+/** A zoo a scripted player has made, played once however many ask of it: two in three of these tests played the one the test before had. */
+const zoos = new Map<string, FbPark>()
+function zooOf(seed: number, options: NonNullable<Parameters<typeof playRunning>[2]>): FbPark {
+  const key = JSON.stringify([seed, options])
+  if (!zoos.has(key)) zoos.set(key, playRunning(seed, 'careful', options).run.park)
+  return zoos.get(key)!
+}
+
 const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: xOf(n.cell) + 0.5, y: yOf(n.cell) + 0.5 })
 
 /** The first fresh player of the coaster stood twice before "No piece fits from here", at every height, for forty steps, and was not told why (docs/play/coaster-1). */
 describe('laying a coaster never ends in a silence', () => {
   it('whoever clicks rings always has a ring to click, and a place where nothing could follow says why', () => {
-    const park = { ...playRunning(5, 'careful', { days: 8, leaves: true, answers: 'closed' }).run.park, cashM: 1000 }, rng = createRng(3)
+    const park = { ...zooOf(5, { days: 8, leaves: true, answers: 'closed' }), cashM: 1000 }, rng = createRng(3)
     const stations = stationSpots(park).flatMap((s): CoasterStation[] => (s.post.what === 'station' && s.wayM < 0.5 ? [{ corner: s.post.corner, turn: s.post.turn, door: s.post.door, flip: rng.next() < 0.5 }] : [])).filter((s) => comesHome(park, s))
     let ends = 0
     for (let k = 0; k < 25; k++) {
@@ -59,7 +67,7 @@ it('offers no station from which no track goes on', () => {
 /** day-1, step 719: "Nothing spoils it" stood under a strip with the keepers' lane crossed out on it, for a dull stretch was worse. */
 // day-7, 2026-12-27 (D333): it wanted its track home through the strip beside its own, which was for sale: no ring there and no word why.
 it('says over land that is not ours that it is not, before anything else, and whether it can be bought', () => {
-  const whole = playRunning(5, 'careful', { days: 8, leaves: true, answers: 'closed' }).run.park, park = { ...whole, round: 2, bought: 0, cashM: 1000 }, sale = plotOnOffer(park)!
+  const whole = zooOf(5, { days: 8, leaves: true, answers: 'closed' }), park = { ...whole, round: 2, bought: 0, cashM: 1000 }, sale = plotOnOffer(park)!
   // One from which there is a way on, so that his own land beside the edge says nothing of the land beyond.
   const holdOf = (post: LinePost): CoasterHold => { const { corner, turn, door } = post as Extract<LinePost, { what: 'station' }>; return { ...NO_COASTER, station: { corner, turn, door, flip: false } } }
   const post = stationSpots(park).find((s) => s.post.what === 'station' && s.wayM < 0.5 && headsFor(park, holdOf(s.post)).length > 4)!.post, hold = holdOf(post)
@@ -72,7 +80,7 @@ it('says over land that is not ours that it is not, before anything else, and wh
   }
 }, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {
-  const { park } = playRunning(2, 'careful', { days: 9, coasters: 'good', leaves: true, answers: 'closed' }).run, [r] = [...readCoasters(park).values()]
+  const park = zooOf(2, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [r] = [...readCoasters(park).values()]
   expect(r!.worst!.mark).toBe('dull')
   expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
   expect(coasterSentence(park, r!)).toMatch(/Worst: .+ in view\.$/)
@@ -80,7 +88,7 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
 
 /** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
 it('says of every piece of a drawing that does not fit what is in its way, on that piece, and it is so', () => {
-  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true, answers: 'closed' }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
+  const zoo = zooOf(5, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
   const seen = new Set<string>()
   let edges = 0, sold = 0
   for (let k = 0; k < 160; k++) {
@@ -108,7 +116,7 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
 
 /** 2026-12-28: where a gondola's cabins were in the way it said "its own track is in the way", of a coaster that had none there. */
 it('names the ride a piece would touch, a gondola as well as a coaster, and its own track only where that is it', () => {
-  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', lines: 'good', leaves: true, answers: 'closed' }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(3), spots = stationSpots(park)
+  const zoo = zooOf(5, { days: 9, coasters: 'good', lines: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(3), spots = stationSpots(park)
   let hung = 0
   for (let k = 0; k < 400 && hung < 4; k++) {
     const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }
@@ -126,7 +134,7 @@ it('names the ride a piece would touch, a gondola as well as a coaster, and its 
 
 /** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */
 it('offers no way home that cannot be built', () => {
-  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true, answers: 'closed' }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(7), spots = stationSpots(park)
+  const zoo = zooOf(5, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(7), spots = stationSpots(park)
   let joined = 0
   for (let k = 0; k < 160; k++) {
     const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }, on = stood(park, station)
@@ -142,7 +150,7 @@ it('offers no way home that cannot be built', () => {
 
 // Two in five of the squares lit for a station were refused at the click, "no way home" (7,428 of 19,482 on 24 islands, 2026-12-31): the light had not asked that.
 it('lights for a station what takes one, and nothing before it is known', () => {
-  const { park } = playRunning(2, 'careful', { days: 7 }).run, hold = NO_COASTER
+  const park = zooOf(2, { days: 7 }), hold = NO_COASTER
   expect(litForCoaster(park, hold)).toEqual([])
   while (asksHome(park, hold));
   const lit = litForCoaster(park, hold)
@@ -152,7 +160,7 @@ it('lights for a station what takes one, and nothing before it is known', () => 
 
 // Player d, 2026-12-30: "+0.4", "+0.3" and "+0.5" stood on the track, and "View 0.0/10" on its card; and with the pointer on the station $25.6M became $32.3M, by a second chain lift.
 describe('one thing has one number', () => {
-  const park = { ...playRunning(2, 'careful', { days: 7 }).run.park, cashM: 1e6 }
+  const park = { ...zooOf(2, { days: 7 }), cashM: 1e6 }
   // The first three that are built for it, and on till one has a dull stretch: of 7 on this zoo 5 have one (2026-12-31).
   const lays: Extract<CoasterAction, { do: 'lay' }>[] = [], dullOf = ({ station, track }: (typeof lays)[number]): number => rideNotes(park, readCoaster(park, { station, track })!).filter((n) => !n.thrill && n.kind === 'dull').length
   for (let k = 20; k < 44 && !(lays.length > 2 && lays.some((l) => dullOf(l) > 0)); k++) { const a = goodCoaster(park, createRng(k), 25); if (a?.type === 'coaster' && a.do === 'lay') lays.push(a) }
