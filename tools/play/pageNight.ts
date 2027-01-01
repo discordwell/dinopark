@@ -63,8 +63,8 @@ const AWAY = { seconds: 600, sounds: 1000 }
 const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = args.includes('--pace') ? 1 : 8
-/** A piece of the next zone is built behind the gate in the dark, where nothing stands still before his eyes. */
-const DARK_STEP_MS = 3000
+/** A piece of the next zone is built behind the gate in the dark, where nothing stands still before his eyes; with no worker to be had the page lays it whole. */
+const DARK_STEP_MS = GONE ? 20_000 : 3000
 const DARK_SECONDS = 75, DARKEST = 5, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
@@ -484,8 +484,6 @@ async function playOne(asked: Asked): Promise<Row> {
   // A step that took long is the page's only if it does again: another's work on this machine holds it up as well.
   const stood: string[] = []
   for (const f of faults.filter((x) => x.what.startsWith(HOLDS) && x.kept !== null)) {
-    // With no worker to be had the page lays each zone by itself, and stands still for it.
-    if (GONE) { faults.splice(faults.indexOf(f), 1); stood.push(`second ${f.second}, ${f.leg}: ${f.what}`); continue }
     const went = await answer('the step again', replayed(browser, f.kept!)).catch((e: Error) => { say(`not played again: ${e.message.split('\n')[0]}`); return null })
     if (went === null || went.longest > STEP_MS / 2) { say(`played again that step holds it for ${went?.longest ?? '?'} ms`); continue }
     faults.splice(faults.indexOf(f), 1)
