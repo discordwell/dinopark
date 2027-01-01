@@ -230,8 +230,9 @@ async function playOne(asked: Asked): Promise<Row> {
     if (lastKept === null) return null
     const file = join(dir, `${called}.json`)
     // By the break the browser's own text is the island it was cut from; the address keeps none, and it is played again for it. A zoo that falls is no kept game: its night lies by itself.
-    const text = asked.by === 'zoo' ? JSON.stringify({ stands: { at: 'night', night: lastKept.night } }) : await gameOf(asked, lastKept.night)
-    writeFileSync(file, JSON.stringify({ ...(JSON.parse(text) as object), fault: { what, night: name, tick: lastKept.tick, tape: lastKept.tape } }))
+    const fault = { what, night: name, tick: lastKept.tick, tape: lastKept.tape }
+    // As the page of his games takes one out and puts it back (src/game/app/gameSave.ts `file`).
+    writeFileSync(file, JSON.stringify(asked.by === 'zoo' ? { night: lastKept.night, fault } : { dinopark: 1, game: await gameOf(asked, lastKept.night), fault }))
     return file
   }
   /** One fault of a kind is told once. */
@@ -456,11 +457,12 @@ function growing(legs: readonly Leg[]): string | null {
 const lineOf = (r: Row): string => `${r.faults.length === 0 ? 'ok   ' : 'FAULT'} ${r.night.padEnd(24)} ${r.ended}; ${r.minutes} min of the night, ${r.legs.length} legs, ${r.wall} s here; ${r.terminals} terminals, ${r.maps} maps, ${r.hurts} hurts, ${r.deaths} deaths (his errand: ${r.died}), ${r.reloads} reloads; longest step ${r.longest} ms; heap ${r.legs[0]?.heap ?? '-'} to ${r.legs.at(-1)?.heap ?? '-'} MB, textures ${r.legs[0]?.card.textures ?? '-'} to ${r.legs.at(-1)?.card.textures ?? '-'}`
 const faultLines = (r: Row): string => r.faults.map((f) => `        second ${f.second}, ${f.leg}: ${f.what}\n          last: ${f.last || 'nothing'}${f.kept === null ? '' : `\n          again: node tools/play/pageNight.ts again ${f.kept}`}`).join('\n')
 
-interface Kept { readonly fault: { readonly what: string; readonly night: string; readonly tick: number; readonly tape: readonly (readonly [number, string])[] }; readonly stands: { readonly at: string; readonly night: string } }
+/** `game`: what lies in the browser, as the page of his games has it; a zoo that falls is none, and has its `night` whole. */
+interface Kept { readonly fault: { readonly what: string; readonly night: string; readonly tick: number; readonly tape: readonly (readonly [number, string])[] }; readonly game?: string; readonly night?: string }
 /** A fault's kept night on a page of its own, and his hands from there on: what the page says then, and how long its longest step held it. */
 async function replayed(browser: Browser, file: string, { shot, profile = false, says = () => {} }: { readonly shot?: string; readonly profile?: boolean; readonly says?: (text: string) => void } = {}): Promise<Awaited<ReturnType<typeof Hands.again>>> {
-  const { fault, stands, ...rest } = JSON.parse(readFileSync(file, 'utf8')) as Kept, zoo = fault.night.endsWith(':zoo')
-  const site = await serve(new Map([['/blank', BLANK], ...(zoo ? [['/kept.json', stands.night] as const] : [])])), context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage()
+  const { fault, game, night } = JSON.parse(readFileSync(file, 'utf8')) as Kept
+  const site = await serve(new Map([['/blank', BLANK], ...(night === undefined ? [] : [['/kept.json', night] as const])])), context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage()
   page.setDefaultTimeout(ANSWERS * 1000)
   page.on('pageerror', (e) => says(`PAGE ERROR ${e.stack ?? e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') says(`console ${m.text()}`) })
@@ -469,10 +471,10 @@ async function replayed(browser: Browser, file: string, { shot, profile = false,
   await page.addInitScript(quickSound, QUICKER)
   await page.addInitScript(installStepClock, 1000 / 30)
   const until = async (is: () => boolean): Promise<void> => { for (const from = Date.now(); !(await page.evaluate(is));) { if (Date.now() - from > ANSWERS * 1000) throw new Error('the kept night is not opened'); await page.evaluate(() => window.__handClock!.run(2, 2)); await sleep(20) } }
-  if (zoo) await page.goto(`${site.base}index.html?state=kept.json`)
+  if (game === undefined) await page.goto(`${site.base}index.html?state=kept.json`)
   else {
     await page.goto(`${site.base}blank`)
-    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v) }, [KEY, JSON.stringify({ ...rest, stands })] as const)
+    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v) }, [KEY, game] as const)
     await page.goto(`${site.base}index.html?tunnels=1`)
     await until(() => document.querySelector('.plate button.go') !== null)
     await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())

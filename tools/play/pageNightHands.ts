@@ -187,7 +187,7 @@ export interface Said {
   readonly waits: boolean; readonly sign: string | null
   readonly status: string | null; readonly veil: number; readonly where: string
   readonly slow: readonly Slow[]; readonly longest: number
-  readonly looks: readonly (Seen & { readonly tick: number; readonly walked: number; readonly veil: number; readonly dark: boolean })[]
+  readonly looks: readonly (Seen & { readonly tick: number; /** Metres he got on since the last one; against a wall his steps go on and he does not. */ readonly walked: number; readonly veil: number; readonly dark: boolean })[]
   /** Milliseconds: what the scripted player thought, what the page's frames took, and how many of them there were. */
   readonly mind: number; readonly page: number; readonly frames: number
   readonly told: { readonly terminals: number; readonly maps: number; readonly died: Errands['dies'] | 'not asked'; readonly deaths: number }
@@ -199,7 +199,7 @@ export interface Said {
 export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** In which leg, counted from one, he goes to his death; 0: in none. */ readonly diesIn: number; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
 
 const hands = new Hands()
-let wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, walkedAt = 0, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
+let wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, looked: Vec2 = { x: 0, z: 0 }, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
 /** The night as it stood a while ago, each some seconds: a state is never changed, so that holding one costs nothing. */
 let past: { readonly act: BreachAct; readonly did: number }[] = [], diedAt = -1e9
 /** Ticks after a death in which it is dark before his eyes, and he lies. */
@@ -254,7 +254,7 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
     const seen = ++frames % every === 0 || (errands.terminal > 0 && b.tick - errands.terminal >= LOOKS - 3) || (errands.map === 'up' && b.tick - errands.mapAt === Math.round(MAP_UP) - 2)
     page.__own.waits = 0
     let took = 0
-    if (seen) requestAnimationFrame(() => { const asks = page.__wall(), x = look(canvas); page.__own.waits += page.__wall() - asks; const d = b.player.walkedMetres - walkedAt; walkedAt = b.player.walkedMetres; looks.push({ ...x, tick: b.tick, walked: Math.round(d * 10) / 10, veil: veilOf(game), dark: b.opening !== null || b.leaving !== undefined || b.rooms?.move !== undefined || b.tick - diedAt < LIES }) })
+    if (seen) requestAnimationFrame(() => { const asks = page.__wall(), x = look(canvas); page.__own.waits += page.__wall() - asks; const d = distance(b.player.at, looked); looked = b.player.at; looks.push({ ...x, tick: b.tick, walked: Math.round(d * 10) / 10, veil: veilOf(game), dark: b.opening !== null || b.leaving !== undefined || b.rooms?.move !== undefined || b.tick - diedAt < LIES }) })
     await clock.run(1, seen ? 0 : 1, (long * 1000) / TICK_HZ)
     took = page.__wall() - from
     pageMs += took
