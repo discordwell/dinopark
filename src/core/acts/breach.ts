@@ -109,7 +109,7 @@ import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundStops, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -792,7 +792,7 @@ function fireRay(
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
   // On a night with heights it flies over the ground as it lies, to what stands at the height it passes (src/core/ground/sight.ts).
   const slope = exact.tan(player.pitch)
-  const stop = level.heights === undefined ? null : lineStop(level, yourEye(level, player), dir, slope, range)
+  const stop = level.heights === undefined ? null : lineStop(level, yourEye(level, player), dir, slope, range, roundStops(goneNow(level, b)))
   const wall = stop !== null ? stop.metres : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
   // On the one night it meets the body the picture shows, as that stands (nightBody.ts); metres along the ground, as the wall's.
   const [eye, flat] = [yourEye(level, player), exact.cos(player.pitch)]

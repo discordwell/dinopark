@@ -23,7 +23,7 @@ const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; re
   { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   // Twice as large as it is drawn. Cut at its drawn size until 2027-01-01, the walk of 1.2 m behind its store was a gap of 0.6 and filled, and its rails were walls.
   { asset: 'building.yard', scale: YARD.scale, measured: true, walks: [DOCK, STEPS] }, { asset: 'building.yard', scale: YARD.scale, measured: true, floor: YARD.dock.high * YARD.scale, walks: [DOCK] },
-  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true },
+  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },

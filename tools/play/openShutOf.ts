@@ -32,7 +32,7 @@ import { TICK_SECONDS } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { gapTo, shapeBounds, type Collider } from '../../src/core/geom/shapes.ts'
 import type { Spot, Vec2 } from '../../src/core/geom/vec2.ts'
-import { lineStop } from '../../src/core/ground/sight.ts'
+import { lineStop, roundStops } from '../../src/core/ground/sight.ts'
 import { tunnelNet } from '../../src/core/ground/tunnelNet.ts'
 import { netOf, nodeCentre, PERSON, reached } from '../../src/core/ground/ways.ts'
 import { fitsAt, floorAt, groundAt, isEdge, stopsAt, worldOf } from '../../src/core/ground/world.ts'
@@ -432,23 +432,26 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // ---- what he walks through
       const to = { x: p.x + d.x * LOOK.apart, z: p.z + d.z * LOOK.apart }
       if (by !== undefined && s < LOOK.apart + 0.05) continue
-      const hit = patch.across(p, to, y + LOOK.knee, y + Math.min(tall, HEIGHTS.you.stand) - 0.1)
+      // Under the ground all of it counts that is not the tunnel's: turf as well, which over the ground is what he stands on.
+      const high = Math.max(y, floorAt(w, to, y)), hit = patch.across(p, to, high + LOOK.knee, y + Math.min(tall, HEIGHTS.you.stand) - 0.1, under === null ? 2 : 0, under === null ? undefined : (k) => patch.cls[k] === 2 || foreign(patch, k))
       if (hit !== null) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
         if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25).on >= LOOK.apart * hit.share + 0.2)) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
         // ---- what hangs into his tunnel over his head, that is none of its own
-        const over = patch.across(p, to, y + LOOK.knee, under.roof - 0.12, 2, (k) => !/^(tunnel|lamp below|grate|arch|gate\.bars|keeper\.)/.test(patch.names[patch.of[k]!]!))
+        const over = patch.across(p, to, y + LOOK.knee, Math.min(under.roof, tunnelAt(land?.below, to.x, to.z, y)?.roof ?? Infinity) - 0.12, 0, (k) => foreign(patch, k))
         if (over !== null) marks.push({ list: 'shut', how: 'hangs', what: drawnAs(patch, over.k, p), at: p, to: { x: p.x + d.x * LOOK.apart * over.share, z: p.z + d.z * LOOK.apart * over.share, y: over.y } })
       }
     }
     if (Math.round(p.x / LOOK.apart - 0.5) % 2 === 0) shootsAndReaches(p, patch, night, things)
   }
+  /** Whether what is drawn in a tunnel is none of its own. */
+  function foreign(patch: Patch, k: number): boolean { return !/^(tunnel|lamp below|grate|arch|gate\.bars|keeper\.|plant\.|animal\.|person\.|prop\.)/.test(patch.names[patch.of[k]!]!) }
   /** From every second place: where a round ends though nothing is drawn there, and what his hand takes hold of through something drawn. */
   function shootsAndReaches(p: Spot, patch: Patch, night: BreachAct, things: readonly Thing[]): void {
-    const eye = { ...p, y: p.y + PLAYER.eyeHeight }
+    const eye = { ...p, y: p.y + PLAYER.eyeHeight }, stopsRound = roundStops(goneNow(level, night.breach))
     if (collidersIn(w.set, { min: { x: p.x - LOOK.round, z: p.z - LOOK.round }, max: { x: p.x + LOOK.round, z: p.z + LOOK.round } }, (c) => c.blocksMove && c.blocksSight).length > 0) for (const d of ROUNDS) for (const slope of SLOPES) {
-      const { metres, by } = lineStop(level, eye, d, slope, LOOK.round)
+      const { metres, by } = lineStop(level, eye, d, slope, LOOK.round, stopsRound)
       if (by === null || by === 'ground' || metres < 0.3) continue
       const at = { x: eye.x + d.x * metres, z: eye.z + d.z * metres, y: eye.y + slope * metres }, to = { x: at.x + d.x * LOOK.short, z: at.z + d.z * LOOK.short, y: at.y + slope * LOOK.short }
       if (patch.ray(eye, to).k !== -1 || patch.inBox(at, d, LOOK.short, 0.2, at.y - 0.25, at.y + 0.25) !== null) continue
@@ -461,7 +464,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       if (u === null || u === undefined || !('at' in u) || Math.hypot(u.at.x - t.x, u.at.z - t.z) > 1 || Math.abs(u.at.y - p.y) > 2.5) continue
       // What he takes hold of by its face, from behind it: the hand goes round to that.
       const behind = t.before !== undefined && (p.x - t.x) * (t.before.x - t.x) + (p.z - t.z) * (t.before.z - t.z) < 0, out = t.before === undefined ? 1 : Math.hypot(t.before.x - t.x, t.before.z - t.z), face = behind ? { x: u.at.x + ((t.before.x - t.x) / out) * LOOK.own, z: u.at.z + ((t.before.z - t.z) / out) * LOOK.own, y: u.at.y } : u.at
-      const hand = { ...eye, y: eye.y - 0.25 }, hit = patch.ray(hand, face, 2), long = Math.hypot(face.x - hand.x, face.y - hand.y, face.z - hand.z)
+      const hand = { ...eye, y: eye.y - 0.25 }, hit = patch.ray(hand, face, 2, (k) => !(u.kind === 'gate' && /^(gate|fence)\./.test(patch.names[patch.of[k]!]!))), long = Math.hypot(face.x - hand.x, face.y - hand.y, face.z - hand.z)
       if (hit.k !== -1 && hit.metres < long - (behind ? 0.02 : LOOK.own)) marks.push({ list: 'shut', how: 'hand', what: `${u.kind} through ${drawnAs(patch, hit.k, { x: hand.x + ((u.at.x - hand.x) * hit.metres) / long, z: hand.z + ((u.at.z - hand.z) * hit.metres) / long })}`, at: p, to: u.at })
     }
   }

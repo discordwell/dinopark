@@ -203,6 +203,38 @@ export function humpsBelow(below: LandBelow): Surface[] {
   }))
 }
 
+/**
+ * Where the air of a passage that comes up to a round door lies in the ground above it, as boxes on the plan: the pen's floor, which goes on over and through it, is open there, and the hump stands over that. Until 2027-01-01 the pen's turf went across every such passage as a sheet, at
+ * his knees or before his eyes ("turf across the tunnel", 87 s). `ground`: how high that is at a place.
+ */
+export function openOver(below: LandBelow, ground: (x: number, z: number) => number): { readonly at: Vec2; readonly half: Vec2 }[] {
+  const doors = new Set(below.doors.map((d) => d.cell)), EVERY = 0.5
+  return below.tunnels.filter((t) => doors.has(t.cell)).flatMap((t) => {
+    const { min: lo, max: hi } = boxOfPiece(t), x = t.a[0] !== t.b[0], [from, to] = x ? [lo.x, hi.x] : [lo.z, hi.z], n = max(1, Math.round((to - from) / EVERY)), out: { at: Vec2; half: Vec2 }[] = []
+    const box = (u0: number, u1: number): void => void out.push(x ? { at: { x: (u0 + u1) / 2, z: (lo.z + hi.z) / 2 }, half: { x: (u1 - u0) / 2, z: (hi.z - lo.z) / 2 } } : { at: { x: (lo.x + hi.x) / 2, z: (u0 + u1) / 2 }, half: { x: (hi.x - lo.x) / 2, z: (u1 - u0) / 2 } })
+    let since: number | null = null
+    for (let k = 0; k <= n; k++) {
+      const u = from + ((to - from) * k) / n, mid = min(to - 0.01, u + EVERY / 2), p: Vec2 = x ? { x: mid, z: (lo.z + hi.z) / 2 } : { x: (lo.x + hi.x) / 2, z: mid }, floor = floorOfPiece(t, p.x, p.z), top = ground(p.x, p.z)
+      const meets = k < n && top > floor + 0.04 && top < floor + T.high + 0.05
+      if (meets && since === null) since = u
+      if (!meets && since !== null) { box(since, u); since = null }
+    }
+    return out
+  })
+}
+
+/** The highest ceiling of a tunnel that lies under any of a round thing, or -Infinity: what stands on the ground goes no deeper than that. */
+export function roofUnder(below: LandBelow | undefined, at: Vec2, radius: number): number {
+  if (below === undefined) return -Infinity
+  let roof = -Infinity
+  const [i0, i1, j0, j1] = [at.x - radius, at.x + radius, at.z - radius, at.z + radius].map((v) => Math.floor(v / M)) as [number, number, number, number]
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const c = cellAt(i, j)
+    if (c !== null) for (const { tunnel, min: lo, max: hi } of piecesIn(below, c)) if (at.x + radius > lo.x && at.x - radius < hi.x && at.z + radius > lo.z && at.z - radius < hi.z) roof = max(roof, max(tunnel.a[2], tunnel.b[2]) + T.high)
+  }
+  return roof
+}
+
 /** The floor of the tunnel under a place, however high whoever asks for it stands; undefined: there is none. */
 export function floorBelow(below: LandBelow | undefined, x: number, z: number): number | undefined {
   const c = below === undefined ? null : cellAt(Math.floor(x / M), Math.floor(z / M)), its = c === null ? undefined : piecesIn(below!, c).find(({ min: lo, max: hi }) => x >= lo.x && x <= hi.x && z >= lo.z && z <= hi.z)

@@ -138,6 +138,8 @@ export function openBetween(level: BreachLevel, from: Vec2, to: Vec2, over = 1, 
 
 /** A round goes through what one walks through (leaves, a bed of flowers) and stops at anything solid that blocks sight. */
 const stopsARound = (c: Collider): boolean => c.blocksSight && c.blocksMove
+/** The same on a night where some of it is gone, or stands open (breach/tide.ts goneNow): three rounds rang on the leaves of the open gate (2027-01-01). */
+export const roundStops = (gone: ReadonlySet<string>): ((c: Collider) => boolean) => (gone.size === 0 ? stopsARound : (c) => stopsARound(c) && !gone.has(c.id))
 
 /** Where a straight line over the ground is stopped, metres along the ground, and by what: the ground (or a bridge's planks), a solid, or nothing within its range. */
 export interface Stopped { readonly metres: number; readonly by: Collider | 'ground' | null }

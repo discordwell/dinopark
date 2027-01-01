@@ -238,7 +238,7 @@ export const ROOM_MOVES = { gate: 0.8, down: 2.4, firstDown: 4.2, up: 1.7, /** O
 export const WELL = { steps: 0.24, turned: 0.45 } as const
 
 /** The bars the alarm let down in the arch of a yard (the coordinating session, 2026-12-30: they open from inside alone, and he winds them up from below): the seconds of it, held; and how far to either side of them one stands who goes under. [mine] */
-export const ARCH = { seconds: 3.4, reachMetres: 1.5 } as const
+export const ARCH = { seconds: 3.4, reachMetres: 1.5, /** So much of the bars still hangs out of their slot when they are up (assets/gate.bars.ts). */ left: 0.06 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter

@@ -22,6 +22,7 @@ import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.
 import { hand as wild } from '../../assets/looks/brochure/wild/index.ts'
 import { crates, mark, rubble, slabs } from './landPieces.ts'
 import { drawBelow } from './below.ts'
+import { openOver, roofUnder } from '../../core/land/place/below.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
 const PATCH = 24
@@ -163,6 +164,8 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     if (goesUp(w)) put(w.at[1]![0], w.at[1]![1], (m) => railed(m, g, w))
   }
   /** Whether two metres square of ground is as good drawn whole: one kind of ground, and so near a plane that its neighbours' edges meet it. */
+  // What the ground is open for: the iron grates, and the passages that come up through a pen's floor to its round door.
+  const holes: readonly Well[] = [...(wells ?? []), ...(land.below === undefined ? [] : openOver(land.below, (x, z) => surfaceAt(g, x, z)))]
   const kinds = [g.out, fields.pave, fields.earth, fields.gravel, fields.bed]
   const whole2 = (i: number, j: number): boolean => {
     if (i + 2 >= g.cols || j + 2 >= g.rows) return false
@@ -186,7 +189,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     const [from, to] = [pj * n, Math.min(g.rows - 1, (pj + 1) * n)]
     for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
-        const well = wells.find((w) => Math.abs(w.at.x - min.x - i - 1) < 1 + w.half.x && Math.abs(w.at.z - min.z - j - 1) < 1 + w.half.z)
+        const well = holes.filter((w) => Math.abs(w.at.x - min.x - i - 1) < 1 + w.half.x && Math.abs(w.at.z - min.z - j - 1) < 1 + w.half.z)
         // A corner's stones are a metre each, whatever the ground does.
         const own = corners?.at(min.x + i + 1, min.z + j + 1) === true ? corners : null
         if (own === null && whole2(i, j)) square(m, g, fields, i, j, 2, well)
@@ -351,7 +354,7 @@ function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth
 }
 
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, well?: Well, own: CornerGround | null = null): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, wells: readonly Well[] = [], own: CornerGround | null = null): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
@@ -369,7 +372,7 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const at = (c: Corner): V => [c[0], c[layer]!, c[1]]
     for (let k = 2; k < piece.length; k++) m.tri(ink, at(piece[0]!), at(piece[k - 1]!), at(piece[k]!))
   }
-  for (const piece of well === undefined ? [whole] : roundWell(whole, well)) {
+  for (const piece of wells.reduce<readonly (readonly Corner[])[]>((all, w) => all.flatMap((p) => roundWell(p, w)), [whole])) {
     const [cut, top] = split(piece, OUT)
     if (top.length > 0) {
       const [paved, rest] = split(top, PAVE)
@@ -409,7 +412,9 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
     const quad: [V, V, V, V] = [at(-0.02, y0, o), at(1.02, y0, o), at(1.02, y1, o + lean), at(-0.02, y1, o + lean)]
     m.quad(ink, ...quad)
   }
-  for (let y = e.low - 0.15, k = 0; y < e.high - 0.05; y += course, k++) {
+  // Down into the ground, but for where it stands over a passage's ceiling.
+  const foot = e.over === true ? e.low : e.low - 0.15
+  for (let y = foot, k = 0; y < e.high - 0.05; y += course, k++) {
     const y1 = Math.min(e.high, y + course)
     const out = 0.05 + 0.07 * ((k + Math.floor(mid.x + mid.z)) % 2) + 0.03 * r()
     face(INK.wall[Math.floor(r() * 4)]!, y + 0.03, y1 - 0.02, out)
@@ -425,7 +430,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   // The earth behind the stones, on the line itself, where one metre's end is the next one's beginning: at a bend the courses stand
   // proud of it to either side and part, and the sky showed between them (2026-12-23).
   m.surface = tile.land
-  m.quad('#4a4234', at(0, e.low - 0.15, 0), at(1, e.low - 0.15, 0), at(1, e.high, 0), at(0, e.high, 0))
+  m.quad('#4a4234', at(0, foot, 0), at(1, foot, 0), at(1, e.high, 0), at(0, e.high, 0))
   m.surface = tile.outcrop
   const c = 0.17
   const brink = e.high - e.low > LAND.brink.from && openBrink(g.land, mid, e.pen)
@@ -492,14 +497,14 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.end !== undefined) paintedEnd(m, s, y)
   // Then it goes over with the slope, and its foot's corners into the ground under each, so that no side of it hangs over a bank.
   const rise = standLies(over, s)
-  settle(m, from, over, rise, FOOT[s.kind === 'rock' || s.kind === 'log' ? s.kind : 'other'])
+  settle(m, from, over, rise, FOOT[s.kind === 'rock' || s.kind === 'log' ? s.kind : 'other'], roofUnder(g.land.below, s.at, s.radius * 1.1 + (s.half ?? 0)) + 0.05)
 }
 
-/** Lifts every corner drawn since `from` by `rise`, and takes those of its foot down into the ground under them. */
-function settle(m: Cut, from: number, over: (x: number, z: number) => number, rise: (x: number, z: number) => number, foot: number): void {
+/** Lifts every corner drawn since `from` by `rise`, and takes those of its foot down into the ground under them; no deeper than `least`, where a tunnel's ceiling lies under it. */
+function settle(m: Cut, from: number, over: (x: number, z: number) => number, rise: (x: number, z: number) => number, foot: number, least = -Infinity): void {
   let low = Infinity
   m.reshape((p) => { low = Math.min(low, p[1]); return p }, from)
-  m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
+  m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(Math.max(on, least), over(x, z) - 0.06), z] }, from)
 }
 
 /** R370: the lamp left burning on a road's tall mark: a storm lantern on a short arm, its panes lit. */
