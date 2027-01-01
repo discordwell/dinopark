@@ -64,7 +64,8 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
       // One that opens is looked at with its first picture: the row at its lower edge stood there, and was gone a third of a second later (2027-01-01).
       const all = [...overlay.querySelectorAll<HTMLElement>(WINDOWS)], open = all.filter((w) => w.clientHeight > 0), opens = open.some((w) => !shown.includes(w))
       shown = open
-      if (since >= LOOKS || opens) {
+      // So is one whose list was written anew: that is another element, without its ends.
+      if (since >= LOOKS || opens || pages.some((p) => !p.isConnected)) {
         since = 0
         pages = all.filter((w) => w.offsetParent !== null || w.clientHeight > 0).flatMap(partsOf).filter((e, i, all) => all.indexOf(e) === i)
         for (const [page, e] of ends) if (!pages.includes(page)) { e.head.remove(); e.foot.remove(); ends.delete(page) }
