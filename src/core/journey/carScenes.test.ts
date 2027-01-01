@@ -18,6 +18,7 @@ import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { aloneAt, carOf } from './carScenes.ts'
 import { usableOf } from '../breach/usable.ts'
+import { jeepMoments } from '../view/jeepView.ts'
 import { lampsOf, onJeep } from './jeep.ts'
 import { metresOf } from './roadLine.ts'
 
@@ -79,6 +80,14 @@ describe('the second', () => {
     const looks = with_.map((a) => aloneAt(a.breach.jeeps![0]!, a.breach.tick)!).filter((x) => x.looks > 0.9)
     expect(looks.length).toBeGreaterThan(3)
     for (const x of looks) expect(Math.abs(x.ahead + CARS.alone.head - JEEP.seat.ahead)).toBeLessThan(0.6)
+  })
+  it('and its feet say whose they are (2027-01-01: the raptor beside the jeep trod like the largest there is)', () => {
+    for (const hunter of ['velociraptor', 'dilophosaurus'] as const) {
+      const d = goes(seated(road({ drove: 1 }, 2, { hunters: [hunter] }), { alone: true }), 40, { moveZ: 1 }, (a) => aloneAt(a.breach.jeeps![0]!, a.breach.tick) !== null)
+      const act = goes(d.act, 1, { moveZ: 1 }).act, steps = Array.from({ length: 30 }, (_, i) => jeepMoments(act.level, act.breach, 100 + i / 30)).flat().filter((m) => m.cue.sound === 'animal.step')
+      expect(steps.length).toBeGreaterThan(0)
+      expect(steps.every((m) => m.cue.by === hunter)).toBe(true)
+    }
   })
   it('has nobody come to where it stands, and its lamps go down by themselves', () => {
     expect(over(d.act)).toBe(true)

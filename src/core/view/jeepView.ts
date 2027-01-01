@@ -44,7 +44,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
       ...(within && blinks(b, signals(road, n)) !== 0 ? [((hand: 1 | -1) => { const p = onJeep(n, { ahead: SIGNAL_AT.z, right: -SIGNAL_AT.x + hand * SIGNAL_AT.aside }); return entity(`jeep:signal:${id}`, 'jeep.part', v3(p.x, y + SIGNAL_AT.y, p.z), { facing: facingOf(n.yaw), variant: hand < 0 ? 2 : 3 }) })(blinks(b, signals(road, n)) as 1 | -1)] : []),
       // R418: the wiper of the fourth; and who runs alone beside the second.
       ...(n.caught === undefined || !hasWiper(road) || n.struck > 0 ? [] : [((p) => entity(`jeep:wiper:${id}`, 'jeep.part', v3(p.x, y + WIPER_AT.y, p.z), { facing: facingOf(n.yaw), variant: 4, tilt: WIPER_AT.lean, roll: WIPER_AT.parks - CARS.wiper.swings * wiperAt((b.tick - n.caught!) / TICK_HZ) }))(onJeep(n, { ahead: WIPER_AT.z, right: -WIPER_AT.x }))]),
-      ...((at) => (at === null ? [] : [((p) => entity(`jeep:alone:${id}`, road.spec.hunters[0] === 'dilophosaurus' ? 'animal.dilophosaurus' : 'animal.velociraptor', v3(p.x, topAt(level, p), p.z), { facing: facingOf(n.yaw) + Math.sign(at.aside) * CARS.alone.turns * at.looks, clip: 'run', clipTime: b.tick / TICK_HZ }))(onJeep(n, { ahead: at.ahead, right: at.aside }))]))(aloneAt(n, b.tick)),
+      ...((at) => (at === null ? [] : [((p) => entity(`jeep:alone:${id}`, runsAlone(road) === 'dilophosaurus' ? 'animal.dilophosaurus' : 'animal.velociraptor', v3(p.x, topAt(level, p), p.z), { facing: facingOf(n.yaw) + Math.sign(at.aside) * CARS.alone.turns * at.looks, clip: 'run', clipTime: b.tick / TICK_HZ }))(onJeep(n, { ahead: at.ahead, right: at.aside }))]))(aloneAt(n, b.tick)),
       // R375: the dressing on the seat beside his, until his hand has it.
       ...(n.took === true ? [] : [((p) => entity(`jeep:roll:${id}`, 'prop.rounds', v3(p.x, y + JEEP.roll.high, p.z), { facing: facingOf(n.yaw) + 0.5, variant: REVOLVER.chambers + 2 }))(onJeep(n, JEEP.roll))]),
       ...(!shellsOn(b, n) ? [] : [((p) => entity(`jeep:shells:${id}`, 'prop.rounds', v3(p.x, y + JEEP.shells.high, p.z), { facing: facingOf(n.yaw) + 1.1, variant: JEEP.shells.rounds }))(onJeep(n, JEEP.shells))]),
@@ -154,13 +154,16 @@ export function jeepEye(level: BreachLevel, b: BreachState, eye: Vec3): Vec3 {
 
 const at3 = (level: BreachLevel, p: Vec2, high: number): Vec3 => v3(p.x, topAt(level, p) + high, p.z)
 
+/** Who runs by itself beside the night's second jeep: by its looks and by its feet. */
+const runsAlone = (road: NonNullable<BreachLevel['road']>): 'dilophosaurus' | 'velociraptor' => (road.spec.hunters[0] === 'dilophosaurus' ? 'dilophosaurus' : 'velociraptor')
+
 /** What goes on sounding of them: the open door's bell and the lamp's hum of the one that waits, and the motor of the one that runs. */
 export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   if (b.player.underground !== null) return []
   const out: OpeningMoment[] = []
-  const beat = (every: number, key: string, sound: SoundCue['sound'], at: Vec3, volume: number): void => {
+  const beat = (every: number, key: string, sound: SoundCue['sound'], at: Vec3, volume: number, by?: SoundCue['by']): void => {
     const k = Math.floor(seconds / every), t = seconds - k * every
-    if (t < Math.min(WARNING.momentWindow, every)) out.push({ key: `jeep:${key}:${k}`, cue: { sound, at, volume } })
+    if (t < Math.min(WARNING.momentWindow, every)) out.push({ key: `jeep:${key}:${k}`, cue: { sound, at, volume, ...(by === undefined ? {} : { by }) } })
   }
   ;(b.jeeps ?? []).forEach((n, id) => {
     const d = distance(n.at, b.player.at), mine = b.player.jeep?.id === id
@@ -172,7 +175,7 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
       if (mine && level.road !== undefined && (signals(level.road, n) ?? 0) !== 0) beat(SIGNAL_AT.everyTicks / TICK_HZ / 2, `signal:${id}`, 'jeep.ticks', at3(level, n.at, 1.2), 1)
       // R418: one alone runs beside it, or its wiper goes: each stroke of that once.
       const at = aloneAt(n, b.tick)
-      if (at !== null) { const p = onJeep(n, { ahead: at.ahead, right: at.aside }); beat(CARS.alone.feet, `alone:${id}`, 'animal.step', at3(level, p, 0.1), 0.55) }
+      if (at !== null) { const p = onJeep(n, { ahead: at.ahead, right: at.aside }); beat(CARS.alone.feet, `alone:${id}`, 'animal.step', at3(level, p, 0.1), 0.55, runsAlone(level.road!)) }
       const t = n.caught === undefined || level.road === undefined || !hasWiper(level.road) ? Infinity : (b.tick - n.caught) / TICK_HZ - CARS.wiper.after, k = Math.floor(t / CARS.wiper.stroke)
       if (t >= 0 && k < 3 && t - k * CARS.wiper.stroke < 0.4) out.push({ key: `jeep:wiper:${id}:${k}`, cue: { sound: 'jeep.wipes', at: at3(level, onJeep(n, { ahead: 0.6, right: -0.3 }), 1.4), volume: k === 2 ? 0.7 : 1 } })
     } else if (n.feeds !== undefined && n.dead !== undefined && d < 90) beat(1.4, `motor:${id}`, 'jeep.idles', at3(level, n.at, 1), mine ? 0.8 : 1)

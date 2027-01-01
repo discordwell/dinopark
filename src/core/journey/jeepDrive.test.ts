@@ -8,7 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { wrapAngle } from '../breach/player.ts'
+import { bodyOf, wrapAngle } from '../breach/player.ts'
 import { JEEP, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
@@ -43,7 +43,7 @@ function driving(act: BreachAct, arm: number, along: number, pace: number) {
   }
   const off = (): number => Math.min(...level.road!.lines.map((l) => offLine(l, jeep().at).d))
   const heads = (k: number, back = false): number => { const o = offLine(level.road!.lines[k]!, jeep().at); return Math.abs(wrapAngle(jeep().yaw - yawAlong(pointAlong(level.road!.lines[k]!, o.along).along) - (back ? Math.PI : 0))) }
-  return { jeep, keys, off, heads, road: level.road!, fork: forkOf(act) }
+  return { jeep, keys, off, heads, road: level.road!, fork: forkOf(act), now: () => now, put: (to: BreachAct): void => { now = to } }
 }
 type Drive = ReturnType<typeof driving>
 const on = ({ road, jeep, heads }: Drive, arm: number): boolean => { const o = offLine(road.lines[arm]!, jeep().at); return o.d < 2.2 && heads(arm) < 0.5 && o.along > forkOf({ level: { road } } as BreachAct) + 8 }
@@ -141,5 +141,32 @@ describe('the jeep goes where he steers', () => {
     expect(d.jeep().road!.off - was).toBeGreaterThan(0.4)
     expect(d.jeep().road!.back).toBeUndefined()
     expect(d.jeep().road!.pace).toBeGreaterThan(JEEP.pace.drives - 1)
+  })
+})
+
+// 2027-01-01: a player drove the jeep right through a living triceratops that stood in the road.
+describe('a large one in its way', () => {
+  const act = roads[0]!, { level } = act, line = level.road!.lines[0]!, d0 = forkOf(act)
+  /** It stands so far along the road, across it or along it, and nobody else is about. */
+  const before = (along: number, turned: number, aside: number): Drive => {
+    const d = driving(act, 0, along - 34, 8), q = pointAlong(line, along), now = d.now(), at = { x: q.at.x - q.along.z * aside, z: q.at.z + q.along.x * aside }, it = now.breach.actors.find((a) => a.kind === 'triceratops')!
+    d.put({ ...now, breach: { ...now.breach, actors: now.breach.actors.map((a) => (a.id === it.id ? { ...a, mode: 'rest' as const, timer: 600, at, feet: groundAt(level, at), facing: yawAlong(q.along) + turned } : a)) } })
+    return d
+  }
+  const gap = (d: Drive): number => {
+    const a = d.now().breach.actors.find((x) => x.kind === 'triceratops')!, n = d.jeep(), { wide, half } = bodyOf(a.kind)!, [s, c] = [Math.sin(n.yaw), Math.cos(n.yaw)]
+    return Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => { const x = a.at.x - Math.sin(a.facing) * half * k - n.at.x, z = a.at.z - Math.cos(a.facing) * half * k - n.at.z; return Math.max(Math.abs(-s * x - c * z) - JEEP.half.long, Math.abs(c * x - s * z) - JEEP.half.wide) - wide }))
+  }
+  it.each([[Math.PI / 2, 0], [0.4, 1], [2.6, -1.2]])('is never driven through: the jeep stops short of it, it goes off the road, and he drives on (turned %f, %f metres aside)', (turned, aside) => {
+    const d = before(d0 - 40, turned, aside)
+    let stood = 0
+    d.keys({ moveZ: 1 }, 26, () => { expect(gap(d)).toBeGreaterThan(-0.05); if (d.jeep().road!.pace < 0.1) stood++ })
+    expect(stood / TICK_HZ).toBeGreaterThan(1)
+    expect(stood / TICK_HZ).toBeLessThan(12)
+    expect(d.jeep().road!.along).toBeGreaterThan(d0 - 30)
+  })
+  it('the horn sends it off sooner', () => {
+    const waits = (horn: boolean): number => { const d = before(d0 - 40, Math.PI / 2, 0); let stood = 0; d.keys({ moveZ: 1 }, 14, () => d.jeep().before !== undefined); expect(d.jeep().before).toBeDefined(); d.keys({ moveZ: 1, fire: horn }, 0.1); d.keys({ moveZ: 1 }, 15, () => { stood++; return d.jeep().before === undefined }); return stood }
+    expect(waits(true)).toBeLessThan(waits(false) - 20)
   })
 })

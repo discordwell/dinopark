@@ -84,6 +84,7 @@ import { lockedBehind, stepsInto, stepThrough, through, wentThrough } from '../j
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
+import { goesOffTheRoad } from '../journey/inTheRoad.ts'
 import { stepCarScene } from '../journey/carScenes.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
 import { atTheWindow } from '../journey/jeepWindow.ts'
@@ -490,7 +491,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...packEventsOf(unstepped, b))
 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
-  b = stepCarScene(level, crossing(level, b), events)
+  b = stepCarScene(level, goesOffTheRoad(level, crossing(level, b)), events)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
   const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)
