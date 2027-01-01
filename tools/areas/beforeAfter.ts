@@ -26,10 +26,10 @@ const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': '
 
 interface On { readonly page: Page; step(seconds: number): Promise<void>; /** Presses the first of these that is to be seen; false where none is. */ press(sel: string): Promise<boolean> }
 const MOMENTS: Readonly<Record<string, { readonly seed: number; readonly days: number; readonly does: (on: On) => Promise<void> }>> = {
-  card: { seed: 4, days: 12, async does({ page, step }) {
+  card: { seed: 4, days: 12, async does({ page, step, press }) {
     const park = JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__run!.run().park, (_k, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_k, v: { $?: string; cells?: number[] } | null) => (v?.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells!) : v)) as Park
     for (const p of park.pens) { await page.evaluate((c) => (window as Hooked).__run!.enter({ kind: 'out', case: c } as never), breakOf(park, [p.id], 77, false, [])); await step(0.3); if (await page.evaluate(() => !!(window as Hooked).__run!.run().escape)) break }
-    for (let i = 0; i < 60 && !(await page.evaluate(() => (window as Hooked).__control?.beat() === 'fight')); i++) await step(0.25)
+    for (let i = 0; i < 80 && !(await page.evaluate(() => (window as Hooked).__control?.beat() === 'fight')); i++) { if (i === 3) await press('.b-news button'); await step(0.25) }
     await step(1.5)
     const at = await page.evaluate(() => { const r = document.querySelector('.ctl-card')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
     await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.up(); await step(0.45)
@@ -58,7 +58,7 @@ async function shot(dist: string, name: string, file: string): Promise<void> {
     await page.addInitScript(keepPointerInPage)
     await page.addInitScript(noCard)
     await page.addInitScript(installStepClock, FRAME)
-    await page.goto(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}/?day=run&played=careful&escape=none&seed=${seed}&days=${days}`)
+    await page.goto(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}/?day=run&played=careful${name === 'card' ? '' : '&escape=none'}&seed=${seed}&days=${days}`)
     const run = (n: number): Promise<void> => page.evaluate((k) => (window as Hooked).__handClock!.run(k, k - 1), n), step = (s: number): Promise<void> => run(Math.max(1, Math.round((s * 1000) / FRAME)))
     for (let i = 0; i < 400 && !(await page.evaluate(() => (window as Hooked).__run !== undefined)); i++) { await run(2); await page.waitForTimeout(20) }
     await step(0.8)

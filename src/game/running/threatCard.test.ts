@@ -100,7 +100,7 @@ it('has the storm over all of them, with the zone to close, and to open again, a
   w.press(of('closes')!)
   expect(of('closes')).toMatchObject({ text: 'Closed &#10003;', data: { shut: 'yes' } })
   w.press(of('closes')!)
-  expect(of('closes')).toMatchObject({ text: 'Close itabout −$6M', data: { shut: 'no' } })
+  expect(of('closes')).toMatchObject({ text: 'Close it about −$6M', data: { shut: 'no' } })
   w.storms({ where: 'The zoo', month: null, station: null, shut: false, closingM: 6.2 })
   expect(of('station')).toBeUndefined()
   w.storms({ where: 'Stables', month: null, station: false, shut: false, closingM: 6.2 })
