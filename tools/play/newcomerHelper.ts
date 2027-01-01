@@ -43,12 +43,15 @@ export async function hold(dir: string, query: string, port: number): Promise<vo
   throw new Error(`no page on port ${port}: ${join(dir, 'page.log')}`)
 }
 
+/** Sounds that go on, to which heardWords.ts gives the words of the one they are named after: who came into a zone hurt was told that he was hit (2027-01-01). */
+const GOES_ON: Readonly<Record<string, string>> = { 'player.hurt:breath': 'your own breath, short and sore, and your heart pounding', 'player.hurt:stop': 'your breath going easier' }
+
 /** What was heard, as somebody would say it who does not know the game. `from`: the page's time at which the move began, ms; `silence`: what is said where there was nothing; `nameOf`: words for what heardWords.ts has none for. */
 export function heardSaid(heard: readonly Heard[], from: number, silence = 'You hear nothing but the night.', nameOf: (key: string) => string | null = () => null): string {
   const others: { at: number; words: string; where: string; n: number }[] = [], own = new Map<string, number>()
   for (const h of heard) {
     if (h.gain < LEAST) continue
-    const words = heardWords(h.key) ?? nameOf(h.key) ?? 'a sound you cannot name'
+    const words = GOES_ON[h.key] ?? heardWords(h.key) ?? nameOf(h.key) ?? 'a sound you cannot name'
     // A voice is somebody's own words, wherever it comes from.
     if (h.placed === false && !h.key.startsWith('voice.')) { own.set(words, (own.get(words) ?? 0) + 1); continue }
     const near = h.metres !== undefined && h.metres <= PLACE.nearMetres
