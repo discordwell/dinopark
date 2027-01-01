@@ -23,6 +23,7 @@ import { onRectangle } from '../land/bodies.ts'
 import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
 import { YARD } from '../data/yard.ts'
+import { DECK } from './decks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { counterId } from '../../level/geometry.ts'
 import { hutBox, turnOfHut } from '../../level/hutTurn.ts'
@@ -112,8 +113,8 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
     const pose = e.clip === null ? '' : `:${e.clip}`
     const foot = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
     const ground = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at)), rough = ROUGH_DRAWN.exec(e.key)?.[1]
-    // What stands on a floor of it stands that much higher (data/yard.ts, decks.ts).
-    return [{ print: foot, y: ground, its: '' }, { print: FOOTPRINTS[`${e.asset}@floor`] ?? [], y: ground + YARD.dock.high * e.scale, its: 'dock:' }].flatMap(({ print, y, its }) => {
+    // What stands on a floor of it stands that much higher.
+    return [{ print: foot, y: ground, its: '' }, { print: FLOORS[e.asset] === undefined ? [] : (FOOTPRINTS[`${e.asset}${variant}@floor`] ?? FOOTPRINTS[`${e.asset}@floor`] ?? []), y: ground + (FLOORS[e.asset] ?? 0) * e.scale, its: 'up:' }].flatMap(({ print, y, its }) => {
     const [low, high] = [y + 0.5 * e.scale, y + 1.65 * Math.max(1, e.scale)]
     const has = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.25, z: p.z - 0.25 }, max: { x: p.x + 0.25, z: p.z + 0.25 } }, (c) => c.band === undefined || (c.band.from < high - 0.4 && c.band.to > low + 0.2)).some((c) => signedDistance(c.shape, p).distance < 0.2)
     const [cs, sn] = [exact.cos(e.facing), exact.sin(e.facing)]
@@ -128,12 +129,14 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
       return false
     }).flatMap(([x0, x1, z0, z1, tall, through], i) => onRectangle([x0, x1, z0, z1], e.at, e.facing, e.scale).map((shape, k): Collider => ({
       // A rail one sees through stops him and no round.
-      id: rough !== undefined ? `${rough}:${through === 1 ? 'rail' : 'drawn'}:${its}${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: rough !== undefined && through !== 1, ...(rough !== undefined ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
-      band: { from: its === '' ? y - 0.5 : y, to: rough === undefined ? high : tall === undefined ? y + 9 : y + tall * e.scale },
+      id: rough !== undefined ? `${rough}:${through === 1 ? 'rail' : 'drawn'}:${its}${i}` : `seen:${e.key}${its === '' ? '' : ':up'}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: rough !== undefined && through !== 1, ...(rough !== undefined ? {} : { top: y + (tall ?? assetSpec(e.asset).size[1]) * e.scale }),
+      band: { from: its === '' ? y - 0.5 : y, to: tall !== undefined ? y + tall * e.scale : rough === undefined ? high : y + 9 },
     }))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
     })
   })
 }
+/** What has a floor one walks on (decks.ts), so high over its foot, in its own frame. */
+const FLOORS: Readonly<Record<string, number>> = { 'building.yard': YARD.dock.high, 'platform.deck': DECK.high }
 /** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */
 const OVERHEAD: Readonly<Record<string, readonly (readonly [rect: readonly [number, number, number, number], from: number, to: number])[]>> = {
   'platform.deck': [[[-5.4, 5.4, -0.8, 2.85], 2.2, 3.8], [[-5.4, 2.1, -2.85, -0.8], 2.2, 3.8]],
@@ -208,6 +211,11 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     if (c.band !== undefined) return c
     // The edge of the land is a rail one sees over, and nothing lies behind it: it holds him at any height, and no round.
     if (c.id.startsWith('site:')) return { ...c, blocksSight: false }
+    // The mast over a hall stands on four legs, and had a post's body between them: he walked in under it through the iron.
+    if (/^mast:\d+$/.test(c.id) && c.shape.kind === 'circle') {
+      const { center } = c.shape, y = groundAt(level, center)
+      return (FOOTPRINTS['prop.mast#1'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], center, 0, 1).map((shape, k): Collider => ({ ...c, ...(i + k === 0 ? {} : { id: `${c.id}.${i}.${k}` }), shape, band: { from: y - 0.5, to: y + 2.6 } })))
+    }
     if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
       const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))
       return { ...c, band: { from: low - 0.5, to: Math.max(high + 2.6, low + TOWN_WALL.high) } }

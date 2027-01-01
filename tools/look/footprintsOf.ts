@@ -6,12 +6,15 @@ import { tile as ink } from '../../src/assets/looks/brochure/ink.ts'
 import { HEART_PIECES } from '../../src/core/view/firstPersonView.ts'
 import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
 import { YARD } from '../../src/core/data/yard.ts'
+import { DECK } from '../../src/core/breach/decks.ts'
 
 registerAssets(heartAssets)
 
 type Rect = readonly [x0: number, x1: number, z0: number, z1: number, high?: number, through?: 1]
+/** A feeding deck's boards within its rails, which decks.ts lays by themselves. */
+const PLANKS: readonly Rect[] = DECK.planks.map(({ a, b, half }) => [a[0] + (a[0] < -5 ? 0.4 : 0), b[0] - (b[0] > 5 ? 0.4 : 0), a[1] - half + 0.35, a[1] + half - 0.35])
 // Their faces stand a hand's breadth out from them.
-const DOCK: Rect = [YARD.dock.x[0] - 0.06, YARD.dock.x[1] + 0.06, YARD.dock.z[0], YARD.dock.z[1] + 0.06], STEPS: Rect = [YARD.steps.x - YARD.steps.half - 0.06, YARD.steps.x + YARD.steps.half + 0.06, YARD.dock.z[1], YARD.steps.foot + 0.06]
+const DOCK: Rect = [YARD.dock.x[0] - 0.06, YARD.dock.x[1] + 0.06, YARD.dock.z[0] - 0.06, YARD.dock.z[1] + 0.06], STEPS: Rect = [YARD.steps.x - YARD.steps.half - 0.06, YARD.steps.x + YARD.steps.half + 0.06, YARD.dock.z[1], YARD.steps.foot + 0.06]
 
 /** What stands still in the night and had no body, or one unlike its picture, as the night poses it. */
 const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number;
@@ -20,10 +23,10 @@ const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; re
   /** Ground of it that is a floor one walks on or the way up to one: nothing of that stands there in the table of its foot; in that of the floor nothing else does. */ readonly walks?: readonly Rect[] }[] = [
   // Lit it is furnished otherwise than dark.
   ...(['staffed', 'empty'] as const).map((clip) => ({ asset: 'station.security' as const, clip, inside: [-0.6, 1] as const, door: [-2.8, -1.1, 0.4, 3] as const })), { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
-  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
+  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'platform.deck', measured: true, floor: DECK.high, walks: PLANKS }, { asset: 'platform.deck', variant: 1, measured: true, floor: DECK.high, walks: PLANKS }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   // Twice as large as it is drawn. Cut at its drawn size until 2027-01-01, the walk of 1.2 m behind its store was a gap of 0.6 and filled, and its rails were walls.
   { asset: 'building.yard', scale: YARD.scale, measured: true, walks: [DOCK, STEPS] }, { asset: 'building.yard', scale: YARD.scale, measured: true, floor: YARD.dock.high * YARD.scale, walks: [DOCK] },
-  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' }, { asset: 'prop.flags' },
+  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' }, { asset: 'prop.flags' }, { asset: 'prop.mast', variant: 1, measured: true },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
@@ -69,7 +72,6 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
         const [x, z] = [a.x + ((b.x - a.x) * u + (c.x - a.x) * v) / n, a.z + ((b.z - a.z) * u + (c.z - a.z) * v) / n]
         if (trunk !== undefined && Math.hypot(x, z) > trunk) continue
         if (door !== undefined && within(x, z, door)) continue
-        if (floor > 0 && !walks.some((r) => within(x, z, r))) continue
         const [i, j] = [Math.floor(x / C) + nx, Math.floor(z / C) + nz]
         if (i < 0 || j < 0 || i >= cols || j >= rows) continue
         const h = Math.floor((y - floor / scale) / C)
@@ -93,8 +95,8 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
     for (const [x, y] of disc) if (i + x >= 0 && j + y >= 0 && i + x < cols && j + y < rows) open[(j + y) * cols + i + x] = 1
     for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, j > 0 ? k - cols : -1, j < rows - 1 ? k + cols : -1]) if (m >= 0 && been[m] === 0) { been[m] = 1; if (fits(m)) queue.push(m) }
   }
-  // What he walks on is taken out of the whole: left out before that was filled, it opened a stack of sacks that stands against the steps, and that was filled with nothing.
-  const solid = open.map((v, k) => (v === 1 || (floor === 0 && walks.some((r) => within(((k % cols) + 0.5 - nx) * C, (Math.floor(k / cols) + 0.5 - nz) * C, r))) ? 0 : 1))
+  // What he walks on is taken out of the whole, and all else from what stands on that: left out before that was filled, it opened a stack of sacks that stands against the steps, and that was filled with nothing.
+  const solid = open.map((v, k) => (v === 1 || (walks.length > 0 && walks.some((r) => within(((k % cols) + 0.5 - nx) * C, (Math.floor(k / cols) + 0.5 - nz) * C, r)) !== floor > 0) ? 0 : 1))
   // ---- the largest rectangle of it that covers most not covered yet, over and over
   const left = Uint8Array.from(solid)
   const out: Rect[] = []

@@ -120,7 +120,7 @@ if (process.argv.includes('--work')) {
   for (const [k, s] of [...summed(rows)].sort((a, b) => b[1].metres - a[1].metres).slice(0, Number(arg('top', '40')))) console.log(`${k.padEnd(78)} ${String(s.n).padStart(4)} ${s.metres.toFixed(0).padStart(6)} m  ${s.where}`)
 }
 
-async function laidLeg(isle: string, leg: string): Promise<BreachAct> {
+export async function laidLeg(isle: string, leg: string): Promise<BreachAct> {
   const { keptIsle } = await import('./tunnelDoors.ts'), { legsOfIsle } = await import('./islandLegs.ts'), [who, seed] = isle.split(':') as [string, string]
   for (const [name, lay] of legsOfIsle(await keptIsle(Number(seed), who))) if (name === leg) return lay()
   throw new Error(`no ${leg} on ${isle}`)

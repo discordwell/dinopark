@@ -59,7 +59,7 @@ export const LOOK = {
   /** And his own body, pushing on for so many seconds, does not come so far past the place. */
   pushes: 1.6, past: 0.6,
   /** A round: how far it is followed from each place (he stands everywhere, so what is farther is another place's), and how much sooner than at anything drawn it ends. */
-  round: 2.8, short: 0.45,
+  round: 2.8, short: 0.7,
   /** From how far a hand is asked for, and how near the thing itself what is before it may be (its own leaf). */
   reach: 3.1, own: 0.3,
 } as const
@@ -81,6 +81,8 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^(animal|person)\./, why: 'bodies, living and dead: the rules hold him off the living (stopAtBodies), and the dead he steps over' },
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
+  { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
+  { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
@@ -302,7 +304,7 @@ function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonl
     patchesAt(x, z) {
       if (drawn === null) return []
       drawn.follow(x, z, true, Infinity)
-      return drawn.group.children.filter((c) => c.name.startsWith('patch:land')).map((c) => {
+      return drawn.group.children.filter((c) => /^patch:(land:|mark:)/.test(c.name)).map((c) => {
         let p = made.get(c.name)
         if (p === undefined) made.set(c.name, (p = { name: 'land', soup: without(soupOf(c, 'land', () => true), its), hard: true, moves: false }))
         return p
@@ -452,7 +454,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       const high = Math.max(y, floorAt(w, to, y)), hit = patch.across(p, to, high + LOOK.knee, y + Math.min(tall, HEIGHTS.you.stand) - 0.1, under === null ? 2 : 0, under === null ? undefined : (k) => patch.cls[k] === 2 || foreign(patch, k))
       if (hit !== null) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
-        if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25).on >= LOOK.apart * hit.share + 0.2)) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
+        if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
         // ---- what hangs into his tunnel over his head, that is none of its own
         const over = patch.across(p, to, y + LOOK.knee, Math.min(under.roof, tunnelAt(land?.below, to.x, to.z, y)?.roof ?? Infinity) - 0.12, 0, (k) => foreign(patch, k))
@@ -470,7 +472,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       const { metres, by } = lineStop(level, eye, d, slope, LOOK.round, stopsRound)
       if (by === null || by === 'ground' || metres < 0.3) continue
       const at = { x: eye.x + d.x * metres, z: eye.z + d.z * metres, y: eye.y + slope * metres }, to = { x: at.x + d.x * LOOK.short, z: at.z + d.z * LOOK.short, y: at.y + slope * LOOK.short }
-      if (patch.ray(eye, to).k !== -1 || patch.inBox(at, d, LOOK.short, 0.2, at.y - 0.25, at.y + 0.25) !== null) continue
+      if (patch.ray(eye, to).k !== -1 || patch.inBox(at, d, LOOK.short, 0.3, at.y - 0.3, at.y + 0.3) !== null) continue
       marks.push({ list: 'open', how: 'round', what: nameOfSolid(by), at: p, to: at })
     }
     for (const t of things) {
@@ -557,7 +559,10 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
     }
   }
   function nameOfSolid(c: Collider): string { return isEdge(c) ? 'edge of a cut' : solidOf(land, c.id) }
-  function drawnAs(patch: Patch, k: number, p: Vec2): string { const n = patch.name(k); return n.startsWith('land') && land !== undefined ? n.replace('land', landAt(land, p)) : n }
+  function drawnAs(patch: Patch, k: number, p: Vec2): string {
+    const n = patch.name(k), soft = collidersIn(w.set, { min: { x: p.x - 0.2, z: p.z - 0.2 }, max: { x: p.x + 0.2, z: p.z + 0.2 } }, (c) => c.blocksSight && !c.blocksMove).some((c) => gapTo(c.shape, p.x, p.z) < 0.2)
+    return soft ? `${n} [hides]` : n.startsWith('land') && land !== undefined ? n.replace('land', landAt(land, p)) : n
+  }
 }
 
 /** For whoever asks why: what stands and what is drawn within `r` of a place, each with the heights it goes from and to. */
