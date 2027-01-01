@@ -23,7 +23,7 @@ import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type 
 import { NO_PURSE, noSays } from './noWords.ts'
 import { FITS_ASIDE, NO_WHY, after, bare, handNo, partNo } from './refusals.ts'
 import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
-import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
+import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED, guestsAMonth } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
 import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels, type Place } from '../frontback/tunnel.ts'
@@ -408,7 +408,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (what) out.push(row(null, COASTER_HAND.lifted(what)))
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
-  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
+  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? `${COASTER_HAND.change(priceM)}${does.guests ? `, ${guestsAMonth(does.guests)}` : ''}` : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9 || does.guests < 0)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else if (hold.of && wholeM === null) out.push(row('money', COASTER_HAND.change(priceM)))
   else out.push(wholeM === null ? row('money', COASTER_HAND.least(Math.max(COASTER.leastM, priceM), cashM), Math.max(COASTER.leastM, priceM) > cashM) : row('money', COASTER_HAND.finished(wholeM, cashM), wholeM > cashM + 1e-9))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))

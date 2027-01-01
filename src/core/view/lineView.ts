@@ -4,7 +4,7 @@
  * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
  */
 import { cutBy, cutRows, cutUnder, type Cut } from './cutSays.ts'
-import { LINE, RIDE_CROWDS, RIDE_SEES, type CabinKind } from '../data/gondola.ts'
+import { LINE, RIDE_SEES, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, elsewhere, goesOut, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
@@ -316,8 +316,6 @@ export function swapDoes(park: FbPark, line: FbLine, cabin: CabinKind, per: numb
   const of = (k: 'families' | 'bold'): number => Math.round((b * q[k]) / (q.families + q.bold + q.any) - (a * p[k]) / (p.families + p.bold + p.any))
   return { families: of('families'), bold: of('bold'), all: Math.round(b - a), riders: [was.riders, now.riders] }
 }
-/** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
-export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
 /** What one thing adds to a line's Thrill, as it is said beside the hand. */
 const thrillSays = (park: FbPark, t: ThrillMark, cabin: CabinKind): string =>
   t.why === 'glass' ? REACTS(t.answer!.name, t.worth) : t.why === 'over' ? LINE_THRILL.over(t.name ?? penById(park, t.pen ?? -1)?.name ?? '', t.worth) : t.why === 'long' ? LINE_THRILL.long(t.worth) : t.why === 'fall' ? LINE_THRILL.fall(t.worth) : `${LINE_THRILL.cabin[cabin]}: Thrill +${t.worth.toFixed(1)}`
@@ -358,7 +356,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else { const leastM = hold.of ? priceM + (posts.at(-1)!.what === 'station' ? 0 : LINE.priceM.station) : leastDrawnM(park, posts); out.push(row('money', LINE_HAND.soFar(leastM, cashM), leastM > cashM + 1e-9)) }
   // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
-  if (aim.closes && reading && !(hold.of && (does.no || priceM > cashM + 1e-9))) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
+  if (aim.closes && reading && !(hold.of && (does.no || priceM > cashM + 1e-9))) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${LINE_CARD.crowd}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long), goesOut(posts)))))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []))
   if (aim.closes && does.takes) out.push(row(null, does.takes, true))

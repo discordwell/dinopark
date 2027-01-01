@@ -30,7 +30,7 @@ import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { createCoasterScene, withAdd, type DrawnTrack } from '../builder/coasterScene.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
-import { coasterSoFar, createCoasterCard, type CoasterCardView } from './coasterCard.ts'
+import { coasterSoFar, createCoasterCard, type CoasterCardView, type Step } from './coasterCard.ts'
 import { CROSSED, EYE, PAW } from './rideCard.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { redOf } from './goldEdge.ts'
@@ -471,8 +471,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const rode = last.get(key)
     return rode && (Math.abs(rode.view - r.view) > 0.04 || Math.abs(rode.thrill - r.thrill) > 0.04 || rode.riders !== r.riders) ? rode : before.get(key) ?? null
   }
-  const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_CROWDS.bold ? COASTER_CARD.bold : thrill <= COASTER_CROWDS.families ? COASTER_CARD.families
- : COASTER_CARD.between)
+  const crowdOf = ({ thrill, full }: CoasterReading, more: boolean): readonly string[] => [COASTER_CARD.crowd, ...(thrill > COASTER_TASTE.few + 0.3 ? [COASTER_CARD.few] : []), ...(full ? [COASTER_CARD.full(more)] : [])]
   /** What is wrong with the whole track that is only drawn, asked anew when it or the zoo has changed. */
   let judged: { readonly park: FbPark; readonly track: readonly TrackNode[]; readonly is: ReturnType<typeof trackStuck> } | null = null
   const stuck = (track: readonly TrackNode[]): ReturnType<typeof trackStuck> => {
@@ -488,10 +487,17 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (wouldKept?.park !== park || wouldKept.track !== track) { const lay = { type: 'coaster', do: 'lay', id: null, station, track, set: { open: true }, ...(paper ? { paper: paper.id } : {}) } as const; wouldKept = { park, track, does: host.does?.(lay) ?? coasterDoes(park, lay) } }
     return wouldKept.does
   }
-  /** What a piece of it costs a step higher or lower, $M; or why it cannot be. */
-  const liftsTo = (c: FbCoaster, i: number, by: number): number | string => {
-    const to = lifted(host.park(), c, i, by)
-    return to.track ? to.priceM : to.fault ? noSays(host.park(), liftedTo(c, i, by), to.fault, { cashM: host.cashM(), monthM: null }) : MOST.end
+  /** What a piece of it a step higher or lower comes to; or why it cannot be. Asked in every picture, and worked out again only for another park or piece. */
+  let steps: { readonly park: FbPark; readonly c: FbCoaster; readonly i: number; readonly to: Map<number, Step | string> } | null = null
+  const liftsTo = (c: FbCoaster, i: number, by: number): Step | string => {
+    const park = host.park()
+    if (steps?.park !== park || steps.c !== c || steps.i !== i) steps = { park, c, i, to: new Map() }
+    let out = steps.to.get(by)
+    if (out === undefined) {
+      const to = lifted(park, c, i, by), lay = liftedTo(c, i, by)
+      steps.to.set(by, (out = to.track ? { priceM: to.priceM, guests: lay ? (host.does?.(lay) ?? coasterDoes(park, lay)).guests : 0 } : to.fault ? noSays(park, lay, to.fault, { cashM: host.cashM(), monthM: null }) : MOST.end))
+    }
+    return out
   }
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
@@ -501,7 +507,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, lendsM: host.lendsM?.(priceM) ?? null, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r, (c?.trains ?? 1) < trainsMost(run)), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, lendsM: host.lendsM?.(priceM) ?? null, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,

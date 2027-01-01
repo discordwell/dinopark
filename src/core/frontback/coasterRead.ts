@@ -31,6 +31,8 @@ export interface CoasterReading extends RideReading {
   readonly run: TrackRun
   /** What makes it, whatever it is; null for a track with nothing to it. */
   readonly top: ThrillAt | null
+  /** More want to ride it than it has seats for. */
+  readonly full: boolean
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100
@@ -115,8 +117,8 @@ export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | nul
   const fareM = c.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = coasterTaste(thrill)
   const news = c.news !== undefined && park.day - c.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
-  const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news * (c.zoo ? 1 + LINE_DRAW.fromZoo : 1)
-  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * COASTER_RUN.full * (park.about?.per ?? 1))), thrills, answers, quiet, run, top }
+  const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news * (c.zoo ? 1 + LINE_DRAW.fromZoo : 1), seats = riders * COASTER_RUN.full * (park.about?.per ?? 1)
+  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, seats)), full: Math.round(wanted) > Math.round(seats), thrills, answers, quiet, run, top }
 }
 
 const readings = new WeakMap<FbPark, Map<number, CoasterReading>>()

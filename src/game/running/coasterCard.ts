@@ -17,9 +17,12 @@ import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { BORROW, HAS, MOST } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
+import { bringsHtml } from '../bar/brings.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
 import { CROSSED, EYE, PAW, createRideCard, endRow, facts, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
+/** A piece a step higher or lower: what it costs, and how many more come for the ride, or fewer: higher and longer it goes fewer times a month. */
+export interface Step { readonly priceM: number; readonly guests: number }
 export interface CoasterCardView extends RideCardBase {
   /** The standing one, or null for one that is only drawn. */
   readonly coaster: FbCoaster | null
@@ -32,7 +35,7 @@ export interface CoasterCardView extends RideCardBase {
   readonly before: { readonly view: number; readonly thrill: number; readonly riders: number } | null
   /** The numbers are told: the ride is over, or none was asked for. */
   readonly told: boolean
-  readonly crowd: string
+  readonly crowd: readonly string[]
   readonly build: { readonly priceM: number; readonly paid: boolean; readonly lendsM: number | null; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null; readonly does: LineDoes; /** Of one that was sent along: the part that costs. */ readonly came?: string | null } | null
   readonly backM: number | null
   readonly sellM: number | null
@@ -41,7 +44,7 @@ export interface CoasterCardView extends RideCardBase {
   readonly cashM: number
   readonly pickedPiece: number | null
   /** The piece last picked: how high its end is, and what a step up and down costs; null where it cannot. */
-  readonly piece: { readonly m: number; /** What a step costs, or why it cannot be. */ readonly up: number | string; readonly down: number | string; readonly rough: boolean; readonly braked: boolean } | null
+  readonly piece: { readonly m: number; /** What a step costs, or why it cannot be. */ readonly up: Step | string; readonly down: Step | string; readonly rough: boolean; readonly braked: boolean } | null
   /** Curves it takes too fast and that have no brake. */
   readonly rough: number
   readonly hint: boolean
@@ -98,11 +101,11 @@ function write(v: CoasterCardView, sure: boolean): string {
   const { coaster: c, reading: r, riding } = v, was = v.told ? v.before : null
   const sum = (thrill: boolean): number => v.notes.reduce((n, m) => n + (m.thrill === thrill && m.at <= v.at! ? m.worth : 0), 0), show = (n: number): number => Math.max(0, Math.min(10, n))
   const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1, '', 10)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1, '', 10)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
-  const p = v.piece, step = (by: number, m: number | string, name: string): string => `<button data-action="lift" data-by="${by}" ${typeof m === 'string' ? cannot(m) : m > v.cashM ? unpaid(m) : ''}>${esc(name)}${typeof m === 'string' || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
+  const p = v.piece, step = (by: number, to: Step | string, name: string): string => `<button data-action="lift" data-by="${by}" ${typeof to === 'string' ? cannot(to) : to.priceM > v.cashM ? unpaid(to.priceM) : ''}>${esc(name)}${typeof to === 'string' ? '' : `${to.priceM <= 0.005 ? '' : ` ${money(to.priceM)}`}${to.guests ? bringsHtml(to.guests) : ''}`}</button>`
   const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>${p.braked || p.rough ? `<div class="do"><button data-action="brake" data-on="${p.braked ? 0 : 1}" class="${p.braked ? 'on' : ''}">${esc(p.braked ? COASTER_BRAKE.off : COASTER_BRAKE.here)}</button></div>` : ''}` : ''
   // Every curve it takes too fast held with one press (D380); one alone that is picked has its own.
   const brakes = v.rough && !riding && !(p?.rough && v.rough === 1) ? `<div class="do"><button data-action="brakes" title="${esc(COASTER_BRAKE.does)}">${esc(COASTER_BRAKE.all(v.rough))}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([v.crowd, ...(v.build && !v.build.stuck ? [LINE_CARD.would(v.build.does.guests), ...(v.build.does.says ?? []).map((s) => s.text)] : []), c?.open !== undefined && `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says, v.stirred, (c !== null || v.build !== null) && LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1))])}` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([...v.crowd, ...(v.build && !v.build.stuck ? [LINE_CARD.would(v.build.does.guests), ...(v.build.does.says ?? []).map((s) => s.text)] : []), c?.open !== undefined && `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says, v.stirred, (c !== null || v.build !== null) && LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1))])}` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt="">${v.photo.says ? `<figcaption>${esc(v.photo.says)}</figcaption>` : ''}</figure>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>${v.build.lendsM === null || v.build.stuck ? '' : `<div class="do"><button data-action="borrow" data-m="${v.build.lendsM}">${BORROW(v.build.lendsM)}</button></div>`}`

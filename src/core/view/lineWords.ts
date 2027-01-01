@@ -158,9 +158,9 @@ export const LINE_CARD = {
   partCabins: 'Cabins', partTowers: 'Pylons', partLamps: 'Lamps',
   brings: (n: number): string => `${n} ${n === 1 ? 'guest wants' : 'guests want'} to ride each month`,
   would: (n: number): string => guestsAMonth(n),
-  families: 'Too tame for thrill-seekers.', bold: 'Too wild for families.',
+  /** Both limits, whatever his has. */
   /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */
-  between: `Families like Thrill under ${RIDE_CROWDS.families}, thrill-seekers over ${RIDE_CROWDS.bold}.`,
+  crowd: `Families like Thrill under ${RIDE_CROWDS.families}, thrill-seekers over ${RIDE_CROWDS.bold}.`,
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change; "Theme it: the Cretaceous ones" said nothing to a fourth. */
   theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Add ${tag} theme` : `Name it ${name}`}${more > 0 ? `: +${more} guests a month` : ''}`,
   themed: (tag: string, more: number): string => `${tag.charAt(0).toUpperCase()}${tag.slice(1)} theme ✓${more > 0 ? ` +${more} guests a month` : ''}`,
