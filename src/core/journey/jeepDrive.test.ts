@@ -16,6 +16,7 @@ import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { AT, ZONES } from '../testing/zonesThere.ts'
 import { onJeep, signals } from './jeep.ts'
+import { waysAt } from './jeepDrive.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 
@@ -107,6 +108,17 @@ describe('the jeep goes where he steers', () => {
       d.keys({ moveZ: 1 }, 14, () => d.jeep().road!.along > d.fork + 12)
       expect(d.jeep().road!.arm).toBe(hand < 0 ? 0 : 1)
       expect(d.off()).toBeLessThan(2.2)
+    }
+  }, 60_000)
+
+  it('held, it takes the last arm on that hand, of two and of three, and held on past the fork it goes on along that arm and does not come round (2027-01-01)', () => {
+    const three = [3, 5, 8].map((seed) => roadNight({ seed, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery, AT.aviary], late: 1, bad: [1, 1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, from)).filter((act) => act.level.road!.fork !== null)
+    expect(three.length, 'forks of three').toBeGreaterThan(1)
+    for (const act of [...roads, ...three]) for (const hand of [-1, 1] as const) for (const [before, pace] of [[45, 9], [12, 4]] as const) {
+      const d = driving(act, 0, forkOf(act) - before, pace), { lines } = act.level.road!, last = waysAt(act.level.road!, 0, undefined).at(hand < 0 ? 0 : -1)!.arm, said = `${lines.length} arms, hand ${hand}, from ${before} m before the fork`
+      d.keys({ moveZ: 1, moveX: hand }, 9, () => { expect(d.jeep().road!.goes?.back, said).toBeUndefined(); expect(d.jeep().road!.back, said).toBeUndefined() })
+      expect(d.jeep().road!.arm, said).toBe(last)
+      expect(d.jeep().road!.along, said).toBeGreaterThan(d.fork + 5)
     }
   }, 60_000)
 
