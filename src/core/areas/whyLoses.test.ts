@@ -31,13 +31,14 @@ it('says of one whose kind stands elsewhere too whom it takes guests from, and w
   expect(h.netM).toBeGreaterThanOrEqual(-b.leavesM)
 }, 60_000)
 
-it('has a reason for every animal and hotel that loses money, and what it says helps brings what it says', () => {
+it('has a reason for every animal and hotel that loses money, and what it says helps brings what it says, for a field and a station too', () => {
   let n = 0, helped = 0
+  const others = new Set<string>()
   for (const isle of isles) for (const b of eachBrings(isle).filter(losesMoney)) {
-    if (b.kind !== 'pen' && b.kind !== 'resort') continue
-    n++
+    if (b.kind === 'net' || b.kind === 'loop' || b.kind === 'ride') continue
     const why = lostBy(isle, b), h = helps(isle, b)
-    expect(why.length, `${b.kind} ${b.id} in ${b.area}`).toBeGreaterThan(0)
+    // "Too few animals" stood at a field, and "Safety 6/10" at a station that cost $0.9M a month, with nothing to press (2026-12-31).
+    if (b.kind === 'pen' || b.kind === 'resort') { n++; expect(why.length, `${b.kind} ${b.id} in ${b.area}`).toBeGreaterThan(0) } else { others.add(b.kind); expect(h, `${b.kind} ${b.id} in ${b.area}`).not.toBeNull() }
     expect(why.map((l) => l.guests)).toEqual(why.map((l) => l.guests).sort((p, q) => q - p))
     if (!h) { expect(why[0]!.why).toBe('hungry'); continue }
     helped++
@@ -50,6 +51,7 @@ it('has a reason for every animal and hotel that loses money, and what it says h
   }
   expect(n).toBeGreaterThan(5)
   expect(helped).toBeGreaterThan(4)
+  expect(others).toContain('station')
 }, 120_000)
 
 // The fifth jobs, 2026-12-30 (e 38): a hotel was sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said.
