@@ -59,3 +59,25 @@ export function outlines(cells: ReadonlySet<number>, wide: number, cell: number)
 /** The same with round corners, each `by` metres wider all round. */
 export const soft = (cells: ReadonlySet<number>, wide: number, cell: number, r: number, by = 0): readonly Shape[] =>
   outlines(cells, wide, cell).map((s) => ({ line: round(by ? wider(s.line, by) : s.line, r), holes: s.holes.map((h) => round(by ? wider(h, -by) : h, r)) }))
+
+/** Water as it lies in the land and not in squares: the outline goes on by short steps, and each corner of it gives way to those beside it, the more the larger the water is. */
+export function shores(cells: ReadonlySet<number>, wide: number, cell: number): readonly Shape[] {
+  const eased = (line: readonly P[], times: number): P[] => {
+    let pts = line.flatMap((p, i) => { const q = line[(i + 1) % line.length]!, n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / STEP)); return Array.from({ length: n }, (_, k): P => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]) })
+    for (let t = 0; t < times; t++) pts = pts.map((p, i) => { const a = pts[(i + pts.length - 1) % pts.length]!, b = pts[(i + 1) % pts.length]!; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4] })
+    return pts
+  }
+  return outlines(cells, wide, cell).map((s) => {
+    const size = Math.abs(areaOf(s.line)) / cell / cell, long = s.line.reduce((n, p, i) => { const q = s.line[(i + 1) % s.line.length]!; return n + Math.hypot(q[0] - p[0], q[1] - p[1]) / cell }, 0)
+    // A stream is as long as it is thin: it is made wider first, for what is eased draws in.
+    const thin = long > size * 1.3, times = size > 100 ? 60 : thin ? 9 : 5
+    return { line: eased(wider(s.line, thin ? 5 : 2), times), holes: s.holes.map((h) => eased(wider(h, -2), 5)) }
+  })
+}
+/** Metres from one corner of a shore to the next. */
+const STEP = 12
+/** An outline moved out by `by`, whatever way its sides run. */
+export const out = (line: readonly P[], by: number): P[] => line.map((p, i) => {
+  const a = line[(i + line.length - 1) % line.length]!, b = line[(i + 1) % line.length]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  return [p[0] + ((b[1] - a[1]) / l) * by, p[1] - ((b[0] - a[0]) / l) * by]
+})

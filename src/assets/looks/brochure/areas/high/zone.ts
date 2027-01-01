@@ -8,7 +8,7 @@ import { outlineOf } from '../cliffs/net.ts'
 import { HighCut, mixed, type P, type V } from './cut.ts'
 import { below, figureOf } from './figures.ts'
 import type { HighPlan } from './plan.ts'
-import { outlines, round, wider } from './shapes.ts'
+import { out, outlines, round, shores, wider } from './shapes.ts'
 
 export type { P, V }
 type House = HighPlan['houses'][number]
@@ -46,6 +46,7 @@ function garden(m: HighCut, p: HighPlan): void {
     // Continue the outside rule even past a field or pond touching this edge.
     m.flat(rim, round(line, 40), 4.5, [round(wider(line, -6), 34)])
   }
+  meadows(m, p, green)
   for (const field of p.fields) {
     for (const { line, holes } of outlines(field.cells, p.wide, p.cell)) {
       m.flat('#c17d36', round(line, 22, 2), 3.1, holes)
@@ -53,16 +54,10 @@ function garden(m: HighCut, p: HighPlan): void {
     }
     herd(m, p, field)
   }
-  for (const { line, holes } of outlines(p.water, p.wide, p.cell)) {
-    const shore = round(line, 20, 2)
-    // Ease the steps of small coves without moving the whole pond.
-    const smooth = shore.map(([x, z], i): P => {
-      const [a, b] = shore[(i + shore.length - 1) % shore.length]!, [c, d] = shore[(i + 1) % shore.length]!
-      return [(a + 2 * x + c) / 4, (b + 2 * z + d) / 4]
-    })
-    m.flat(PAPER, edge(smooth, 3.6), 3.3, holes.map(h => wider(h, -3)))
-    m.flat('#87f0df', smooth, 3.4, holes)
-    m.flat(WATER, smooth.map(([x, z]) => [x + 2, z - 1]), 3.5, holes)
+  for (const { line, holes } of shores(p.water, p.wide, p.cell)) {
+    m.flat(PAPER, out(line, 4), 3.3, holes.map(h => out(h, -4)))
+    m.flat('#87f0df', line, 3.4, holes)
+    m.flat(WATER, line.map(([x, z]) => [x + 2, z - 1]), 3.5, holes)
   }
   // One broad stroke for a path, including square joins at the cell centres.
   for (const [[x, z], [u, v]] of p.walks) {
@@ -80,10 +75,35 @@ function garden(m: HighCut, p: HighPlan): void {
     m.line('#ffe29a', trail, 10, 3.8)
   }
   clumps(m, p.woods, p.wide, p.cell, 1.35)
-  for (const c of p.rocks) {
-    const x = (c % p.wide + 0.5) * p.cell, z = (Math.floor(c / p.wide) + 0.5) * p.cell
-    if (p.net?.masts.some(([a, b]) => a === x && b === z) || (p.rocks.has(c - 1) && c % 2)) continue
-    m.grows(x, z, 1.25, () => rock(m, x, z, 10 + (c % 5) * 1.6, '#b0c1b1'))
+  stones(m, new Set([...p.rocks].filter(c => !p.net?.masts.some(([a, b]) => a === (c % p.wide + 0.5) * p.cell && b === (Math.floor(c / p.wide) + 0.5) * p.cell))), p.wide, p.cell, '#b0c1b1')
+}
+
+/** A plate is a meadow and no card: here and there its colour is a little lighter or deeper, in large soft patches that keep off its edge. */
+function meadows(m: HighCut, p: HighPlan, green: string): void {
+  const { ground, wide, cell } = p
+  for (const c of ground) {
+    const own = (k: number): number => { const v = Math.sin(c * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+    if (own(0) > 0.045) continue
+    const r = 30 + 26 * own(1), reach = Math.ceil((r * 1.3 + 20) / cell)
+    if (![reach, -reach, reach * wide, -reach * wide, reach * (wide + 1), -reach * (wide + 1), reach * (wide - 1), reach * (1 - wide)].every(d => ground.has(c + d) && Math.abs((c + d) % wide - c % wide) <= reach)) continue
+    const x = (c % wide + 0.5) * cell, z = (Math.floor(c / wide) + 0.5) * cell
+    m.flat(own(2) < 0.55 ? mixed(green, WHITE, 0.17) : mixed(green, INK, 0.055), Array.from({ length: 14 }, (_, i): P => { const a = -i * Math.PI / 7, k = r * (0.86 + 0.3 * own(i % 5 + 3)); return [x + k * 1.3 * Math.cos(a), z + k * Math.sin(a)] }), 2.86 + 0.0004 * (c % 300))
+  }
+}
+
+/** Rocks that lie together are one outcrop of two or three, and none lies by itself on every square. */
+export function stones(m: HighCut, rocks: ReadonlySet<number>, wide: number, cell: number, ink?: string): void {
+  const seen = new Set<number>()
+  for (const c of rocks) {
+    if (seen.has(c)) continue
+    const group = [-1, 0, 1, 2].flatMap(j => [-2, -1, 0, 1, 2].map(i => c + i + j * wide)).filter(q => rocks.has(q) && !seen.has(q) && Math.abs(q % wide - c % wide) <= 2)
+    for (const q of group) seen.add(q)
+    const n = group.length, x = (group.reduce((s, q) => s + q % wide, 0) / n + 0.5) * cell, z = (group.reduce((s, q) => s + Math.floor(q / wide), 0) / n + 0.5) * cell, r = 8 + 3.4 * Math.sqrt(n)
+    m.grows(x, z, 1.2, () => {
+      rock(m, x, z, r, ink)
+      if (n > 1) rock(m, x + r * 1.5, z + r * 0.5, r * 0.62, ink)
+      if (n > 3) rock(m, x - r * 0.7, z + r * 1.5, r * 0.5, ink)
+    })
   }
 }
 
@@ -217,6 +237,9 @@ function egg(m: HighCut, x: number, z: number): void {
   shell(PLUM, -5, 86, 4, 4, 3)
 }
 
+/** The hotels' four kinds, by the colour each has near by (island/hotel.ts). */
+const ROOFS = [RED, '#36aca9', '#8a5fd0', '#ff9a3c'] as const
+
 function house(m: HighCut, h: House, kind: HighPlan['kind']): void {
   const { x, z, what, w, d, high } = h
   if (what === 'yard' || what === 'shelter') {
@@ -240,7 +263,7 @@ function house(m: HighCut, h: House, kind: HighPlan['kind']): void {
         palm(m, x - 28, z + 26)
         palm(m, x + 32, z + 12)
       }
-      const roof = main ? RED : '#36aca9', width = main ? 72 : 54
+      const roof = main && beach ? RED : ROOFS[h.nth % ROOFS.length]!, width = main ? 72 : 54
       const tower = (u: number, v: number, a: number, b: number, floors: number) => {
         const y = 7 + floors * 13
         m.block(WHITE, u, v, a, b, y)
@@ -420,7 +443,7 @@ export function alarmFromHigh(m: HighCut, p: HighPlan, pens: readonly P[], tint:
 
 /** Group neighbouring cells into a canopy. Also used by the wild land. */
 export function clumps(m: HighCut, woods: ReadonlySet<number>, wide: number, cell: number, by: number, dark = '#2f8f4e', light = '#4fb35a'): void {
-  const seen = new Set<number>(), sun = mixed(light, PAPER, 0.24)
+  const seen = new Set<number>()
   for (const c of woods) {
     if (seen.has(c)) continue
     let x = 0, z = 0, n = 0
@@ -435,26 +458,28 @@ export function clumps(m: HighCut, woods: ReadonlySet<number>, wide: number, cel
     }
     x *= cell / n
     z *= cell / n
-    const r = cell * (0.2 + 0.24 * Math.sqrt(n))
-    m.grows(x, z, by, () => {
-      m.shades(0.16, () => m.disc(INK, x + r * 0.3, z, r * 1.27, 4, 9))
-      // Overlapping round lobes, with a sunlit cap at the upper left.
-      const crown = (u: number, v: number, s: number, y: number) => {
-        const ring = (t: number): P[] => Array.from({ length: 8 }, (_, i) => {
-          const a = i * Math.PI / 4
-          return [t * s * Math.cos(a) - (1 - t) * s * 0.56, s + t * s * 0.86 * Math.sin(a) + (1 - t) * s * 0.58 + y]
-        })
-        m.stands(dark, ring(1), u, v)
-        m.stands(light, ring(0.82), u, v, 0.25)
-        m.stands(sun, ring(0.54), u, v, 0.5)
-      }
-      if (n < 2) crown(x, z, r, 4)
-      else {
-        crown(x - r * 0.23, z - r * 0.27, r, 2)
-        crown(x, z + r * 0.72, r * 0.8, 4)
-        if (n > 2) crown(x + r * 0.82, z, r * 0.66, 5)
-      }
+    m.grows(x, z, by, () => clump(m, x, z, cell * (0.2 + 0.24 * Math.sqrt(n)), dark, light, n))
+  }
+}
+/** One canopy of as many as three round crowns, for so many trees. */
+export function clump(m: HighCut, x: number, z: number, r: number, dark: string, light: string, n = 1): void {
+  const sun = mixed(light, PAPER, 0.24)
+  m.shades(0.16, () => m.disc(INK, x + r * 0.3, z, r * 1.27, 4, 9))
+  // Overlapping round lobes, with a sunlit cap at the upper left.
+  const crown = (u: number, v: number, s: number, y: number) => {
+    const ring = (t: number): P[] => Array.from({ length: 8 }, (_, i) => {
+      const a = i * Math.PI / 4
+      return [t * s * Math.cos(a) - (1 - t) * s * 0.56, s + t * s * 0.86 * Math.sin(a) + (1 - t) * s * 0.58 + y]
     })
+    m.stands(dark, ring(1), u, v)
+    m.stands(light, ring(0.82), u, v, 0.25)
+    m.stands(sun, ring(0.54), u, v, 0.5)
+  }
+  if (n < 2) crown(x, z, r, 4)
+  else {
+    crown(x - r * 0.23, z - r * 0.27, r, 2)
+    crown(x, z + r * 0.72, r * 0.8, 4)
+    if (n > 2) crown(x + r * 0.82, z, r * 0.66, 5)
   }
 }
 

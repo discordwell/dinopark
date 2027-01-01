@@ -28,6 +28,7 @@ import { stretchesOf } from '../../core/frontback/coaster.ts'
 import { ropeAt, ropeOf } from '../../core/frontback/line.ts'
 import { KIND, W, isPath, sideOf, xOf, yOf, type FbBuilding, type FbPen } from '../../core/frontback/park.ts'
 import { DEEP, WIDE, type IsleGround } from '../../core/squares/ground.ts'
+import { hotelKind } from './areaEntities.ts'
 
 const M = SQUARE_M / SQUARE_CELLS
 /** Half the view's height, metres: where it begins to come, where it is all there, and where what stands in it is as large as it gets. */
@@ -63,7 +64,7 @@ export function planOf(isle: Pick<Isle, 'areas'>, area: Area): HighPlan {
     else houses.push(house(p.what, p.x, p.y, p.w, p.d, p.highM))
   }
   for (const b of site.buildings) { const what = HOUSE[b.kind]; if (what) houses.push(house(what, xOf(b.corner), yOf(b.corner), BUILDING_SIDE, BUILDING_SIDE, 14)) }
-  for (const r of area.resorts) if (!r.given) houses.push(house('resort', xOf(r.corner), yOf(r.corner), r.side, r.side, 36, r.id))
+  for (const r of area.resorts) if (!r.given) houses.push(house('resort', xOf(r.corner), yOf(r.corner), r.side, r.side, 36, hotelKind(r.id)))
   if (area.nursery) houses.push(house('lampHouse', xOf(area.nursery.corner), yOf(area.nursery.corner), NURSERY.side, NURSERY.side, 24))
   const ways = waysOn(isle), gates = [ways.halt(id), ...crossingsOn(isle).flatMap((c) => (c.a.id === id || c.b.id === id ? [c.at] : []))].map((p): P => [p.x - s.x, p.z - s.z])
   for (const c of crossingsOn(isle)) { const end = c.a.id === id ? c.a : c.b.id === id ? c.b : null; if (end) walks.push([mid(end.cell), [c.at.x - s.x, c.at.z - s.z]]) }
