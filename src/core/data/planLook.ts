@@ -205,8 +205,8 @@ export const PLAN_LOOK = {
   roamSpeed: 2.2,
   /**
    * Where in its pen an animal ambles, as shares of the pen's side from its west and north fences. The
-   * look's paddock (plates.ts, paddock()) prints its pool, banks included, across the north of the pen
-   * down to `pondReach`; the animal keeps to the dry ground south of it, inside the fence.
+   * look's paddock (plates.ts, paddock()) prints its hollow, banks included, across the north of the pen
+   * down to `pondReach`; the animal keeps to the level ground south of it, inside the fence.
    */
   roamGround: { x: [0.18, 0.82], z: [0.56, 0.88] },
   pondReach: 0.5,

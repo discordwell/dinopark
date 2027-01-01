@@ -112,6 +112,8 @@ export interface AnimalCardHandlers {
   round(pen: number): void
   /** Shade, post, rack and pool set at its rail in one act (R376). */
   furnish(pen: number): void
+  /** What of it a party that is to come would miss there. */
+  visit?(pen: number): void
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
   unfence?(pen: number): void
   crate?(pen: number): void
@@ -206,6 +208,7 @@ export function takesWay(on: AnimalCardHandlers, pen: number, { action, data }: 
     case 'sell': return on.sell(pen)
     case 'tower': return on.tower(pen)
     case 'sees': return on.sees?.(pen)
+    case 'visit': return on.visit?.(pen)
   }
 }
 
@@ -252,19 +255,20 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** The six stand there to choose from (R410). */
   let shares = false
   /** What it has said of its escapes since this card opened: a line that goes keeps its place, or the button under the pointer would be another (he buys the fence, and "May escape" is no more). */
-  let said: Pick<AnimalView, 'mayGo' | 'wasOut'> = {}
+  let said: Pick<AnimalView, 'mayGo' | 'wasOut' | 'visit'> = {}
   /** The room its lines were given as this card opened, while what they say was still worked out: it stays till the card closes, whatever came of it. */
   let rooms: { held?: string; goes?: NonNullable<NonNullable<AnimalView['mayGo']>[number]['room']> } = {}
-  const outs = (v: Pick<AnimalView, 'mayGo' | 'wasOut'>): string => {
-    said = { ...said, ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
-    const hid = (is: unknown): string => (is ? '' : ' style="visibility:hidden"'), { mayGo, wasOut } = said
+  const outs = (v: Pick<AnimalView, 'mayGo' | 'wasOut' | 'visit'>): string => {
+    said = { ...said, ...(v.visit ? { visit: v.visit } : {}), ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
+    const hid = (is: unknown): string => (is ? '' : ' style="visibility:hidden"'), { mayGo, wasOut, visit } = said
     // What it may do and why, with the button that ends it right under it: "May escape any time now: hungry." had stood there with nothing to press (2026-12-31).
     rooms.goes ??= mayGo?.[0]?.room
     // That no road leads there comes into the room that was kept for the seconds.
     const { goes: room } = rooms, [first, road] = mayGo ?? [], rows = room && first && road ? [{ text: `${first.text} ${road.text}`, way: first.way ?? road.way }, ...(first.way && road.way ? [{ text: '', way: road.way }] : [])] : mayGo ?? []
     const button = (way: Way | null, kept: Way | null): string => ((w) => (w ? `<button data-action="helps" ${way ? '' : 'style="visibility:hidden" disabled '}${wayHtml(w)}</button>` : ''))(way ?? kept)
     const goes = !mayGo ? '' : rows.map(({ text, way }, i) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${roomHtml(esc(text), i ? undefined : room?.text)}</span>${button(way, i ? null : room?.way ?? null)}</div>`).join('')
-    return `${goes}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
+    const wants = visit ? `<div class="run-out mayGo"${hid(v.visit)}><span>${esc(visit.text)}</span>${button(visit.way, null)}</div>` : ''
+    return `${goes}${wants}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
   }
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return

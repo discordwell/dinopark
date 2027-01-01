@@ -312,7 +312,7 @@ export function datesTick(run: Run): void {
   const owed = isAt(tick, RUN_WHEN.party) ? furtherPays(run) : null
   if (owed) {
     setPark(run, settled(run, { cashM: cashOf(run) + owed.m }))
-    tell(run, { kind: 'party', ...owed, again: true })
+    tell(run, { kind: 'party', ...owed })
   }
   if (run.letterAt !== null && tick >= run.letterAt) postComes(run)
   if (run.sealed && tick >= run.sealed.opensAt) openLetter(run)

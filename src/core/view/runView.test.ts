@@ -143,8 +143,8 @@ it('promises a stronger fence in the bar only where one stops it', () => {
 
 // 2026-12-31: "Staff areas in view." stood on a card with nothing to press, where neither a hedge, a tunnel nor a move takes them out of sight.
 it('shows which staff areas its guests see where nothing hides them', () => {
-  const says = firstWith(8, (n) => {
-    const { park } = playRunning(n, 'careful', { days: 12 }).run
+  const says = firstWith(12, (n) => {
+    const { park } = playRunning(n, 'careful', { days: 12, gardens: 'none' }).run
     return reading(park).pens.filter((p) => p.lack === 'eye').map((p) => worksSays(park, p.pen.id, 1e3, false)).find((h) => !h.hides && !h.digs) ?? null
   })
   expect(whyHeld({ held: says, broken: false, mendsIn: null })).toEqual({ text: 'Staff areas in view.', press: { action: 'sees', data: {} } })

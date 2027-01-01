@@ -8,7 +8,7 @@ import { ALL_ROUND, FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/fr
 import { reading } from '../frontback/hand.ts'
 import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
-import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
+import { hasKeepers, mindsWorks, type Lack, type ParkReading } from '../frontback/rules.ts'
 import { LINE as GONDOLA } from '../data/gondola.ts'
 import { mayLeave } from '../frontback/move.ts'
 import { WORTH } from '../running/advice.ts'
@@ -62,7 +62,7 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
 
 type PenRead = ParkReading['pens'][number]
 /** What a pen would draw at three stars, or at as many as can be had yet, for each guest it draws now; and all of it where it draws nobody. `most`: the stars that can be had. */
-export const mostStars = (park: FbPark): 1 | 2 | 3 => (!hasKeepers(park) ? 1 : park.round < STAR_ROUND.unspoilt ? 2 : 3)
+export const mostStars = (park: FbPark): 1 | 2 | 3 => (!hasKeepers(park) ? 1 : mindsWorks(park) ? 3 : 2)
 export const crowdOf = (species: SpeciesId, nth: number): number => FB_SPECIES[species].crowd * NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
 export type PenLoss = 'broken' | 'path' | 'hungry' | 'works' | 'round'
 /** What the pen itself lacks, and the share of its guests now that this costs; `whole`: guests outright, of one that draws nobody. */
@@ -75,8 +75,6 @@ export function lacksOf(p: PenRead, most: 1 | 2 | 3): { readonly why: Exclude<Pe
 
 const penTo = (id: number): string => `${id}`
 interface More { readonly guests: number; readonly priceM: number; /** Keepers bring its food there, or none come yet: the hand marks no other place. */ readonly fed: boolean }
-/** What he can buy: a goal that is met opens the next one's kinds before its letter is read (a diplodocus stood in the tray at $16.0M, and the row said "One more triceratops"). */
-const forSale = (park: FbPark): readonly SpeciesId[] => unlockedSpecies({ ...park, round: openTo(park) })
 const nexts = new WeakMap<FbPark, Map<SpeciesId, More | null>>()
 /**
  * One more of a kind on its best place, with the ways the hand would lay there: the guests its sign says there. By the bare pen it was "No diplodocus yet +113", and in the hand the same one said +196 (player a,
@@ -108,7 +106,7 @@ const ABOUT = 0.75
 export function nextAnimal(run: Run): Next | null {
   const { park } = run, soon = soonM(purseOf(run), dueM(run))
   // Those that could bring most first, so that the places of a few answer for all of them.
-  const kinds = forSale(park).map((s) => ({ s, most: mostOf(park, s) })).sort((a, b) => b.most - a.most)
+  const kinds = unlockedSpecies(park).map((s) => ({ s, most: mostOf(park, s) })).sort((a, b) => b.most - a.most)
   const best = (all: typeof kinds, purseM: number): Next | null => {
     let top: Next | null = null
     for (const { s, most } of all) {
@@ -144,7 +142,7 @@ export const endsLack = (park: FbPark, pen: number, why: PenLoss, feeds: Way | n
 function oneMore(run: Run): Loss<'kinds' | 'animals' | 'room'> | null {
   const { park } = run, next = nextAnimal(run)
   if (next) return { why: hadOf(park, next.species) ? 'animals' : 'kinds', who: animalName(next.species).toLowerCase(), guests: next.guests, tray: 'animals', species: next.species, priceM: next.priceM }
-  const kinds = forSale(park)
+  const kinds = unlockedSpecies(park)
   return kinds.some((s) => moreOf(park, s)) ? null : { why: 'room', guests: Math.max(...kinds.map((s) => mostOf(park, s))), ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 

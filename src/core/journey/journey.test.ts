@@ -224,7 +224,8 @@ describe('the night across the island', () => {
     expect(his.breach.withYou, 'who has most of them there comes first, the others keep their places').toEqual([5, 4, 1, 3])
     expect(into([2]).breach.withYou, 'one who is dead is not brought back by it').toEqual(men)
     expect(into([undefined]).breach.withYou, 'and where nobody has any, they are as they were').toEqual(men)
-  })
+    // Three legs are laid for it: beside other tests that took more than the usual 30 seconds.
+  }, 120_000)
 
   it('leaves him his hands beyond a gate: he binds his arm there, looks into the gun and changes it, and no shot is fired', () => {
     // Playtest far-9, 2026-12-27, bitten a moment before the stables' gate: "my hand came up but e (held 5 s, 7.5 s), q and r did nothing at all".

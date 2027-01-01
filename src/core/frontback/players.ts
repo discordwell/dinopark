@@ -13,10 +13,10 @@ import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE,
 import { act, beyondPurse, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, scenesAt, spotOf, type SceneProgress } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, animalPriceM, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
+  H, KIND, N, TURNS, W, animalPriceM, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, openTo, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
-import { STAR_ROUND, breachesOf, hasKeepers, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
+import { STAR_ROUND, breachesOf, hasKeepers, mindsWorks, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { routeTo, stepsFrom, type Field } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
@@ -64,7 +64,7 @@ export type Need =
   | { readonly kind: 'open' }
 
 export const unlockedSpecies = (park: FbPark): SpeciesId[] =>
-  (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round)
+  (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= openTo(park))
 
 /** The fence the Act asks of a species, and no more. */
 const letterFence = (park: FbPark, s: SpeciesId): FenceKind => (FB_SPECIES[s].large && park.round >= 4 ? 'electric' : 'wire')
@@ -371,7 +371,7 @@ export function landPlan(park: FbPark): { plot: number; buy: Action; place: Acti
 
 /** R148: every platform the player could upgrade now: a seen pen's with no tower, or a tower that can take its second tier. */
 function towerOptions(park: FbPark): Action[] {
-  if (park.round < TOWER.round) return []
+  if (openTo(park) < TOWER.round) return []
   const r = reading(park)
   const up = new Set(r.towers.filter((t) => t.canUpgrade).map((t) => t.pen))
   return r.pens.filter((p) => p.seen && !p.broken && (!p.pen.tower || up.has(p.pen.id))).map((p) => ({ type: 'tower', id: p.pen.id }))
@@ -395,7 +395,7 @@ function towerClick(park: FbPark): Omit<Advice, 'project'> | null {
  * the cash can pay for. Null when scenes are not in force or no spot is that near a scene.
  */
 function sceneClick(park: FbPark): { advice: Omit<Advice, 'project'>; rate: number } | null {
-  if (park.round < STAR_ROUND.scenes) return null
+  if (openTo(park) < STAR_ROUND.scenes) return null
   const scenes = scenesOver(park)
   for (let short = 1; short <= ADVISOR.sceneShort; short++) {
     const want = SCENE_SPECIES - short + 1
@@ -483,7 +483,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
   const lanes = isPen && hasKeepers(park)
   const laneF = lanes ? cachedField(park, 'lane') : null
   const keeper = lanes ? keeperSteps(park) : null
-  const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
+  const works = isPen && mindsWorks(park) ? worksMask(park) : null
   // R128 (1): the ground the player marked out for the mammoths is kept (planGround).
   const kept = keep ? planGround(base) : null
   const { kind, terrain, owner } = park
@@ -531,7 +531,7 @@ export function fitsAnywhere(park: FbPark, species: SpeciesId, keep = true): boo
 /** The stars a spot would give this species, by the estimate. */
 function starsFor(park: FbPark, s: SpeciesId, spot: Spot): 1 | 2 | 3 {
   if (!hasKeepers(park) || spot.steps < 0 || spot.steps > FB_SPECIES[s].reach) return 1
-  return park.round >= STAR_ROUND.unspoilt && spot.clear ? 3 : 2
+  return mindsWorks(park) && spot.clear ? 3 : 2
 }
 
 const estGuests = (park: FbPark, s: SpeciesId, stars: number, fence: FenceKind): number =>
@@ -608,7 +608,7 @@ export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf:
     for (const spot of bySide.get(side)!) {
       const stars = starsFor(park, s, spot)
       let g = estGuests(park, s, stars, fence)
-      if (park.round >= STAR_ROUND.scenes) {
+      if (openTo(park) >= STAR_ROUND.scenes) {
         // A scene pays a quarter to each of its three pens: count the tags the spot would complete.
         for (const tag of FB_SPECIES[s].tags) if (scenes(spot.front, tag, s) >= 3) g += SCENE_BONUS * 3 * FB_SPECIES[s].crowd * STAR_SHARE[stars]! * 0.7
       }

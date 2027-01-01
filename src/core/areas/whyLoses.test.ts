@@ -19,7 +19,7 @@ const twiceThere = (isle: Isle) => eachBrings(isle).filter(losesMoney).flatMap((
 const isles: Isle[] = []
 // Island after island till there is enough to ask. It begins where that was found last, which spares the time and no more: from island 2 on it played eleven, for none before the twelfth has one that loses to its kind in another zone (2027-01-01).
 beforeAll(() => {
-  const enough = (): boolean => isles.flatMap((i) => eachBrings(i).filter((b) => losesMoney(b) && (b.kind === 'pen' || b.kind === 'resort'))).length > 7 && isles.some(twiceThere) && isles.some((i) => i.areas.some((a) => a.resorts.some((r) => !r.given && hurtBy(i, { area: a.id, kind: 'resort', id: r.id }))))
+  const enough = (): boolean => isles.flatMap((i) => eachBrings(i).filter((b) => losesMoney(b) && (b.kind === 'pen' || b.kind === 'resort'))).length > 7 && isles.some(twiceThere) && isles.some((i) => i.areas.some((a) => a.resorts.some((r) => !r.given && hurtBy(i, { area: a.id, kind: 'resort', id: r.id })))) && isles.some((i) => eachBrings(i).some((b) => losesMoney(b) && b.kind === 'station'))
   for (let n = 12; n < 36 && !enough(); n++) isles.push(playIsle(n, landingZoo(n), 'squares', n % 3 ? 11 : 22, { keepers: 'tunnel' }).isle)
 }, 240_000)
 

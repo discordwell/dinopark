@@ -27,7 +27,7 @@ import { breakOut, caseNow, comingNow, dueEscape, endEscape, goesIn, nextNow } f
 import { playRunning } from './play.ts'
 import type { Run } from './state.ts'
 import { enter, tickRun } from './step.ts'
-import { STEP_TICKS, nextOf, steppedOn, stirsOf, type Herd } from './unrest.ts'
+import { STEP_TICKS, foretold, nextOf, steppedOn, stirsOf, type Herd } from './unrest.ts'
 
 /** A zoo on its fourth morning, before anybody was out. */
 const zoo = (seed: number): Run => {
@@ -188,6 +188,12 @@ describe('on the island', () => {
     expect(comingOn(r.isle, r.tick)).toEqual([])
     expect(nextOn(r.isle, r.tick)?.months ?? Infinity).toBeGreaterThan(UNREST.tells)
   }, 60_000)
+
+  // The one that goes with the next was named on the last tick alone: what had gone by of a step was taken off twice (2027-01-01).
+  it('has been named for so many months more, so many months on, whatever has gone by of the step', () => {
+    const { park } = zoo(101), [p] = park.pens, h: Herd = { park, unrest: new Map(), named: new Map([[p!.id, 0.4]]), owed: p!.id, only: false, shut: () => false }
+    expect(foretold(h, 0.1).named.get(p!.id)).toBeCloseTo(0.5, 9)
+  })
 
   // With 0.65 times the money two went where "next" had been one of them till that very moment (704, home/answers, 2026-12-29): so with several purses.
   it('whoever has met none by the third month meets one, a quiet animal or a runner where there is one, and who is next, and with whom, had been said a good while', () => {

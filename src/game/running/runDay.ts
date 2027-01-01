@@ -13,6 +13,7 @@ import { stayed } from '../../core/frontback/move.ts'
 import { keepZoo, openZoo, openZooLog, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import type { Gone } from '../../core/keep/keep.ts'
 import { goneLine } from '../../core/view/keptWords.ts'
+import { ZOO_ENDS_AT } from '../../core/data/running.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { refusedIsle, refusedRun } from '../app/continue.ts'
@@ -38,8 +39,6 @@ export interface RunDayStart {
   readonly tell: (line: string) => void
 }
 
-/** The zoo's rounds end where the closure begins (its letter in place of the fourth). */
-export const ZOO_ENDS_AT = 3
 /** Said once as a new game begins beside a save of the game there was before this one (R314). */
 const OLDER = 'Your old save is kept but does not work here.'
 
@@ -86,10 +85,10 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
   inbox: () => save.inbox, keepsInbox: (text) => save.keepsInbox(text),
 })
 
-/** What the title says of a zoo. */
-const saysOf = (run: Run): Says => {
+/** What the title says of a zoo: the month is the bar's. It was one on, and in the closing year the months of that, so that December was "Closing zoo, April" (2027-01-01). */
+export const saysOf = (run: Run): Says => {
   const animals = run.park.pens.length, yesterday = run.past.at(-1)?.guests
-  return { where: run.move ? WHERE_RUN.closing(run.move.month + 1, animals) : WHERE_RUN.zoo(run.park.day + 1, animals), ...(yesterday ? { guests: WHERE_RUN.guests(yesterday) } : {}) }
+  return { where: WHERE_RUN[run.move ? 'closing' : 'zoo'](run.park.day, animals), ...(yesterday ? { guests: WHERE_RUN.guests(yesterday) } : {}) }
 }
 
 type Zoo = (from: RunStart, left?: ZooAsLeft) => void

@@ -1,5 +1,5 @@
 /**
- * A night by lamplight, which the player puts on for the guests in the closing year: he picks which of his animals is on the posters,
+ * A night by lamplight, which the player puts on for the guests once his last goal is met, and through the closing year: he picks which of his animals is on the posters,
  * which ride runs late beside it, and which night. In months 3 and 4 a player had $65M in hand "and nothing I wanted that would not stay
  * behind" (day-1, 2026-12-23): this shows what he has built, people come for it, and the last card remembers it. The longer the posters
  * hang the more come, so there is a month to look forward to; an animal that has had its night draws fewer to a second.
@@ -14,6 +14,9 @@ import { dateOf, months, ofMonth } from './clock.ts'
 import { sightsOf } from './sights.ts'
 import { setPark, settled } from './rounds.ts'
 import { cashOf, type Evening, type Run } from './state.ts'
+
+/** Whether there are evenings to be called: from the last goal on, the moment it is met, as the sign of them says; where that was missed, from the letter on that closes the zoo. They had come with that letter, three to six months after the goal (two players of 2027-01-01). */
+export const eveningsCome = (run: Pick<Run, 'stage' | 'endsAt' | 'park'>): boolean => run.stage === 'closing' || (run.stage === 'rounds' && run.endsAt !== null && run.park.record.some((r) => r.met && r.round + 1 >= run.endsAt!))
 
 /** What he asks for: a pen, an open ride or none, and in how many months from this one. */
 export interface EveningAsked { readonly pen: number; readonly ride: number | null; readonly ahead: number }
@@ -57,10 +60,10 @@ export function eveningBrings(run: Run, asked: EveningAsked, pull: number): numb
 export type EveningRefused = 'closed' | 'planned' | 'late' | 'months' | 'lastDay' | 'pen' | 'ride' | 'cash'
 /** Why it cannot be put on so; null where it can. */
 export function eveningRefused(run: Run, { pen, ride, ahead }: EveningAsked): EveningRefused | null {
-  if (run.stage !== 'closing' || !run.move) return 'closed'
+  if (!eveningsCome(run)) return 'closed'
   if (eveningAhead(run)) return 'planned'
   if (ahead === 0 && !stillTime(run.tick)) return 'late'
-  if (ahead < 0 || ahead >= RUN_EVENING.posters.length || run.move.month + ahead >= MOVE_CLOCK.months) return 'months'
+  if (ahead < 0 || ahead >= RUN_EVENING.posters.length || pastItsEnd(run, ahead)) return 'months'
   // One such evening at a time: the walk of the town's last day has its own (lastDay.ts). A goodbye with nothing on it goes with either.
   if (run.lastDay && run.lastDay.paidM > 0 && run.lastDay.on === run.park.day + ahead) return 'lastDay'
   if (!penById(run.park, pen)) return 'pen'
@@ -68,11 +71,14 @@ export function eveningRefused(run: Run, { pen, ride, ahead }: EveningAsked): Ev
   return cashOf(run) < RUN_EVENING.priceM - 1e-9 ? 'cash' : null
 }
 
+/** In so many months the zoo is closed. */
+export const pastItsEnd = (run: Pick<Run, 'move'>, ahead: number): boolean => run.move !== null && run.move.month + ahead >= MOVE_CLOCK.months
+
 /** The posters go up. */
 export function putOn(run: Run, asked: EveningAsked): boolean {
   if (eveningRefused(run, asked)) return false
   const p = penById(run.park, asked.pen)!, { day } = run.park
-  const e: Evening = { on: day + asked.ahead, hung: day, month: run.move!.month + asked.ahead, pen: p.id, name: p.name, species: p.species, ride: asked.ride, rideName: asked.ride === null ? null : rideById(run.park, asked.ride)!.name, guests: null }
+  const e: Evening = { on: day + asked.ahead, hung: day, month: (run.move?.month ?? 0) + asked.ahead, pen: p.id, name: p.name, species: p.species, ride: asked.ride, rideName: asked.ride === null ? null : rideById(run.park, asked.ride)!.name, guests: null }
   const now = settled(run)
   setPark(run, { ...now, cashM: now.cashM - RUN_EVENING.priceM })
   run.evenings = [...(run.evenings ?? []), e]

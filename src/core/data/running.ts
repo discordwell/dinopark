@@ -202,6 +202,8 @@ export const RUN_ROUNDS: readonly RunRound[] = [
   { months: 4, grantM: 35 },
   { months: 5, grantM: 0 },
 ]
+/** The zoo's rounds end where the closure begins: its letter in place of the fourth. */
+export const ZOO_ENDS_AT = 3
 
 /** A missed ask: the share of its money that comes all the same (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
 export const RUN_MISSED = { nextGrantShare: 0.3 } as const

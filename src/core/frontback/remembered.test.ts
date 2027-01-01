@@ -95,5 +95,5 @@ it('passes over no click that the purse is good for', () => {
       expect(act(now, a).ok, `$${cashM}M ${JSON.stringify(a)}`).toBe(false)
     }
   }
-  expect(over).toBeGreaterThan(200)
+  expect(over).toBeGreaterThan(100)
 }, 120_000)

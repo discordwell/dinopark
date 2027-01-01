@@ -4,6 +4,7 @@
  */
 import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
+import { MOVE_CLOCK } from '../data/theMove.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
@@ -120,6 +121,10 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
   shut: (n) => `${count(n, 'guest')} gave up: pen was closed.`,
 }
 
+/** In place of the name of one that is here no more and that nobody knows any longer. */
+export const NOW_GONE = 'an animal now gone'
+/** On a pen's card, while a party is to come that would not see all it comes for there (running/further.ts missingAt). */
+export const VISIT_LACKS = (what: string): string => `Missing for the visit: ${what}.`
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
@@ -230,6 +235,8 @@ export const HAND_SAYS = {
   /** Turned by the player so, and another way would do. */
   get turnFed() { return `Keepers cannot reach it: turn it (${KEY.turn}).` },
   get turnClear() { return `Guests would see staff areas: turn it (${KEY.turn}).` },
+  /** Set down beside a coaster that runs: how long its fence holds it there, and how long it would without the trains (running/unrest.ts disturbedAt). */
+  trains: (months: number, calm: number): string => `Trains disturb it here: may escape ${whenSays(months)}, without them ${calm === Infinity ? 'never' : whenSays(calm)}.`,
   again: (animal: string, share: number): string => `Another ${animal} brings only ${Math.round(share * 100)}% as many guests.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   /** A yard that feeds nobody it finds hungry: whom it is still too far from, or that nobody is; and what the gold ground round it is (yardReach.ts). */
@@ -395,13 +402,6 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
   museum: { promised: (who) => `Sold: ${who}’s statue goes at month’s end.`, fetched: (who, m) => `The museum picked up ${who}’s statue: +${sum(m)}.` },
 }
 export const GIFT_BACK = 'Keep it after all'
-/** Whoever asked in a month gone by and waits yet, on a small button under the purse. */
-export const WAITS_YET: Readonly<Record<'buyer' | 'company' | 'sign' | 'museum', (who: string, nth: number) => string>> = {
-  buyer: (who, nth) => `${nth ? 'The shipping man' : 'The rancher'} still asks for ${who}`,
-  company: (who, nth) => `${nth ? 'The twins still ask' : 'The small zoo still asks'} for ${who}`,
-  sign: (who) => `The two still ask for ${who}’s sign`,
-  museum: (who) => `The museum still asks for the statue of ${who}`,
-}
 /** Under the price of what goes for half of it, in the list. */
 export const SALE_TILL = 'this month'
 /** The advisor, at each of DinoTopia's animals: the one that goes for half its price now. */
@@ -413,14 +413,12 @@ export const LOBBY_SAYS = {
   answer: (says: string): string => `“${says}”. The lobbyists failed: the zoo must close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
-/** The row the cards are folded to while something is in his hand (D311): whose they are. */
-export const FOLDED = { who: (from: readonly string[]): string => (from.length > 2 ? `${from[0]!}, and ${from.length - 1} more` : from.join(', and ').replace(/, and (An?|The|Two|Somebody)\b/g, (s) => s.toLowerCase())), when: 'When your hands are free.' } as const
 export const PASS = { button: 'Skip to next month', brought: (month: number): string => `in ${monthNamed(month)}` } as const
 
 /** A letter that lies there, not opened (R308): on the strip. */
 export const SEALED = {
-  /** `months`: until it opens by itself (rounds.ts). */
-  says: (months: number): string => `Its goal starts when you open it, or by itself in ${count(Math.max(1, months), 'month')}.`,
+  /** `months`: until it opens by itself (rounds.ts). `last`: it is the Ministry's, which has no goal in it and closes the zoo: as one more goal it was left shut for three to five months of "No goals" (2027-01-01). */
+  says: (months: number, last: boolean): string => `${last ? `Open it, and the zoo’s last ${MOVE_CLOCK.months} months begin. It opens` : 'Its goal starts when you open it, or'} by itself in ${count(Math.max(1, months), 'month')}.`,
   open: 'Open',
 } as const
 /** The strip while no party asks. */

@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import type { HeartId } from '../data/areas.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import { withKind } from '../testing/isleWith.ts'
+import { firstWith, withKind } from '../testing/isleWith.ts'
 import { act, type Put } from '../frontback/actions.ts'
 import { packingOf } from '../frontback/packing.ts'
 import { N, type FbPark } from '../frontback/park.ts'
@@ -18,22 +18,21 @@ import { zooLeft } from './zoo.ts'
 const spots = Array.from({ length: SW * SH }, (_, s) => s)
 type Piece = Pick<Put, 'kind'> & Partial<Put>
 const put = (p: Piece, spot: number): Put => ({ turn: 'south', look: 0, ink: 0, ...p, spot })
-/** Set down one by one, each on the first ground that takes it. */
-function planted(park: FbPark, all: readonly Piece[]): FbPark {
+/** Set down one by one, each on the first ground that takes it; null where one of them finds none. */
+function planted(park: FbPark, all: readonly Piece[]): FbPark | null {
   let now = park
   for (const p of all) {
     const out = spots.map((spot) => act(now, { type: 'decor', put: [put(p, spot)], take: [] })).find((o) => o.ok)
-    if (!out?.ok) throw new Error(`no ground for the ${p.kind}`)
+    if (!out?.ok) return null
     now = out.park
   }
   return now
 }
 const many = (n: number, p: Piece): Piece[] => Array.from({ length: n }, () => p)
 
-const base = playRunning(3, 'follower').run.park
-const zoo = planted({ ...base, cashM: 60, decor: [] }, [
+const zoo = firstWith(3, (n) => { const base = playRunning(n, 'follower').run.park; return planted({ ...base, cashM: 60, decor: [] }, [
   ...many(5, { kind: 'trees', look: 2 }), ...many(2, { kind: 'flowers', ink: 3 }), { kind: 'fountain', look: 1, ink: 5 }, { kind: 'topiary', look: 1, turn: 'east' }, { kind: 'bench', ink: 4, plate: 'Sit here' }, { kind: 'statue', of: base.pens[0]!.id },
-])
+]) })
 const landed = (): Isle => ({ ...openIsle(encodeIsle({ run: startIsle(landIsle(2, zooLeft(zoo, 60))) }, 1))!.run.isle, cashM: 500 })
 const left = (isle: Isle, kind: SceneryKind): number => broughtLeft(isle).filter((b) => b.kind === kind).reduce((n, b) => n + b.n, 0)
 const does = (isle: Isle, a: AreaAct): { readonly isle: Isle; readonly priceM: number } => { const out = areaAct(isle, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out }

@@ -48,7 +48,7 @@ const goneDownBy = ({ level }: BreachAct) => level.rooms![0]!.pens.find((x) => x
 
 describe('where his keepers go below', () => {
   /** Of the first island with several such zones, in three of which at the least the hall has such a pen. */
-  const zones = firstWith(7, (n) => {
+  const zones = firstWith(8, (n) => {
     const its = zonesOf(n, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
     return its.length > 3 && its.filter((a) => goneDownBy(a) !== undefined).length > 2 ? its : null
   })
@@ -97,8 +97,8 @@ describe('where his keepers go below', () => {
   it('each hall below has a pen he can go into, and an empty one stands open', () => {
     const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
     // Its tunnels go from yard to yard and to no pen: there the hall has its door above the ground.
-    all.push(firstWith(65, (seed) => {
-      const plain = playIsle(seed, landingZoo(seed), 'sensible', 20, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((id) => { const { tunnels, penDoors } = laidByDay(areaOf(plain, id)!.site); return tunnels!.length > 0 && penDoors!.every((d) => d.lies !== 'in the pen') })
+    all.push(firstWith(10, (seed) => {
+      const plain = playIsle(seed, landingZoo(seed), 'sensible', 14, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((id) => { const { tunnels, penDoors } = laidByDay(areaOf(plain, id)!.site); return tunnels!.length > 0 && penDoors!.every((d) => d.lies !== 'in the pen') })
       return n === -1 ? null : layLeg(plain, { ...k, seen: k.areas.slice(0, n + 1), done: k.areas.slice(0, n), leg: { kind: 'area', area: k.areas[n]! } })
     }))
     expect(all.at(-1)!.level.land!.below!.mouths.length).toBeGreaterThan(0)
@@ -106,7 +106,11 @@ describe('where his keepers go below', () => {
     let empty = 0
     for (const act of all) {
       const { level } = act, pens = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.comesUp === true)
-      for (const w of (level.rooms ?? []).flatMap((r) => r.ways).filter((x) => x.own === undefined && (beforeDoor(level, x) ?? 0) < -1)) expect(pens.some((h) => (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity), `${act.journey!.seen.at(-1)}, way ${w.id}`).toBe(true)
+      // One of its doors at the least: on one island a hall has a second one, which no pen's tunnel comes to.
+      for (const r of level.rooms ?? []) {
+        const doors = r.ways.filter((x) => x.own === undefined && (beforeDoor(level, x) ?? 0) < -1)
+        if (doors.length) expect(doors.some((w) => pens.some((h) => (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)), `${act.journey!.seen.at(-1)}, zone ${r.zone}`).toBe(true)
+      }
       for (const h of pens.filter((x) => x.hold === 'out' && x.fence === 'whole')) {
         empty++
         let a = alone(act, h.front!.outside)

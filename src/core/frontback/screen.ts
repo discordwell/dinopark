@@ -7,7 +7,7 @@ import { act, type Action, type Put } from './actions.ts'
 import { likeIt } from './brought.ts'
 import { reading } from './hand.ts'
 import { eyesAt, hides, lookedAt, meets, type Body, type Point3 } from './hides.ts'
-import { W, H, penEnds, xOf, yOf, type FbPark } from './park.ts'
+import { W, H, openTo, penEnds, xOf, yOf, type FbPark } from './park.ts'
 import { SW, hasCome, refusedAt, spotAt, sxOf, syOf } from './pieces.ts'
 
 type Decor = Extract<Action, { readonly type: 'decor' }>
@@ -16,7 +16,7 @@ const kept = new WeakMap<Uint8Array, { readonly decor: FbPark['decor']; readonly
 /** The act that would hide the works from pen `id`'s guests, or null: they see none, or nothing would. Remembered while the ground stays as it is, whatever the purse holds. */
 export function screenFor(park: FbPark, id: number): Decor | null {
   let known = kept.get(park.kind)
-  if (!known || known.decor !== park.decor || known.round !== park.round || known.shed !== park.shed) kept.set(park.kind, (known = { decor: park.decor, round: park.round, shed: park.shed, of: new Map() }))
+  if (!known || known.decor !== park.decor || known.round !== openTo(park) || known.shed !== park.shed) kept.set(park.kind, (known = { decor: park.decor, round: openTo(park), shed: park.shed, of: new Map() }))
   const { of } = known
   let out = of.get(id)
   if (out === undefined) of.set(id, (out = (['hedge', 'wall', 'trees'] as const).filter((k) => hasCome(park, k)).map((k) => rowOf(park, id, k)).find((a) => a !== null) ?? null))

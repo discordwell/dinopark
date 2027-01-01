@@ -7,10 +7,10 @@ import { councilOf } from '../running/council.ts'
 import { playRunning } from '../running/play.ts'
 import type { Run } from '../running/state.ts'
 import { closingSays, type Told } from './councilView.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
 it('says what is missing in one month, and in another only where something else is', () => {
-  const { run } = playRunning(5, 'careful', { days: 12, leaves: true })
-  expect(run.stage).toBe('closing')
+  const run = firstWith(6, (n) => { const { run: r } = playRunning(n, 'careful', { days: 12, leaves: true }); return r.stage === 'closing' ? r : null })
   const { day } = run.park, told: Told = new Map()
   /** Early in a month, so many on. */
   const at = (n: number, park = run.park): Run => ({ ...run, tick: (day + n) * MONTH_TICKS + months(0.2), move: { ...run.move!, month: 2 + n }, park: { ...park, day: day + n } })

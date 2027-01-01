@@ -15,14 +15,14 @@ type Piece = (typeof FURNITURE)[number]
 /** How many pens of a park have all four at their rail. */
 export const furnished = (park: FbPark): number => (park.decor?.length ? park.pens.filter((p) => closeKinds(park, p).length === FURNITURE.length).length : 0)
 
-/** What is not yet at a pen's rail, set there; null where nothing is missing or none of it finds room. */
-export function atItsRail(park: FbPark, id: number): Extract<Action, { readonly type: 'decor' }> | null {
+/** What is not yet at a pen's rail, of all four or of these alone, set there; null where nothing is missing or none of it finds room. */
+export function atItsRail(park: FbPark, id: number, of: readonly Piece[] = FURNITURE): Extract<Action, { readonly type: 'decor' }> | null {
   const pen = penById(park, id)
   if (!pen || penEnds(pen).front < 0) return null
   const has = closeKinds(park, pen), put: Put[] = []
   let on = park
   for (const kind of Object.keys(FURNITURE_WHERE) as Piece[]) {
-    if (has.includes(kind) || !hasCome(park, kind)) continue
+    if (!of.includes(kind) || has.includes(kind) || !hasCome(park, kind)) continue
     const spot = nearest(on, pen, kind), like = park.decor?.findLast((p) => p.kind === kind)
     if (spot < 0) continue
     const p: Put = { kind, spot, turn: pen.turn, look: like?.look ?? 0, ink: like?.ink ?? INK_COMES[kind] ?? 0 }

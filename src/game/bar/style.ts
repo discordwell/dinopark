@@ -136,7 +136,8 @@ export const BAR_CSS = `
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
 .b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
 .b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
-.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}
+.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}/* One that leads somewhere is never unfolded: what it says stands whole (2027-01-01: cut short before what a visit pays). */
+.b-letter:is(.open,.goes) .says{display:block}
 .b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}

@@ -22,7 +22,7 @@ import { closeKinds, nearRail } from '../../core/frontback/scenery.ts'
 import { cutOn } from '../../core/frontback/moments.ts'
 import { MASON, momentSays } from '../../core/view/momentWords.ts'
 import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isBound, isDear, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
-import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import { mindsWorks } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
@@ -350,7 +350,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   }
   /** The pens whose guests see the works, while something that hides them is in hand. */
   const mindedIn = (park: FbPark, kind: SceneryKind): number[] =>
-    (kind === 'hedge' || kind === 'wall' || kind === 'trees') && park.round >= STAR_ROUND.unspoilt ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
+    (kind === 'hedge' || kind === 'wall' || kind === 'trees') && mindsWorks(park) ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
 
   /** The squares of works that riders of the open lines see. */
   const seenFromAbove = (park: FbPark): number[] => [...new Set((park.lines ?? []).filter((l) => l.open).flatMap((l) => readLines(park).get(l.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))))]

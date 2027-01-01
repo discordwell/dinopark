@@ -24,6 +24,11 @@ export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
  * They had come with the letter alone, for as long as it lay there unopened: "keepers come after 100 guests" stood on the card of somebody who had 119 (2026-12-29).
  */
 export const hasKeepers = (park: Pick<FbPark, 'round' | 'keepersM'>): boolean => park.round >= STAR_ROUND.kept || park.keepersM !== undefined
+/**
+ * Whether guests mind the staff areas they see, and a pen can have its third star: with the goal that brings it, as what is for sale (`openTo`). It had come with the letter after that goal, which lay there
+ * unopened for two months under "★★★ after the second goal" (a player of 2027-01-01: two stars on all five pens, and all three at once as he read it).
+ */
+export const mindsWorks = (park: Pick<FbPark, 'round' | 'opened'>): boolean => openTo(park) >= STAR_ROUND.unspoilt
 
 /** What a pen lacks next, the one icon on its gate sign (04 3, first paragraph). */
 export type Lack = 'path' | 'bowl' | 'eye' | null
@@ -308,7 +313,7 @@ function roundsOf(park: FbPark, pen: FbPen, walked: Int16Array, kept: boolean): 
   return out
 }
 function readPens(park: FbPark, kept = false): PensRead {
-  const keep = kept, { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
+  const keep = kept, { steps, seenSet } = waysOver(park, kept), minds = mindsWorks(park)
   const from = kept ? lookoutFor(park) : lookoutOf(park), walkTo = walksOver(park, seenSet), base = park.pens.map((pen) => {
     const { front } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
@@ -359,7 +364,7 @@ export function readPark(park: FbPark, read: PensRead = readPens(park)): ParkRea
   const pens = base.map((b, i): PenReading => {
     const g = plain[i]!.g + extra[i]!
     guests += g
-    const lack: Lack = !b.seen ? 'path' : hasKeepers(park) && !b.kept ? 'bowl' : park.round >= STAR_ROUND.unspoilt && !b.unspoilt ? 'eye' : null
+    const lack: Lack = !b.seen ? 'path' : hasKeepers(park) && !b.kept ? 'bowl' : mindsWorks(park) && !b.unspoilt ? 'eye' : null
     return { ...b, scenes: scenes[i]!, nth: plain[i]!.nth, guests: Math.round(g), lack }
   })
   const herd = park.herd ? readHerd(park, steps, seenSet) : null
@@ -377,7 +382,7 @@ function readHerd(park: FbPark, steps: Fed | null, seenSet: Int16Array): HerdRea
   const seen = front >= 0 && seenSet[front]! >= 0
   const ks = steps && back >= 0 ? steps.back[back]! : -1
   const kept = seen && ks >= 0 && ks <= MAMMOTHS.reach
-  const minds = park.round >= STAR_ROUND.unspoilt, spoiledBy = minds ? worksInView(lookoutOf(park), front) : []
+  const minds = mindsWorks(park), spoiledBy = minds ? worksInView(lookoutOf(park), front) : []
   const unspoilt = kept && minds && spoiledBy.length === 0
   const stars = (!seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
   const lack: Lack = !seen ? 'path' : !kept ? 'bowl' : !unspoilt ? 'eye' : null

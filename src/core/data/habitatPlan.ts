@@ -1,11 +1,14 @@
-/** How the inside of a pen lies: where its water, its trees, its stone and its rack are, by who lives there and one of three cuts for each. The day draws it (looks/brochure/assets/ground.exhibit.ts); the rules ask only what lies where (frontback/staffWay.ts). */
+/** How the inside of a pen lies: where its dry hollows, its trees, its stone and its rack are, by who lives there and one of three cuts for each. The day draws it (looks/brochure/assets/ground.exhibit.ts); the rules ask only what lies where (frontback/staffWay.ts). */
 import type { SpeciesId } from '../../contract/park.ts'
 
 type Kept = SpeciesId | 'compy'
-/** Middle, radii, bend and slope, in hundredths of the pen's side. Water stays north of halfway. The three cuts change tributaries, islands and shorelines. */
-export type Pool = readonly [number, number, number, number, number, number]
+/**
+ * Middle, radii, bend and slope, in hundredths of the pen's side; all of it stays north of halfway. They are dry: drawn with water in them, as they were till 2027-01-01, they were taken for the Pool of the garden, which is
+ * what a party asks for and what brings guests. Water in a pen is a pool that somebody has set there.
+ */
+export type Hollow = readonly [number, number, number, number, number, number]
 export type Point = readonly [number, number]
-export type HabitatPlan = { readonly water: readonly Pool[]; readonly stands: readonly Point[]; readonly stone: Point; readonly food: Point }
+export type HabitatPlan = { readonly hollows: readonly Hollow[]; readonly stands: readonly Point[]; readonly stone: Point; readonly food: Point }
 // prettier-ignore
 export function habitatPlan(species: Kept, layout: number): HabitatPlan {
   const a = layout === 0,
@@ -13,7 +16,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
   switch (species) {
     case 'gallimimus':
       return {
-        water: [],
+        hollows: [],
         stands: a
           ? [[20, 23], [69, 16]]
           : b
@@ -24,7 +27,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'stegosaurus':
       return {
-        water: a
+        hollows: a
           ? [[26, 27, 17, 16, -2, 4]]
           : b
             ? [[58, 30, 25, 13, 4, -3]]
@@ -39,7 +42,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'triceratops':
       return {
-        water: a ? [[74, 22, 13, 10, 0, -3]] : b ? [] : [[25, 21, 12, 9, 1, 2]],
+        hollows: a ? [[74, 22, 13, 10, 0, -3]] : b ? [] : [[25, 21, 12, 9, 1, 2]],
         stands: a
           ? [[21, 22], [44, 18]]
           : b
@@ -50,7 +53,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'diplodocus':
       return {
-        water: a
+        hollows: a
           ? [[44, 27, 35, 11, 8, 3], [81, 15, 10, 8, -1, 1]]
           : b
             ? [[52, 25, 40, 17, 3, -1]]
@@ -65,7 +68,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'dilophosaurus':
       return {
-        water: a
+        hollows: a
           ? [[30, 20, 22, 11, 2, 3], [69, 33, 23, 11, -4, -1]]
           : b
             ? [[47, 25, 37, 10, 8, -3]]
@@ -80,7 +83,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'velociraptor':
       return {
-        water: a
+        hollows: a
           ? [[73, 25, 18, 15, 4, -3]]
           : b
             ? []
@@ -95,7 +98,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'tyrannosaurus':
       return {
-        water: a ? [[26, 29, 15, 9, -2, 5]] : b ? [[48, 22, 34, 8, 4, 4]] : [[74, 32, 17, 12, -3, -1]],
+        hollows: a ? [[26, 29, 15, 9, -2, 5]] : b ? [[48, 22, 34, 8, 4, 4]] : [[74, 32, 17, 12, -3, -1]],
         stands: a
           ? [[18, 16], [77, 24]]
           : b
@@ -106,7 +109,7 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
       }
     case 'compy':
       return {
-        water: a
+        hollows: a
           ? [[18, 36, 9, 6, 0, -1], [36, 25, 9, 8, 1, 0], [53, 17, 6, 6, 0, 0]]
           : b
             ? [[56, 28, 10, 11, 1, 0], [73, 19, 6, 5, 1, 0]]

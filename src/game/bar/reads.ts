@@ -53,7 +53,7 @@ export function readsOf(v: HudView): Reads {
     goal: ask ? { of: count(ask.ask), by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
     weight: v.why.left === undefined ? null : { left: Math.max(0, Math.min(1, v.why.left)), says: v.why.text },
     rating: v.rating ?? null,
-    danger, dangerIs: v.coming?.length ? MAY_ESCAPE(v.coming) : danger === 1 ? `${THREAT_NAME}: ${CALM(v.noneYet === true)}` : null,
+    danger, dangerIs: v.coming?.length ? MAY_ESCAPE(v.coming) : danger === 1 ? `${THREAT_NAME}: ${CALM(v.noneYet === true, v.later)}` : null,
     date: dateNow(v.since + v.day),
   }
 }

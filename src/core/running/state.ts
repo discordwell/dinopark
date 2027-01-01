@@ -238,7 +238,7 @@ export interface Gone { readonly pen: number; readonly species: SpeciesId; reado
 
 /** A night by lamplight he has put on, or will (evening.ts). */
 export interface Evening {
-  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year. */
+  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year (of one called before that, the months it was called ahead). */
   readonly on: number
   readonly hung: number
   readonly month: number
@@ -330,7 +330,7 @@ export type RunEvent =
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
   /** Money that comes with the post: what a party pays. And the lanes the lab lays to pens that stood before there were any, out of the letter's money. */
-  | { readonly kind: 'party'; readonly round: number; readonly m: number; /** For the second half of its ask. */ readonly again?: true }
+  | { readonly kind: 'party'; readonly round: number; readonly m: number; /** For the second half of its ask, as it was seen. */ readonly again?: Further }
   /** They have come and looked, on the evening of the letter's own day. */
   | { readonly kind: 'further'; readonly further: Further }
   | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }

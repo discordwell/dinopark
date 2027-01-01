@@ -1,17 +1,20 @@
 import { Cut, arc, define, flat, instance, paper, random, tile, type V } from '../kit.ts'
 import { exhibition, type Resident } from '../exhibits.ts'
 import { PEN_LOOKS } from '../pen-look.ts'
-import { habitatPlan, landmarkAt, mirroredIn, type Point, type Pool } from '../../../../core/data/habitatPlan.ts'
+import { habitatPlan, landmarkAt, mirroredIn, type Hollow, type Point } from '../../../../core/data/habitatPlan.ts'
 import { bone, carnivore, crag, feeder, habitats, rosette, snag, tree } from '../habitat.ts'
 
 
-/** Where an animal finds what its pen has, as shares of the pen's side from its west and north fences: its pool's south bank (null: none), its rack, and the shade of its trees. */
-export function habitatPlaces(species: Resident, pen: number): { readonly water: { x: number; z: number } | null; readonly food: { x: number; z: number }; readonly shade: { x: number; z: number } } {
+/** Where an animal finds what its pen has, as shares of the pen's side from its west and north fences: its rack, and the shade of its trees. */
+export function habitatPlaces(species: Resident, pen: number): { readonly food: { x: number; z: number }; readonly shade: { x: number; z: number } } {
   const id = Math.abs(pen) % 252, plan = habitatPlan(species, id % 3), side = mirroredIn(id)
   const at = (x: number, z: number) => ({ x: (side > 0 ? x : 100 - x) / 100, z: z / 100 })
-  const pool = [...plan.water].sort((a, b) => b[1] + b[3] - a[1] - a[3])[0], tree = [...plan.stands].sort((a, b) => b[1] - a[1])[0]!
-  return { water: pool ? at(pool[0], pool[1] + pool[3] * 1.1) : null, food: at(...plan.food), shade: at(...tree) }
+  const tree = [...plan.stands].sort((a, b) => b[1] - a[1])[0]!
+  return { food: at(...plan.food), shade: at(...tree) }
 }
+
+/** A hollow from its rim to its middle, in the pen's own inks: deeper grass towards the middle (brown earth there looked like a pit, 2027-01-01), and what grows in it, by its middle and where it is thinnest. */
+const DIP = { bands: [[1, 'shade'], [0.82, 'bed']], tufts: 0.07, within: 0.86 } as const
 
 export default define('ground.exhibit', (press, variant) => {
   const { species, side, layout, id, reserved, ground: soil, plants } = exhibition(variant)
@@ -48,10 +51,10 @@ export default define('ground.exhibit', (press, variant) => {
   function patch(x: number, z: number, w: number, d: number, y: number, color: string, angle = 0) {
     low(x, z, y, () => m.disc(color, 0, 0, 0, w * unit, d * unit, 15, 0.14), angle)
   }
-  // Invert the meander used by water(). Use a generous dilation at the
+  // Invert the meander used by hollow(). Use a generous dilation at the
   // bank. In particular, check the entire length of each fallen tree.
-  function wet(x: number, z: number, pad = 0) {
-    return plan.water.some(([cx, cz, w, d, bend, slope]) => {
+  function sunken(x: number, z: number, pad = 0) {
+    return plan.hollows.some(([cx, cz, w, d, bend, slope]) => {
       const s = (x - cx) / w
       const t = Math.max(-1, Math.min(1, s))
       const offset = z - cz - slope * t - bend * Math.sin(t * 3.1)
@@ -68,7 +71,7 @@ export default define('ground.exhibit', (press, variant) => {
     for (let i = 0; i < n; i++) {
       const sx = x + i * stride * Math.sin(yaw) + (i % 2 ? 1 : -1) * stride * 0.21
       const sz = z + i * stride * Math.cos(yaw)
-      if (wet(sx, sz, 3) || Math.min(sx, sz, 100 - sx, 100 - sz) < 5) continue
+      if (sunken(sx, sz, 3) || Math.min(sx, sz, 100 - sx, 100 - sz) < 5) continue
       low(
         sx,
         sz,
@@ -276,7 +279,7 @@ export default define('ground.exhibit', (press, variant) => {
       tracks(62 + a, 48, 6, 8, -0.51)
     } else if (species === 'velociraptor') {
       // Lee faces downwind of the sandstone. Run the strata through the
-      // whole dry cut, leave the wet oasis broad and open.
+      // whole dry cut, leave the hollow broad and open.
       for (let i = 0; i < (mesa ? 11 : 6); i++) {
         const x = 16 + (i % 4) * 22,
           z = 51 + Math.floor(i / 4) * 13 + 5 * r()
@@ -305,7 +308,7 @@ export default define('ground.exhibit', (press, variant) => {
         const radius =
           Math.min(x, 100 - x, z, 100 - z, (87 + 40 * r()) / n) *
           (gap < 0 ? 0.24 : marsh || species === 'stegosaurus' ? 0.85 : 0.72)
-        if (wet(x, z, radius * 0.76) || Math.hypot(x - fx, z - fz) < 5) continue
+        if (sunken(x, z, radius * 0.76) || Math.hypot(x - fx, z - fz) < 5) continue
         if (z < 47 && r() < 0.28) continue
         if (gap < 0 && (species === 'compy' || species === 'triceratops' || apex)) continue
         const angle = runner ? 0.32 : mesa ? -0.47 : Math.sin(x * 0.12 + z * 0.07) * 1.69
@@ -313,65 +316,33 @@ export default define('ground.exhibit', (press, variant) => {
       }
     m.surface = tile.enamel
   }
-  function water([cx, cz, w, d, bend, slope]: Pool) {
+  function hollow([cx, cz, w, d, bend, slope]: Hollow) {
     const count = w > 20 ? 32 : 24
     const point = (s: number, c: number, y: number) =>
       pos(cx + w * s, cz + d * c + slope * s + bend * Math.sin(s * 3.1), y)
-    const shore = (i: number, k: number) => {
+    const rim = (i: number, k: number) => {
       const [s, c] = arc(i, count)
       const a =
         k * (1 + 0.036 * Math.cos((i * 6 * Math.PI) / count) + 0.034 * Math.sin((i * 12 * Math.PI) / count))
       return point(s * a, c * a, 0.022)
     }
+    m.surface = tile.paddock
     // Connect contours edge to edge, with no decals over the rim.
-    const bands: [number, string][] = [
-      [1, p.trail],
-      [0.94, '#ffdd91'],
-      [0.86, paper],
-      [0.81, '#75e5d1'],
-      [0.69, '#22c5c7'],
-    ]
     for (let i = 0; i < count; i++) {
-      for (let j = 0; j < bands.length; j++) {
-        const [outer, color] = bands[j]!,
-          inner = bands[j + 1]?.[0] ?? 0.48
-        m.surface = j >= 3 ? tile.pond : tile.enamel
-        m.quad(color, shore(i, outer), shore(i + 1, outer), shore(i + 1, inner), shore(i, inner))
-      }
+      DIP.bands.slice(0, -1).forEach(([outer, ink], j) => m.quad(p[ink], rim(i, outer), rim(i + 1, outer), rim(i + 1, DIP.bands[j + 1]![0]), rim(i, DIP.bands[j + 1]![0])))
       // Follow the bend across the centre too, even on narrow channels.
-      m.surface = tile.pond
+      const [deep, ink] = DIP.bands.at(-1)!
       if (i < count / 4 || i >= (3 * count) / 4)
-        m.quad(
-          '#0babc2',
-          shore(i, 0.48),
-          shore(i + 1, 0.48),
-          shore(count / 2 - i - 1, 0.48),
-          shore(count / 2 - i, 0.48),
-        )
+        m.quad(p[ink], rim(i, deep), rim(i + 1, deep), rim(count / 2 - i - 1, deep), rim(count / 2 - i, deep))
+    }
+    // Long grass and a few blossoms stand in it, low and thin enough to walk through.
+    for (let i = 0; i < w * d * DIP.tufts + 4; i++) {
+      const turn = r() * Math.PI * 2, far = Math.sqrt(r()) * DIP.within, [x, y, z] = point(Math.cos(turn) * far, Math.sin(turn) * far, 0.025), k = size * (0.7 + 0.5 * r()), ink = i % 5 ? p.leaves[1 + (i % 2)]! : p.light
+      m.surface = m.night ? tile.garden : tile.brush
+      m.at([x, y, z], turn, () => { for (let j = 0; j < 5; j++) { const [s, c] = arc(j, 5); m.tri(ink, [-0.2, 0, 0.12], [0.2, 0, -0.08], [s * 0.8, 0.5 + 0.5 * r(), c * 0.8]) } }, k)
+      if (i % 4 === 0) { m.surface = tile.enamel; m.at([x, y, z], turn, () => flat(m, p.flower, 0.9, 0, 0.4, 0.34, 0.3), k) }
     }
     m.surface = tile.enamel
-    for (let i = 0; i < w * d * 0.06 + 3; i++) {
-      const [x, y, z] = point((r() - 0.5) * 1.23, (r() - 0.5) * 0.68, 0.025)
-      const long = 0.53 + 1.87 * r(), wide = 0.09 + 0.13 * r()
-      // By day the light that runs over it is the pond's own (press.ts, tile.pond), and these are the water's tone.
-      m.surface = m.night ? tile.enamel : tile.pond
-      m.at([x, y, z], mirror * 0.78, () => flat(m, m.night ? (i % 4 ? '#72e3e2' : paper) : '#1ab9c6', 0, 0, 0, long, wide))
-    }
-    m.surface = tile.enamel
-    if (marsh)
-      for (const s of [-0.61, -0.48, 0.3, 0.45, 0.57]) {
-        const [x, y, z] = point(s, 0.31 * Math.sin(s * 8), 0.029)
-        m.disc('#388e65', x, y, z, 1.12 * size, 0.96 * size, 8)
-        m.disc('#aace62', x + 0.23 * size, y + 0.003, z, 0.79 * size, 0.67 * size, 8)
-        m.lathe(
-          paper,
-          [
-            [y, 0.13 * size, 0.13 * size, x, z],
-            [0.49 * size, 0.38 * size, 0.39 * size, x, z],
-          ],
-          5,
-        )
-      }
   }
   // Test a disc around raised pieces, including their crown at the fence.
   // The 56–88% roaming band always has low, walkable cover.
@@ -386,25 +357,25 @@ export default define('ground.exhibit', (press, variant) => {
   }
   function outcrop(x: number, z: number, h: number) {
     const scale = h * size
-    if (!clear(x, z, 3.9 * scale) || wet(x, z, scale / unit)) return
+    if (!clear(x, z, 3.9 * scale) || sunken(x, z, scale / unit)) return
     low(x, z, 0, () => crag(m, p, 4.5, 3.25, 1), r() * 3, [scale, scale, scale])
     cast(x, z, scale * 1.9, scale * 3.18, scale * 2.48)
   }
   function canopy(x: number, z: number, u: number) {
     const scale = size * u
-    if (!clear(x, z, 5.91 * scale) || wet(x, z, scale / unit)) return
+    if (!clear(x, z, 5.91 * scale) || sunken(x, z, scale / unit)) return
     low(x, z, 0, () => tree(m, p, Math.floor(r() * 50)), r() * 6, scale)
     cast(x, z, scale * 4.6, scale * 3.91, scale * 3.34)
   }
   function garden(x: number, z: number, u: number, bloom = true) {
     const scale = size * u
-    if (!clear(x, z, 1.94 * scale) || wet(x, z)) return
+    if (!clear(x, z, 1.94 * scale) || sunken(x, z)) return
     low(x, z, 0.028, () => rosette(m, p, bloom), r() * 6, [scale, scale * 0.91, scale])
     if (bloom) cast(x, z, 0.53 * scale, 1.65 * scale, 1.39 * scale)
   }
   function food(x: number, z: number) {
     const k = size * (apex ? 2 : species === 'compy' ? 1.12 : 1.45)
-    if (!clear(x, z, 2.87 * k) || wet(x, z, (2.25 * k) / unit)) return false
+    if (!clear(x, z, 2.87 * k) || sunken(x, z, (2.25 * k) / unit)) return false
     low(x, z, 0, () => feeder(m, species), mirror * 0.78, k)
     cast(x, z, 0.93 * k, 2.39 * k, 1.52 * k)
     return true
@@ -414,15 +385,15 @@ export default define('ground.exhibit', (press, variant) => {
     for (let i = 0; i <= (fallen ? 6 : 0); i++) {
       const a = x + (i * k * Math.sin(yaw)) / unit,
         b = z + (i * k * Math.cos(yaw)) / unit
-      if (!clear(a, b, 2.15 * k) || wet(a, b, (2.15 * k) / unit)) return
+      if (!clear(a, b, 2.15 * k) || sunken(a, b, (2.15 * k) / unit)) return
     }
     low(x, z, 0.025, () => snag(m, fallen), yaw, k)
     cast(x, z, k * 0.86, k, k)
   }
   function bank() {
-    for (const pool of plan.water) {
-      water(pool)
-      const [cx, cz, w, d, bend, slope] = pool
+    for (const dip of plan.hollows) {
+      hollow(dip)
+      const [cx, cz, w, d, bend, slope] = dip
       // Sedges follow the actual bank, on alternating sides of the inlet.
       for (let i = 0; i < Math.ceil(w * 0.49); i++) {
         const u = r() * 1.65 - 0.82
@@ -494,7 +465,7 @@ export default define('ground.exhibit', (press, variant) => {
     const [east] = landmarkAt(unit)
     const edge = mirror > 0 ? east : 100 - east
     if (hunter) {
-      if (!wet(edge, 10, 2) && clear(edge, 10, 2 * size))
+      if (!sunken(edge, 10, 2) && clear(edge, 10, 2 * size))
         low(edge, 10, 0.55 * size, () => m.at([0, 0, 0], -0.3, () => bone(m), 1.12 * size, -1.53))
     } else if (species === 'triceratops') log(edge, 10, 0.3, false)
     else if (species === 'stegosaurus') canopy(edge, 10, 0.82)
@@ -516,7 +487,7 @@ export default define('ground.exhibit', (press, variant) => {
     for (let i = 0; i < Math.min(25, side * side) * 1.7 + 9; i++) {
       const a = 6 + 88 * r(),
         b = 48 + 46 * r()
-      if (wet(a, b, 4) || breakInGrass(a, b) < 1 || Math.hypot(a - fx, b - fz) < 8) continue
+      if (sunken(a, b, 4) || breakInGrass(a, b) < 1 || Math.hypot(a - fx, b - fz) < 8) continue
       const bloom = i % 3 !== 0
       const k = size * (0.81 + 0.72 * r())
       low(

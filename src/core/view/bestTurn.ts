@@ -4,7 +4,7 @@ import { withLanesToCome } from '../frontback/actions.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
 import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
+import { hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { cornerAt, fitCorners, heldCorner, heldPlain, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
 
 let last: { readonly of: FbPark; readonly rich: FbPark } | null = null
@@ -35,9 +35,9 @@ export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: 
     const soon = withLanesToCome(pr.after), sees = mine ? worksBy(soon).get(id)! : []
     // A place that would open a tower turned one way is worth more than a few steps' walk.
     const opens = mine ? Math.min(1, towersOpened(rich, pr).length) : 0
-    return [{ turn, fed: mine ? Number(mine.kept) : pr.feeds.length, clear: sees.length === 0, spoils: rich.round >= STAR_ROUND.unspoilt ? viewsSpoiled(rich, pr, held.kind === 'moving' ? held.id : null).length : viewsLost(withLanesToCome(rich), soon).length, guests: gain(rich, pr.after) + 1000 * opens, priceM: pr.priceM }]
+    return [{ turn, fed: mine ? Number(mine.kept) : pr.feeds.length, clear: sees.length === 0, spoils: mindsWorks(rich) ? viewsSpoiled(rich, pr, held.kind === 'moving' ? held.id : null).length : viewsLost(withLanesToCome(rich), soon).length, guests: gain(rich, pr.after) + 1000 * opens, priceM: pr.priceM }]
   })
-  if (rich.round >= STAR_ROUND.unspoilt) return ways
+  if (mindsWorks(rich)) return ways
   const least = Math.min(...ways.map((w) => w.priceM))
   return ways.map((w) => (w.clear && w.priceM > least + EARLY_M ? { ...w, clear: false } : w))
 }

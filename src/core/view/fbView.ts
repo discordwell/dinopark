@@ -63,6 +63,14 @@ export interface HandFrame {
   readonly choice?: Choice | null
 }
 
+/** Whether something the hand says of its click turns on money that has come or gone since the park was read, with `readM` in it: a price of it lies between the two. */
+export function outOfDate(hand: Pick<HandFrame, 'preview' | 'choice'> | null, readM: number, cashM: number): boolean {
+  if (!hand) return false
+  const { preview: pr, choice } = hand, can = (purseM: number) => (m: number): boolean => m <= purseM + 1e-9
+  const all = [pr.ok ? pr.priceM : pr.refusal.code === 'cash' ? pr.refusal.priceM : null, choice?.first?.costs.priceM, choice?.back?.costs.priceM].filter((m) => typeof m === 'number')
+  return all.some((m) => can(readM)(m) !== can(cashM)(m))
+}
+
 export interface FbFrame {
   readonly bar: TopBar
   readonly party: PartyId
@@ -114,14 +122,6 @@ export function heldPriceM(park: FbPark, held: Held): number {
   return palette(park).find((e) => e.id === id)?.priceM ?? 0
 }
 export const heldPaid = (park: FbPark, held: Held): boolean => heldPriceM(park, held) <= park.cashM + 1e-9
-
-/** An animal in hand the park already has: which of its kind it would be and its share of the first's draw (NOVELTY); null otherwise. */
-export function repeatKind(park: FbPark, held: Held | null): { readonly species: SpeciesId; readonly nth: number; readonly share: number } | null {
-  if (held?.kind !== 'part' || held.part.type !== 'pen') return null
-  const species = held.part.species
-  const nth = park.pens.filter((p) => p.species === species).length + 1
-  return nth < 2 ? null : { species, nth, share: NOVELTY[Math.min(nth, NOVELTY.length) - 1]! }
-}
 
 /**
  * A click with a part in hand that the core refuses, on a pen: the pen whose card it opens, the part put down.
@@ -766,7 +766,7 @@ function findTowerWay(park: FbPark, spares = true): TowerWay | null {
  * core's own need stands otherwise, and whenever it already names a tower or a pack.
  */
 function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice, 'project'> {
-  if (park.round !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
+  if (openTo(park) !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
   const way = towerWay(park)
   if (!way || way.kind === 'upgrade' || !way.paid) return a
   const species = way.kind === 'pen' ? way.part.species : penById(park, way.id)!.species

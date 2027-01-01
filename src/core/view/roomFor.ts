@@ -6,7 +6,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { act, type Action, type PlaceableBuilding } from '../frontback/actions.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
-import { N, TURNS, plotOnOffer, sideOf, type FbPark, type FbPen } from '../frontback/park.ts'
+import { N, TURNS, openTo, plotOnOffer, sideOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { fitsAnywhere } from '../frontback/players.ts'
 import { fitCorners, type Held } from './fbView.ts'
 
@@ -79,7 +79,7 @@ export function createRoomWatch(clock: () => number): RoomWatch {
   const known = new Map<string, { of: string; kind: Uint8Array; steps: Generator<NoRoom, NoRoom | null> | null; is: NoRoom | null }>()
   return {
     of(park, w) {
-      const key = JSON.stringify(w), of = `${park.bought}:${park.round}`, was = known.get(key)
+      const key = JSON.stringify(w), of = `${park.bought}:${openTo(park)}`, was = known.get(key)
       if (was && was.kind === park.kind && was.of === of) return was.is
       known.set(key, { of, kind: park.kind, steps: asked(park, w), is: was?.is ?? null })
       return was?.is ?? null

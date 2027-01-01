@@ -210,7 +210,9 @@ it('the cruise line pays once, in the moment a ride of his that goes past the an
   const paidIn = (r: IsleRun): number => r.events.reduce((n, e) => n + (e.kind === 'party' && e.how === 'met' ? e.party.paysM : 0), 0)
   const r = startIsle({ ...start, party }), before = r.isle.cashM
   expect(actOn(r, opens).ok).toBe(true)
-  expect(r.isle.cashM - before).toBeCloseTo(53 - would.priceM, 6)
+  // Somebody on the island may have wished for just such a ride, and pays for it in the same moment.
+  const wishedM = r.events.reduce((n, e) => n + (e.kind === 'wish' ? e.paidM : 0), 0)
+  expect(r.isle.cashM - before - wishedM).toBeCloseTo(53 - would.priceM, 6)
   expect(r.isle.party).toBeUndefined()
   for (let i = 0; i < 4 * MONTH_TICKS; i++) tickIsle(r)
   expect(paidIn(r)).toBe(53)

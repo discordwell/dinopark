@@ -84,7 +84,7 @@ function clearIn(p: FbPen, x: number, z: number): boolean {
   const off = ([a, b]: Point, r: number, at = u): boolean => hypot2(at - a, v - b) > r + half
   if (!off(landmarkAt(unit), TAKEN.rack, x / unit) || !off(plan.stone, TAKEN.stone) || !off(plan.food, TAKEN.rack) || !plan.stands.every((s) => off(s, TAKEN.trees))) return false
   // As the bank is drawn, the shore with it.
-  return plan.water.every(([cx, cz, w, d, bend, slope]) => {
+  return plan.hollows.every(([cx, cz, w, d, bend, slope]) => {
     const pad = half + 4, t = Math.max(-1, Math.min(1, (u - cx) / w)), mid = cz + slope * t + bend * sin(t * 3.1), steep = (Math.abs(slope) + Math.abs(bend) * 3.1) / w
     return square((u - cx) / (1.075 * w + pad)) + square((v - mid) / (1.075 * d + pad * (1 + steep))) >= 1
   })

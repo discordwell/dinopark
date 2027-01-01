@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { act, beyondPurse, type Action } from '../frontback/actions.ts'
-import { animalPriceM, type FbPark } from '../frontback/park.ts'
+import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
 import { fitsAnywhere, penOptions, unlockedSpecies } from '../frontback/players.ts'
 import { drawsOf } from './sights.ts'
 
@@ -20,7 +20,7 @@ const roomy = new WeakMap<Uint8Array, { readonly round: number; readonly bought:
 /** Whether any animal on offer still has ground on our land, money aside: while one has, nobody needs more of it (zoo-2: "We need more room", with most of the field empty). */
 export function roomLeft(park: FbPark): boolean {
   let known = roomy.get(park.kind)
-  if (!known || known.round !== park.round || known.bought !== park.bought) roomy.set(park.kind, (known = { round: park.round, bought: park.bought, out: unlockedSpecies(park).some((s) => fitsAnywhere(park, s, false)) }))
+  if (!known || known.round !== openTo(park) || known.bought !== park.bought) roomy.set(park.kind, (known = { round: openTo(park), bought: park.bought, out: unlockedSpecies(park).some((s) => fitsAnywhere(park, s, false)) }))
   return known.out
 }
 
