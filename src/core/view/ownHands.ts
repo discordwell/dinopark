@@ -217,7 +217,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loading: gun === 'revolver' ? loading : null,
     palm: gun === 'revolver' ? inPalm(h) : 0,
     ...casesBy(act),
-    magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
+    magazine: gun === 'rifle' ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
     // R433: the hand with a bottle in it goes out to nothing else.
     ...((bottle) => (bottle === undefined || paper ? {} : { bottle }))(bottleHand(act.level, b)),

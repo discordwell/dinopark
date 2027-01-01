@@ -73,6 +73,7 @@ function cases(s: Strike): void {
 }
 
 export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'>
+  | 'magazine.eased'
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -104,6 +105,13 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     knock(s, v.hz, v.seconds, v.gain, v.q)
     knock(later(s, v.latchAt), v.latchHz, 0.02, v.latch, 6)
   },
+  'revolver.eased': (given) => {
+    const [s, v] = [into(given, H.eased.level), H.eased]
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t, v.arm.gain, v.arm.seconds * 0.5, v.arm.seconds, v.arm.seconds * 0.5)
+    noise(s, s.t, v.arm.seconds).connect(filter(s.ctx, 'bandpass', v.arm.hz, v.arm.q)).connect(e).connect(s.out)
+    knock(later(s, v.arm.seconds), v.latchHz, 0.02, v.latch, v.q)
+  },
   'revolver.cases': (s) => cases(into(s, H.cases.level)),
   'revolver.round': (given) => {
     const [s, v] = [into(given, H.round.level), H.round]
@@ -126,6 +134,13 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     const s = into(given, 1.3)
     knock(s, 850, 0.06, 0.7, 1.6)
     knock(later(s, 0.09), 1500, 0.03, 1.3, 4)
+  },
+  'magazine.eased': (given) => {
+    const [s, v] = [into(given, H.hollow.level), H.hollow]
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t, v.slide.gain, v.slide.seconds * 0.5, v.slide.seconds, v.slide.seconds * 0.5)
+    noise(s, s.t, v.slide.seconds).connect(filter(s.ctx, 'bandpass', v.slide.hz, v.slide.q)).connect(e).connect(s.out)
+    knock(later(s, v.slide.seconds), v.tinHz, 0.05, v.tin, v.q)
   },
   'rounds.take': (given) => {
     const [s, v] = [into(given, H.take.level), H.take]

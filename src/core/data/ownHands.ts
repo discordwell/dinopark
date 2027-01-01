@@ -81,6 +81,11 @@ export const LOOK_IN = {
   turnSeconds: 0.16,
   shutSeconds: 0.35,
   snapSeconds: 0.2,
+  /**
+   * Nothing to put in and nothing put in (2027-01-01; three of four players took the clap of it for a reload, and died trusting it): what is spent falls out all the same, so that no brass is left
+   * but what is live; he looks so long, and lets it slowly to, unless he wants his hands or his legs.
+   */
+  none: { lookSeconds: 1.2, shutSeconds: 0.8 },
   /** The cylinder is back in its frame, and turns no more, from this share of open down. */
   closedAt: 0.3,
   /** So many of the lots of cases he has dropped still lie there, the oldest gone first. */

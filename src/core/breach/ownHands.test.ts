@@ -187,6 +187,22 @@ describe('the cylinder looked into and loaded', () => {
     for (const wanted of [{ sprint: true, moveZ: 1 }, { aim: true }]) expect(run(wide.act, wanted, ticks(LOOK_IN.shutSeconds) + 1).act.breach.hands!.open).toBe(0)
   })
 
+  // 2027-01-01 (the night played by hand, C 790, D 1283: "saw brass in the rifle, took it for loaded: two dry clicks"; the clap of an empty cylinder taken for a reload by three of four).
+  it('with nothing to put in, what is spent falls out, he sees six empty chambers and lets it slowly to, and it is not heard as a gun that was loaded', () => {
+    const empty = withHands(out, { chambers: Array(6).fill('spent') as 'spent'[], loose: 0 }, { rounds: 0 })
+    for (const press of [4, ticks(4)]) {
+      const r = run(run(empty, { open: true }, press).act, {}, ticks(6)), all = [...run(empty, { open: true }, press).events, ...r.events]
+      expect(kinds(all, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['open', 'cases', 'eased'])
+      expect(r.act.breach.hands!.chambers).toEqual(Array(6).fill('empty'))
+    }
+    const shuts = (act: BreachAct): number => { const wide = run(act, { open: true }, ticks(LOOK_IN.openSeconds + LOOK_IN.none.lookSeconds + LOOK_IN.casesSeconds)).act; return run(wide, {}, ticks(3), (a) => a.breach.hands!.open === 0).ticks }
+    expect(shuts(empty)).toBeGreaterThan(1.5 * ticks(LOOK_IN.shutSeconds))
+  })
+  it('an empty rifle shows no brass, in his hands or looked into', () => {
+    const rifle = (rounds: number): BreachAct => ({ ...out, breach: { ...out.breach, rounds, mapNight: { ...out.breach.mapNight!, gun: 'rifle' as const, holstered: { gun: 'pistol' as const, rounds: 0 } } } })
+    for (const rounds of [0, 4]) for (const open of [0, 1]) expect(breachView(withHands(rifle(rounds), { open }), []).hands!.magazine).toMatchObject({ rounds, out: open })
+  })
+
   // Playtest far-4, 107 and 184: it took the two rounds by the guard post, pressed the key to see what they were, saw a cylinder with nothing put in, and never learned.
   it('a tap with rounds in the coat loads them, and shuts by itself; the sights asked for shut it before', () => {
     const tapped = run(two, { open: true }, 4).act, done = run(tapped, {}, ticks(12), (a) => a.breach.hands!.open === 0).act.breach

@@ -129,6 +129,7 @@ const HOLD_EPSILON = 1e-9
 
 /** One tick. When the breach ends it moves to the ending act with `endingCard`. */
 export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance {
+  const hurries = input.sprint || input.use || input.aim === true
   const { level } = act
   if (act.breach.phase === 'ended') return toEnding(act, [])
   // Round twenty-two (the hitch): a little of the lead's fields each tick, before it asks for them (lead.ts warmLead).
@@ -276,6 +277,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = stepOwnHands({ ...b, player }, input, {
       busy: waking || b.boarding !== undefined || atJob || lowered || b.hands.binding !== undefined || b.bottles?.held !== undefined,
       moving: player.walkedMetres > before.walkedMetres,
+      hurries,
       pressed,
       seed: level.seed,
       fire(line, sure) {
@@ -505,7 +507,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       return { ok: true, state: { ...act, breach: back }, events }
     }
     const again = nightLost(hit.state, level)
-    events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
+    events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true, ...(again.hands === undefined || again.mapNight === undefined ? {} : { has: { gun: again.mapNight.gun, live: again.rounds > 0 } }) })
     return { ok: true, state: { ...act, breach: again, ...(act.journey === undefined ? {} : { journey: begunAgain(act.journey, again.reached?.at(-1)?.deeds) }) }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length

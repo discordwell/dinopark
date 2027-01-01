@@ -25,6 +25,10 @@ export const HANDS_SOUND = {
   cock: { level: 1.5, at: [0, 0.085], hz: [1500, 1050], gain: [0.7, 1.2], seconds: 0.026, q: 5 },
   open: { level: 1.4, latch: { hz: 2300, gain: 1, seconds: 0.02, q: 6 }, arm: { at: 0.08, hz: 900, seconds: 0.16, gain: 0.45, q: 1.2 }, stop: { at: 0.26, hz: 700, gain: 0.9, seconds: 0.04, q: 3 } },
   shut: { level: 1.2, hz: 820, gain: 1.4, seconds: 0.045, q: 2.4, latchAt: 0.03, latchHz: 2100, latch: 0.8 },
+  /** Let slowly to, nothing put in: the crane's whisper, and the latch under his thumb. Nothing claps. */
+  eased: { level: 1, arm: { hz: 700, seconds: 0.5, gain: 0.3, q: 1.1 }, latchHz: 1250, latch: 0.5, q: 5 },
+  /** An empty magazine slid back under his palm: thin tin, no weight in it. */
+  hollow: { level: 0.9, slide: { hz: 1500, seconds: 0.3, gain: 0.22, q: 1 }, tinHz: 2600, tin: 0.35, q: 9 },
   cases: { level: 0.12, rod: { hz: 620, gain: 6, seconds: 0.05, q: 2.5 }, fallAt: 0.5, spread: 0.34, bellHz: [3100, 4600], bellQ: 24, bell: 1.1, bellSeconds: 0.22, bounce: 0.13 },
   round: { level: 1.7, slide: { hz: 2600, seconds: 0.09, gain: 0.35, q: 1.4 }, seat: { at: 0.1, hz: 1750, gain: 1, seconds: 0.022, q: 6 } },
   turn: { level: 1.25, at: [0, 0.028], hz: [2500, 1700], gain: [0.55, 0.9], seconds: 0.016, q: 7 },

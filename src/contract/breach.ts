@@ -979,9 +979,9 @@ export type BreachEvent =
   | { readonly kind: 'growlsDown'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   /**
    * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
-   * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
+   * magazine, `gun`) out and shut, or let slowly to with nothing put in (`eased`); the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
    */
-  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'turn' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'eased' | 'cases' | 'round' | 'turn' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
   /** 494: he has begun to climb over something low that stands in his way (player.ts). */
@@ -1058,7 +1058,7 @@ export type BreachEvent =
    * (2026-12-18): `lost`, the member the death cost for good (his portrait crosses out as the view comes
    * back); R129 (2): `nightLost`, nobody was left: the night begins again at the door, whole.
    */
-  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean; readonly lost?: MemberId; readonly nightLost?: true }
+  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean; /** With hands of his own: the gun in hand as he wakes, and whether there is a live round in it. */ readonly has?: { readonly gun: Gun; readonly live: boolean }; readonly lost?: MemberId; readonly nightLost?: true }
   /** R89: a truce pack (`LevelPack.truce`) on the route has noticed you: it lifts its head and looks at you for `seconds` from `at` toward `toward`, then eats. */
   | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */

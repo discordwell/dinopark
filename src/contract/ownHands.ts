@@ -83,7 +83,7 @@ export interface OwnHands {
   readonly palm: number
   /** Where fired cases have fallen from the cylinder, near enough to be seen, and how long ago: the floor under him then (the world's), the way he faced, and the chambers they stood in. Absent: none. */
   readonly cases?: readonly { readonly id: number; readonly at: Vec3; readonly yaw: number; readonly seconds: number; readonly from: readonly number[] }[]
-  /** The rifle's magazine drawn and turned to be looked at: `out` 0 seated to 1 held up beside the gun, its slot showing brass for `rounds` of `holds`. Null: not looking. */
+  /** The rifle's magazine: `out` 0 seated to 1 held up beside the gun to be looked at, its slot showing brass for `rounds` of `holds`, in the gun as well: none in an empty one. Null: no rifle in hand. */
   readonly magazine: { readonly out: number; readonly rounds: number; readonly holds: number } | null
   readonly reach: Reach | null
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
