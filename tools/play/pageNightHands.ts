@@ -44,7 +44,7 @@ class Hands {
 
   private did(what: string): void {
     this.tape.push([this.tick, what])
-    if (this.tape.length > 4000) this.tape = this.tape.slice(-3000)
+    if (this.tape.length > 40_000) this.tape = this.tape.slice(-30_000)
   }
   key(code: string, goes: boolean): void {
     if (goes === this.down.has(code)) return
@@ -238,6 +238,8 @@ export async function play({ ticks, way, every, diesIn, diesLast, longFrames, er
       stood = { at: b.player.at, since: b.tick }
       // What he did last on the zone before is the way to whatever stops the page on this one.
       before_ = kept(wasWhole)
+      zoneBefore = zoneNow === null ? null : { ...zoneNow, tape: hands.tape }
+      zoneNow = { night: encodeNight(game, Date.now()), tick: b.tick }
       past = []
       diedAt = -1e9
       hands.tape = []
@@ -295,6 +297,14 @@ export function kept(whole = false): Kept | null {
   const has = from ?? past[0]
   if (has === undefined) return null
   return { night: whole ? JSON.stringify(has.act) : encodeNight(has.act, Date.now()), tick: has.did, tape: hands.tape.filter(([t]) => t >= has.did), last: hands.tape.slice(-20) }
+}
+
+/** The zone he is on as it began, and the one before. */
+let zoneNow: Pick<Kept, 'night' | 'tick'> | null = null, zoneBefore: Omit<Kept, 'last'> | null = null
+/** The same from where the zone began, with all his hands did on it: what the page itself remembers of it, as that he has stood at its terminal, no kept night has. In the first seconds of a zone it is the one before. */
+export function zone(): Omit<Kept, 'last'> | null {
+  if (zoneNow === null || (zoneBefore !== null && hands.tick - zoneNow.tick < 5 * TICK_HZ)) return zoneBefore
+  return { ...zoneNow, tape: hands.tape }
 }
 
 /** What the page holds, once all it has let go of is gone. */

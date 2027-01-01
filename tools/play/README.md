@@ -235,6 +235,7 @@ A night played by keys and mouse on the page a player gets, by a scripted player
 and down, a death, ten minutes in another tab, the page left by a reload in a zone and on a road, the town, the card, and the next morning. It fails on what stops the page or spoils it: an error of the page or of a worker, a line in the console, a
 picture that is black or frozen, a step of more than a second, a zone that never comes, memory that grows. A night takes eight to fifteen minutes and some 2.5 GB. A fault is one line with its second, its zone, his last
 twenty inputs and a game file from just before it, which "Load from file" on the page of saved games opens as well. `--gone` takes the scripts from the server as the night begins, as a new version does that goes out meanwhile.
+`again FILE --zone` plays from where the zone began: a fault that hangs on something the page remembers, as the terminal he had looked at, does not come from the last seconds alone.
 
 `he finds no way on` is a question and no fault of the page: the scripted player stood for seven minutes, and `stands.json` is the night he stood in.
 

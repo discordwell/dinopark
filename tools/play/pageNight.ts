@@ -6,7 +6,7 @@
  *   node tools/play/pageNight.ts --short                                        before a version goes out: one island, its two nearest zones, the road between, a death, a reload; under three minutes
  *   node tools/play/pageNight.ts 1225:18:sensible:cut 1225:18:squares:break 5:9:careful:zoo [--jobs=3] [--out=DIR]
  *   node tools/play/pageNight.ts --islands=1225-1240 --days=14,18,24 --players=sensible,squares --by=turns
- *   node tools/play/pageNight.ts again DIR/FAULT.json [--shot=FILE.jpg]           a fault's kept night opened on the page and its inputs done again
+ *   node tools/play/pageNight.ts again DIR/FAULT.json [--zone] [--shot=FILE.jpg]  a fault's kept night opened on the page and his inputs done again; --zone: from where that zone began, for what hangs on something the page remembers
  *
  * A night is SEED:DAYS:BUILDER:BY. By `cut` it is the night's own address (`?areas=1&seed=..&days=..&player=..&tunnels=1&cut=landing&journey=1`), which keeps no save. By `break` the island lies in the browser as a kept
  * game on the evening its great night is due: the title, the day, the control screen, the night, left twice by a reload (in the middle of its second area and on the road after it), and the next morning. By `zoo` it is the
@@ -273,7 +273,8 @@ async function playOne(asked: Asked): Promise<Row> {
     const file = join(dir, `${called}.json`)
     const fault = { what, night: name, tick: lastKept.tick, tape: lastKept.tape }
     // As the page of his games takes one out and puts it back (src/game/app/gameSave.ts `file`). A zoo that falls is no kept game: its night lies by itself.
-    writeFileSync(file, JSON.stringify(asked.by === 'zoo' ? { night: lastKept.night, fault } : { dinopark: 1, game: await gameOf(asked, lastKept.night), fault }))
+    const zone = asked.by === 'zoo' ? null : await answer('the zone in words', page.evaluate(() => window.Night.zone()), 10).catch(() => null)
+    writeFileSync(file, JSON.stringify(asked.by === 'zoo' ? { night: lastKept.night, fault } : { dinopark: 1, game: await gameOf(asked, lastKept.night), fault, ...(zone === null ? {} : { zone: { game: await gameOf(asked, zone.night), tick: zone.tick, tape: zone.tape } }) }))
     return file
   }
   /** One fault of a kind is told once. */
@@ -522,13 +523,14 @@ function growing(legs: readonly Leg[]): string | null {
 // ---------------------------------------------------------------- what is said of it
 
 const lineOf = (r: Row): string => `${r.faults.length === 0 ? 'ok   ' : 'FAULT'} ${r.night.padEnd(24)} ${r.ended}; ${r.minutes} min of the night, ${r.legs.length} legs, ${r.wall} s here; ${r.terminals} terminals, ${r.maps} maps, ${r.hurts} hurts, ${r.deaths} deaths (his errand: ${r.died}), ${r.reloads} reloads; longest step ${r.longest} ms; heap ${r.legs[0]?.heap ?? '-'} to ${r.legs.at(-1)?.heap ?? '-'} MB, textures ${r.legs[0]?.card.textures ?? '-'} to ${r.legs.at(-1)?.card.textures ?? '-'}`
-const faultLines = (r: Row): string => r.faults.map((f) => `        second ${f.second}, ${f.leg}: ${f.what}\n          last: ${f.last || 'nothing'}${f.kept === null ? '' : `\n          again: node tools/play/pageNight.ts again ${f.kept}`}`).join('\n')
+const faultLines = (r: Row): string => r.faults.map((f) => `        second ${f.second}, ${f.leg}: ${f.what}\n          last: ${f.last || 'nothing'}${f.kept === null ? '' : `\n          again: node tools/play/pageNight.ts again ${f.kept} [--zone]`}`).join('\n')
 
+type Tape = readonly (readonly [number, string])[]
 /** `game`: what lies in the browser, as the page of his games has it; a zoo that falls is none, and has its `night` whole. */
-interface Kept { readonly fault: { readonly what: string; readonly night: string; readonly tick: number; readonly tape: readonly (readonly [number, string])[] }; readonly game?: string; readonly night?: string }
+interface Kept { readonly fault: { readonly what: string; readonly night: string; readonly tick: number; readonly tape: Tape }; readonly game?: string; readonly night?: string; /** The same from where its zone began. */ readonly zone?: { readonly game: string; readonly tick: number; readonly tape: Tape } }
 /** A fault's kept night on a page of its own, and his hands from there on: what the page says then, and how long its longest step held it. */
-async function replayed(browser: Browser, file: string, { shot, profile = false, says = () => {} }: { readonly shot?: string; readonly profile?: boolean; readonly says?: (text: string) => void } = {}): Promise<Awaited<ReturnType<typeof Hands.again>>> {
-  const { fault, game, night } = JSON.parse(readFileSync(file, 'utf8')) as Kept
+async function replayed(browser: Browser, file: string, { shot, whole = false, profile = false, says = () => {} }: { readonly shot?: string; /** From where its zone began. */ readonly whole?: boolean; readonly profile?: boolean; readonly says?: (text: string) => void } = {}): Promise<Awaited<ReturnType<typeof Hands.again>>> {
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Kept, { night } = all, { game, tick, tape } = whole && all.zone !== undefined ? all.zone : { game: all.game, ...all.fault }
   const site = await serve(new Map([['/blank', BLANK], ...(night === undefined ? [] : [['/kept.json', night] as const])])), context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage()
   page.setDefaultTimeout(ANSWERS * 1000)
   page.on('pageerror', (e) => says(`PAGE ERROR ${e.stack ?? e.message}`))
@@ -551,7 +553,7 @@ async function replayed(browser: Browser, file: string, { shot, profile = false,
   await page.mouse.click(640, 200)
   // Its first pictures make all that stands there, which the night itself had made long before.
   await page.evaluate(() => window.__handClock!.redraw())
-  const spent = profile ? await profiled(page) : null, went = await page.evaluate(([tape, ticks]) => window.Night.again(tape, ticks), [fault.tape, (fault.tape.at(-1)?.[0] ?? fault.tick) - fault.tick + 120] as const)
+  const spent = profile ? await profiled(page) : null, went = await page.evaluate(([tape, ticks]) => window.Night.again(tape, ticks), [tape, (tape.at(-1)?.[0] ?? tick) - tick + 120] as const)
   if (spent) await spent('what it all went to')
   if (shot !== undefined) await page.screenshot({ path: shot, type: 'jpeg', quality: 80 })
   await context.close()
@@ -559,9 +561,9 @@ async function replayed(browser: Browser, file: string, { shot, profile = false,
   return went
 }
 async function again(file: string): Promise<void> {
-  const { fault } = JSON.parse(readFileSync(file, 'utf8')) as Kept, browser = await launch(), shot = flag('shot', '')
-  console.log(`${fault.night}: ${fault.what}\n  from tick ${fault.tick}, ${fault.tape.length} inputs`)
-  const went = await replayed(browser, file, { ...(shot === '' ? {} : { shot }), profile: args.includes('--profile'), says: (text) => console.log(text) })
+  const { fault, zone } = JSON.parse(readFileSync(file, 'utf8')) as Kept, browser = await launch(), shot = flag('shot', ''), whole = args.includes('--zone') && zone !== undefined, from = whole ? zone : fault
+  console.log(`${fault.night}: ${fault.what}\n  from ${whole ? 'where its zone began' : `tick ${from.tick}`}, ${from.tape.length} inputs`)
+  const went = await replayed(browser, file, { ...(shot === '' ? {} : { shot }), whole, profile: args.includes('--profile'), says: (text) => console.log(text) })
   console.log(`  ${went.status === null ? 'the page says nothing' : `the page says: ${went.status}`}; its longest step took ${went.longest} ms, at tick ${went.at}`)
   await browser.close()
 }
