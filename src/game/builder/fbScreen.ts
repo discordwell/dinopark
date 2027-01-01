@@ -441,8 +441,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   /** The two ways to serve what is in the hand, for as long as it is there (wayPlates.ts platesHeld). */
   let platesAt: ReturnType<typeof zooPlates> = null, plates: readonly WayPlate[] = []
-  /** What is in the hand would bring a tunnel. */
-  let digs = false
+  /** What is in the hand would bring a tunnel; and he has held it over ground that takes it: the plates are there before that, and the map is not dark for them. */
+  let digs = false, pointed = false
   const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === plates[0]?.is ? 'first' : 'back') })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
@@ -1354,8 +1354,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
       // What brings a tunnel shows it, from when it is first held over ground that takes it till the hand is empty or he chooses the other way.
-      if (!m.held) digs = false
-      else if (plates.length) digs = plates.some((p) => p.on && p.is !== 'back')
+      if (!m.held) digs = pointed = false
+      else if (m.frame.hand?.choice?.first) pointed = true
+      if (pointed && plates.length) digs = plates.some((p) => p.on && p.is !== 'back')
       const own = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes)), goes = m.running.walking
       const base = goes ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? (goes.aside(e) ? [] : [e]) : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
       const inHand = hand ? hand.held.kind === 'moving' ? hand.held.id : m.park.nextId : -1
