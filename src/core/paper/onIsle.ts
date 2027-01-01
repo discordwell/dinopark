@@ -23,7 +23,7 @@ export interface OnIsle {
 /** The road's own places the land goes along with, as they are before a step and how far each goes in it, x and z by turns; and how much of the road each stands for, metres of the sheet as it is then. */
 interface Step { readonly at: Float64Array; readonly goes: Float64Array; readonly much: Float64Array }
 /** The arms of a road as the sheet has them: each one's line on the ground and its scale; what the ground is turned by and grown to (`x` along the ground's x, in sheet metres), and the steps that bend it from there. */
-export interface Laid { readonly arms: readonly { readonly line: readonly Vec2[]; readonly scale: number }[]; readonly x: Vec2; readonly steps: readonly Step[] }
+export interface Laid { readonly arms: readonly { readonly line: readonly Vec2[]; readonly scale: number; /** How the printed road lies to it, so far along it, radians. */ readonly turn: (along: number) => number }[]; readonly x: Vec2; readonly steps: readonly Step[] }
 
 const PRINT = {
   /** A place of the road every so many metres of the ground, and no farther apart than so much on the sheet: round some corners that runs twenty-five metres to one of the ground's. */
@@ -34,6 +34,8 @@ const PRINT = {
   steps: 60, after: 30, pulls: 0.35, most: 0.3,
   /** A place of the road takes the land with it by its distance to the power of three; within so many metres of the sheet no nearer one is more to it. */
   soft: 55,
+  /** So near a road's middle his arrow goes by how the printed road lies, and from so far off it on by how the land does. */
+  road: 8, land: 34,
   /** Less of the sheet than this to a metre of the ground, and the way it goes there says nothing. */
   says: 0.3,
   /** Two arms the sheet prints as one road keep so far apart on it, metres of the sheet, each on its own side: less than his ring is wide. They part and meet over so much of the ground. */
@@ -68,7 +70,7 @@ const wrapped = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
  * of the paper's, corner by corner, so that he comes to a corner on both at once; a road begun before that goes by its length, up to the fork and past it.
  */
 export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[], prints?: readonly Print[]): Laid {
-  const shared = fork === null ? 0 : together(ways), arms = lines.map((line, i) => ({ line, scale: metresOf(ways[i]!) / Math.max(1, metresOf(line)) }))
+  const shared = fork === null ? 0 : together(ways)
   // ---- the places of each arm, on the ground and on the print
   const laid = lines.map((line, i) => {
     const way = ways[i]!, long = metresOf(line), far = metresOf(way), parts = fork === null ? null : offLine(line, fork).along, n = Math.max(2, Math.round(long / PRINT.every))
@@ -79,7 +81,11 @@ export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | nul
       return scale(Array.from({ length: 2 * k + 1 }, (_, j) => pointAlong(way, m(s + (by * (j - k)) / k)).at).reduce(add), 1 / (2 * k + 1))
     }
     const along = [0, ...Array.from({ length: n }, (_, k) => { const [a, b] = [(long * k) / n, (long * (k + 1)) / n], parts = Math.max(1, Math.ceil((m(b) - m(a)) / PRINT.onSheet)); return Array.from({ length: parts }, (_, q) => a + ((b - a) * (q + 1)) / parts) }).flat()]
-    return { long, parts: parts ?? 0, along, on: along.map((s) => pointAlong(line, s).at), to: along.map(onWay) }
+    const turn = (s: number): number => {
+      const g = pointAlong(line, s).along, [a, b] = [Math.max(0, s - 5), Math.min(long, s + 5)], q = sub(onWay(b), onWay(a)), at = distance(onWay(b), onWay(a)) < 1 ? pointAlong(way, m(s)).along : q
+      return wrapped(exact.atan2(at.z, at.x) - exact.atan2(g.z, g.x))
+    }
+    return { arm: { line, scale: far / Math.max(1, long), turn }, long, parts: parts ?? 0, along, on: along.map((s) => pointAlong(line, s).at), to: along.map(onWay) }
   })
   // ---- of arms that run on one printed road each keeps to its own side of it, as they lie beside one another on the ground
   const sides = fork === null ? [] : sidesOf(lines, fork)
@@ -122,21 +128,17 @@ export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | nul
   })
   const edges = bent.flatMap((b) => b.edges), turned = edges.reduce((n, e) => n + e.turns, 0) / edges.length, { grown } = PRINT, x: Vec2 = { x: grown * exact.cos(turned), z: grown * exact.sin(turned) }
   const start = (p: Vec2): Vec2 => ({ x: p.x * x.x - p.z * x.z, z: p.x * x.z + p.z * x.x })
-  /** All their places, `share` of the way from the ground's shape to the print's. */
-  const shape = (share: number): Float64Array => {
-    const out: number[] = []
-    for (const [i, b] of bent.entries()) {
-      const aside = beside[i]!
-      let at = add(scale(start(b.from), 1 - share), scale(b.to, share))
-      if (b.first === 0) out.push(at.x, at.z)
-      b.edges.forEach((e, k) => {
-        const a = e.lies + turned + (e.turns - turned) * share, long = (1 - share) * grown * e.ground + share * e.paper
-        at = { x: at.x + long * exact.cos(a), z: at.z + long * exact.sin(a) }
-        if (k + 1 >= b.first) out.push(at.x + share * aside[k + 1]!.x, at.z + share * aside[k + 1]!.z)
-      })
-    }
-    return Float64Array.from(out)
+  /** The places of one arm, `share` of the way from the ground's shape to the print's, length by length. */
+  const bends = (b: Bent, share: number): readonly Vec2[] => {
+    let at = add(scale(start(b.from), 1 - share), scale(b.to, share))
+    return [at, ...b.edges.map((e) => {
+      const a = e.lies + turned + (e.turns - turned) * share, long = (1 - share) * grown * e.ground + share * e.paper
+      return (at = { x: at.x + long * exact.cos(a), z: at.z + long * exact.sin(a) })
+    })]
   }
+  /** And what is wanting at the end of it to the print itself, and to its own side of that: it comes in with it. */
+  const wants = bent.map((b, i) => bends(b, 1).map((p, k) => sub(add(laid[i]!.to[k]!, beside[i]![k]!), p)))
+  const shape = (share: number): Float64Array => Float64Array.from(bent.flatMap((b, i) => bends(b, share).flatMap((p, k) => (k < b.first ? [] : [p.x + share * wants[i]![k]!.x, p.z + share * wants[i]![k]!.z]))))
   /** To which of its arm's neighbours each place has the road run on. */
   const runs = bent.flatMap((b, i) => Array.from({ length: b.edges.length + 1 - b.first }, (_, k) => ({ i, k }))), muchOf = (at: Float64Array): Float64Array => Float64Array.from(runs, (_, k) => { let sum = 0; for (const o of [k - 1, k + 1]) if (runs[o]?.i === runs[k]!.i) sum += exact.hypot2(at[2 * k]! - at[2 * o]!, at[2 * k + 1]! - at[2 * o + 1]!) / 2; return sum })
   const steps: Step[] = []
@@ -150,7 +152,7 @@ export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | nul
     steps.push(step)
     ;[was, at] = [next, moved]
   }
-  return { arms, x, steps }
+  return { arms: laid.map((l) => l.arm), x, steps }
 }
 
 /** The arms from left to right as he comes to the fork. */
@@ -179,8 +181,14 @@ export function placeOnIsle(laid: Laid, p: Vec2): OnIsle {
   return { at: bentTo(laid, p), scale: each.reduce((n, e) => n + e.scale * e.v, 0) / near, off: Math.min(...each.map((e) => e.d)) }
 }
 
-/** The way one who stands at `p` and looks along `look` (a unit step) looks on the sheet, radians from east to south: the way the ring would go. */
+/**
+ * The way one who stands at `p` and looks along `look` (a unit step) looks on the sheet, radians from east to south: the way the ring would go, as the land lies there; and by a road, the nearer the more, as the printed one lies to it, for
+ * where the sheet has a metre for ten of the road's the ring all but stands and its way says nothing.
+ */
 export function looksOnIsle(laid: Laid, p: Vec2, look: Vec2): number {
-  const [a, b] = [-0.5, 0.5].map((m) => bentTo(laid, add(p, scale(look, m)))) as [Vec2, Vec2]
-  return exact.atan2(b.z - a.z, b.x - a.x)
+  const h = 0.5, o = bentTo(laid, p), x = sub(bentTo(laid, add(p, { x: h, z: 0 })), o), z = sub(bentTo(laid, add(p, { x: 0, z: h })), o)
+  // The land's turn there, and how far to a side of that its slant has this look: less than a right angle, for it is nowhere mirrored. So only the turn is brought over to the road's, and the arrow goes round with him wherever he stands.
+  const land = exact.atan2(x.z - z.x, x.x + z.z), own = exact.atan2(look.z, look.x), slant = wrapped(exact.atan2(x.z * look.x + z.z * look.z, x.x * look.x + z.x * look.z) - own - land)
+  const { a, off } = laid.arms.map((q) => ({ a: q, off: offLine(q.line, p) })).sort((q, r) => q.off.d - r.off.d)[0]!, road = Math.max(0, Math.min(1, (PRINT.land - off.d) / (PRINT.land - PRINT.road)))
+  return wrapped(own + land + slant * (1 - road) + (road === 0 ? 0 : wrapped(a.turn(off.along) - land) * road))
 }
