@@ -521,12 +521,12 @@ function digToHungry(draft: Draft, yard: FbBuilding): { readonly cells: readonly
   }
   return done
 }
-/** The staff path to a pen that has none, if keepers feed it over that; null where its back takes none, and where it would be too far: nobody pays for a way that feeds nobody (serves.ts). */
+/** The staff path to a pen that has none, if keepers feed it over that; null where its back takes none, and where it would be too far: nobody pays for a way that feeds nobody (serves.ts). The zoo by the button has its paths to all of them, as it always did. */
 function laneTo(draft: Draft, pen: FbPen): Way | null {
   const { back } = penEnds(pen)
   if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge' || isSolid(draft.kind[back]!) || isLane(draft.kind[back]!)) return null
   const route = wayTo(draft, 'lane', back), way = route && laneOff(draft, draft, back, route)
-  if (!way) return null
+  if (!way || !draft.sightlines) return way
   const then = draftOf(draft)
   layRoute(then, 'lane', way)
   const steps = stepsTo(fedFrom(then), pen)

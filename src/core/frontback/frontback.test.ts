@@ -221,8 +221,7 @@ describe('moves and sales (04 3.9)', () => {
     const pen = p.pens.find((x) => x.id === 3)!
     const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
     if (!moved.ok) throw new Error('refused')
-    // And 1.8 since the first staff paths go only to the pens they feed (2027-01-01): that park has fewer of them.
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(1.8)
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.4)
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
