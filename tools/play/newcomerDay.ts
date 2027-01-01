@@ -37,7 +37,7 @@ const MONTHS = 12, ESCAPES = 3
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
 interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
 /** How the park stood. `month`: since the first, March of year 1, which is 0, through zoo and island; -1 where no date stands. */
-interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly window: boolean; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
+interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
 interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
 interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
 
@@ -86,7 +86,7 @@ const STANDS = String.raw`(had) => {
   return {
     where: z ? 'zoo' : a ? 'island' : window.__dino ? 'night' : 'between', month, date, cash: text('.b-purse'), guests: text('.b-guests'), speed: document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? '', control: !!(z ?? a)?.control(),
     inbox: text('.b-key.post'), news: text('.b-news'), seat: [...document.querySelectorAll('.b-bar .b-key')].map((b) => b.dataset.tip).filter(Boolean),
-    acts: isles.length, rating: text('.b-rating'), window: !!document.querySelector('.b-win:not([hidden]) header, .b-letter.open'), did: [...entries.slice(had.entries), ...pressed, ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
+    acts: isles.length, rating: text('.b-rating'), did: [...entries.slice(had.entries), ...pressed, ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
   };
 }`
 
@@ -237,32 +237,38 @@ function read(from: number, to: number): void {
   }
 }
 
-/** What a move was for. `built`: his hand changed the park in it, or it stands in the game's own log as his; `read`: a window or a letter was open at its end; `waited`: he let it run with his hand still; `looked`: all else. */
+/** What a move was for. `built`: his hand changed the park in it, or he had something from a tray in it and was finding the place; `read`: a window of the bar, a letter or a card stood open; `waited`: he let it run for five seconds or more; `looked`: all else. */
 type For = 'built' | 'read' | 'looked' | 'waited' | 'escape'
 const FORS: readonly For[] = ['built', 'looked', 'read', 'waited', 'escape']
-const acts = (l: Row): readonly string[] => l.truth.did.filter((x) => x.includes('"kind":"act"') || x.includes('"kind":"stay"'))
-function wasFor(l: Row): For {
-  if (l.truth.control) return 'escape'
-  if (acts(l).length > 0) return 'built'
-  const still = (l.move.do ?? 'rest') === 'rest' && !l.move.hold?.length && !l.move.type
-  return still && l.took >= 5 ? 'waited' : l.truth.window ? 'read' : still && l.took >= 3 ? 'waited' : 'looked'
+const acts = (l: Row): readonly string[] => l.truth.did.filter((x) => x.includes('"kind":"act"') && !x.includes('"type":"look"'))
+/** By where he pressed on the page of 1280 x 720, and not by what the page says of itself: the signs of the bar at its left open a tray, the rest of it opens windows; a press in the tray takes something into the hand, and Escape, or the bar, puts it down. */
+function wasFor(all: readonly Row[]): readonly For[] {
+  let now: 'looked' | 'built' | 'read' = 'looked', tray = false
+  return all.map((l) => {
+    const { at, key } = l.move, press = l.move.do === 'click' || l.move.do === 'doubleclick', [x, y] = at ?? [0, 0]
+    if (key !== undefined && /^esc/i.test(key)) { now = 'looked'; tray = false }
+    if (press && y >= 676) { tray = x < 258; now = tray || (x >= 1124 && x < 1236) ? (tray ? 'looked' : now) : 'read' }
+    else if (press && y >= 564 && (tray || now !== 'read')) now = 'built'
+    else if (press && l.truth.did.some((d) => d.includes('"type":"look"'))) now = 'read'
+    return l.truth.control ? 'escape' : acts(l).length > 0 ? 'built' : l.took >= 5 && l.truth.speed !== 'Pause (Space)' ? 'waited' : now
+  })
 }
 
 /** A line a month: money, guests, what he had, what he built, and the seconds of each kind; then the longest stretches between two decisions. */
 function spent(): void {
-  const all = rows(), months = new Map<string, Row[]>()
+  const all = rows(), kinds = wasFor(all), kind = new Map(all.map((l, i) => [l.n, kinds[i]!])), months = new Map<string, Row[]>()
   for (const l of all) months.set(l.truth.date || l.truth.where, [...(months.get(l.truth.date || l.truth.where) ?? []), l])
   const total: Record<For, number> = { built: 0, looked: 0, read: 0, waited: 0, escape: 0 }
   for (const [date, of] of months) {
     const s: Record<For, number> = { built: 0, looked: 0, read: 0, waited: 0, escape: 0 }, last = of.at(-1)!.truth
-    for (const l of of) { s[wasFor(l)] += l.took; total[wasFor(l)] += l.took }
+    for (const l of of) { s[kind.get(l.n)!] += l.took; total[kind.get(l.n)!] += l.took }
     const did = of.flatMap((l) => acts(l)).map((x) => /"type":"([a-zA-Z]+)"(?:,"(?:species|kind)":"([a-zA-Z]+)")?/.exec(x)).map((m) => (m ? m[2] ?? m[1]! : '?')), n = new Map<string, number>()
     for (const d of did) n.set(d, (n.get(d) ?? 0) + 1)
     console.log(`${date}: ${last.cash}, ${last.guests} guests, rated ${last.rating ?? '?'}; ${Object.entries(last.counts).map(([k, v]) => `${v} ${k}`).join(', ')} | ${[...n].map(([k, v]) => (v > 1 ? `${k} x${v}` : k)).join(', ') || 'built nothing'} | ${FORS.filter((f) => s[f] >= 1).map((f) => `${f} ${Math.round(s[f])} s`).join(', ')} | pictures ${of[0]!.n}-${of.at(-1)!.n}`)
   }
   const sum = FORS.reduce((x, f) => x + total[f], 0)
   console.log(`in all ${Math.round(sum)} s: ${FORS.map((f) => `${f} ${Math.round((100 * total[f]) / sum)} %`).join(', ')}`)
-  const at = all.filter((l) => wasFor(l) === 'built' || wasFor(l) === 'escape'), gaps = at.slice(1).map((l, i) => ({ from: at[i]!, to: l, s: l.second - l.took - at[i]!.second }))
+  const at = all.filter((l) => acts(l).length > 0 || l.truth.control || l.truth.did.some((d) => /"kind":"(open|further|storm)"/.test(d))), gaps = at.slice(1).map((l, i) => ({ from: at[i]!, to: l, s: l.second - l.took - at[i]!.second }))
   for (const g of gaps.sort((a, b) => b.s - a.s).slice(0, 3)) console.log(`${Math.round(g.s)} s with no decision: pictures ${g.from.n} to ${g.to.n}, ${g.from.truth.date} to ${g.to.truth.date}, with ${g.from.truth.cash} to ${g.to.truth.cash}`)
 }
 
