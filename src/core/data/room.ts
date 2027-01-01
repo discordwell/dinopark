@@ -227,11 +227,10 @@ export const ARCH = { seconds: 3.4, reachMetres: 1.5 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
- * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
- * within `degrees` of its own of the middle of your look and nearer to it than any lit bed. `eye` (R348, the coordinating session's, 2026-12-24): after so many `misses` from the hip at an
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `eye` (R348, the coordinating session's, 2026-12-24): after so many `misses` from the hip at an
  * animal seen within `metres` and `degrees` of the look, and no later than `withinSeconds` after the last of them, once nothing hunts you. Undo: `misses` Infinity.
  */
-export const FIRST_TIMES = { /** 594: so long after his hand has closed on it he says what a bandage is; not of one taken longer ago than twice that and a half. */ rollSeconds: 0.7, degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
+export const FIRST_TIMES = { /** 594: so long after his hand has closed on it he says what a bandage is; not of one taken longer ago than twice that and a half. */ rollSeconds: 0.7, degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
 
 /** 342, 361: how one of his men is heard of before any has come for him (breach/menHeard.ts): so many seconds of his night after the roll call, or after the one before; with nothing after him for `calm` seconds, no hunter nearer than `clear` metres, and not so soon after he has woken. [guess] all. */
 export const MEN_HEARD = { after: [150, 420, 600, 720], calm: 15, clear: 30, woke: 25 } as const

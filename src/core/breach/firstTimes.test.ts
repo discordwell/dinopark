@@ -1,11 +1,13 @@
 /** R266: the night has you say what you are there for where it comes up, each thing once, and nothing of it before its time. */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { FirstTime } from '../../contract/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { fromCheckpoint, hold, type Played } from '../scripted/roomBot.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { spoken } from '../view/speech.ts'
 import { FIRST_TIMES } from '../data/room.ts'
+import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { stepFirstTimes } from './firstTimes.ts'
 import { youSee } from '../ground/sight.ts'
 
@@ -34,14 +36,13 @@ describe('the first time', () => {
     expect(firsts(hold(put(start.act, at.from, away), 0.2))).not.toContain('low')
   })
 
-  it('the way down is before you, it is named, but only once the night has turned on the rooms', () => {
-    const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }, w = start.act.level.rooms!.flatMap((r) => r.ways)[0]!, night = start.act.breach.mapNight!
-    expect(firsts(hold(put(start.act, w.door.before, w.door.at, alone), 0.3))).toEqual([])
-    const p = hold(put(start.act, w.door.before, w.door.at, { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }), 0.3)
-    expect(firsts(p)).toEqual(['hatch'])
-    // Fresh player one-2, 2026-12-23: "There. The hatch" was said as she looked at the lamp over the bed beside it, and she pressed E at the straw: it is said of what lies in the middle of his look.
-    const away = { x: 2 * w.door.before.x - w.door.at.x, z: 2 * w.door.before.z - w.door.at.z }
-    expect(firsts(hold(put(start.act, w.door.before, away, { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }), 0.1))).not.toContain('hatch')
+  it('before a way down he says nothing; and a night kept from when he did still opens (the owner, 2026-12-31)', () => {
+    const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }, w = start.act.level.rooms!.flatMap((r) => r.ways)[0]!, night = start.act.breach.mapNight!, lockdown = { tick: start.act.breach.tick, at: 'airfield' as const }
+    const before = put(start.act, w.door.before, w.door.at, { ...alone, mapNight: { ...night, lockdown } })
+    expect(firsts(hold(before, 0.3))).toEqual([])
+    const said = { ...before.act, breach: { ...before.act.breach, rooms: { ...before.act.breach.rooms!, first: ['low', 'hatch'] as unknown as readonly FirstTime[] } } }, back = openNight(encodeNight(said, 0), start.act)!
+    expect(back.breach.rooms!.first).toContain('low')
+    expect(firsts(hold({ ...before, act: back }, 0.3))).toEqual([])
   })
 
   // R348: of 41 rounds four fresh players fired, 40 went from the hip; only the settings named the button.
