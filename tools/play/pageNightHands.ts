@@ -14,7 +14,7 @@ import { veilOf } from '../../src/core/journey/clock.ts'
 import { encodeNight } from '../../src/core/keep/nightKeep.ts'
 import { player, type Way } from './waysPlayer.ts'
 
-interface Window_ { readonly __wall: () => number; readonly __gl: GlCount; readonly __own: { waits: number }; readonly gc?: () => void }
+interface Window_ { readonly __wall: () => number; readonly __gl: GlCount; readonly __own: { waits: number; sounds: number }; readonly gc?: () => void }
 const page = window as unknown as Window_
 /** What of the card is held now: made and neither given back nor let go of by the browser. */
 export interface GlCount { readonly textures: number; readonly buffers: number; readonly programs: number; readonly surfaces: number }
@@ -119,6 +119,8 @@ const most = (v: number, m: number): number => Math.max(-m, Math.min(m, v))
 const LOOKS = TICK_HZ, MAP_UP = 2 * TICK_HZ, DIES_IN = 150 * TICK_HZ
 
 const isFree = (b: BreachState): boolean => b.opening === null && b.player.inside === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
+/** His last shot is less than a second old. */
+const fired = (b: BreachState): boolean => b.hands?.shotAt !== undefined && (b.tick as number) - (b.hands.shotAt as number) < TICK_HZ
 const nearest = (b: BreachState): { readonly at: Vec2; readonly metres: number } | null =>
   b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && b.prowl?.some((m) => m.pack === a.pack) === true).map((a) => ({ at: a.at, metres: distance(a.at, b.player.at) })).sort((p, q) => p.metres - q.metres)[0] ?? null
 
@@ -147,8 +149,10 @@ function errand(act: BreachAct, e: Errands, dies: boolean): FirstPersonInput | n
     if (tick - e.diesAt > DIES_IN || close === null) { e.dies = 'lives'; return null }
     if (b.player.underground !== null) return null
     if (close.metres < 5) return { ...IDLE_INPUT, yawDelta: most(turnOf(b, close.at), 0.3) }
+    // A shot calls them from far off; one each six seconds, into the air.
+    if (close.metres > 25 && b.armed && (tick - e.diesAt) % (6 * TICK_HZ) < 24) return { ...IDLE_INPUT, pitchDelta: most(1 - b.player.pitch, 0.25), fire: b.player.pitch > 0.7 && (tick - e.diesAt) % (6 * TICK_HZ) < 20 && !fired(b) }
     const aim = onwardTo(level, { ...b.player.at, y: feetOf(level, b.player) }, { ...close.at, y: feetOf(level, b.player) })?.aim ?? close.at
-    return { ...IDLE_INPUT, moveZ: 1, sprint: true, yawDelta: most(turnOf(b, aim), 0.4) }
+    return { ...IDLE_INPUT, moveZ: 1, sprint: true, yawDelta: most(turnOf(b, aim), 0.4), pitchDelta: most(-b.player.pitch, 0.25) }
   }
   return null
 }
@@ -195,7 +199,7 @@ export interface Said {
   readonly wants: string
 }
 
-export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** In which leg, counted from one, he goes to his death; 0: in none. */ readonly diesIn: number; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
+export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** From which zone on, counted from one, he goes to his death: in each leg once, till he has had it; 0: in none. */ readonly diesIn: number; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
 
 const hands = new Hands()
 let spells = 0, wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, looked: Vec2 = { x: 0, z: 0 }, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
@@ -240,7 +244,7 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
       if (ran > 0) return say()
     }
     if (past.length === 0 || b.tick - past.at(-1)!.act.breach.tick >= PAST_EVERY) past = [...past.slice(-4), { act: game, did: b.tick }]
-    const thinks = page.__wall(), dies = diesIn > 0 && (game.journey?.seen.length ?? 1) === diesIn && died === 'not asked', was = errands.terminal, mapWas = errands.map
+    const thinks = page.__wall(), dies = diesIn > 0 && (game.journey?.seen.length ?? 1) >= diesIn && died !== 'did', was = errands.terminal, mapWas = errands.map
     const want = (sees ? errand(game, errands, dies) : null) ?? mind(game, b.tick - stood.since)
     wanted = want
     if (was > 0 && errands.terminal === -1) terminals++
@@ -297,6 +301,14 @@ export function holds(): { readonly heap: number; readonly card: GlCount } {
   return { heap: Math.round((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1e5) / 10, card: { ...page.__gl } }
 }
 export const letGo = (): void => hands.letGo()
+/** He looks at another tab for so many seconds: no picture is drawn and the clock goes on. What the first one after it takes of the page, milliseconds, and how many sounds begin in it. */
+export async function away(seconds: number): Promise<{ readonly ms: number; readonly sounds: number }> {
+  hands.letGo()
+  const from = page.__wall(), had = page.__own.sounds
+  page.__own.waits = 0
+  await window.__handClock!.run(1, 1, seconds * 1000)
+  return { ms: Math.round(page.__wall() - from - page.__own.waits), sounds: page.__own.sounds - had }
+}
 
 /** What his hands did, done again at the same ticks: a fault's own way to it (pageNight.ts `again`). */
 export async function again(tape: readonly Did[], ticks: number): Promise<{ readonly status: Said['status']; readonly longest: number; readonly at: number }> {

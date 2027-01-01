@@ -58,6 +58,8 @@ const GL = flag('gl', process.platform === 'linux' ? 'egl' : 'swiftshader')
 /** Seconds the page has for one answer; a step of its own may take, milliseconds; pictures in a row that may be black, or the same while he walks. */
 const ANSWERS = 180, STEP_MS = 1000, BLACK = 5, STILL = 4
 /** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; metres he walked meanwhile. */
+/** Seconds he looks at another tab, and how many sounds may begin as he comes back (an ordinary picture has some tens). */
+const AWAY = { seconds: 600, sounds: 1000 }
 const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = args.includes('--pace') ? 1 : 8
@@ -87,7 +89,7 @@ async function serve(more: ReadonlyMap<string, string>): Promise<{ readonly base
 /** Runs in the page before its scripts: the browser's own clock for the tool, what lies on the card, and how long the page waited for it. */
 function counts(): void {
   const w = window as unknown as Record<string, unknown>, now = Performance.prototype.now, wall = (): number => now.call(performance)
-  const held: Record<string, number> = { textures: 0, buffers: 0, programs: 0, surfaces: 0 }, own = { waits: 0 }
+  const held: Record<string, number> = { textures: 0, buffers: 0, programs: 0, surfaces: 0 }, own = { waits: 0, sounds: 0 }
   Object.assign(w, { __wall: wall, __gl: held, __own: own })
   let s = 20270101
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 2 ** 32)
@@ -116,6 +118,8 @@ function quickSound(times: number): void {
   const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!.get!, contexts: BaseAudioContext[] = [], Made = window.AudioContext
   // Nobody hears it, and at a loudspeaker's own rate it takes as much of the machine as the night does.
   window.AudioContext = class extends Made { constructor(how: AudioContextOptions = {}) { super(times === 1 ? how : { ...how, sampleRate: 8000 }); contexts.push(this) } }
+  const own = (window as unknown as { __own: { sounds: number } }).__own, makers = window as unknown as Record<string, new (...a: unknown[]) => object>
+  for (const name of ['OscillatorNode', 'AudioBufferSourceNode']) { const Was = makers[name]!; makers[name] = class extends Was { constructor(...a: unknown[]) { super(...a); own.sounds++ } } }
   const at = (t: number): number => (contexts.length === 0 ? t : (real.call(contexts[0]) as number) + Math.max(0, t - performance.now() / 1000) / times)
   const turns = (of: object, name: string, how: (a: number[]) => number[]): void => { const it = of as Record<string, (...a: unknown[]) => unknown>, was = it[name]!; it[name] = function (...a) { return was.apply(this, how(a as number[])) } }
   const P = AudioParam.prototype, S = AudioScheduledSourceNode.prototype, B = AudioBufferSourceNode.prototype
@@ -139,8 +143,7 @@ async function handsScript(): Promise<string> {
 
 const launch = (): Promise<Browser> => chromium.launch({
   channel: 'chromium',
-  // As a person's browser says it is, or the page makes its simpler forms at once and never in their worker (src/game/main.ts).
-  args: [...(GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu']), '--disable-blink-features=AutomationControlled', '--js-flags=--expose-gc', '--enable-precise-memory-info', /* A machine with no loudspeaker: the sound is made all the same. */ '--disable-audio-output', '--autoplay-policy=no-user-gesture-required'],
+  args: [...(GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu']), '--js-flags=--expose-gc', '--enable-precise-memory-info', /* A machine with no loudspeaker: the sound is made all the same. */ '--disable-audio-output', '--autoplay-policy=no-user-gesture-required'],
   env: { ...process.env, ...(GL === 'swiftshader' ? {} : { LIBGL_ALWAYS_SOFTWARE: '1', /* Threads of the card's: few pictures are drawn, and several nights go side by side. */ LP_NUM_THREADS: flag('card-threads', '2') }) } as Record<string, string>,
 })
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
@@ -313,7 +316,12 @@ async function playOne(asked: Asked): Promise<Row> {
     }
   }
   const shot = async (what: string): Promise<void> => { if (args.includes('--shots')) await page.screenshot({ path: join(dir, `${String(Math.round(ticks / 30)).padStart(5, '0')}-${what.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 }) }
-  const opened = async (): Promise<void> => { await until('the night', () => window.__dino?.ready === true, 300); await page.addScriptTag({ content: script }); await page.evaluate(() => (window as unknown as { __evenly?: { hold(at: object): void } }).__evenly?.hold({ page: 0, card: 0, form: 1 })) }
+  const opened = async (): Promise<void> => { await until('the night', () => window.__dino?.ready === true, 300); await page.addScriptTag({ content: script }); await page.evaluate(() => {
+      // Each thing in the form its size asks for, made in their worker as for a person: with a tool the page makes them at once, or none (src/game/main.ts). Every picture is drawn: what the page leaves out on a slow machine (gfx/even) is off.
+      const w = window as unknown as { readonly __evenly?: { hold(at: object): void }; readonly __forms?: { atOnce: boolean } }
+      w.__evenly?.hold({ page: 0, card: 0, form: 1 })
+      if (w.__forms) w.__forms.atOnce = false
+    }) }
   /** The title stands before a kept game, and its first button goes on with it. */
   const goesOn = async (): Promise<void> => {
     await until('the title', () => document.querySelector('.plate button.go') !== null, 60)
@@ -378,9 +386,9 @@ async function playOne(asked: Asked): Promise<Row> {
     if (GONE) { site.gone = true; say('a new version is out: the scripts of this one are gone') }
     site.asked.length = 0
     const paceFrom = Date.now()
-    let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null
+    let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null, wasAway = false
     for (;;) {
-      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' ? 1 : 2, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
+      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' || asked.by === 'zones' ? 1 : asked.by === 'cut' || asked.by === 'break' ? 2 : 0, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
       if (s.leg !== now) { if (legs.length > 0) { legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10 } now = s.leg; legTicks = 0; reloadAt = -1 }
       ticks += s.ticks; legTicks += s.ticks
       hurts += s.hurts - (said?.hurts ?? 0); deaths += s.told.deaths - (said?.told.deaths ?? 0); terminals += s.told.terminals - (said?.told.terminals ?? 0); maps += s.told.maps - (said?.told.maps ?? 0)
@@ -411,6 +419,13 @@ async function playOne(asked: Asked): Promise<Row> {
       // In the middle of the second area, and on the road after it; in the short form on the road between the two.
       if ((asked.by === 'break' ? /^2:/.test(now) && legTicks > 75 * 30 : asked.by === 'zones' && /^1:road/.test(now) && legTicks > 20 * 30) && reloadAt === -1 && s.where === 'on foot') { reloadAt = ticks; await leaves(); said = null; await hears() }
       // The scripted player's own fault, or a place that holds whoever comes there: his kept night tells which.
+      // On his first road he looks at another tab for a while. (What the sound made up for then held the page, and began all at once.)
+      if (!wasAway && /^1:road/.test(now) && legTicks > 40 * 30 && s.where === 'on foot') {
+        wasAway = true
+        const back = await answer('the first picture after another tab', page.evaluate((seconds) => window.Night.away(seconds), AWAY.seconds))
+        if (back.sounds > AWAY.sounds || back.ms > STEP_MS) await fault(`after ${AWAY.seconds / 60} minutes in another tab the first picture begins ${back.sounds} sounds and takes ${back.ms} ms`)
+        say(`${AWAY.seconds / 60} minutes in another tab: ${back.sounds} sounds begin and ${back.ms} ms go by as he comes back`)
+      }
       if (s.stands > 7 * 60 * 30 || legTicks > 30 * 60 * 30) { ended = `he finds no way on, ${now} at ${s.at.join(',')} (${await writes('stands', 'he finds no way on')}); he wants ${s.wants.slice(0, 200)}`; break }
       if (ticks > MOST_MINUTES * 1800 || wall() > MOST_WALL * 60) { ended = `given up after ${(ticks / 1800).toFixed(0)} minutes, on ${now}`; break }
     }
