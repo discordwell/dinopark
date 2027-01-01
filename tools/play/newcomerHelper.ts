@@ -94,6 +94,10 @@ export function serve(tools: readonly Tool[], call: (name: string, args: Record<
 
 // ---------------------------------------------------------------- one helper after the other
 
+/** How the command line says that the model was not let answer. */
+const REFUSED = 'safeguards flagged'
+/** What this helper has written in the notebook so far. */
+const noted = (dir: string, helper: number): string => (existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper (\d+), picture \d+, second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)].filter((m) => Number(m[1]) === helper).map((m) => m[2]!).join('\n\n') : '')
 interface Ended { readonly result?: string; readonly is_error?: boolean }
 export interface Played {
   readonly dir: string
@@ -120,21 +124,22 @@ export async function playOn(p: Played): Promise<void> {
     const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
     mkdirSync(home, { recursive: true })
     writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: p.hands(helper) } } }))
-    // One whose line to the model broke goes on in his own session.
+    // One whose line to the model broke goes on in his own session. One whose words were refused there begins a new one, with the same words and what he has written so far: resumed, he no longer sees what he was told (2027-01-01: B played on as if he had been told nothing). After three refusals nobody asks again: it is then the words that want changing (`--told`).
     let end: Ended | undefined
-    for (let tries = 0; tries < 6 && end === undefined; tries++) {
-      const text = existsSync(log) ? readFileSync(log, 'utf8') : '', session = /"session_id":"([0-9a-f-]+)"/.exec(text)?.[1]
+    for (let tries = 0, refused = 0; tries < 6 && refused < 3 && end === undefined; tries++) {
+      const text = existsSync(log) ? readFileSync(log, 'utf8') : '', session = text.lastIndexOf(REFUSED) > text.lastIndexOf('"subtype":"init"') ? undefined : [...text.matchAll(/"session_id":"([0-9a-f-]+)"/g)].at(-1)?.[1]
+      const own = session === undefined && text !== '' ? noted(dir, helper) : ''
       if (tries > 0) await new Promise((r) => setTimeout(r, 30_000 * tries))
       const said = await new Promise<string>((done) => {
         const c = spawn('claude', ['-p', ...(session === undefined ? [] : ['--resume', session]), '--model', flag('model', 'opus'), '--effort', flag('effort', 'high'), '--tools', '', '--strict-mcp-config', '--mcp-config', config, '--allowedTools', 'mcp__game__move,mcp__game__note', '--setting-sources', '', '--system-prompt', 'You are a person at home, playing a game.', '--output-format', 'stream-json', '--verbose'], { cwd: home, stdio: ['pipe', 'pipe', openSync(join(dir, 'helper.err'), 'a')] })
         let all = ''
         c.stdout!.on('data', (d: Buffer) => { all += d; appendFileSync(log, d) })
-        c.stdin!.end(session === undefined ? p.told + handed : 'The line was cut. Go on from where you were.')
+        c.stdin!.end(session !== undefined ? 'The line was cut. Go on from where you were.' : p.told + handed + (own === '' ? '' : `${handed === '' ? '\n\nSomebody has played before you and stopped here. This is what they wrote for you:' : '\n\nAnd after that, as they went on:'}\n\n${own}`))
         c.on('close', () => done(all))
       })
       const last = said.trim().split('\n').map((l) => { try { return JSON.parse(l) as Ended & { type: string } } catch { return null } }).filter((x) => x?.type === 'result').at(-1)
       if (last != null && last.is_error !== true && typeof last.result === 'string') end = last
-      else console.log(`${dir}: helper ${helper} broke off: ${String(last?.result ?? said.slice(-200)).slice(0, 200)}`)
+      else { if (String(last?.result).includes(REFUSED)) refused++; console.log(`${dir}: helper ${helper} broke off: ${String(last?.result ?? said.slice(-200)).slice(0, 200)}`) }
     }
     if (end === undefined) { process.exitCode = 1; return }
     writeFileSync(join(dir, `said-${helper}.md`), `${end.result}\n`)
