@@ -221,6 +221,29 @@ A whole night across an island on the built page, from the control room on, whos
 in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
 where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
 
+## A whole night on the built page
+
+```sh
+pnpm vite build
+node tools/play/pageNight.ts --short                                          # before each version goes out: under three minutes
+node tools/play/pageNight.ts 1225:18:sensible:cut 1226:14:squares:break 5:9:careful:zoo --jobs=3 --out=DIR
+node tools/play/pageNight.ts --islands=1225-1240 --days=14,18,24 --players=sensible,squares --jobs=3 --out=DIR
+node tools/play/pageNight.ts again DIR/NIGHT/fault-1.json --shot=x.jpg         # a fault's kept night opened on the page, and his inputs done again
+```
+
+A night played by keys and mouse on the page a player gets, by a scripted player who knows the way (`waysPlayer.ts`; his hands and eyes are `pageNightHands.ts`): every zone and road, each keepers' hall with a look at its terminal, the map up
+and down, a death, ten minutes in another tab, the page left by a reload in a zone and on a road, the town, the card, and the next morning. It fails on what stops the page or spoils it: an error of the page or of a worker, a line in the console, a
+picture that is black or frozen, a step of more than a second, a zone that never comes, memory that grows. A night takes eight to fifteen minutes and some 2.5 GB. A fault is one line with its second, its zone, his last
+twenty inputs and a game file from just before it, which "put back" on the page of the games opens as well. `--gone` takes the scripts from the server as the night begins, as a new version does that goes out meanwhile.
+
+`he finds no way on` is a question and no fault of the page: the scripted player stood for seven minutes, and `stands.json` is the night he stood in.
+
+It sees no more than that. Whether a picture is good, a sound right or a fight fair it does not say, and it has a software card: what a real one does is not here.
+
+```sh
+node tools/play/leftSame.ts 1226-1229 --every=20                              # a night left and opened again beside the same one that was not: the same to the bit, on every leg
+```
+
 ## The held map's circle and fan
 
 ```sh
