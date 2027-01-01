@@ -158,22 +158,21 @@ let seenMap = false
 
 const SMALL = { w: 64, h: 36 }
 const small = Object.assign(document.createElement('canvas'), { width: SMALL.w, height: SMALL.h }).getContext('2d', { willReadFrequently: true })!
-interface Seen { readonly most: number; readonly mean: number; readonly moved: number }
-let before: Uint8Array | null = null
+interface Seen { readonly most: number; readonly mean: number; /** Of its bytes, how many are others than in the last one; none: it stands still. */ readonly moved: number }
+let before: Uint8ClampedArray | null = null
 /** The picture as it was just drawn, small: how light its lightest spot is, how light it is, and how much of it is another than the last one. */
 function look(canvas: HTMLCanvasElement): Seen {
   small.drawImage(canvas, 0, 0, SMALL.w, SMALL.h)
-  const { data } = small.getImageData(0, 0, SMALL.w, SMALL.h), now = new Uint8Array(SMALL.w * SMALL.h)
-  let top = 0, sum = 0, other = 0
-  for (let i = 0; i < now.length; i++) {
-    const v = (data[4 * i]! * 3 + data[4 * i + 1]! * 6 + data[4 * i + 2]!) / 10
-    now[i] = v
+  const { data } = small.getImageData(0, 0, SMALL.w, SMALL.h)
+  let top = 0, sum = 0, moved = 0
+  for (let i = 0; i < data.length; i += 4) {
+    const v = (data[i]! * 3 + data[i + 1]! * 6 + data[i + 2]!) / 10
     top = Math.max(top, v)
     sum += v
-    if (before !== null) other += Math.abs(now[i]! - before[i]!)
   }
-  before = now
-  return { most: Math.round(top), mean: Math.round((sum / now.length) * 10) / 10, moved: Math.round((other / now.length) * 100) / 100 }
+  if (before !== null) for (let i = 0; i < data.length; i++) if (data[i] !== before[i]) moved++
+  before = data
+  return { most: Math.round(top), mean: Math.round((sum * 40) / data.length) / 10, moved }
 }
 
 /** A step that took long: how long in all, and how long of that the page waited for its card. */

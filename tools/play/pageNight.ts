@@ -57,11 +57,11 @@ const WAYS: readonly Way[] = ['driver', 'clever', 'run', 'sneak']
 const GL = flag('gl', process.platform === 'linux' ? 'egl' : 'swiftshader')
 /** Seconds the page has for one answer; a step of its own may take, milliseconds; pictures in a row that may be black, or the same while he walks. */
 const ANSWERS = 180, STEP_MS = 1000, BLACK = 5, STILL = 4
-/** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; how little of it is another when it stands still; metres he walked meanwhile. */
+/** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; metres he walked meanwhile. */
 const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = args.includes('--pace') ? 1 : 8
-const DARK_SECONDS = 75, DARKEST = 5, SAME = 0.02, WALKED = 1.5
+const DARK_SECONDS = 75, DARKEST = 5, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
 
@@ -145,21 +145,29 @@ const launch = (): Promise<Browser> => chromium.launch({
 })
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
-/** What the page's time goes to from now on, by function: asked, it says so and begins anew, the most first, their own time and with all they called (a build with --minify=false has their names). */
+/** What the page's time goes to from now on, by function: asked, it says so and begins anew, the most first, their own time and with all they called, and the same of the longest stretch it did not rest in (a build with --minify=false has their names). */
 async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.start')
   return async (why) => {
-    const { profile } = await cdp.send('Profiler.stop'), byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id] as const))), self = new Map<string, number>(), whole = new Map<string, number>()
+    const { profile } = await cdp.send('Profiler.stop'), byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id] as const)))
     const nameIs = (id: number): string => { const { functionName, url, lineNumber } = byId.get(id)!.callFrame; return `${functionName || '(no name)'} ${url.split('/').pop()}:${lineNumber}` }
-    profile.samples?.forEach((id, i) => {
-      const ms = (profile.timeDeltas?.[i] ?? 0) / 1000, seen = new Set<string>()
-      self.set(nameIs(id), (self.get(nameIs(id)) ?? 0) + ms)
-      for (let at: number | undefined = id; at !== undefined; at = up.get(at)) { const k = nameIs(at); if (!seen.has(k)) { seen.add(k); whole.set(k, (whole.get(k) ?? 0) + ms) } }
-    })
-    const top = (of: Map<string, number>, n: number): string => [...of].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, ms]) => `      ${ms.toFixed(0).padStart(6)} ms  ${k}`).join('\n')
-    console.log(`   ${why}\n     their own\n${top(self, 25)}\n     with what they called\n${top(whole, 40)}`)
+    const ids = profile.samples ?? [], took = (profile.timeDeltas ?? []).map((us) => us / 1000)
+    let best = { from: 0, to: 0, ms: 0 }, from = 0, ms = 0
+    ids.forEach((id, i) => { if (byId.get(id)!.callFrame.functionName === '(idle)') { from = i + 1; ms = 0 } else { ms += took[i]!; if (ms > best.ms) best = { from, to: i + 1, ms } } })
+    const told = (first: number, last: number): string => {
+      const self = new Map<string, number>(), whole = new Map<string, number>()
+      for (let i = first; i < last; i++) {
+        const seen = new Set<string>()
+        for (let at: number | undefined = ids[i]!; at !== undefined; at = up.get(at)) seen.add(nameIs(at))
+        self.set(nameIs(ids[i]!), (self.get(nameIs(ids[i]!)) ?? 0) + took[i]!)
+        for (const k of seen) whole.set(k, (whole.get(k) ?? 0) + took[i]!)
+      }
+      const top = (of: Map<string, number>, n: number): string => [...of].sort((x, y) => y[1] - x[1]).slice(0, n).map(([k, t]) => `      ${t.toFixed(0).padStart(6)} ms  ${k}`).join('\n')
+      return `     their own\n${top(self, 20)}\n     with what they called\n${top(whole, 34)}`
+    }
+    console.log(`   ${why}\n${told(0, ids.length)}\n   the longest stretch without a rest, ${best.ms.toFixed(0)} ms\n${told(best.from, best.to)}`)
     await cdp.send('Profiler.start')
   }
 }
@@ -335,7 +343,7 @@ async function playOne(asked: Asked): Promise<Row> {
       const dark = l.dark || l.veil > 0
       // What is dark for a reason says nothing, and where he does not get on a picture may be the same: neither ends what was counted.
       if (!dark) black = l.most <= DARKEST ? black + 1 : 0
-      if (l.moved >= SAME) same = 0
+      if (l.moved > 0) same = 0
       else if (!dark && l.walked > WALKED) same++
       for (const [is, what] of [[black === BLACK, `${BLACK} pictures in a row are black (the lightest spot ${l.most} of 255)`], [same === STILL, `${STILL} pictures in a row are the same while he walks (the lightest spot ${l.most} of 255)`]] as const) {
         if (!is) continue
