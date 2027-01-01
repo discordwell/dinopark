@@ -191,6 +191,16 @@ it('looks for a way a little each tick and finds the one it would have found at 
   expect(there).toBeGreaterThan(0)
 }, 300_000)
 
+/** Two nights in one thread are only a tool's (tools/play/leftSame.ts), and there a search was carried on over what the other had written: its steps led round in a ring, and it filled a list till that burst (2027-01-01). */
+it('looks for a way beside another that is looked for a little at a time, and each finds its own', () => {
+  const { level } = landing, places = level.prowl!.open!.map((r) => r.places[0]!.at), by = (): number => 0, gait = HUNTER('velociraptor', true)
+  const pairs = places.flatMap((from, i) => places.slice(i + 1).flatMap((to) => (distance(from, to) < AGAIN.hop ? [{ from, to }] : []))).slice(0, 6)
+  const whole = pairs.map(({ from, to }) => wayBetween(level, gait, from, to, 14000, by)), jobs = pairs.map(({ from, to }) => wayInSteps(level, gait, from, to, 14000, by))
+  // All were begun before one was over.
+  jobs.forEach((job) => job(100))
+  expect(jobs.map((job) => job(Infinity))).toEqual(whole)
+}, 300_000)
+
 it('has two that are alone find each other, and each is who it was', () => {
   const { level, breach: b } = landing, kinds = twoAlone(landing)!, one = kinds.find((x) => roundOf(level, x.m)!.ring.length > 0)!, two = kinds.find((x) => x !== one)!
   const names = [one, two].map(({ a }) => nameOf(landing, a)), by = roundOf(level, one.m)!.ring[0]!, far = level.prowl!.open!.map((r) => r.home).sort((p, q) => distance(q, by) - distance(p, by))[0]!
