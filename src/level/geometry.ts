@@ -16,6 +16,8 @@ import { groundAt } from '../core/ground/world.ts'
 import { inArea } from './built.ts'
 import { shapeBounds } from '../core/geom/shapes.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
+import { FOOTPRINTS } from '../core/data/footprints.ts'
+import { onRectangle } from '../core/land/bodies.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
@@ -336,7 +338,10 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       const a = inward(0, -half)
       const b = inward(OPENING_PLAN.tunnel.lengthMetres, half)
       box('bunker:tunnel', { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) }, true)
-      colliders.push({ id: 'bunker:dome', shape: { kind: 'circle', center: inward(OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres, 0), radius: (assetSpec('building.bunker').size[0] as number) / 2 }, blocksMove: true, blocksSight: true })
+      // As it is drawn, flat on eight sides with its door's posts out from the berm: a round one left the corners to walk into, and he stood in the wall and saw the room (2027-01-01); into the door as well, and there his hand was behind it.
+      const drawn = (id: string, print: string, at: Vec2): void => (FOOTPRINTS[print] ?? []).forEach(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], at, exact.atan2(out.x, out.z), 1).forEach((shape, k) => void colliders.push({ id: `bunker:${id}${i === 0 && k === 0 ? '' : `:${i}.${k}`}`, shape, blocksMove: true, blocksSight: true })))
+      drawn('dome', 'building.bunker:breached', inward(OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres, 0))
+      drawn('door', 'opening.door:closed', inward(0, 0))
       continue
     }
     // Walls where the building is drawn: a spare command center's dome, the strongpoint's square.

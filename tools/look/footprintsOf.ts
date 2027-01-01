@@ -5,36 +5,51 @@ import { getAsset, registerAssets } from '../../src/assets/registry.ts'
 import { tile as ink } from '../../src/assets/looks/brochure/ink.ts'
 import { HEART_PIECES } from '../../src/core/view/firstPersonView.ts'
 import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
+import { YARD } from '../../src/core/data/yard.ts'
 
 registerAssets(heartAssets)
 
+type Rect = readonly [x0: number, x1: number, z0: number, z1: number, high?: number, through?: 1]
+// Their faces stand a hand's breadth out from them.
+const DOCK: Rect = [YARD.dock.x[0] - 0.06, YARD.dock.x[1] + 0.06, YARD.dock.z[0], YARD.dock.z[1] + 0.06], STEPS: Rect = [YARD.steps.x - YARD.steps.half - 0.06, YARD.steps.x + YARD.steps.half + 0.06, YARD.dock.z[1], YARD.steps.foot + 0.06]
+
 /** What stands still in the night and had no body, or one unlike its picture, as the night poses it. */
-const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number }[] = [
+const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number;
+  /** As large as it stands at night, if not as it is drawn: what a man gets into, and what is at his knees and his head, is measured at that. */ readonly scale?: number; /** How high each piece of it is, and whether one sees through it, is written down with it. */ readonly measured?: true;
+  /** And what stands on a floor of it that one walks on, so high over its foot, metres of the world: a table by itself, `name@floor`. */ readonly floor?: number;
+  /** Ground of it that is a floor one walks on or the way up to one: nothing of that stands there in the table of its foot; in that of the floor nothing else does. */ readonly walks?: readonly Rect[] }[] = [
   // Lit it is furnished otherwise than dark.
   ...(['staffed', 'empty'] as const).map((clip) => ({ asset: 'station.security' as const, clip, inside: [-0.6, 1] as const, door: [-2.8, -1.1, 0.4, 3] as const })), { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
-  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.yard' }, { asset: 'building.visitor-center' },
+  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
+  // Twice as large as it is drawn. Cut at its drawn size until 2027-01-01, the walk of 1.2 m behind its store was a gap of 0.6 and filled, and its rails were walls.
+  { asset: 'building.yard', scale: YARD.scale, measured: true, walks: [DOCK, STEPS] }, { asset: 'building.yard', scale: YARD.scale, measured: true, floor: YARD.dock.high * YARD.scale, walks: [DOCK] },
+  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
   ...['halt', 'rideGate', 'jeepGate'].map((what) => ({ asset: 'building.heart' as const, variant: HEART_PIECES.indexOf(what) })),
 ]
-const C = 0.1
-const [KNEE, HEAD] = [0.5, 1.65]
+/** Metres of the world a cell. */
+const CELL = 0.1
+const [KNEES, HEADS] = [0.5, 1.65]
 /** Half as wide as what gets into a corner of it. */
-const BODY = 0.3
+const WIDE = 0.3
+/** One sees through what is no thicker than this and has so much open between his knees and his head, over so much of its length; and a piece goes on up over a gap no larger than `gap`, `most` at most. */
+const THROUGH = { thick: 0.5, open: 0.3, share: 0.6, gap: 0.8, most: 9 } as const
 /** Leaves, water, sky, and the flat painting a building far off is lost behind (frontage.ts). */
 const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brush, ink.garden, ink.water, ink.sky])
 
-type Rect = readonly [x0: number, x1: number, z0: number, z1: number]
+const within = (x: number, z: number, [x0, x1, z0, z1]: Rect): boolean => x > x0 && x < x1 && z > z0 && z < z1
 
-function rectangles(asset: AssetName, variant: number, clip: string | undefined, inside: readonly [number, number] | undefined, door: Rect | undefined, trunk: number | undefined): Rect[] {
+function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, measured, floor = 0, walks = [] }: (typeof DRAWN)[number]): Rect[] {
+  const C = CELL / scale, KNEE = (floor + KNEES) / scale, HEAD = (floor + HEADS) / scale, BODY = WIDE / scale, LEVELS = measured === true ? Math.ceil(THROUGH.most / CELL) : 0
   const made = getAsset(asset, assetSpec(asset).size, variant, 'breach')
   if (clip !== undefined && made.clips.includes(clip)) made.setPose(clip, clip === 'open' ? 99 : 0)
   made.root.updateMatrixWorld(true)
   const [w, , d] = assetSpec(asset).size
   const [nx, nz] = [Math.ceil(w / 2 / C) + 30, Math.ceil(d / 2 / C) + 30]
   const [cols, rows] = [2 * nx, 2 * nz]
-  const drawn = new Uint8Array(cols * rows)
+  const drawn = new Uint8Array(cols * rows), levels = new Uint8Array(cols * rows * LEVELS)
   const [a, b, c] = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
   made.root.traverse((o) => {
     const mesh = o as T.Mesh
@@ -50,12 +65,16 @@ function rectangles(asset: AssetName, variant: number, clip: string | undefined,
       const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), a.distanceTo(c)) / (C / 2)))
       for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) {
         const y = a.y + ((b.y - a.y) * u + (c.y - a.y) * v) / n
-        if (y < KNEE || y > HEAD) continue
+        if (measured !== true && (y < KNEE || y > HEAD)) continue
         const [x, z] = [a.x + ((b.x - a.x) * u + (c.x - a.x) * v) / n, a.z + ((b.z - a.z) * u + (c.z - a.z) * v) / n]
         if (trunk !== undefined && Math.hypot(x, z) > trunk) continue
-        if (door !== undefined && x > door[0] && x < door[1] && z > door[2] && z < door[3]) continue
+        if (door !== undefined && within(x, z, door)) continue
+        if (walks.length > 0 && walks.some((r) => within(x, z, r)) !== floor > 0) continue
         const [i, j] = [Math.floor(x / C) + nx, Math.floor(z / C) + nz]
-        if (i >= 0 && j >= 0 && i < cols && j < rows) drawn[j * cols + i] = 1
+        if (i < 0 || j < 0 || i >= cols || j >= rows) continue
+        const h = Math.floor((y - floor / scale) / C)
+        if (h >= 0 && h < LEVELS) levels[(j * cols + i) * LEVELS + h] = 1
+        if (y >= KNEE && y <= HEAD) drawn[j * cols + i] = 1
       }
     }
   })
@@ -102,19 +121,45 @@ function rectangles(asset: AssetName, variant: number, clip: string | undefined,
     // A building's last slivers are not worth a wall each.
     if (best.gain < (w * d > 100 ? 40 : 3)) break
     for (let j = best.j0; j < best.j1; j++) for (let i = best.i0; i < best.i1; i++) left[j * cols + i] = 0
-    const m = (v: number, n: number): number => Math.round((v - n) * C * 100) / 100
-    out.push([m(best.i0, nx), m(best.i1, nx), m(best.j0, nz), m(best.j1, nz)])
+    const m = (v: number, n: number): number => Math.round((v - n) * C * 100) / 100, its: Rect = [m(best.i0, nx), m(best.i1, nx), m(best.j0, nz), m(best.j1, nz)]
+    out.push(measured === true ? [...(its as [number, number, number, number]), ...howHigh(best)] : its)
   }
   return out
+
+  /** How high a piece of it is over its foot (its floor), in its own frame, and whether one sees through it. */
+  function howHigh({ i0, i1, j0, j1 }: { readonly i0: number; readonly i1: number; readonly j0: number; readonly j1: number }): [number] | [number, 1] {
+    const [k0, k1] = [Math.round(KNEES / CELL), Math.round(HEADS / CELL)], along = i1 - i0 >= j1 - j0, thick = (along ? j1 - j0 : i1 - i0) * CELL
+    let top = k1, open = 0
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+      const at = (j * cols + i) * LEVELS
+      let last = -1
+      for (let h = 0; h < LEVELS; h++) if (levels[at + h] === 1) { if (last !== -1 && h > k1 && (h - last) * CELL > THROUGH.gap) break; last = h }
+      top = Math.max(top, last + 1)
+    }
+    const long = along ? i1 - i0 : j1 - j0
+    for (let u = 0; u < long; u++) {
+      let run = 0, most = 0
+      for (let h = k0; h < k1; h++) {
+        let some = false
+        for (let v = 0; v < (along ? j1 - j0 : i1 - i0) && !some; v++) some = levels[((along ? j0 + v : j0 + u) * cols + (along ? i0 + u : i0 + v)) * LEVELS + h] === 1
+        run = some ? 0 : run + 1
+        most = Math.max(most, run)
+      }
+      if (most * CELL >= THROUGH.open) open++
+    }
+    const high = Math.round(top * C * 100) / 100
+    return thick <= THROUGH.thick && open >= long * THROUGH.share ? [high, 1] : [high]
+  }
 }
 
 export function footprints(): string {
-  const rows = DRAWN.map(({ asset, variant = 0, clip, inside, door, trunk }) => `  '${asset}${variant === 0 ? '' : `#${variant}`}${clip === undefined ? '' : `:${clip}`}': [${rectangles(asset, variant, clip, inside, door, trunk).map((r) => `[${r.join(', ')}]`).join(', ')}],`)
+  const rows = DRAWN.map((d) => `  '${d.asset}${d.variant === undefined || d.variant === 0 ? '' : `#${d.variant}`}${d.clip === undefined ? '' : `:${d.clip}`}${d.floor === undefined ? '' : '@floor'}': [${rectangles(d).map((r) => `[${r.join(', ')}]`).join(', ')}],`)
   return `/**
  * How things of the night stand on the ground between a knee and a head, as they are drawn: rectangles of each one's own frame, [x0, x1, z0, z1], metres at scale 1.
- * Written by \`node tools/look/footprints.ts\` from the art itself; not by hand. Read by src/core/breach/heights.ts. A name may carry a variant (\`#1\`) and a pose (\`:open\`).
+ * Written by \`node tools/look/footprints.ts\` from the art itself; not by hand. Read by src/core/breach/heights.ts. A name may carry a variant (\`#1\`) and a pose (\`:open\`); \`@floor\`: what stands on a floor of it one walks on.
+ * Of some with how high each piece is over its foot, or over that floor, and a 1 where one sees through it: a rail, and no wall.
  */
-export const FOOTPRINTS: Readonly<Record<string, readonly (readonly [x0: number, x1: number, z0: number, z1: number])[]>> = {
+export const FOOTPRINTS: Readonly<Record<string, readonly (readonly [x0: number, x1: number, z0: number, z1: number, high?: number, through?: 1])[]>> = {
 ${rows.join('\n')}
 }
 `

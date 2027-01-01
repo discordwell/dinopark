@@ -22,6 +22,7 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { onRectangle } from '../land/bodies.ts'
 import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
+import { YARD } from '../data/yard.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { counterId } from '../../level/geometry.ts'
 import { hutBox, turnOfHut } from '../../level/hutTurn.ts'
@@ -109,8 +110,10 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
   return drawn.filter(planted).flatMap((e) => {
     const door = open.find((o) => e.key.startsWith(o.its))?.at, variant = e.variant ? `#${e.variant}` : ''
     const pose = e.clip === null ? '' : `:${e.clip}`
-    const print = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
-    const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
+    const foot = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
+    const ground = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at)), rough = ROUGH_DRAWN.exec(e.key)?.[1]
+    // What stands on a floor of it stands that much higher (data/yard.ts, decks.ts).
+    return [{ print: foot, y: ground, its: '' }, { print: FOOTPRINTS[`${e.asset}@floor`] ?? [], y: ground + YARD.dock.high * e.scale, its: 'dock:' }].flatMap(({ print, y, its }) => {
     const [low, high] = [y + 0.5 * e.scale, y + 1.65 * Math.max(1, e.scale)]
     const has = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.25, z: p.z - 0.25 }, max: { x: p.x + 0.25, z: p.z + 0.25 } }, (c) => c.band === undefined || (c.band.from < high - 0.4 && c.band.to > low + 0.2)).some((c) => signedDistance(c.shape, p).distance < 0.2)
     const [cs, sn] = [exact.cos(e.facing), exact.sin(e.facing)]
@@ -123,10 +126,12 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
         if (!has({ x: e.at.x + x * cs + z * sn, z: e.at.z - x * sn + z * cs }) && ++bare > most) return true
       }
       return false
-    }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
-      id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key), ...(ROUGH_DRAWN.test(e.key) ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
-      band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
+    }).flatMap(([x0, x1, z0, z1, tall, through], i) => onRectangle([x0, x1, z0, z1], e.at, e.facing, e.scale).map((shape, k): Collider => ({
+      // A rail one sees through stops him and no round.
+      id: rough !== undefined ? `${rough}:${through === 1 ? 'rail' : 'drawn'}:${its}${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: rough !== undefined && through !== 1, ...(rough !== undefined ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
+      band: { from: its === '' ? y - 0.5 : y, to: rough === undefined ? high : tall === undefined ? y + 9 : y + tall * e.scale },
     }))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
+    })
   })
 }
 /** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */

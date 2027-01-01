@@ -10,6 +10,9 @@ import type { Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
+import { YARD } from '../data/yard.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import type { EntityView } from '../../contract/view.ts'
 import { onRectangle } from '../land/bodies.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 
@@ -30,12 +33,12 @@ export const DECK = {
 } as const
 
 interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2; /** A piece of it, square in its own frame, as shapes on the ground. */ readonly square: (r: readonly [x0: number, x1: number, z0: number, z1: number]) => readonly Collider['shape'][] }
-function decksOf(level: BreachLevel, park: ParkState): readonly Deck[] {
-  return breachScenery(level, park).entities.filter((e) => e.asset === 'platform.deck').map((e) => {
-    const c = exact.cos(e.facing), s = exact.sin(e.facing)
-    return { key: e.key, y: groundAt(level, e.at), to: ([x, z]) => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c }), square: (r) => onRectangle(r, e.at, e.facing, 1) }
-  })
+/** A thing of the night in its own frame, as large as it stands. */
+function framed(level: BreachLevel, e: EntityView): Deck {
+  const c = exact.cos(e.facing) * e.scale, s = exact.sin(e.facing) * e.scale
+  return { key: e.key, y: groundAt(level, e.at), to: ([x, z]) => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c }), square: (r) => onRectangle(r, e.at, e.facing, e.scale) }
 }
+const decksOf = (level: BreachLevel, drawn: readonly EntityView[]): readonly Deck[] => drawn.filter((e) => e.asset === 'platform.deck').map((e) => framed(level, e))
 
 const strip = (a: Vec2, b: Vec2, half: number, y0: number, y1: number): OwnFloor => {
   const by = half + 0.3
@@ -44,8 +47,8 @@ const strip = (a: Vec2, b: Vec2, half: number, y0: number, y1: number): OwnFloor
 
 /** The level with every feeding deck to be climbed: after its heights (heights.ts), whose bodies of it these take the place of. */
 export function withDecks(level: BreachLevel, park: ParkState): BreachLevel {
-  const decks = decksOf(level, park)
-  if (decks.length === 0) return level
+  const drawn = breachScenery(level, park).entities, decks = decksOf(level, drawn), yards = drawn.filter((e) => e.asset === 'building.yard').map((e) => framed(level, e))
+  if (decks.length + yards.length === 0) return level
   const D = DECK, floors: OwnFloor[] = [], bodies: Collider[] = [], stands = new Set<string>()
   for (const { key, y, to, square } of decks) {
     stands.add(key)
@@ -62,6 +65,15 @@ export function withDecks(level: BreachLevel, park: ParkState): BreachLevel {
       if (low - foot > 0.4) block(`stairs:${k}`, [on(t1)[0], on(t0)[0], S.foot[1] - S.half + 0.1, S.foot[1] + S.half - 0.1], foot - 1, low - 0.05)
       D.stairRails.forEach((z, i) => wall(`rail:s${i}:${k}`, to([on(t0)[0], z]), to([on(t1)[0], z]), 0.12, low - 0.6, high + D.rail))
     }
+  }
+  // The dock of a keepers' yard and the steps up to it (data/yard.ts): boards one walks on, over a wall of a man's height and more.
+  for (const { key, y, to, square } of yards) {
+    const { dock, steps, scale: k } = YARD, top = y + dock.high * k, mid = (dock.z[0] + dock.z[1]) / 2, half = ((dock.z[1] - dock.z[0]) / 2) * k, tread = (steps.foot - dock.z[1]) / steps.treads
+    const block = (id: string, r: readonly [number, number, number, number], up: number): void => square(r).forEach((shape, i) => void bodies.push({ id: `${key}:${id}${i === 0 ? '' : `:${i}`}`, shape, blocksMove: true, blocksSight: true, band: { from: y - 1, to: up } }))
+    floors.push(strip(to([dock.x[0], mid]), to([dock.x[1], mid]), half, top, top), strip(to([steps.x, steps.foot]), to([steps.x, dock.z[1]]), steps.half * k, groundAt(level, to([steps.x, steps.foot])), top))
+    block('dock', [...dock.x, ...dock.z], top - 0.05)
+    // The lowest as high as nobody steps from beside it: under the slope he goes up there was room for him.
+    for (let n = 1; n < steps.treads; n++) block(`steps:${n}`, [steps.x - steps.half, steps.x + steps.half, steps.foot - (n + 1) * tread, steps.foot - n * tread], y + Math.max(HEIGHTS.step + 0.05, ((top - y) * n) / steps.treads - 0.05))
   }
   const its = (id: string): string | undefined => /^seen:(view:\d+)(#|:over:)/.exec(id)?.[1]
   const colliders = level.geometry.colliders.filter((c) => !stands.has(its(c.id) ?? '')).map((c): Collider => {
