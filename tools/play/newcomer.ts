@@ -18,25 +18,21 @@
  * legs/N.json.gz the whole night as each leg of it began;
  * `at DIR N OUT.json` puts the two together for `?state=`), notes.md (what he wrote down, with the second of the night), helper-N.jsonl and said-N.md (all he said).
  */
-import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { BreachAct } from '../../src/contract/game.ts'
-import { heardWords } from '../../src/core/data/heardWords.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { sideOf, type Heard } from '../../src/game/sound/ears.ts'
-import { PLACE } from '../../src/core/data/sound.ts'
+import type { Heard } from '../../src/game/sound/ears.ts'
+import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
-const flag = (name: string, usual: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const dir = resolve(dirArg), port = Number(portArg)
+const piece = <T>(code: string): Promise<T> => pieceOf<T>(port, code)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '90'))
 /** Longest move, seconds: nobody walks on longer without looking. */
 const LONGEST = 15
-/** Below this a sound is not heard at all (nightPlay.ts HEARING.leastGain); below the second it is faint. */
-const LEAST = 0.05, FAINT = 0.12
 /** What makes one let go of the keys, if it was not to be heard in the last seconds. */
 const STARTS = /^(player\.(hurt|thrown|die)|animal\.(tell|near|coming|charge|roar|growl|bark|bounds)|pack\.rise|headline|grate\.(groans|falls)|shutter\.(gives|bursts)|jeep\.(mounts|struck)|gate\.hit)/
 const FORGETS = 6
@@ -53,13 +49,6 @@ const keyOf = (k: string): string => {
   const to = KEYS[k.trim().toLowerCase().replace(/^(right|left)[ _-]?(mouse|button).*$/, '$1')]
   if (to === undefined) throw new Error(`no such key: ${k}`)
   return to
-}
-
-/** A piece of code for the held page (tools/look/eye/eye.ts). */
-async function piece<T>(code: string): Promise<T> {
-  const said = await (await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: code })).text(), end = said.lastIndexOf('\n[tick ')
-  if (end < 0) throw new Error(said.slice(0, 1500))
-  return JSON.parse(said.slice(0, end)) as T
 }
 
 /** One move, in the page's hand. Runs there: `e` and `page` are eye.ts's. */
@@ -119,9 +108,6 @@ const said = await page.evaluate(() => document.getElementById('status')?.textCo
 return JSON.stringify({ stopped: /^Error/.test(said) ? said : null, from, to: await frame(), asked: M.seconds, broke, heard, small, big, leg: st.leg, over: st.over, truth });
 `
 
-const pad = (n: number): string => String(n).padStart(4, '0')
-const pictures = (): number => (existsSync(join(dir, 'pictures')) ? readdirSync(join(dir, 'pictures')).filter((f) => /^\d+\.jpg$/.test(f)).length : 0)
-
 /** The end of the move over what he saw on the way there. */
 function composed(w: Went, n: number): Buffer {
   const at = join(dir, 'pictures'), file = join(at, `${pad(n)}.jpg`)
@@ -134,25 +120,6 @@ function composed(w: Went, n: number): Buffer {
   return readFileSync(file)
 }
 
-/** What was heard, as somebody would say it who does not know the game. */
-export function heardSaid(heard: readonly Heard[], from: number): string {
-  const others: { at: number; words: string; where: string; n: number }[] = [], own = new Map<string, number>()
-  for (const h of heard) {
-    if (h.gain < LEAST) continue
-    const words = heardWords(h.key) ?? 'a sound you cannot name'
-    // A voice is somebody's own words, wherever it comes from.
-    if (h.placed === false && !h.key.startsWith('voice.')) { own.set(words, (own.get(words) ?? 0) + 1); continue }
-    const near = h.metres !== undefined && h.metres <= PLACE.nearMetres
-    const where = h.placed === false || h.ahead === undefined ? '' : `${h.over === true ? 'overhead, ' : ''}${{ ahead: 'ahead', behind: 'behind you', left: 'to the left', right: 'to the right' }[sideOf(h.pan, h.ahead)]}, ${near ? 'near' : 'far'}${h.gain < FAINT ? ', faint' : ''}`
-    const same = others.find((o) => o.words === words && o.where === where)
-    if (same) same.n++
-    else others.push({ at: Math.max(0, h.t - from) / 1000, words, where, n: 1 })
-  }
-  const times = (n: number): string => (n > 1 ? ` (${n} times)` : '')
-  return [...(others.length ? ['You hear:', ...others.map((o) => `  after ${o.at.toFixed(1)} s: ${o.words}${o.where === '' ? '' : ` - ${o.where}`}${times(o.n)}`)] : ['You hear nothing but the night.']), ...(own.size ? [`Your own sounds: ${[...own].map(([w, n]) => `${w}${times(n)}`).join('; ')}.`] : [])].join('\n')
-}
-
-interface Ended { readonly result?: string; readonly is_error?: boolean }
 /** A page that has stopped is no night any more: nobody plays on before it, and it eats the machine's memory. */
 const STOPPED = 'The game has stopped by a fault of its own. Play no further, and write down what you know.'
 const stopped = (): boolean => existsSync(join(dir, 'stopped.txt'))
@@ -164,7 +131,7 @@ async function moved(raw: Move, helper: number): Promise<{ readonly words: strin
   const m = { hold: [...new Set((raw.hold ?? []).map(keyOf))], tap: (raw.tap ?? []).map(keyOf).filter((k) => !k.startsWith('mouse:')), turn: Math.max(-180, Math.min(180, raw.turn ?? 0)), up: Math.max(-120, Math.min(120, raw.up ?? 0)), fire: Math.max(0, Math.min(6, Math.round(raw.fire ?? 0))), seconds: Math.max(0, Math.min(LONGEST, raw.seconds ?? 0)) }
   const w = await piece<Went>(`const M = ${JSON.stringify(m)}, STARTS = ${STARTS}, LEAST = ${LEAST}, FORGETS = ${FORGETS}, CLOSE = ${CLOSE};\n${MOVE}`)
   if (w.stopped !== null) { appendFileSync(join(dir, 'stopped.txt'), `${w.leg}: ${w.stopped}\n`); throw new Error(STOPPED) }
-  const n = pictures() + 1, picture = composed(w, n), start = begun().frame, second = (w.to - start) / TICK_HZ
+  const n = pictures(dir) + 1, picture = composed(w, n), start = begun().frame, second = (w.to - start) / TICK_HZ
   if (!w.over) {
     const all = legs()
     if (all.at(-1) !== w.leg) {
@@ -175,17 +142,15 @@ async function moved(raw: Move, helper: number): Promise<{ readonly words: strin
   }
   appendFileSync(join(dir, 'moves.jsonl'), `${JSON.stringify({ n, helper, second: Math.round(second * 10) / 10, move: m, took: (w.to - w.from) / TICK_HZ, broke: w.broke, leg: w.leg, over: w.over, truth: w.truth, heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000, h.placed, h.metres === undefined ? null : Math.round(h.metres)]) })}\n`)
   const took = (w.to - w.from) / TICK_HZ
-  const words = [`${w.broke ? `Something made you stop after ${took.toFixed(1)} of ${m.seconds} seconds.` : `${took.toFixed(1)} seconds went by.`}`, heardSaid(w.heard, (w.from * 1000) / TICK_HZ)].join('\n')
-  return { words, picture, over: w.over, second, n }
+  const said = [`${w.broke ? `Something made you stop after ${took.toFixed(1)} of ${m.seconds} seconds.` : `${took.toFixed(1)} seconds went by.`}`, heardSaid(w.heard, (w.from * 1000) / TICK_HZ)].join('\n')
+  return { words: said, picture, over: w.over, second, n }
 }
 
 // ---------------------------------------------------------------- the night
 
 async function open(query: string): Promise<void> {
   for (const d of ['pictures', 'nights', 'legs']) mkdirSync(join(dir, d), { recursive: true })
-  const log = openSync(join(dir, 'page.log'), 'a')
-  spawn(process.execPath, [resolve(import.meta.dirname, '../look/eye/eye.ts'), join(dir, 'eye'), query, String(port)], { detached: true, stdio: ['ignore', log, log], env: { ...process.env, EYE_GL: process.env.EYE_GL ?? 'swiftshader' } }).unref()
-  for (let i = 0; i < 600; i++) { try { await piece('return "1"'); break } catch { await new Promise((r) => setTimeout(r, 500)) } }
+  await hold(dir, query, port)
   const frame = await piece<number>(String.raw`
 await page.addStyleTag({ content: '#__cursor,#__nudge{display:none!important}' });
 for (let i = 0; i < 1500 && !(await e.state('window.__dino?.ready===true')); i++) { await new Promise((r) => setTimeout(r, 200)); await e.run(1) }
@@ -234,7 +199,7 @@ function sheet(out: string, wants: readonly string[]): void {
 
 /** What each is told, word for word (the task's of 2026-12-31). */
 const TOLD = `You are playing a game you have never seen. It is a first-person game in the dark. You hold the keyboard and the mouse; time stands still between your moves. Play as you would at home: you want to get out alive. Keys: W A S D walk, Shift run, C crouch, E use (hold), M map, R reload, Q switch gun, left button fire, right button aim. Write down as you go, for each time you were not sure: what you saw or heard, what you took it for, what you tried, and what came of it. When you have looked at seventy pictures, stop and write what somebody needs to know who goes on from here.`
-const TOOLS = [
+const TOOLS: readonly Tool[] = [
   {
     name: 'move',
     description: `Your hands on the keyboard and the mouse, for up to ${LONGEST} seconds of the game. First the mouse turns your head, then the keys go down and stay down while the seconds go by. Back come a picture of what you see at the end (under it, small, left to right, three from on the way there) and what you heard meanwhile. With 0 seconds and nothing else you only look. If something hits or startles you, you stop by yourself and the move ends there, so long moves cost you nothing: where nothing presses, somebody at home walks on for five to twelve seconds between two looks at where he is. The picture is about 80 degrees wide. Keys you hold again in the next move are not let go in between.`,
@@ -247,41 +212,29 @@ const TOOLS = [
       seconds: { type: 'number', description: 'How long, 0 to 15.' },
     } },
   },
-  { name: 'note', description: 'Your notebook: writes down what you say. No time goes by in the game.', inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } },
+  NOTE,
 ]
 
-/** A tool server by the Model Context Protocol, a line of JSON a message. */
+/** What `play` gives the helper: his hands and his notebook. */
 function hands(): void {
-  const helper = Number(flag('helper', '1')), answer = (id: unknown, result: unknown): void => void process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, result })}\n`)
-  let seen = lines().filter((l) => l.helper === helper).length, after = lines().filter((l) => l.over).length, late = false, last = Promise.resolve()
-  const call = async (name: string, args: Move & { text?: string }): Promise<unknown[]> => {
-    if (name === 'note') {
-      const moves = existsSync(join(dir, 'moves.jsonl')) ? (JSON.parse(readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').at(-1)!) as { n: number; second: number }) : { n: 0, second: 0 }
-      appendFileSync(join(dir, 'notes.md'), `[helper ${helper}, picture ${moves.n}, second ${Math.round(moves.second)}] ${args.text ?? ''}\n\n`)
-      return [{ type: 'text', text: 'Written down.' }]
-    }
-    if (after >= LOOKS_AFTER || late) return [{ type: 'text', text: 'Play no further, and write your last words.' }]
-    if (seen >= PICTURES) return [{ type: 'text', text: `You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.` }]
-    const m = await moved(args, helper)
+  const helper = Number(flag('helper', '1'))
+  let seen = lines().filter((l) => l.helper === helper).length, after = lines().filter((l) => l.over).length, late = false
+  serve(TOOLS, async (name, args): Promise<Content[]> => {
+    if (name === 'note') return wrote(dir, helper, String(args.text ?? ''))
+    if (after >= LOOKS_AFTER || late) return words('Play no further, and write your last words.')
+    if (seen >= PICTURES) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
+    const m = await moved(args as Move, helper)
     seen++
     // That it is over he is not told: whether the picture says so is one of the questions.
     if (m.over) after++
     late = m.second > MINUTES * 60
     const left = PICTURES - seen
-    return [{ type: 'image', data: m.picture.toString('base64'), mimeType: 'image/jpeg' }, { type: 'text', text: `${m.words}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})` }]
-  }
-  createInterface({ input: process.stdin }).on('line', (line) => {
-    const { id, method, params } = JSON.parse(line) as { id?: number; method: string; params?: { name: string; arguments?: Move; protocolVersion?: string } }
-    if (method === 'initialize') return answer(id, { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'game', version: '1' } })
-    if (method === 'tools/list') return answer(id, { tools: TOOLS })
-    if (method === 'ping') return answer(id, {})
-    // One move after the other, however many are asked at once.
-    if (method === 'tools/call') last = last.then(() => call(params!.name, params!.arguments ?? {}).then((content) => answer(id, { content }), (why: unknown) => answer(id, { content: [{ type: 'text', text: `That did not work: ${(why as Error).message.slice(0, 200)}` }], isError: true })))
-    else if (id !== undefined) process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'no such method' } })}\n`)
+    return [jpeg(m.picture), ...words(`${m.words}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
 }
 
-const lines = (): { n: number; helper: number; second: number; over: boolean; leg: string; truth: { reloads?: number; x?: number; z?: number } }[] => (existsSync(join(dir, 'moves.jsonl')) ? readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [])
+interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly over: boolean; readonly leg: string; readonly truth: { readonly reloads?: number; readonly x?: number; readonly z?: number } }
+const lines = (): Row[] => linesOf<Row>(dir)
 
 /** Three deaths within thirty metres of one another. */
 function thrice(): boolean {
@@ -289,39 +242,15 @@ function thrice(): boolean {
   return fell.some((a) => fell.filter((b) => b.leg === a.leg && Math.hypot(a.truth.x! - b.truth.x!, a.truth.z! - b.truth.z!) < 30).length >= 3)
 }
 
-async function play(): Promise<void> {
-  for (let helper = Number(flag('helper', '1')); ; helper++) {
-    const all = lines(), lastOne = all.at(-1)
-    if (lastOne?.over || (lastOne?.second ?? 0) > MINUTES * 60 || thrice()) { console.log(`${dir}: ${lastOne?.over ? 'over' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${lastOne?.second}, helper ${helper - 1}`); return }
-    if (stopped()) { console.log(`${dir}: the page has stopped (stopped.txt)`); process.exitCode = 1; return }
-    const before = join(dir, `said-${helper - 1}.md`), handed = helper > 1 && existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
-    const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
-    mkdirSync(home, { recursive: true })
-    writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`] } } }))
-    // One whose line to the model broke goes on in his own session.
-    let end: Ended | undefined
-    for (let tries = 0; tries < 6 && end === undefined; tries++) {
-      const text = existsSync(log) ? readFileSync(log, 'utf8') : '', session = /"session_id":"([0-9a-f-]+)"/.exec(text)?.[1]
-      if (tries > 0) await new Promise((r) => setTimeout(r, 30_000 * tries))
-      const said = await new Promise<string>((done) => {
-        const p = spawn('claude', ['-p', ...(session === undefined ? [] : ['--resume', session]), '--model', flag('model', 'opus'), '--effort', flag('effort', 'high'), '--tools', '', '--strict-mcp-config', '--mcp-config', config, '--allowedTools', 'mcp__game__move,mcp__game__note', '--setting-sources', '', '--system-prompt', 'You are a person at home, playing a game.', '--output-format', 'stream-json', '--verbose'], { cwd: home, stdio: ['pipe', 'pipe', openSync(join(dir, 'helper.err'), 'a')] })
-        let all = ''
-        p.stdout!.on('data', (d: Buffer) => { all += d; appendFileSync(log, d) })
-        p.stdin!.end(session === undefined ? TOLD + handed : 'The line was cut. Go on from where you were.')
-        p.on('close', () => done(all))
-      })
-      const last = said.trim().split('\n').map((l) => { try { return JSON.parse(l) as Ended & { type: string } } catch { return null } }).filter((x) => x?.type === 'result').at(-1)
-      if (last != null && last.is_error !== true && typeof last.result === 'string') end = last
-      else console.log(`${dir}: helper ${helper} broke off: ${String(last?.result ?? said.slice(-200)).slice(0, 200)}`)
-    }
-    if (end === undefined) { process.exitCode = 1; return }
-    writeFileSync(join(dir, `said-${helper}.md`), `${end.result}\n`)
-    if (!lines().some((x) => x.helper === helper)) { console.log(`${dir}: helper ${helper} could not move: is the page there?`); process.exitCode = 1; return }
-    const l = lines().at(-1)
-    console.log(`${dir}: helper ${helper} done, picture ${l?.n}, second ${l?.second}, ${l?.leg}`)
-    if (flag('one', '') === '1') return
-  }
-}
+const play = (): Promise<void> => playOn({
+  dir, told: TOLD, stopped,
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`],
+  over() {
+    const last = lines().at(-1), late = (last?.second ?? 0) > MINUTES * 60
+    return last?.over || late || thrice() ? `${last?.over ? 'over' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${last?.second}` : null
+  },
+  where: () => `picture ${lines().at(-1)?.n}, second ${lines().at(-1)?.second}, ${lines().at(-1)?.leg}`,
+})
 
 if (mode === 'open') await open(portArg === undefined ? '' : rest ?? '')
 else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0); console.log(`${m.words}\npicture ${m.n}, second ${m.second.toFixed(1)}`) }
