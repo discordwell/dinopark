@@ -406,8 +406,8 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'book': { const next = of === '' || of === book ? null : (of as Book); openBook(next); play(next ? 'opens' : 'shuts'); break }
       case 'leaf': book = of as Book; month = null; play('press'); break
       case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
-      case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { host.leads(of); openBook(null) } else opensLetter(of); play('press'); break }
-      case 'letter': { const l = box.list().find((x) => x.key === of); if (l?.opens) { host.answers(of, l.opens.what); awaits = l.opens.then; play('press'); break } box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
+      case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { openBook(null); host.leads(of) } else opensLetter(of); play('press'); break }
+      case 'letter': { const l = box.list().find((x) => x.key === of); if (l?.opens) { host.answers(of, l.opens.what); awaits = l.opens.then; play('press'); break } box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { openBook(null); host.leads(of) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
         if (!twice.pressed(what, b.dataset.sure !== undefined)) break

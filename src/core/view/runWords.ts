@@ -120,6 +120,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
   shut: (n) => `${count(n, 'guest')} gave up: pen was closed.`,
 }
 
+/** On a pen's card, while a party is to come that would not see all it comes for there (running/further.ts missingAt). */
+export const VISIT_LACKS = (what: string): string => `Missing for the visit: ${what}.`
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */

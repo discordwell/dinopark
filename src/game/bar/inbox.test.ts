@@ -115,6 +115,19 @@ describe('the inbox kept with the game', () => {
     return text
   }
 
+  // A visit's row becomes the letter that says what came of it, and a stamp says what he has chosen since (2027-01-01).
+  it('takes one posted by the key of another for the same letter in other words: no new one, and read if that was', () => {
+    for (const read of [false, true]) {
+      const box = createInbox()
+      box.stands([letter('been')], 1)
+      if (read) box.press('been')
+      box.came()
+      box.post({ ...letter('been'), says: 'Paid.' })
+      box.stands([], 1)
+      expect([box.came(), box.unread(), box.list().map((l) => l.says)]).toEqual([0, read ? 0 : 1, ['Paid.']])
+    }
+  })
+
   it('has every posted letter again on the next page, all of it, and new if it was not read', () => {
     const notice = { ...letter('notice'), mark: 'ministry', pays: '+$2M', text: [{ head: 'News.', says: 'We close.' }, { says: 'Within the year.' }], image: 'data:image/jpeg;base64,AAAA' }
     const box = createInbox(kept((b) => { b.post(notice); b.post(letter('stamp')); b.press('stamp') }))

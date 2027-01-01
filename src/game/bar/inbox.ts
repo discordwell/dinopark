@@ -52,7 +52,7 @@ export const KEPT_MONTHS = 2
 export interface Inbox {
   /** What stands now, the first first; and the month it is. */
   stands(all: readonly Letter[], month: number): void
-  /** `opened`: what is to happen as it is opened first, on this page. */
+  /** `opened`: what is to happen as it is opened first, on this page. One that stands or lies there already by this key is the same letter in other words: no new one, and read if it was. */
   post(p: Plain, opened?: () => void): void
   /** Opened, or shut again. */
   press(key: string): void
@@ -119,8 +119,9 @@ export function createInbox(kept: string | null = null, keep: (text: string) => 
       first = false
     },
     post(p, opened) {
-      rows.set(p.key, { letter: p, stands: false, nth: nth++, fresh: true, readMonth: null, opened })
-      news++
+      const was = rows.get(p.key)
+      rows.set(p.key, was ? { ...was, letter: p, stands: false, readMonth: was.fresh ? null : was.readMonth ?? now } : { letter: p, stands: false, nth: nth++, fresh: true, readMonth: null, opened })
+      if (!was) news++
       keeps()
     },
     press(key) {

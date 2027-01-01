@@ -13,7 +13,7 @@ import { penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { hasCome } from '../frontback/pieces.ts'
 import { fitsAnywhere, unlockedSpecies } from '../frontback/players.ts'
 import { readingOf } from '../frontback/rides.ts'
-import { closeKinds } from '../frontback/scenery.ts'
+import { closeKinds, railOf } from '../frontback/scenery.ts'
 import { tell, type Further, type Run, type Want } from './state.ts'
 
 /** What an animal wants at its rail: they bring it up to the people, too. */
@@ -41,6 +41,20 @@ export function shows(run: Pick<Run, 'park' | 'today'>, want: Want, park: FbPark
   }
 }
 export const isThere = (run: Pick<Run, 'park' | 'today'>, want: Want): boolean => { const { has, of } = shows(run, want); return has >= of }
+/** The party he has asked to come, till it has been. */
+export const onItsWay = (run: Pick<Run, 'further'>): Further | null => (run.further?.goes && run.further.shown === undefined ? run.further : null)
+/** What it would see at this pen and is not there yet, while it is a pen's front that it comes for. */
+export function missingAt(run: Pick<Run, 'park' | 'today' | 'further'>, pen: FbPen): readonly (typeof COMFORTS)[number][] {
+  const f = onItsWay(run)
+  if (!f || (f.want.kind !== 'each' && f.want.kind !== 'close') || isThere(run, f.want)) return []
+  const near = closeKinds(run.park, pen)
+  return COMFORTS.filter((k) => !near.includes(k))
+}
+/** The pen where something of it is missing, nearest to a point of the ground; where one pen will do, the one that lacks least. */
+export function lacksNearest(run: Pick<Run, 'park' | 'today' | 'further'>, at: { readonly x: number; readonly z: number }): FbPen | undefined {
+  const one = run.further?.want.kind === 'close', off = (p: FbPen): number => { const r = railOf(p), x = r.x - at.x, z = r.z - at.z; return x * x + z * z }
+  return run.park.pens.map((p) => ({ p, n: missingAt(run, p).length, off: off(p) })).filter((x) => x.n > 0).sort((a, b) => (one ? a.n - b.n : 0) || a.off - b.off)[0]?.p
+}
 /** A party would come to see more kinds of animal than there are here yet, whether he has asked them to come or not. */
 export const asksKind = (run: Pick<Run, 'park' | 'today' | 'further'>): boolean => run.further?.want.kind === 'kinds' && run.further.shown === undefined && !isThere(run, run.further.want)
 
@@ -94,9 +108,9 @@ export function theyLook(run: Run): void {
   tell(run, { kind: 'further', further: run.further })
 }
 /** What they pay for it, a while after (RUN_WHEN.party); and then it is over. Null while there is nothing to pay. */
-export function furtherPays(run: Run): { readonly round: number; readonly m: number } | null {
+export function furtherPays(run: Run): { readonly round: number; readonly m: number; readonly again: Further } | null {
   const { further } = run
   if (further?.shown === undefined) return null
   run.further = undefined
-  return { round: further.round, m: further.shown ? further.moreM : further.elseM }
+  return { round: further.round, m: further.shown ? further.moreM : further.elseM, again: further }
 }

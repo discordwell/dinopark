@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { LETTER } from '../../core/view/fbWords.ts'
 import { ROUNDS, SECTIONS } from '../../core/data/frontBack.ts'
-import { offerView } from '../../core/view/runView.ts'
-import { playRunning } from '../../core/running/play.ts'
+import { animalView, offerView } from '../../core/view/runView.ts'
+import { HURRIED, playRunning } from '../../core/running/play.ts'
+import { COMFORTS, lacksNearest } from '../../core/running/further.ts'
+import { enter, tickRun } from '../../core/running/step.ts'
+import { atItsRail } from '../../core/frontback/furnish.ts'
+import { railOf } from '../../core/frontback/scenery.ts'
+import type { Letter } from '../bar/inbox.ts'
+import { goalsOf } from '../bar/books.ts'
 import { openLetter } from '../../core/running/rounds.ts'
-import type { Run } from '../../core/running/state.ts'
+import { cashOf, type Run } from '../../core/running/state.ts'
 import { SIGNS } from '../bar/look.ts'
-import { MONTH_TICKS } from '../../core/running/clock.ts'
-import { zooLetters, zooPages } from './zooBar.ts'
+import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
+import { beenLetter, stampLetter, zooLetters, zooPages } from './zooBar.ts'
 
 const zoo = (days: number, leaves = false): Run => playRunning(101, 'follower', { days, ...(leaves ? { leaves } : {}) }).run
 
@@ -55,6 +61,69 @@ describe('what stands in the zoo’s inbox', () => {
       // An animal is not given away at one press.
       expect(l.answers![0]!.sure).toBeTruthy()
     }
+  })
+})
+
+// Three of four players took the visit for gone as the next letter came, and waited from July into September for "+$48M next month", which had been paid in June (2027-01-01).
+describe('a party he has asked to come', () => {
+  /** A zoo at the moment its first goal is met, its party asked to come for three things at every pen's front. */
+  const asked = (): Run => {
+    let at: Run | null = null
+    playRunning(2, 'optimiser', { days: 3, pace: HURRIED, onTick(r) { if (!at && r.further) { r.further = { ...r.further, want: { kind: 'each' } }; at = structuredClone(r) } } })
+    expect(enter(at!, { tick: at!.tick, kind: 'further', go: true })).toBe(true)
+    return at!
+  }
+  const row = (run: Run): Letter | undefined => zooLetters(run).find((l) => l.key === 'further:0')
+
+  it('has its row in the inbox and in Goals until it has been: who, when, how many pens are ready, and what is paid in either case', () => {
+    const run = asked(), { by, moreM, elseM } = run.further!
+    expect(row(run)!.answers!.map((a) => a.what)).toEqual(['show', 'now'])
+    let stood = 0
+    while (run.further!.shown === undefined) {
+      const l = row(run)!, pens = run.park.pens.length
+      expect(l.from).toBe(LETTER.founders.from)
+      expect(l.says).toContain(`end of ${monthNamed(by)}`)
+      expect(l.pays).toBe(`0 of ${pens} pens ready`)
+      for (const m of [moreM, elseM]) expect(l.says + (l.whole ?? '')).toContain(`$${m}M`)
+      expect(goalsOf(zooLetters(run)).map((x) => x.key)).toContain('further:0')
+      // Once the next letter is there it is too late to take the money, and a press leads to the pen.
+      if (run.letterAt === null) { stood++; expect([l.goes, l.answers]).toEqual([true, undefined]) }
+      if (run.sealed) enter(run, { tick: run.tick, kind: 'open' })
+      for (let i = 0; i < 40 && run.further!.shown === undefined; i++) tickRun(run)
+    }
+    expect(stood).toBeGreaterThan(20)
+  })
+
+  it('says by when its money comes until it is there, and never after; and the stamp never says that it is on its way', () => {
+    const run = asked(), { nowM } = run.further!, stamp = { stamp: 'met' as const, round: 0, byDay: 0, demand: 0, paysM: nowM }
+    expect(stampLetter(stamp, run.park).says).toMatch(/paid/)
+    expect(stampLetter(stamp, run.park, true).says).not.toMatch(/\$|paid/)
+    while (run.further!.shown === undefined) tickRun(run)
+    const f = run.further!, sums = (): string[] => zooLetters(run).flatMap((l) => (l.key === 'been:0' ? [l.pays!] : [])), had = cashOf(run)
+    let waits = 0
+    while (run.further) { waits++; expect(sums()).toEqual([`+$${f.elseM}M this month`]); tickRun(run) }
+    expect(waits / MONTH_TICKS).toBeLessThan(0.25)
+    expect(cashOf(run) - had).toBeGreaterThan(f.elseM - 2)
+    expect(sums()).toEqual([])
+    expect(run.events.findLast((e) => e.kind === 'party')).toMatchObject({ again: f })
+    expect(beenLetter(f, true).pays).toBe(`+$${f.elseM}M`)
+  })
+
+  it('is told on the card of each pen what is missing there, with one press that sets it all, and the nearest of them is found', () => {
+    const run = asked(), frame = { signs: [], mends: [], need: { kind: 'open' as const } }
+    run.park = { ...run.park, cashM: 50 }
+    for (let left = run.park.pens.length; left > 0; left--) {
+      const at = railOf(run.park.pens.at(-1)!), pen = lacksNearest(run, at)!, v = animalView(run, pen.id, null, frame)!
+      if (left === run.park.pens.length) expect(pen.id).toBe(run.park.pens.at(-1)!.id)
+      expect(v.visit!.text).toBe('Missing for the visit: pool, shade tree and scratching post.')
+      expect(v.visit!.way).toMatchObject({ action: 'visit' })
+      const had = cashOf(run)
+      expect(enter(run, { tick: run.tick, kind: 'act', action: atItsRail(run.park, pen.id, COMFORTS)! })).toBe(true)
+      expect(had - cashOf(run)).toBeCloseTo(v.visit!.way!.priceM, 6)
+      expect(animalView(run, pen.id, null, frame)!.visit).toBeUndefined()
+    }
+    expect(lacksNearest(run, { x: 0, z: 0 })).toBeUndefined()
+    expect(row(run)!.pays).toBe(`${run.park.pens.length} of ${run.park.pens.length} pens ready`)
   })
 })
 

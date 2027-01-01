@@ -30,6 +30,7 @@ import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import { nextNow, wireEnough } from '../running/escapes.ts'
+import { COMFORTS, missingAt } from '../running/further.ts'
 import { disturbedAt, restless } from '../running/unrest.ts'
 import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
@@ -78,7 +79,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -590,6 +591,8 @@ export interface AnimalView {
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
+  /** What a party that is to come would not see at its front yet, and what sets that there (further.ts). */
+  readonly visit?: { readonly text: string; readonly way: Way | null }
   /** When there will be one, while there is none to be had. */
   readonly fenceLater?: string | undefined
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null; /** Wire holds it for good: nobody is to pay for nothing (a60 of the fifteen jobs, 2026-12-29). */ readonly enough: boolean } | null
@@ -673,6 +676,17 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   return p.fence === 'wire' && !fenceLater(run.park, p) ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
+const visitsOf = new WeakMap<FbPark, Map<number, number | null>>()
+/** What a party that is to come would miss at a pen, with the key that sets all of it there at one press; no key where none of it finds room. */
+function visitOffer(run: Run, p: FbPen, cashM: number): AnimalView['visit'] {
+  const lacks = missingAt(run, p)
+  if (!lacks.length) return undefined
+  let known = visitsOf.get(run.park)
+  if (!known) visitsOf.set(run.park, (known = new Map()))
+  let priceM = known.get(p.id)
+  if (priceM === undefined) { const all = atItsRail(run.park, p.id, COMFORTS), set = all && act({ ...run.park, cashM: 1e6 }, all); known.set(p.id, (priceM = set?.ok ? set.priceM : null)) }
+  return { text: VISIT_LACKS(listOf(lacks.map((k) => PIECE_NAME[k].toLowerCase()))), way: priceM === null ? null : wayOut('visit', CARD_WORDS.furnish, priceM, cashM) }
+}
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
 const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
   const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
@@ -709,7 +723,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     // In the zoo from the morning on on which they asked; on the island from the first day.
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
-    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
+    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
     ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }

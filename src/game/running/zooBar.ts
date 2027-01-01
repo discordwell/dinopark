@@ -8,14 +8,14 @@ import { FB_BUILDING, LAND, ROUNDS, SECTIONS, TOWER } from '../../core/data/fron
 import { LINE } from '../../core/data/gondola.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
 import { openTo, type FbPark } from '../../core/frontback/park.ts'
-import type { Run, RunEvent } from '../../core/running/state.ts'
+import type { Further, Run, RunEvent } from '../../core/running/state.ts'
 import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
 import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
 import { AFTER_GOAL } from '../../core/view/lineWords.ts'
 import { towerNote } from '../../core/view/towerSays.ts'
 import { LETTER, STAMP, nearMissNeeds } from '../../core/view/fbWords.ts'
-import { furtherView, type furtherSaid } from '../../core/view/furtherWords.ts'
+import { FURTHER_WORDS, furtherSaid, furtherView } from '../../core/view/furtherWords.ts'
 import { PAYS, SEALED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { askView, offerView } from '../../core/view/runView.ts'
 import { look, type Sign } from '../bar/look.ts'
@@ -47,9 +47,13 @@ export function zooLetters(run: Run): Letter[] {
     out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says(Math.ceil((run.sealed.opensAt - run.tick) / MONTH_TICKS)), picture: seal(party), opens: { what: 'open', then: `ask:${run.sealed.round}` } })
   }
   if (further) {
-    const party = ROUNDS[round]!.partyId
-    out.push({ key: `further:${round}`, from: LETTER[party].from, says: further.says, picture: seal(party), whole: `<p>${esc(further.terms)}</p>`, answers: [...(further.come ? [{ what: 'come', says: further.come }] : []), { what: 'now', says: further.now }] })
+    const { now, come, has } = further, of = run.further!.round, party = ROUNDS[of]!.partyId, from = LETTER[party].from, pays = has ? { pays: has } : {}
+    // Too late to take the money instead, a press leads at once to what is missing; before that the letter has both keys in it.
+    out.push(now === null ? { key: `further:${of}`, from, says: `${further.says} ${further.terms}`, picture: seal(party), ...pays, goes: true }
+      : { key: `further:${of}`, from, says: further.says, picture: seal(party), ...pays, whole: `<p>${esc(further.terms)}</p>`, answers: [come ? { what: 'come', says: come } : { what: 'show', says: 'Show me' }, { what: 'now', says: now }] })
   }
+  // They have been, and have not paid yet.
+  if (run.further?.shown !== undefined) out.push(beenLetter(run.further, false))
   for (const [o, key] of [[run.offer, 'offer'] as const, ...(run.waiting ?? []).map((w) => [w, 'waits'] as const)]) {
     const v = o && run.stage === 'closing' ? offerView(run, o) : null
     if (!o || !v) continue
@@ -61,17 +65,21 @@ export function zooLetters(run: Run): Letter[] {
   return out
 }
 
-/** A stamp, as the letter it is, with what came with the goal. */
-export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>, park: FbPark): Plain {
+/** A stamp, as the letter it is, with what came with the goal. `waits`: he has asked them to come and look first, and the money is not under way (it had said "paid half a month later" all the same). */
+export function stampLetter(e: Pick<Extract<RunEvent, { kind: 'stamp' }>, 'stamp' | 'round' | 'byDay' | 'demand' | 'paysM'>, park: FbPark, waits = false): Plain {
   const party = ROUNDS[e.round]!.partyId, note = e.stamp === 'met' && e.round === TOWER.round - 1 ? towerCame(park, true) : null
-  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party, ...(note ? { text: [{ says: note }] } : {}) }
+  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: waits ? FURTHER_WORDS.brings : STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party, ...(note ? { text: [{ says: note }] } : {}) }
 }
 /** What the Ministry has to say, or the advisor, all the cards in their order in one letter; `closing`: what goes along, after the notice. */
 export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Plain {
   const told = cards.flatMap((c) => [{ head: c.head, text: c.id === 'clock' ? `${c.text} ${closing}` : c.text }, ...(c.beside ? [{ head: `${MOVE_NOTE.by}:`, text: c.beside }] : [])]), [first] = told
   return { key: `news:${cards.map((c) => c.id).join()}`, from: cards[0]!.id === 'resorts' ? MOVE_NOTE.by : LETTER.ministry.from, says: [first!.head, first!.text].filter(Boolean).join(' '), ...(cards[0]!.id === 'resorts' ? {} : { mark: 'ministry' }), text: told.map((t) => ({ says: t.text, ...(t.head ? { head: t.head } : {}) })) }
 }
-export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Plain => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, mark: b.party })
+/** They have been: it stands until they have paid, and lies there as told from then on. */
+export function beenLetter(f: Further, paid: boolean): Plain {
+  const { from, says, pays, party } = furtherSaid(f, paid)
+  return { key: `been:${f.round}`, from, says, pays, mark: party }
+}
 
 /** What there is of an evening now: whether one can be called or changed, and what is said of those that are; null: nothing of it. */
 export interface Evening { readonly can: boolean; readonly says: string | null }

@@ -167,7 +167,8 @@ import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
-import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
+import { furtherRow, furtherStill } from '../../core/view/furtherWords.ts'
+import { COMFORTS, lacksNearest } from '../../core/running/further.ts'
 import { cellOfSpot, middleOf } from '../../core/frontback/pieces.ts'
 import { betweenFor, screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
@@ -867,6 +868,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The one it has already is no refusal.
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
+    visit(pen) { const all = atItsRail(run.park, pen, COMFORTS); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     // Its tray is open with it: what he holds has its name there.
     // All of them that it takes, at one press: "put a hedge between" needed five, laid one by one (player e, 2026-12-30).
@@ -1228,8 +1230,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The money is what comes if nobody says anything.
     if (run.further?.goes === come) return
     if (!take({ tick: run.tick, kind: 'further', go: come })) return no.say(NO_NOW)
+    const { round, nowM } = run.further!
+    hud.post(stampLetter({ stamp: 'met', round, byDay: 0, demand: 0, paysM: nowM }, run.park, come))
     sound?.play('ui.letter')
     if (come) chat.unshift({ text: furtherStill(run) ?? '', holds: () => run.further?.goes === true })
+  }
+  /** To what a party that is to come would not see yet: the nearest pen that lacks something of it, whose card says what; else where one gets it. */
+  const toVisit = (): void => {
+    const want = run.further?.want, at = screen.middle(), pen = want?.kind === 'kin' ? want.pen : lacksNearest(run, at)?.id
+    if (pen !== undefined) hudDoes.why(String(pen))
+    else if (want?.kind === 'kinds' || want?.kind === 'ride') page.turns(want.kind === 'ride' ? 'rides' : 'animals')
+    else if (want?.kind === 'inside') hud.toBook('guests')
   }
   /** One way to both evenings of the year: the one he has called, or else the one that can be had, and the other a click off on its card. */
   const openEvening = (): void => {
@@ -1265,6 +1276,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     answers(letter, what) {
       const [kind, of] = letter.split(':')
       if (kind === 'sealed') letterAgain()
+      else if (kind === 'further' && what === 'show') toVisit()
       else if (kind === 'further') askFurther(what === 'come')
       else if (kind === 'offer' || kind === 'waits') {
         const { kind: of_ } = (kind === 'waits' ? run.waiting?.find((o) => o.month === Number(of)) : run.offer) ?? {}, yes = what === 'yes'
@@ -1272,7 +1284,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         else no.say(NO_NOW)
       }
     },
-    leads() {},
+    leads: (letter) => { if (letter.startsWith('further:')) toVisit() },
     busy: () => !building() || handFull() || inspecting !== null || asked !== null || rides.showing() || evening.isOpen() || lastDay.isOpen() || leaving.isOpen() || threatens.isOpen() || ending?.isOpen() === true || !pack.el.hidden,
     clears() {
       inspecting = naming = asked = null
@@ -1424,6 +1436,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'party':
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
         sound?.play('ui.cash')
+        if (e.again) hud.post(beenLetter(e.again, true))
         break
       case 'lanes':
         break
@@ -1437,13 +1450,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'stamp':
         hud.post(stampLetter(e, run.park))
         break
-      // They have been and looked, at the end of the letter's own month (R406).
-      case 'further': {
-        const { further } = e
-        const been = furtherSaid(further)
-        hud.post(beenLetter(been, e.tick), () => sound?.play(further.shown ? 'move.good' : 'ui.letter'))
+      // They have been and looked, at the end of the letter's own month (R406): it stands in the inbox (zooBar.ts).
+      case 'further':
+        if (e.further.shown) sound?.play('move.good')
         break
-      }
       case 'month':
         keep()
         pictured = true
