@@ -119,6 +119,8 @@ export interface PlayerState {
   readonly brink?: { readonly at: Vec2; readonly anew?: true }
   /** 599: how far he leans out over that edge to see what is under it, 0 to 1 (HEIGHTS.lip.peers). Absent: he stands up straight. */
   readonly peers?: number
+  /** What lets nobody through has turned him back (breach/turnedBack.ts): which, for how long, seconds, and the way he comes round to, a unit step. Absent: his feet are his own. */
+  readonly turnedBack?: { readonly by: 'water' | 'rock'; readonly since: number; readonly to: Vec2 }
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R371: the tick a large animal that walked on last shouldered him aside (breach/shoulder.ts): he stumbles. */
@@ -982,6 +984,8 @@ export type BreachEvent =
    * magazine, `gun`) out and shut, or let slowly to with nothing put in (`eased`); the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
    */
   | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'eased' | 'cases' | 'round' | 'turn' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  /** Water or rock that lets nobody through turns him back: as it begins. */
+  | { readonly kind: 'turnedBack'; readonly by: 'water' | 'rock' }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
   /** 494: he has begun to climb over something low that stands in his way (player.ts). */

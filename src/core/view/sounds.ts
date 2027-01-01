@@ -173,6 +173,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('lever.stick', null, 0.45)]
     case 'climbs':
       return [cue('step.over')]
+    case 'turnedBack':
+      return event.by === 'rock' ? [cue('step.bump.wall')] : [cue('step.bump.water', null, 1.5), { ...cue('breath.gasp'), after: 0.3 }]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':

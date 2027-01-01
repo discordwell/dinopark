@@ -231,10 +231,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'brink', at: player.at })
     player = { ...player, landed: { at: b.tick, metres: 0.6 } }
   }
+  // 2027-01-01: the ground goes from under him, or the rock does not give, and he comes round (turnedBack.ts).
+  if (player.turnedBack !== undefined && before.turnedBack === undefined) {
+    events.push({ kind: 'turnedBack', by: player.turnedBack.by })
+    if (player.turnedBack.by === 'water') player = { ...player, landed: { at: b.tick, metres: 2.4 } }
+  }
   const over = player.jeep === undefined ? underGate(level, b, player.at) : null
   if (over !== null && underGate(level, b, before.at) === null) events.push({ kind: 'gateUnder', at: over })
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
-  const stop: ReturnType<typeof stoppedShort> = player.up === undefined && player.jeep === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
+  const stop: ReturnType<typeof stoppedShort> = player.up === undefined && player.jeep === undefined && player.turnedBack === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").

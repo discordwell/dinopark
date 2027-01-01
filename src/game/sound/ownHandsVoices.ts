@@ -74,6 +74,7 @@ function cases(s: Strike): void {
 
 export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'>
   | 'magazine.eased'
+  | 'breath.gasp'
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -83,6 +84,18 @@ function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number
   band.frequency.setValueAtTime(low, s.t)
   band.frequency.exponentialRampToValueAtTime(high, s.t + seconds)
   noise(s, s.t, seconds).connect(band).connect(tremolo(s, threadHz, thread, seconds, 'triangle')).connect(e).connect(s.out)
+}
+
+/** His own breath: each `[at, seconds, hz, much]`, rising as it is drawn in and falling as it goes. */
+function breaths(given: Strike, v: { readonly level: number; readonly q: number; readonly breaths: readonly (readonly number[])[] }): void {
+  const s = into(given, v.level)
+  for (const [at, seconds, hz, much] of v.breaths) {
+    const e = envelope(s.ctx), t = s.t + at!, band = filter(s.ctx, 'bandpass', hz!, v.q)
+    swell(e.gain, t, much!, seconds! * 0.3, seconds!, seconds! * 0.6)
+    band.frequency.setValueAtTime(hz! * 0.8, t)
+    band.frequency.linearRampToValueAtTime(hz! * (much! > 0.8 ? 1.5 : 0.7), t + seconds!)
+    noise(s, t, seconds!).connect(band).connect(e).connect(s.out)
+  }
 }
 
 export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
@@ -142,6 +155,8 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     noise(s, s.t, v.slide.seconds).connect(filter(s.ctx, 'bandpass', v.slide.hz, v.slide.q)).connect(e).connect(s.out)
     knock(later(s, v.slide.seconds), v.tinHz, 0.05, v.tin, v.q)
   },
+  // In, sharp, through an open throat; and out again in two.
+  'breath.gasp': (s) => breaths(s, H.gasp),
   'rounds.take': (given) => {
     const [s, v] = [into(given, H.take.level), H.take]
     for (let i = 0; i < Math.max(2, Math.min(6, s.count ?? 2)); i++) knock(later(s, i * v.apart + s.rng() * 0.03), between(s.rng, v.hz), v.seconds, v.gain, v.q)
