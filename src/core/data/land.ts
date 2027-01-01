@@ -124,7 +124,8 @@ export const ESCAPE = {
   /** On its side, its foot so far over the ground. */
   jeep: { roll: 1.5, up: 1.2 },
   /** Of his stands, within so many metres of a pen that broke, so many at most. */
-  knocked: { metres: 90, most: 2, roll: 1.42, up: 1.2 },
+  /** `falls`: the ground about it is nowhere so much lower, metres, as far as it reaches. */
+  knocked: { metres: 90, most: 2, roll: 1.42, up: 1.2, falls: 1.2 },
 } as const
 
 /** What an animal has done to his ways (land/place/harm.ts, R445): with the pens that lie broken `all` of them, between `least` and `most` on the ways; so far apart, and so far from the gate he leaves by; `dice`: what a throw weighs against metres from a broken pen. */
