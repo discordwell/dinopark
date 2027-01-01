@@ -120,9 +120,10 @@ export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, ke
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
     if (f.kind !== 'board') return []
-    const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.pens.length)
-    return room.pens.map((h, i) => {
-      const at = on(f.at, u, (i - (room.pens.length - 1) / 2) * TAG.apart * size)
+    // An animal that stands in the house has one tag, and the pen it stands in by day none.
+    const pens = room.pens.filter((h) => h.vacant !== true), u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(pens.length)
+    return pens.map((h, i) => {
+      const at = on(f.at, u, (i - (pens.length - 1) / 2) * TAG.apart * size)
       return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
     })
   })
@@ -152,7 +153,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       const f = facing + turn, [c, s] = [exact.cos(f), exact.sin(f)]
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
-    const pens = new Map(room.pens.map((h) => [h.pen as number, h]))
+    const pens = new Map(room.pens.filter((h) => h.vacant !== true).map((h) => [h.pen as number, h]))
     /** The animal whose door it is: a stall's own, not the one that sleeps in it tonight. */
     const beast = (pen: number, e: EntityView, [x, y, z, side]: readonly [number, number, number, number], turn = 0, lit = true): void => {
       hang(pens.get(pen)!.whose?.pen ?? pen, e.at, e.facing, turn === Math.PI ? x : e.asset === ART.tunnel ? -x : x, y, z, side, side, turn)

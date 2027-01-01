@@ -6,7 +6,8 @@ import type { Cut, V } from '../../assets/looks/brochure/index.ts'
 import { tile } from '../../assets/looks/brochure/index.ts'
 import type { LandBelow, LandGrate, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
-import { boxOfPiece, floorOfPiece, halfOfGrate, lampsBelow } from '../../core/land/place/below.ts'
+import { boxOfPiece, floorOfPiece, halfOfGrate, humpsBelow, lampsBelow } from '../../core/land/place/below.ts'
+import { heightOn } from '../../level/built.ts'
 
 const T = LAND.tunnel
 const INK = { ring: ['#89806a', '#6b6556'], wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458' } as const
@@ -19,7 +20,7 @@ const sheet = (m: Cut, ink: string, a: V, b: V, c: V, d: V): void => { m.quad(in
 export function drawBelow(below: LandBelow, put: Put): void {
   for (const t of below.tunnels) put((t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2, (m) => piece(m, t, below.grates.filter((g) => g.cell === t.cell)))
   for (const w of below.walls) put((w.a.x + w.b.x) / 2, (w.a.z + w.b.z) / 2, (m) => side(m, w, below))
-  for (const d of below.doors) put(d.at.x, d.at.z, (m) => { hump(m, d); ring(m, d) })
+  for (const d of below.doors) put(d.at.x, d.at.z, (m) => { hump(m, d, below); ring(m, d) })
   for (const q of below.mouths) put(q.at.x, q.at.z, (m) => arch(m, q))
   for (const l of lampsBelow(below)) put(l.at.x, l.at.z, (m) => lamp(m, l))
   for (const g of below.grates) put(g.at.x, g.at.z, (m) => grate(m, g))
@@ -73,16 +74,45 @@ function side(m: Cut, w: LandTunnelWall, below: LandBelow): void {
   if (long > 2) m.beam(INK.steel, at(0.02, 1.86), at(0.98, 1.86), 0.05)
 }
 
-/** The hump of turf over a door and the way behind it, from the pen: highest over the door. */
-function hump(m: Cut, d: LandTunnelDoor): void {
-  const back = { x: -d.out.x, z: -d.out.z }, side_ = { x: -d.out.z, z: d.out.x }, on = (u: number, v: number, y: number): V => [d.at.x + back.x * u + side_.x * v, d.y + y, d.at.z + back.z * u + side_.z * v]
+/**
+ * The hump of turf over the passages that come up to a door, from the pen: the same boxes the rules stand him on (`humpsBelow`), with a low crown, and sides that lean out a hand's breadth to the pen's ground. One arch of its own over the door till 2027-01-01, it hung down into a passage that
+ * came in level, stood out past the ring to both sides, and left the way beside the stair bare: walls one saw nothing of.
+ */
+function hump(m: Cut, d: LandTunnelDoor, below: LandBelow): void {
+  const boxes = below.tunnels.filter((t) => Math.abs(t.a[0] - d.at.x) < 30 && Math.abs(t.a[1] - d.at.z) < 30).map(boxOfPiece), tops = humpsBelow({ ...below, doors: [d] })
+  const inside = (x: number, z: number): boolean => boxes.some(({ min, max }) => x > min.x && x < max.x && z > min.z && z < max.z)
   m.surface = tile.mound
-  const rows = [[0, 2.75, 1.75], [1.6, 2.6, 1.8], [3.2, 1.9, 1.9], [T.door.in, 0.9, 2.1]] as const, arc = 8
-  for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < arc; k++) {
-    const p = (r: (typeof rows)[number], q: number): V => { const a = (Math.PI * q) / arc; return on(r[0], -Math.cos(a) * r[2], Math.sin(a) ** 0.8 * r[1]) }
-    sheet(m, INK.turf, p(rows[i]!, k), p(rows[i]!, k + 1), p(rows[i + 1]!, k + 1), p(rows[i + 1]!, k))
+  for (const s of tops) {
+    const { min, max } = s.box, [cx, cz, hx, hz] = [(min.x + max.x) / 2, (min.z + max.z) / 2, (max.x - min.x) / 2, (max.z - min.z) / 2], top = (x: number, z: number): number => heightOn(s, { x: Math.max(min.x, Math.min(max.x, x)), z: Math.max(min.z, Math.min(max.z, z)) })
+    // Its crown, along the middle of its longer side.
+    const long = hx >= hz, [u, v] = long ? [hx, hz] : [hz, hx], n = Math.max(1, Math.round((2 * u) / HUMP.every)), on = (a: number, b: number, y: number): V => (long ? [cx + a, y, cz + b] : [cx + b, y, cz + a]), y = (a: number, b: number): number => (long ? top(cx + a, cz + b) : top(cx + b, cz + a))
+    for (let k = 0; k < n; k++) {
+      const [a0, a1] = [-u + (2 * u * k) / n, -u + (2 * u * (k + 1)) / n]
+      for (const w of [-1, 1]) {
+        const mid = on((a0 + a1) / 2, w * (v + HUMP.beside), 0), at = (off: number): boolean => [a0 + 0.02, (a0 + a1) / 2, a1 - 0.02].some((a) => { const p = on(a, w * (v + off), 0); return inside(p[0], p[2]) }), joins = at(HUMP.beside), e = w * (v + (joins ? HUMP.laps : 0.06))
+        sheet(m, INK.turf, on(a0, 0, y(a0, 0) + HUMP.crown), on(a1, 0, y(a1, 0) + HUMP.crown), on(a1, e, y(a1, e)), on(a0, e, y(a0, e)))
+        if (!joins) { slope(a0, a1, e, w, on, y); continue }
+        // Where the passage itself goes on there is no side; beside another that lies lower, or under the ground, it goes straight down between the two.
+        if (at(0.02)) continue
+        const beside = Math.max(d.y - 0.25, ...tops.filter(({ box: b }) => mid[0] > b.min.x && mid[0] < b.max.x && mid[2] > b.min.z && mid[2] < b.max.z).map((o) => heightOn(o, { x: mid[0], z: mid[2] })))
+        if (beside < y((a0 + a1) / 2, e) - 0.04) sheet(m, INK.turf, on(a0, e, y(a0, e)), on(a1, e, y(a1, e)), on(a1, e, beside), on(a0, e, beside))
+      }
+    }
+    for (const w of [-1, 1]) {
+      const end = on(w * (u + HUMP.beside), 0, 0)
+      // Before the door stands its ring; where another piece goes on there is no end.
+      if (inside(end[0], end[2]) || Math.hypot(end[0] - d.at.x, end[2] - d.at.z) < 0.6) continue
+      slope(-v - 0.06, v + 0.06, w * (u + 0.02), w, (a, b, h) => on(b, a, h), (a, b) => y(b, a))
+    }
+  }
+  /** One side of it, from its edge down to under the pen's ground. */
+  function slope(a0: number, a1: number, e: number, w: number, on: (a: number, b: number, y: number) => V, y: (a: number, b: number) => number): void {
+    const foot = d.y - 0.25, rows = HUMP.leans.map(([share, out]) => (a: number): V => on(a, e + w * out, foot + (y(a, e) - foot) * share))
+    for (let r = 0; r + 1 < rows.length; r++) sheet(m, INK.turf, rows[r]!(a0), rows[r]!(a1), rows[r + 1]!(a1), rows[r + 1]!(a0))
   }
 }
+/** Metres: how finely it is cut, how much higher its middle is, how far off a side another passage counts as joining it and how far its turf then goes over to that; and its sides, each row by its share of the height and how far it stands out. */
+const HUMP = { every: 0.6, crown: 0.1, beside: 0.3, laps: 0.11, leans: [[1, 0], [0.62, 0.13], [0, 0.3]] } as const
 
 /** The ring of concrete a round door shuts in, weathered dark: it is to be found and not to shine. Its leaf is a thing of the view's (gate.round). */
 function ring(m: Cut, d: LandTunnelDoor): void {
@@ -91,7 +121,7 @@ function ring(m: Cut, d: LandTunnelDoor): void {
     m.surface = tile.outcrop
     for (let k = 0; k < n; k++) {
       const [a, b] = [(2 * Math.PI * k) / n, (2 * Math.PI * (k + 1)) / n], p = (t: number, q: number, z: number): V => [Math.cos(t) * q, Math.sin(t) * q, z]
-      sheet(m, INK.ring[k % 2]!, p(a, r, 0.16), p(b, r, 0.16), p(b, r + 0.5, 0.16), p(a, r + 0.5, 0.16))
+      sheet(m, INK.ring[k % 2]!, p(a, r, 0.16), p(b, r, 0.16), p(b, r + T.ring, 0.16), p(a, r + T.ring, 0.16))
       sheet(m, INK.ring[1], p(a, r, 0.16), p(b, r, 0.16), p(b, r, -0.24), p(a, r, -0.24))
     }
   })

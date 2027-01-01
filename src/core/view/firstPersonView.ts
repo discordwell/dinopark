@@ -1067,9 +1067,9 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
 /** Its feet on an iron grate ring (`grate.step`), each with the step that is heard of it; one whose feet are too light to be heard on grass is heard there all the same. */
 function ironSteps(level: BreachLevel, b: BreachState, entities: readonly EntityView[], seconds: number, steps: readonly OpeningMoment[]): readonly OpeningMoment[] {
   if (level.land?.below === undefined || b.player.underground !== null) return steps
-  const rings = steps.filter((m) => m.cue.sound === 'animal.step' && m.cue.at != null && onIron(level, m.cue.at)).map((m): OpeningMoment => ({ key: `iron:${m.key}`, cue: { sound: 'grate.step', at: m.cue.at!, volume: 1 } }))
+  const rings = steps.filter((m) => m.cue.sound === 'animal.step' && m.cue.at != null && onIron(level, b.rooms, m.cue.at)).map((m): OpeningMoment => ({ key: `iron:${m.key}`, cue: { sound: 'grate.step', at: m.cue.at!, volume: 1 } }))
   const light = entities.flatMap((e): OpeningMoment[] => {
-    if (!e.key.startsWith('actor:') || e.asset in FOOTFALLS || (e.clip !== 'walk' && e.clip !== 'run') || !onIron(level, e.at)) return []
+    if (!e.key.startsWith('actor:') || e.asset in FOOTFALLS || (e.clip !== 'walk' && e.clip !== 'run') || !onIron(level, b.rooms, e.at)) return []
     const every = e.clip === 'run' ? 0.24 : 0.42, k = Math.floor(seconds / every)
     return seconds - k * every < WARNING.momentWindow ? [{ key: `iron:step:${e.key}:${k}`, cue: { sound: 'grate.step', at: e.at, volume: 0.8 } }] : []
   })

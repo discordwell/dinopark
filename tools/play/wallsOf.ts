@@ -50,47 +50,49 @@ export const WALLS = {
 } as const
 
 /** What is walked through and is no wall, whatever it is drawn as. */
-const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.flowers|marker\.|fx\.|fp\.|held)/
+export const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.flowers|marker\.|fx\.|fp\.|held)/
 /** Surfaces of the land's picture and of the look's that are air, water, ground or leaves, and the flat painting a building far off is lost behind. */
-const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.farland, ink.lagoon, ink.moat])
-const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
+export const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.farland, ink.lagoon, ink.moat])
+export const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
 
 type Kind = 'through' | 'unseen' | 'slit' | 'fall' | 'pop'
 export interface Place { readonly kind: Kind; readonly what: string; readonly at: Spot; readonly size: number }
 
-/** Triangles, nine numbers each, and what drew them. */
-export interface Soup { readonly what: string; readonly at: Float32Array; readonly box: T.Box3 }
+/** Triangles, nine numbers each, what drew them, and the surface of each (the look's `tile`; 255: none of its own). */
+export interface Soup { readonly what: string; readonly at: Float32Array; readonly box: T.Box3; readonly tile?: Uint8Array }
 
 export function soupOf(root: T.Object3D, what: string, keep: (w: number, ny: number, p: T.Vector3) => boolean): Soup {
   root.updateMatrixWorld(true)
-  const out: number[] = []
-  const [a, b, c, n, e] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
-  const box = new T.Box3()
+  let out = new Float32Array(1 << 14), tiles = new Uint8Array(1 << 11), n = 0
+  const [a, b, c, u, e] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
+  const box = new T.Box3(), m = new T.Matrix4()
   root.traverse((o) => {
     const mesh = o as T.Mesh
     if (!mesh.isMesh || !mesh.visible) return
     const { position, paint } = mesh.geometry.attributes as Record<string, T.BufferAttribute>
     if (position === undefined) return
-    const index = mesh.geometry.index
-    const count = index?.count ?? position.count
-    const copies = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh).count : 1
+    const index = mesh.geometry.index, count = index?.count ?? position.count, copies = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh).count : 1, painted = paint !== undefined && paint.itemSize >= 4
     for (let q = 0; q < copies; q++) {
-      const m = new T.Matrix4()
-      if ((mesh as T.InstancedMesh).isInstancedMesh) (mesh as T.InstancedMesh).getMatrixAt(q, m)
-      m.premultiply(mesh.matrixWorld)
+      if ((mesh as T.InstancedMesh).isInstancedMesh) { (mesh as T.InstancedMesh).getMatrixAt(q, m); m.premultiply(mesh.matrixWorld) } else m.copy(mesh.matrixWorld)
       for (let i = 0; i < count; i += 3) {
-        const [ia, ib, ic] = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k) as [number, number, number]
+        const ia = index?.getX(i) ?? i, its = painted ? Math.round(paint.getW(ia)) : -1
         a.fromBufferAttribute(position, ia).applyMatrix4(m)
-        b.fromBufferAttribute(position, ib).applyMatrix4(m)
-        c.fromBufferAttribute(position, ic).applyMatrix4(m)
-        n.subVectors(b, a).cross(e.subVectors(c, a)).normalize()
-        if (!keep(paint === undefined || paint.itemSize < 4 ? -1 : Math.round(paint.getW(ia)), Math.abs(n.y), a)) continue
-        out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+        b.fromBufferAttribute(position, index?.getX(i + 1) ?? i + 1).applyMatrix4(m)
+        c.fromBufferAttribute(position, index?.getX(i + 2) ?? i + 2).applyMatrix4(m)
+        u.subVectors(b, a).cross(e.subVectors(c, a)).normalize()
+        if (!keep(its, Math.abs(u.y), a)) continue
+        if ((n + 1) * 9 > out.length) { const more = new Float32Array(out.length * 2); more.set(out); out = more }
+        if (n + 1 > tiles.length) { const more = new Uint8Array(tiles.length * 2); more.set(tiles); tiles = more }
+        tiles[n] = its < 0 ? 255 : its
+        a.toArray(out, n * 9)
+        b.toArray(out, n * 9 + 3)
+        c.toArray(out, n * 9 + 6)
+        n++
         box.expandByPoint(a).expandByPoint(b).expandByPoint(c)
       }
     }
   })
-  return { what, at: new Float32Array(out), box }
+  return { what, at: out.slice(0, n * 9), box, tile: tiles.slice(0, n) }
 }
 
 /** The picture of one square of the site, in cubes: which are drawn in, and what by. */
@@ -166,8 +168,9 @@ class Picture {
 
 /** Each asset's triangles in its own frame, once for each look and pose it is drawn in. */
 const cut = new Map<string, Soup>()
-function assetSoup(e: EntityView): Soup {
-  const key = `${e.asset}#${e.variant ?? 0}#${e.clip ?? ''}#${e.clip === null ? 0 : e.clipTime.toFixed(2)}`
+/** `whole`: with its leaves, and all of a plant. */
+function assetSoup(e: EntityView, whole: boolean): Soup {
+  const key = `${e.asset}#${e.variant ?? 0}#${e.clip ?? ''}#${e.clip === null ? 0 : e.clipTime.toFixed(2)}${whole ? '#whole' : ''}`
   let s = cut.get(key)
   if (s === undefined) {
     let made: AssetInstance
@@ -180,13 +183,13 @@ function assetSoup(e: EntityView): Soup {
     }
     if (e.clip !== null && made.clips.includes(e.clip)) made.setPose(e.clip, e.clipTime)
     const trunks = e.asset.startsWith('plant.') ? [[0, 0]] : e.asset === 'garden.trees' ? [[-1.4, 0.4], [1.4, -0.4]] : null
-    cut.set(key, (s = soupOf(made.root, e.asset, (w, _, p) => !LEAVES.has(w) && (trunks === null || trunks.some(([x, z]) => Math.hypot(p.x - x!, p.z - z!) < 0.5)))))
+    cut.set(key, (s = soupOf(made.root, e.asset, (w, _, p) => whole || !LEAVES.has(w) && (trunks === null || trunks.some(([x, z]) => Math.hypot(p.x - x!, p.z - z!) < 0.5)))))
   }
   return s
 }
 
-export function placed(e: EntityView): Soup {
-  const own = assetSoup(e)
+export function placed(e: EntityView, whole = false): Soup {
+  const own = assetSoup(e, whole)
   const spec = assetSpec(e.asset)
   const m = new T.Matrix4()
   const out = new Float32Array(own.at.length * (e.length === null || e.clip !== null ? 1 : Math.max(1, Math.round(e.length / spec.size[0]))))
@@ -202,10 +205,10 @@ export function placed(e: EntityView): Soup {
       p.toArray(out, k * own.at.length + i)
     }
   }
-  return { what: e.asset, at: out, box }
+  return { what: e.asset, at: out, box, ...(own.tile === undefined ? {} : { tile: bays === 1 ? own.tile : Uint8Array.from({ length: own.tile.length * bays }, (_, i) => own.tile![i % own.tile!.length]!) }) }
 }
 
-const solidOf = (land: LandLevel | undefined, whole: string): string => {
+export const solidOf = (land: LandLevel | undefined, whole: string): string => {
   const id = whole.startsWith('land:') ? whole.replace(/#\d+$/, '') : whole
   const s = land?.stands.find((q) => `land:${q.id}` === id) ?? land?.runs.find((q) => `land:${q.id}` === id)
   if (s !== undefined) return `land:${s.kind}`
@@ -213,7 +216,7 @@ const solidOf = (land: LandLevel | undefined, whole: string): string => {
   return t === undefined ? id.replace(/\d+/g, '#').replace(/(#:)+#/g, '#') : t.asset
 }
 /** What of the land's own picture is drawn at a place. */
-function landAt(land: LandLevel, p: Vec2): string {
+export function landAt(land: LandLevel, p: Vec2): string {
   let best = { d: 1.2, what: 'land' }
   const ask = (d: number, what: string): void => { if (d < best.d) best = { d, what } }
   for (const s of land.stands) if (Math.abs(s.at.x - p.x) + Math.abs(s.at.z - p.z) < 6) ask(signedDistance(s.half === undefined ? { kind: 'circle', center: s.at, radius: s.radius } : { kind: 'wall', a: { x: s.at.x - Math.cos(s.yaw) * s.half, z: s.at.z + Math.sin(s.yaw) * s.half }, b: { x: s.at.x + Math.cos(s.yaw) * s.half, z: s.at.z - Math.sin(s.yaw) * s.half }, thickness: 2 * s.radius }, p).distance, `land:${s.kind}`)
@@ -261,7 +264,7 @@ export const standsDrawn = (e: EntityView): boolean => solid(e) && !/^(actor|hel
 export const landSoup = (patch: T.Object3D): Soup => soupOf(patch, 'land', (q, ny) => !LEAVES.has(q) && !(GROUND.has(q) && ny > 0.7))
 /** All that the night draws and that never moves. */
 export function drawnStills(act: BreachAct): { readonly stills: Soup[]; readonly scenery: ReturnType<typeof breachScenery> } {
-  const scenery = breachScenery(act.level, act.park, act.risk), stills = nightStills(scenery).filter(solid).map(placed), caps = scenery.railCaps ?? []
+  const scenery = breachScenery(act.level, act.park, act.risk), stills = nightStills(scenery).filter(solid).map((e) => placed(e)), caps = scenery.railCaps ?? []
   const [cap, wire] = [createRailCap(caps), createFenceWire(caps, scenery.gatePosts ?? [])]
   for (const [o, what] of [[cap, 'rail'], [wire, 'wire']] as const) if (o !== null) stills.push(soupOf(o, what, () => true))
   // A finger post: its post and its stone foot (src/game/horror/signposts.ts), whose boards hang over the head.
@@ -463,7 +466,7 @@ function below(act: BreachAct, room: ZoneRoom): { kind: Kind; what: string; at: 
     ...room.ways.flatMap((h) => seenFrom(h.mouth, h.id).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
   ]
   const y = drawn.find((e) => e.key.endsWith(':floor'))!.at.y
-  const soups = drawn.map(placed)
+  const soups = drawn.map((e) => placed(e))
   const out: { kind: Kind; what: string; at: Spot }[] = []
   const places = [...room.ways.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
   const [x0, x1, z0, z1] = [Math.min(...places.map((p) => p.x)) - 2, Math.max(...places.map((p) => p.x)) + 2, Math.min(...places.map((p) => p.z)) - 2, Math.max(...places.map((p) => p.z)) + 2]

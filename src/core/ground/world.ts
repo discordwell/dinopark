@@ -86,6 +86,13 @@ export function underFoot(w: World, p: Vec2, feet: number): number {
   return best
 }
 
+/** The ground one climbs from whose feet have come up to `feet` over `p`: the highest floor any foot of his is over, however far under him by now. */
+export function climbedFrom(w: World, p: Vec2, feet: number): number {
+  let best = underFoot(w, p, feet)
+  for (const [x, z] of [[FOOT, 0], [-FOOT, 0], [0, FOOT], [0, -FOOT]] as const) { const y = floorAt(w, { x: p.x + x, z: p.z + z }, feet); if (y > best && y <= feet + 1e-6) best = y }
+  return best
+}
+
 /** Feet a tick later: on what they stand on, else falling to it, or getting up on it (HEIGHTS.clamber). */
 export function settled(w: World, p: Vec2, feet: number, dt: number): number {
   const floor = underFoot(w, p, feet)

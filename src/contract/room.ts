@@ -175,6 +175,8 @@ export interface ZoneRoom extends RoomLevel {
 export interface PenNight {
   readonly pen: PenId
   readonly hold: PenHold
+  /** Its animal stands in a stall of the zone's house tonight, which is another entry by the same number and comes before this one: this pen is empty. */
+  readonly vacant?: true
   /**
    * Inside an area's heart (contract/houses.ts HeartStall): the ground of the stall, the cold room or the cage it stands in, which is
    * where its animals are kept, in place of the pen's square. `pen` is then the pen its sleeper was brought in from, or an id of its own.

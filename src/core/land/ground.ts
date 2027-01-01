@@ -8,7 +8,9 @@ import type { PenId } from '../../contract/ids.ts'
 import type { LandCrossing, LandLevel, LandPit, LandPoint, LandSide, LandStand, LandWay } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
-import { square } from '../geom/exactMath.ts'
+import { atan2, square } from '../geom/exactMath.ts'
+import { FOOTPRINTS } from '../data/footprints.ts'
+import { onRectangle } from './bodies.ts'
 import type { Collider } from '../geom/shapes.ts'
 import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
 
@@ -21,6 +23,10 @@ export interface LandEdge {
   readonly b: Vec2
   readonly low: number
   readonly high: number
+  /** Where a passage goes under it: how low it stands all the same to who comes up to it over that (`low` is then the passage's ceiling, as low as it is drawn). */
+  readonly foot?: number
+  /** It stands over a passage or an arch, and is drawn no lower than it is. */
+  readonly over?: true
   /** A pen's wall: which pen's. */
   readonly pen?: PenId
 }
@@ -436,25 +442,49 @@ function build(land: LandLevel): Ground {
     if (least <= level + 0.01 && at[k]! < least) at[k] = least
   })
 
+  const passages = (land.below?.tunnels ?? []).filter((t) => !t.id.endsWith(':arch')).map((t) => ({ t, box: boxOfPiece(t) }))
   const edges = edgesOf(land, cols, rows, top, floor, out).map((e) => {
     // Where a yard's ramp goes on in its tunnel the end of the cut stands over the arch alone.
     const mouth = land.below?.mouths.find((m) => { const mid = { x: (e.a.x + e.b.x) / 2 - m.at.x, z: (e.a.z + e.b.z) / 2 - m.at.z }; return Math.abs(mid.x * m.out.x + mid.z * m.out.z) < 0.8 && Math.abs(mid.x * m.out.z) + Math.abs(mid.z * m.out.x) < m.half - 0.2 })
-    return mouth === undefined ? e : { ...e, low: max(e.low, mouth.y + LAND.tunnel.high) }
+    return mouth === undefined ? e : { ...e, low: max(e.low, mouth.y + LAND.tunnel.high), over: true as const }
+  }).flatMap((e) => {
+    // And where a passage goes out under a pen's wall to its round door, the wall stands over its ceiling: its stones were drawn across it, and he walked through them (2027-01-01).
+    const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, its = passages.find(({ box }) => x > box.min.x - 0.05 && x < box.max.x + 0.05 && z > box.min.z - 0.05 && z < box.max.z + 0.05)
+    if (its === undefined) return [e]
+    const floor = floorOfPiece(its.t, x, z), roof = floor + LAND.tunnel.high
+    return e.low >= roof || e.high <= floor ? [e] : e.high - roof < 0.05 ? [] : [{ ...e, low: roof, foot: e.low, over: true as const }]
   })
   const shape = { land, cols, rows, top, floor, out }
   // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
-  const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
+  const walls = edges.flatMap((e, k): Collider[] => e.high - (e.foot ?? e.low) <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.foot ?? e.low, to: e.high } }])
   const posts = edges.flatMap((e, k): Collider[] => {
     const at = bollardOn(land, e, () => intoTheCut(shape, e))
     return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + LAND.brink.kerb + LAND.brink.high } }]
   })
-  const below = (land.below?.walls ?? []).map((w, k): Collider => ({ id: `below:${k}`, shape: { kind: 'wall', a: w.a, b: w.b, thickness: 0.1 }, blocksMove: true, blocksSight: true, band: { from: w.from - 0.5, to: w.to } }))
+  // Along a passage that climbs its wall is as high as its ceiling there: as high all along as at its upper end, it stood up out of the pen's floor beside the hump, and nothing of it was drawn (2027-01-01).
+  const below = (land.below?.walls ?? []).flatMap((w, k): Collider[] => {
+    const mid = { x: (w.a.x + w.b.x) / 2, z: (w.a.z + w.b.z) / 2 }, t = w.to - w.from - LAND.tunnel.high < 0.01 ? undefined : passages.find(({ box: b }) => mid.x > b.min.x - 0.02 && mid.x < b.max.x + 0.02 && mid.z > b.min.z - 0.02 && mid.z < b.max.z + 0.02)?.t
+    const n = t === undefined ? 1 : max(1, Math.ceil((w.to - w.from - LAND.tunnel.high) / WALL_STEP)), on = (s: number): Vec2 => ({ x: w.a.x + (w.b.x - w.a.x) * s, z: w.a.z + (w.b.z - w.a.z) * s })
+    return Array.from({ length: n }, (_, i): Collider => {
+      const [a, b] = [on(i / n), on((i + 1) / n)], ys = t === undefined ? null : [floorOfPiece(t, a.x, a.z), floorOfPiece(t, b.x, b.z)]
+      return { id: `below:${k}${i === 0 ? '' : `.${i}`}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: true, band: ys === null ? { from: w.from - 0.5, to: w.to } : { from: min(...ys) - 0.5, to: max(...ys) + LAND.tunnel.high } }
+    })
+  })
   // A round door's leaf, and the bars the alarm let down in an arch: one goes through either by the hand's own move (breach/rooms.ts).
   const shutAt = (id: string, at: Vec2, out: Vec2, half: number, y: number, sight: boolean): Collider => ({ id, shape: { kind: 'wall', a: { x: at.x - out.z * half, z: at.z + out.x * half }, b: { x: at.x + out.z * half, z: at.z - out.x * half }, thickness: 0.12 }, blocksMove: true, blocksSight: sight, band: { from: y - 0.5, to: y + LAND.tunnel.high } })
   below.push(...(land.below?.doors ?? []).flatMap((d) => (d.open === true ? [] : [shutAt(`below:door:${d.pen}`, d.at, d.out, d.half, d.y, true)])), ...(land.below?.mouths ?? []).map((m) => shutAt(`below:bars:${m.cell}`, m.at, m.out, m.half, m.y, false)), ...(land.below?.halls ?? []).map((h, i) => shutAt(`below:hall:${i}`, h.at, h.out, h.half, h.y, true)))
+  // The ring a round door shuts in, to each side of it, as far out as it is drawn (game/scene/below.ts `ring`).
+  below.push(...(land.below?.doors ?? []).flatMap((d) => [-1, 1].map((s): Collider => {
+    const on = (v: number): Vec2 => ({ x: d.at.x - d.out.z * v * s - d.out.x * 0.04, z: d.at.z + d.out.x * v * s - d.out.z * 0.04 })
+    return { id: `below:ring:${d.pen}:${s < 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: on(d.half + 0.22), b: on(LAND.tunnel.high / 2 + LAND.tunnel.ring - 0.24), thickness: 0.4 }, blocksMove: true, blocksSight: true, band: { from: d.y, to: d.y + LAND.tunnel.high - 0.2 } }
+  })))
+  // Its leaf where that stands open, swung out: gone once he has shut it (breach/tide.ts goneNow). Neither goes into the ground: his tunnel runs on under them.
+  below.push(...(land.below?.doors ?? []).filter((d) => d.open === true).flatMap((d) => (FOOTPRINTS['gate.round:bent'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], d.at, atan2(-d.out.x, -d.out.z), 1).map((shape, k): Collider => ({ id: `below:leaf:${d.pen}:${i}.${k}`, shape, blocksMove: true, blocksSight: true, band: { from: d.y, to: d.y + LAND.tunnel.high } })))))
   return { ...shape, edges, stops: [...walls, ...posts, ...below, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...underDeck(shape, c)]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 
+/** How much higher one length of a climbing passage's wall is than the one before, metres. */
+const WALL_STEP = 0.2
 const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
 
 /** The swell of a pen's floor, asked at a point `out` metres out of its wall (negative inside): none by the wall, at a place kept level, or in its stream's bed. */

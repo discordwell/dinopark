@@ -21,7 +21,9 @@ import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
 import { townSide } from './townWall.ts'
-import { below, groundAt } from '../ground/world.ts'
+import { below, groundAt, worldOf } from '../ground/world.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { gapTo, raySpan, type Collider } from '../geom/shapes.ts'
 import { aloft, offTheGround, inATunnel } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
@@ -399,21 +401,30 @@ type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
 const onSill = (level: BreachLevel, you: You, sill: number): boolean => level.heights === undefined || Math.abs((you.feet ?? groundAt(level, you.at)) - sill) < SILL
 const SILL = 1.6
 
-/** Whether a wall of his tunnels stands between him and a door, up to a hand before that: till 2027-01-01 a hand went out through the concrete to a round door behind it ("my hand reaching at a bare wall"). */
-function walledOff(level: BreachLevel, you: You, door: Vec2): boolean {
-  const dug = level.land?.below, far = distance(you.at, door)
-  if (dug === undefined || far < 0.3) return false
-  // The bars of a ramp as well, or the arch they hang in: the hall's door stands a step behind them.
-  const walls = [...dug.walls, ...dug.mouths.map((m) => ({ a: { x: m.at.x - m.out.z * m.half, z: m.at.z + m.out.x * m.half }, b: { x: m.at.x + m.out.z * m.half, z: m.at.z - m.out.x * m.half }, from: m.y - 0.5, to: m.y + 3 }))]
-  const y = (you.feet ?? groundAt(level, you.at)) + PLAYER.eyeHeight / 2, to = add(door, scale(sub(you.at, door), 0.15 / far)), side = (a: Vec2, b: Vec2, p: Vec2): number => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
-  return walls.some(({ a, b, from, to: top }) => from < y && top > y && side(a, b, you.at) * side(a, b, to) < 0 && side(you.at, to, a) * side(you.at, to, b) < 0)
+/**
+ * Whether something solid stands between him and a door, up to a hand before that. Till 2027-01-01 a hand went out through the concrete of a tunnel to a round door behind it ("my hand reaching at a bare wall"); and later that day still through the back wall of a hut and the steel of its door
+ * from behind, for the walls of tunnels alone were asked. All that stops a body is asked now, at the height a hand goes out at; not a post or a stem, which it goes round. `inIt`: the door lies in a body of its own (the nest, the trough, the nets of a zone's own way), and there the walls of
+ * tunnels alone are asked as before.
+ */
+function walledOff(level: BreachLevel, you: You, door: Vec2, inIt = false): boolean {
+  const far = distance(you.at, door)
+  if (level.heights === undefined || far < 0.35) return false
+  const feet = you.feet ?? groundAt(level, you.at), under = below(level, { ...you.at, y: feet }) !== null, y = feet + PLAYER.eyeHeight * 0.7, d = scale(sub(door, you.at), 1 - 0.3 / far), to = add(you.at, d)
+  const slim = (c: Collider): boolean => c.shape.kind === 'circle' && c.shape.radius < 0.3
+  return collidersIn(worldOf(level).set, { min: { x: Math.min(you.at.x, to.x), z: Math.min(you.at.z, to.z) }, max: { x: Math.max(you.at.x, to.x), z: Math.max(you.at.z, to.z) } }, (c) => c.blocksMove && ((!under && !inIt) || c.id.startsWith('below:')) && !slim(c) && gapTo(c.shape, door.x, door.z) > ITS_FRAME && !c.id.startsWith('edge:') && (c.band === undefined || (c.band.from < y && c.band.to > y)))
+    .some((c) => raySpan(c.shape, you.at, d) !== null)
 }
+
+/** What comes nearer to a door than this is its own leaf and frame, metres: a small door stands in a great gate half a metre thick. */
+const ITS_FRAME = 0.35
+/** Whether he stands before a hall's door, and not behind its leaf. */
+const beforeLeaf = ({ door: { at, before } }: HallWay, p: Vec2): boolean => dot(sub(p, at), sub(before, at)) > 0
 
 /** The hall's door you stand at, or whose stair you stand at the foot of; null with none. */
 export function wayAt(level: BreachLevel, player: You): WayAt | null {
   if (aloft(level, player)) return null
   const below = wayOf(level, player.underground)
-  const near = waysIn(level).filter((x) => (below === null ? player.underground === null && distance(player.at, x.w.door.at) <= ROOM.wheelReachMetres && onSill(level, player, beforeDoor(level, x.w) ?? 0) && !walledOff(level, player, x.w.door.at) : x.zone === below.zone && distance(player.at, x.w.at) <= ROOM.reachMetres))
+  const near = waysIn(level).filter((x) => (below === null ? player.underground === null && distance(player.at, x.w.door.at) <= ROOM.wheelReachMetres && onSill(level, player, beforeDoor(level, x.w) ?? 0) && (x.w.own !== undefined || beforeLeaf(x.w, player.at)) && !walledOff(level, player, x.w.door.at, x.w.own !== undefined) : x.zone === below.zone && distance(player.at, x.w.at) <= ROOM.reachMetres))
   const off = (x: WayAt): number => distance(player.at, below === null ? x.w.door.at : x.w.at)
   return near.sort((a, b) => off(a) - off(b))[0] ?? null
 }
@@ -436,7 +447,9 @@ export function gateAt(level: BreachLevel, player: You, rooms?: Pick<RoomsNight,
   const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres && !walledOff(level, player, g.at)
-    if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    // From over the ground a round door is come to by its front: on the turf behind it his hand went down through that to its wheel (2027-01-01). Where no stair of his lies behind it there is none.
+    const before = under || dot(sub(player.at, h.gate.at), sub(h.gate.inside, h.gate.at)) > 0 || level.land?.below?.doors.some((d) => d.pen === h.pen) !== true
+    if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && before && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
     if (h.front !== undefined && h.hold !== 'out' && near(h.front) && !under) return { ...x, front: true }
   }
   return null

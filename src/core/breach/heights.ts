@@ -11,7 +11,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
@@ -22,6 +22,8 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { onRectangle } from '../land/bodies.ts'
 import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
+import { YARD } from '../data/yard.ts'
+import { DECK } from './decks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { counterId } from '../../level/geometry.ts'
 import { hutBox, turnOfHut } from '../../level/hutTurn.ts'
@@ -109,8 +111,10 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
   return drawn.filter(planted).flatMap((e) => {
     const door = open.find((o) => e.key.startsWith(o.its))?.at, variant = e.variant ? `#${e.variant}` : ''
     const pose = e.clip === null ? '' : `:${e.clip}`
-    const print = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
-    const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
+    const foot = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
+    const ground = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at)), rough = ROUGH_DRAWN.exec(e.key)?.[1]
+    // What stands on a floor of it stands that much higher.
+    return [{ print: foot, y: ground, its: '' }, { print: FLOORS[e.asset] === undefined ? [] : (FOOTPRINTS[`${e.asset}${variant}@floor`] ?? FOOTPRINTS[`${e.asset}@floor`] ?? []), y: ground + (FLOORS[e.asset] ?? 0) * e.scale, its: 'up:' }].flatMap(({ print, y, its }) => {
     const [low, high] = [y + 0.5 * e.scale, y + 1.65 * Math.max(1, e.scale)]
     const has = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.25, z: p.z - 0.25 }, max: { x: p.x + 0.25, z: p.z + 0.25 } }, (c) => c.band === undefined || (c.band.from < high - 0.4 && c.band.to > low + 0.2)).some((c) => signedDistance(c.shape, p).distance < 0.2)
     const [cs, sn] = [exact.cos(e.facing), exact.sin(e.facing)]
@@ -123,12 +127,16 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
         if (!has({ x: e.at.x + x * cs + z * sn, z: e.at.z - x * sn + z * cs }) && ++bare > most) return true
       }
       return false
-    }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
-      id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key), ...(ROUGH_DRAWN.test(e.key) ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
-      band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
+    }).flatMap(([x0, x1, z0, z1, tall, through], i) => onRectangle([x0, x1, z0, z1], e.at, e.facing, e.scale).map((shape, k): Collider => ({
+      // A rail one sees through stops him and no round.
+      id: rough !== undefined ? `${rough}:${through === 1 ? 'rail' : 'drawn'}:${its}${i}` : `seen:${e.key}${its === '' ? '' : ':up'}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: rough !== undefined && through !== 1, ...(rough !== undefined ? {} : { top: y + (tall ?? assetSpec(e.asset).size[1]) * e.scale }),
+      band: { from: its === '' ? y - 0.5 : y, to: tall !== undefined ? y + tall * e.scale : rough === undefined ? high : y + 9 },
     }))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
+    })
   })
 }
+/** What has a floor one walks on (decks.ts), so high over its foot, in its own frame. */
+const FLOORS: Readonly<Record<string, number>> = { 'building.yard': YARD.dock.high, 'platform.deck': DECK.high }
 /** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */
 const OVERHEAD: Readonly<Record<string, readonly (readonly [rect: readonly [number, number, number, number], from: number, to: number])[]>> = {
   'platform.deck': [[[-5.4, 5.4, -0.8, 2.85], 2.2, 3.8], [[-5.4, 2.1, -2.85, -0.8], 2.2, 3.8]],
@@ -168,6 +176,29 @@ function thickened(s: Extract<Collider['shape'], { kind: 'wall' }>): Collider['s
   return { ...s, a: { x: s.a.x + along.x, z: s.a.z + along.z }, b: { x: s.b.x - along.x, z: s.b.z - along.z }, thickness: HEAVY }
 }
 
+/** Metres: how finely the ground along a fence is asked, and by how much it may go up or down along one length of it. */
+const ALONG = { every: 2, step: 0.3 } as const
+/**
+ * A fence or a gate as high as the ground it stands on, in lengths where that goes up or down along it. 2027-01-01: a stretch of 24 m had one height, taken at its middle, and on a slope he went under its foot at the low end, through wire he saw.
+ */
+function onItsGround(level: BreachLevel, c: Collider, shape: Collider['shape'], thick: boolean, tall: number): readonly Collider[] {
+  const { min, max } = shapeBounds(shape), [a, b] = shape.kind === 'wall' ? [shape.a, shape.b] : [{ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }, null], long = b === null ? 0 : distance(a, b), n = b === null ? 1 : Math.max(1, Math.round(long / ALONG.every))
+  const on = (t: number): Vec2 => (b === null ? a : { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
+  // It stands on its pen's wall, and a gate at the wall's foot: from the lower ground beside it to over the higher.
+  const beside = (p: Vec2): readonly [number, number] => { const ys = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: p.x + x!, z: p.z + z! })); return [Math.min(...ys), Math.max(...ys)] }
+  const lengths: { from: number; to: number; low: number; high: number; first: readonly [number, number] }[] = []
+  for (let i = 0; i < n; i++) {
+    const [low, high] = beside(on((i + 0.5) / n)), last = lengths.at(-1)
+    // A gate is one thing, and named as one.
+    if (last !== undefined && (c.id.startsWith('gate:') || (Math.abs(last.first[0] - low) <= ALONG.step && Math.abs(last.first[1] - high) <= ALONG.step))) { last.to = i + 1; last.low = Math.min(last.low, low); last.high = Math.max(last.high, high) }
+    else lengths.push({ from: i, to: i + 1, low, high, first: [low, high] })
+  }
+  return lengths.map((l, i): Collider => ({
+    // The thick one stands on the wall and not down its face, where the wall itself stops you.
+    ...c, ...(i === 0 ? {} : { id: `${c.id}.${i}` }), shape: lengths.length === 1 || shape.kind !== 'wall' ? shape : { ...shape, a: on(l.from / n), b: on(l.to / n) }, band: { from: thick ? l.high - 0.6 : l.low, to: l.high + tall },
+  }))
+}
+
 /** Which of them are seen through whatever their height. */
 const OPEN = /^(fence|gate|groundFence|mast):/
 
@@ -176,8 +207,21 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
   const scenery = breachScenery(level, park, risk)
   // A moat pen's fence is a wall as thick as this (fence.heavy) where it is drawn as one.
   const heavy = scenery.entities.filter((e) => e.asset === 'fence.heavy' && e.key.startsWith('pen:'))
-  const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).map((c): Collider => {
+  const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).flatMap((c): Collider | readonly Collider[] => {
     if (c.band !== undefined) return c
+    // The edge of the land is a rail one sees over, and nothing lies behind it: it holds him at any height, and no round.
+    if (c.id.startsWith('site:')) return { ...c, blocksSight: false }
+    // The mast over a hall stands on four legs, and had a post's body between them: he walked in under it through the iron.
+    if (/^mast:\d+$/.test(c.id) && c.shape.kind === 'circle') {
+      const { center } = c.shape, y = groundAt(level, center)
+      return (FOOTPRINTS['prop.mast#1'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], center, 0, 1).map((shape, k): Collider => ({ ...c, ...(i + k === 0 ? {} : { id: `${c.id}.${i}.${k}` }), shape, band: { from: y - 0.5, to: y + 2.6 } })))
+    }
+    // The command center as it is drawn, flat on eight sides with its door's posts out from the berm: a round one left the corners to walk into, and he stood in the wall and saw the room (2027-01-01); into the door as well, and there his hand was behind it.
+    if (c.id === 'bunker:dome' && c.shape.kind === 'circle') {
+      const { door, outward } = level.opening, out = forward(outward)
+      return ([['dome', 'building.bunker:breached', c.shape.center], ['door', 'opening.door:closed', door]] as const).flatMap(([id, print, at]) =>
+        (FOOTPRINTS[print] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], at, exact.atan2(out.x, out.z), 1).map((shape, k): Collider => ({ ...c, id: `bunker:${id}${i + k === 0 ? '' : `:${i}.${k}`}`, shape }))))
+    }
     if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
       const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))
       return { ...c, band: { from: low - 0.5, to: Math.max(high + 2.6, low + TOWN_WALL.high) } }
@@ -188,10 +232,7 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     const middle = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
     const shape = c.id.startsWith('fence:') && c.shape.kind === 'wall' && heavy.some((h) => onLine(h, middle)) ? thickened(c.shape) : c.shape
-    // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
-    const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
-    // The thick one stands on the wall and not down its face, where the wall itself stops you.
-    return { ...c, shape, band: { from: shape === c.shape ? Math.min(...beside) : Math.max(...beside) - 0.6, to: Math.max(...beside) + tall } }
+    return onItsGround(level, c, shape, shape !== c.shape, tall)
   })
   const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
     if (e.asset === 'fence.broken') return tornBay(e)

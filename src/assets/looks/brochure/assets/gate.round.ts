@@ -1,7 +1,7 @@
 import { Cut, PI, clamp, define, ease, instance, paper, tile, type V } from '../kit.ts'
 import { LAND } from '../../../../core/data/land.ts'
 
-// The leaf of a round door in a pen (R465): steel, the keepers' paw on both its faces, the brightest of it, in a rim one finds in the dark, hung at its left. The ring it shuts in is the ground's (game/scene/below.ts).
+// The leaf of a round door in a pen (R465): steel, the keepers' paw on both its faces, the brightest of it, in a rim one finds in the dark, hung at its right: at its left his tunnel climbs to it beside the stair, and till 2027-01-01 the open leaf hung down into that. The ring it shuts in is the ground's (game/scene/below.ts).
 const R = LAND.tunnel.high / 2 + 0.02
 const [STEEL, RIM] = ['#404d53', '#8f8f80']
 export default define('gate.round', (press) => {
@@ -23,9 +23,9 @@ export default define('gate.round', (press) => {
   const leaf = m.finish(false)
   root.add(leaf)
   const a = instance(root, { closed: 1, open: 0.6, bent: 1 }, (clip, t) => {
-    leaf.position.set(-R, 0, 0)
+    leaf.position.set(R, 0, 0)
     // Shut it gives a little in its ring; it opens into the pen; and where the animal is out it stands wide.
-    leaf.rotation.y = clip === 'open' ? 1.75 * ease(clamp(t / 0.6)) : clip === 'bent' ? 2.1 : t
+    leaf.rotation.y = PI - (clip === 'open' ? 1.75 * ease(clamp(t / 0.6)) : clip === 'bent' ? 2.1 : t)
   })
   a.setPose('closed', 0)
   if (press.night) root.traverse((o) => { o.frustumCulled = false })
