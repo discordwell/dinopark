@@ -67,7 +67,7 @@ import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
 import { GUARDS_NEED, OUT_WAS, asHead } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
-import { goodSpot, moveSpot } from './goodSpot.ts'
+import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
@@ -381,7 +381,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { /** What it may say in a moment, once that is worked out: its place is kept for that from the first picture on, or the buttons under it would jump (2026-12-31). */ readonly room?: string; /** It is so, and nothing is to be done about it: no trouble, and no reason for a star that is missing. */ readonly note?: true; /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
+export type HeldBack = Says & { /** What it may say in a moment, once that is worked out: its place is kept for that from the first picture on, or the buttons under it would jump (2026-12-31). */ readonly room?: string; /** It is so, and nothing is to be done about it: no trouble, and no reason for a star that is missing. */ readonly note?: true; /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees' | 'gondola'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -432,7 +432,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) {
     // With what helps it is the line of its card, and a press on that; where nothing does there it is a note (2026-12-31: "3 guests gave up: too crowded." stood in red with nothing to press).
-    const room = worst.why === 'full' ? roomHelps(park, pen) : '', does = room ? 'tower' as const : worst.why === 'far' && moveSpot(park, pen) !== null ? 'move' as const : null, text = HELD_BY[worst.why](worst.n)
+    const room = worst.why === 'full' ? roomHelps(park, pen) : '', does = room ? 'tower' as const : worst.why === 'far' ? farEnds(park, pen) : null, text = HELD_BY[worst.why](worst.n)
     return does ? { ...count, held: { icon: worst.why, text: [text, room].filter(Boolean).join(' '), does } } : { ...count, held: FINE, note: text }
   }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).

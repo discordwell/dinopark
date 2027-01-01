@@ -36,7 +36,7 @@ import { NO_ROOM, TOLD_OF, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, LA
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
-import { bringsMore, goodSpot, judged, moveSpot } from '../../core/view/goodSpot.ts'
+import { bringsMore, farEnds, goodSpot, judged, moveSpot } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from '../builder/leastKept.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
@@ -890,6 +890,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hides(pen) { const row = betweenFor(parkNow(), pen)?.row; if (row && doAct(row)) sound?.play('ui.place') },
     feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } takesHouse('yard', pen) }),
     closes: () => { if (take({ tick: run.tick, kind: 'storm', shut: true })) sound?.play('ui.click') },
+    gondola: (pen) => hudDoes.gondola(String(pen)),
     station: (pen) => takesUp(() => takesHouse('station', pen)),
     digs(to) { if (atOnce(to.map((id) => ({ type: 'tunnel', id })))) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
@@ -1345,13 +1346,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
       if (!building() || held) return
+      // It is to be moved for the walk (view/goodSpot.ts farEnds): its card has no word of that while few turn back.
+      if (key === 'far') return cardDoes.move(pen)
       rides.close()
       inspecting = pen
     },
     takes(species) { if (building()) takes({ type: 'pen', species, fence: 'wire' }) },
     gondola(to) {
-      const spot = stationBy(run.park, Number(to))
-      if (!building() || !spot) return hudDoes.why(to)
+      const by = farEnds(run.park, Number(to)), spot = by === 'gondola' ? stationBy(run.park, Number(to)) : null
+      if (!building() || !spot) return hudDoes.why(to, by === 'move' ? 'far' : undefined)
       inspecting = null
       rides.lays()
       leadsTo((squareCells(spot.post.corner, LINE.side) ?? []).map(cellCentre), WAY_VIEW)

@@ -6,11 +6,9 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { ALL_ROUND, FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
-import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
+import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { hasKeepers, mindsWorks, type Lack, type ParkReading } from '../frontback/rules.ts'
-import { LINE as GONDOLA } from '../data/gondola.ts'
-import { stationBy } from '../frontback/lineAct.ts'
 import { mayLeave } from '../frontback/move.ts'
 import { WORTH } from '../running/advice.ts'
 import { asksKind } from '../running/further.ts'
@@ -21,7 +19,7 @@ import { cashOf, type Run } from '../running/state.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { goodSpot, moveSpot } from './goodSpot.ts'
+import { farEnds, goodSpot } from './goodSpot.ts'
 import { purseOf, soonM } from './noWords.ts'
 import { fedSays, feedWay } from './fedSays.ts'
 import type { Way } from './penReason.ts'
@@ -33,10 +31,10 @@ import { WHY_FEW } from './whyWords.ts'
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
 interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' | 'planes'; /** He may go to the island: a press asks him that. */ readonly moves?: true }
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
-export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
+export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
 /** The same as a row of the window: one for each reason, however many it is about. */
 /** `to`: every one of those it is about, the worst first. */
-export interface Short extends Ends { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; readonly species?: SpeciesId; /** More than he has. */ readonly dear?: true }
+export interface Short extends Ends { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land'; readonly species?: SpeciesId; /** More than he has. */ readonly dear?: true }
 /** One pen in the list of them. */
 export interface PenLine { readonly to: string; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly stars: 0 | 1 | 2 | 3; readonly guests: number; readonly lack: Lack }
 
@@ -147,11 +145,6 @@ function oneMore(run: Run): Loss<'kinds' | 'animals' | 'room'> | null {
   return kinds.some((s) => moreOf(park, s)) ? null : { why: 'room', guests: Math.max(...kinds.map((s) => mostOf(park, s))), ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 
-/** What spares his guests the walk to a pen: a gondola's station by it where one fits, else other ground for the pen; null: neither, and it is said and is no button (zoo 3, 2027-01-01). */
-export const farEnds = (park: FbPark, pen: number): 'station' | 'move' | null => (openTo(park) >= GONDOLA.round && stationBy(park, pen) ? 'station' : moveSpot(park, pen) ? 'move' : null)
-/** The same as where a press leads: a station comes into his hand over that ground. */
-export const farGoes = (by: ReturnType<typeof farEnds>, to: string): { readonly to?: string; readonly tray?: 'rides' } => (by === null ? {} : by === 'move' ? { to } : { to, tray: 'rides' })
-
 export function shortZoo(run: Run): readonly Short[] {
   const { park } = run, most = mostStars(park), all: Loss<keyof typeof WHY_FEW>[] = []
   for (const p of reading(park).pens) {
@@ -162,7 +155,7 @@ export function shortZoo(run: Run): readonly Short[] {
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
     const lost = s.guests * (1 - wordShare(walk))
-    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...farGoes(farEnds(park, id), penTo(id)) })
+    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...(farEnds(park, id) ? { to: penTo(id) } : {}) })
     if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
   }
   const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)

@@ -246,8 +246,8 @@ function createPage(overlay: HTMLElement): BarPage {
   /** Of a reason that is about several the first is gone to, and at each press after that the next: by the one he was at last, for those he has mended are in the list no more. */
   const been = new Map<string, string>()
   const nextOf = (key: string, all: readonly string[]): string => { const to = all[(all.indexOf(been.get(key) ?? '') + 1) % all.length]!; been.set(key, to); return to }
-  /** To it; where a gondola spares the walk to it, that has its tray open by itself. */
-  const leads = (key: string, all: readonly string[], tray: string | undefined): void => { const to = nextOf(key, all); if (tray === 'rides') on!.gondola(to); else on!.why(to, key) }
+  /** To it. What spares the walk to one that is too far is another thing for each of them, and is known where it is gone to. */
+  const leads = (key: string, all: readonly string[]): void => { const to = nextOf(key, all); if (key === 'far') on!.gondola(to); else on!.why(to, key) }
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
   let awaits: string | null = null
   /** The window and the tray that stood open as somebody else took the page. */
@@ -428,8 +428,8 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) leads(s.key, s.to, s.tray); if (s?.tray && s.tray !== 'rides') openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
-      case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) leads(what, l.to, l.tray); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) leads(s.key, s.to); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
+      case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) leads(l.why, l.to); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }

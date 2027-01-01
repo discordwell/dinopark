@@ -4,7 +4,7 @@
  */
 import type { GaveUp, PenDay, Run } from '../running/state.ts'
 import { nameOrGone, roomHelps } from './runView.ts'
-import { farEnds, farGoes } from './whyGuests.ts'
+import { farEnds } from './goodSpot.ts'
 import { WHY_FEW } from './whyWords.ts'
 
 type Counted = Pick<Run, 'today' | 'past'>
@@ -20,10 +20,10 @@ export function ratingOf(runs: Iterable<Counted>): number | null {
   return came < ENOUGH ? null : Math.round((looked / came) * 100)
 }
 
-/** One thing that takes points from it. `to`: where a press leads, the worst first; `tray`: the sign it opens. Neither: nothing helps against it, or it has passed. */
-export interface RatingLoss { readonly why: GaveUp; readonly says: string; readonly points: number; readonly to?: readonly string[]; readonly tray?: 'rides' }
+/** One thing that takes points from it. `to`: where a press leads, the worst first; absent: nothing helps against it, or it has passed. */
+export interface RatingLoss { readonly why: GaveUp; readonly says: string; readonly points: number; readonly to?: readonly string[] }
 /** Of what somebody turned back from, by its id in its own run: its name, and where that can be helped. */
-interface About { readonly name: string; readonly to?: string; readonly tray?: 'rides' }
+interface About { readonly name: string; readonly to?: string }
 
 /**
  * What takes the points that are missing, the largest first; together they are what is missing to a hundred. It fell from 100 to 94 in four games, all four players asked why, and its window had the number alone (2027-01-01).
@@ -39,13 +39,13 @@ export function ratingLost<R extends Counted>(runs: readonly R[], about: (run: R
   // What rounding leaves goes to whoever it was taken from most.
   for (let left = 100 - rating - share.reduce((n, b) => n + b.points, 0); left > 0; left--) share.sort((a, b) => b.exact - b.points - (a.exact - a.points))[0]!.points++
   return share.filter((b) => b.points > 0).sort((a, b) => b.points - a.points || b.guests - a.guests).map(({ why, of, points }) => {
-    const its = of.map((x) => about(x.run, x.id, why)), to = its.flatMap((a) => a.to ?? []), tray = its.find((a) => a.tray)?.tray
-    return { why, says: WHY_FEW[why](its.map((a) => a.name)), points, ...(to.length ? { to } : {}), ...(tray ? { tray } : {}) }
+    const its = of.map((x) => about(x.run, x.id, why)), to = its.flatMap((a) => a.to ?? [])
+    return { why, says: WHY_FEW[why](its.map((a) => a.name)), points, ...(to.length ? { to } : {}) }
   })
 }
 
 /** In the zoo: more room there, or a way that is not walked; nothing against a gate that was shut. */
 export const ratingZoo = (run: Run): readonly RatingLoss[] => ratingLost([run], (_, id, why) => {
   const name = nameOrGone(run, id), to = String(id)
-  return why === 'full' && roomHelps(run.park, id) ? { name, to } : why === 'far' ? { name, ...farGoes(farEnds(run.park, id), to) } : { name }
+  return why === 'full' && roomHelps(run.park, id) ? { name, to } : why === 'far' && farEnds(run.park, id) ? { name, to } : { name }
 })

@@ -134,7 +134,7 @@ import { isleLetters, islePages, isleWhen, lostKey } from './isleBar.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { largest, type Short } from '../../core/view/whyGuests.ts'
-import { goesFrom, islePurse, lossesOn, pensOn, ratingIsle } from '../../core/areas/whyFew.ts'
+import { goesFrom, goesTo, islePurse, lossesOn, pensOn, ratingIsle } from '../../core/areas/whyFew.ts'
 import { thingIs } from './moneyTable.ts'
 import { createLife } from '../running/life.ts'
 import { KNOCKS } from '../running/atGlass.ts'
@@ -2170,6 +2170,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Of the island's no one waits for keepers: they came along from the zoo.
     feeds: (id) => takesUp(() => houseFor('yard', active, id)),
     station: (id) => takesUp(() => houseFor('station', active, id)),
+    gondola: (id) => hudDoes.gondola(goesTo({ area: active, kind: 'pen', id })),
     sees(id) {
       const cells = readIsle(r.isle).areas.find((a) => a.area.id === active)?.site.pens.find((p) => p.pen.id === id)?.spoiledBy ?? []
       works = { id: active, cells, till: clock + NEW_LAND_SECONDS }
@@ -3432,8 +3433,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Told to move only where a move helps (tools/areas/views.ts): on its card and at every other sign of it. */
   const ifItHelps = (v: AnimalView, area: HeartId): AnimalView => movedIf(v, (spares) => movesClear(r.isle, area, v.pen, spares))
   /** Of pens that are too far to walk to, first the one by which a gondola's station fits, else one that other ground spares it; neither where none of them has either. The places of a zone are worked out once, one zone a picture. */
-  const farFirst = (to: readonly string[]): { readonly to: readonly string[] | undefined; readonly tray: 'rides' | undefined } => {
-    const first = (at: string, tray?: 'rides') => ({ to: [at, ...to.filter((t) => t !== at)], tray })
+  const farFirst = (to: readonly string[]): readonly string[] | undefined => {
+    const first = (at: string): readonly string[] => [at, ...to.filter((t) => t !== at)]
     let moves: string | undefined
     for (const at of to) {
       const { area, id } = goesFrom(at), site = areaOf(r.isle, area)?.site
@@ -3441,16 +3442,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const known = farBy.get(site) ?? new Map<number, boolean>()
       farBy.set(site, known)
       if (!known.has(id)) { if (farLooked) break; farLooked = true; known.set(id, gondolaBy(site, id) !== null) }
-      if (known.get(id)) return first(at, 'rides')
+      if (known.get(id)) return first(at)
       if (!moves && movesClear(r.isle, area, id, 'walk')) moves = at
     }
-    return moves ? first(moves) : { to: undefined, tray: undefined }
+    return moves ? first(moves) : undefined
   }
   const farBy = new WeakMap<Area['site'], Map<number, boolean>>()
   let farLooked = false
   /** "Too noisy: 3 pens" leads to one that other ground spares that, as soon as it is known of one: it led to the noisiest, whose card had nothing to press (2027-01-01). */
   const helpedFirst = (row: Short): Short => {
-    if (row.key === 'far' && row.to) return { ...row, ...farFirst(row.to) }
+    if (row.key === 'far' && row.to) return { ...row, to: farFirst(row.to) }
     if (row.key !== 'loud' || !row.to) return row
     for (const [i, to] of row.to.entries()) { const { area, id } = goesFrom(to), is = movesClear(r.isle, area, id, 'loud'); if (is === null) break; if (is) return i ? { ...row, to: [to, ...row.to.filter((t) => t !== to)] } : row }
     return row
@@ -3922,7 +3923,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       waits: alone ? null : eggNews(isle, breed.seen, toEggs),
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
-      cashM: isle.cashM, money: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), guests: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), rated: () => ratingIsle(r.walks).map((l) => (l.why === 'far' && l.to ? { ...l, ...farFirst(l.to) } : l)), short: () => (!rooms ? [] : [...(whyNow.text && whyNow.left === undefined ? [{ key: 'said', says: whyNow.text, guests: 0 }] : []), ...largest(lossesOn(isle, whyNow.left !== undefined), WHY_FEWER, isle.cashM).map(helpedFirst)]), pens: () => pensOn(isle).map((p) => ({ ...p, icon: thingIs(isle, { ...goesFrom(p.to), kind: 'pen' }).icon, why: p.stars < 3 ? whyLess(goesFrom(p.to).area, p.pen) : null })),
+      cashM: isle.cashM, money: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), guests: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), rated: () => ratingIsle(r.walks).map((l) => (l.why === 'far' && l.to ? { ...l, to: farFirst(l.to) } : l)), short: () => (!rooms ? [] : [...(whyNow.text && whyNow.left === undefined ? [{ key: 'said', says: whyNow.text, guests: 0 }] : []), ...largest(lossesOn(isle, whyNow.left !== undefined), WHY_FEWER, isle.cashM).map(helpedFirst)]), pens: () => pensOn(isle).map((p) => ({ ...p, icon: thingIs(isle, { ...goesFrom(p.to), kind: 'pen' }).icon, why: p.stars < 3 ? whyLess(goesFrom(p.to).area, p.pen) : null })),
       inM: r.inM, outM: r.outM, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
       foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read) : footSmall(),
     }, unfilled)
