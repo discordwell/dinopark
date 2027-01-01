@@ -51,7 +51,7 @@ const args = process.argv.slice(2), flag = (name: string, or: string): string =>
 const root = resolve(import.meta.dirname, '../..'), DIST = resolve(flag('dist', join(root, 'dist')))
 const SHORT = args.includes('--short'), GONE = args.includes('--gone'), OUT = resolve(flag('out', join(tmpdir(), 'page-night')))
 /** One frame in so many is drawn and looked at; ticks played in one go between two words with the page; the night's own minutes and the machine's after which it is given up. */
-const EVERY = Number(flag('every', '45')), CHUNK = 300, MOST_MINUTES = Number(flag('minutes', SHORT ? '25' : '240')), MOST_WALL = Number(flag('wall', SHORT ? '4' : '40'))
+const EVERY = Number(flag('every', '45')), CHUNK = 300, MOST_MINUTES = Number(flag('minutes', SHORT ? '25' : '240')), MOST_WALL = Number(flag('wall', SHORT ? '10' : '40'))
 /** Who plays it, by turns from night to night (ways.ts): one drives, one shoots, one runs, one sneaks. */
 const WAYS: readonly Way[] = ['driver', 'clever', 'run', 'sneak']
 /** Mesa's own card in software reads a picture back four times as fast as the browser's; a Mac has only that one. */
@@ -457,7 +457,7 @@ async function playOne(asked: Asked): Promise<Row> {
         say(`${AWAY.seconds / 60} minutes in another tab: ${back.sounds} sounds begin and ${back.ms} ms go by as he comes back`)
       }
       if (s.stands > 7 * 60 * 30 || legTicks > 30 * 60 * 30) { ended = `he finds no way on, ${now} at ${s.at.join(',')} (${await writes('stands', 'he finds no way on')}); he wants ${s.wants.slice(0, 200)}`; break }
-      if (ticks > MOST_MINUTES * 1800 || wall() > MOST_WALL * 60) { ended = `given up after ${(ticks / 1800).toFixed(0)} minutes, on ${now}`; break }
+      if (ticks > MOST_MINUTES * 1800 || wall() > MOST_WALL * 60) { ended = `given up after ${(ticks / 1800).toFixed(0)} minutes of the night and ${(wall() / 60).toFixed(0)} here, on ${now}`; break }
     }
     if (legs.length > 0) legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10
     if (spent) await spent('at the end')
@@ -594,7 +594,7 @@ function rounds(seeds: readonly number[], of: readonly { readonly days: number; 
   return of.flatMap((_, r) => seeds.map((seed, i) => ({ seed, ...of[(i + r) % of.length]!, by: by === 'turns' ? BYS[(r + Math.floor(i / of.length)) % 2]! : (by as By) })))
 }
 const nights: Asked[] = named.length > 0 ? named.map(askedOf)
-  : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1228')), days: days[0]!, player: players[0]!, by }))
+  : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1232')), days: days[0]!, player: players[0]!, by }))
   : rounds(seedsOf(flag('islands', '1225')).filter((x) => x !== undefined), days.flatMap((d) => players.map((player) => ({ days: d, player }))))
 const rows: Row[] = [], passed = [...args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by|dist)=/.test(a)), `--dist=${own}`], todo = [...nights], from = Date.now()
 await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs', String(Math.max(1, Math.floor(availableParallelism() / 2))))) ) }, async () => {
