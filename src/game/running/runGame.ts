@@ -1085,6 +1085,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The next alarm, whoever it is (core/control/soon.ts). */
   const comesHere = (rain: boolean): Comes => ({ seed: caseSeed(run.seed, run.met.length), rain, ...(rain && run.storms?.now?.shut ? { empty: true as const } : {}) })
   const guardsAt: GuardsAt = (pen, storm) => ((s) => (s && !s.outruns ? s.seconds : null))(controls?.soonAt(run.park, pen, comesHere(storm)) ?? null)
+  /** It is still being worked out. */
+  const guardsWait = (pen: number, storm: boolean): boolean => (controls?.soonAt(run.park, pen, comesHere(storm)) ?? null) === null
   /** Looked for once it is known how soon they are there now. */
   const stationHelps = (pen: number): boolean => (guardsAt(pen, false) ?? guardsAt(pen, true)) !== null && guardSpots?.guardSpot(run.park, pen, comesHere(false)) != null
   /** With a station in the hand, first of all: whom guards reach sooner, the one it was taken for before the others, or that it helps nobody. */
@@ -1892,7 +1894,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What it costs to move at the least, with the ways it has there.
     const leastM = shownPen ? leastKept.of(`move:${shownPen.id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: shownPen.id })) : null
     leastKept.step()
-    const its = shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, undefined, rowOf(run, shownPen.id, guardsAt, stationHelps, (pen, storm) => (controls?.soonAt(run.park, pen, comesHere(storm)) ?? null) === null)) : null
+    const its = shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, undefined, rowOf(run, shownPen.id, guardsAt, stationHelps, guardsWait)) : null
     card.frame(its && leastM !== null ? { ...its, moveM: leastM } : its, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
@@ -1926,7 +1928,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const all = comingNow(run), of = threatens.isOpen() ? (all.length ? all : park.pens.map((p) => ({ pen: p.id }))).map((g) => g.pen) : inspecting !== null ? [inspecting] : []
       of.some((pen) => controls?.worksOutAt(park, [pen], () => comesHere(all.some((g) => g.pen === pen && g.storm))))
     }
-    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt, stationHelps) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt, stationHelps), cashM: cashOf(run), storm: ((s) => s && { ...s, guards: guardsAt(run.storms!.now!.pen, true) })(stormIn(run)), noneYet: run.met.length === 0, last: lastSays(run.ended) } : null, seconds)
+    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt, stationHelps, guardsWait) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt, stationHelps, guardsWait), cashM: cashOf(run), storm: ((s) => s && { ...s, guards: guardsAt(run.storms!.now!.pen, true) })(stormIn(run)), noneYet: run.met.length === 0, last: lastSays(run.ended) } : null, seconds)
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
     const comes = furtherRow(run)

@@ -156,7 +156,7 @@ const zooWays = (run: Run, p: FbPen, sooner: boolean): WaysOut => (by) => {
   return by === 'feed' ? read ? feedWay(fedSays(run, read, run.offers !== null, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : sooner ? stationWay(cashM) : null
 }
 /** The zoo's: everybody the window names, and one of them by its pen, named or not. */
-export const threatRows = (run: Run, guards?: GuardsAt, sooner?: (pen: number) => boolean): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen, guards, sooner) ?? [])
+export const threatRows = (run: Run, guards?: GuardsAt, sooner?: (pen: number) => boolean, waits?: (pen: number, storm: boolean) => boolean): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen, guards, sooner, waits) ?? [])
 /** All of them, the weakest fence first: while nobody is named. */
 export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).flatMap((pen) => rowOf(run, pen) ?? [])
 /** `sooner`: whether a station has guards there a good deal sooner; false while none can be had. */

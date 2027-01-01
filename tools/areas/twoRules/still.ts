@@ -16,28 +16,34 @@ import { over, spot } from './prices.ts'
 /** Whatever lies open over the park, one of them at a time. */
 const OPEN = '.run-animal, .ar .card, .run-ride, .run-piece, .fb-card, .run-threatens, .ar .acct, .b-hall, .b-win, .ar .tools, .fb-pal'
 const PICTURES = 300
+/** Else `--only=shield`, `--only=Toby`: those with that word alone. */
+const PARTS = ['', 'animals', 'others']
 interface Shown { readonly kind: string; readonly what: string; /** Everything up to the press that opens it, and where that is; null: not to be had. */ readonly at: () => Promise<{ readonly x: number; readonly y: number } | null> }
 interface Seen { readonly open: string; readonly moves: number; readonly first: number; readonly most: number; readonly who: string; readonly came: string }
 
 /** Runs in the page: draws the pictures, and holds each line and button against where it was. */
 const looks = ([sel, n]: readonly [string, number]): Seen => {
   const w = window as Hooked, g = (w.__areas ?? w.__run)!
-  let was = new Map<string, readonly [number, number, number]>(), moves = 0, first = -1, most = 0, who = '', came = '', name = ''
+  // By its words; of two that say the same each has its own place, and none is the first or the second of them.
+  type Places = Map<string, (readonly [number, number, number])[]>
+  let was: Places = new Map(), moves = 0, first = -1, most = 0, who = '', came = '', name = ''
   for (let k = 0; k < n; k++) {
     g.step(1 / 60)
-    const now = new Map<string, readonly [number, number, number]>(), root = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !e.hidden && e.getBoundingClientRect().width > 0)
+    const now: Places = new Map(), root = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !e.hidden && e.getBoundingClientRect().width > 0)
     if (root) for (const e of root.querySelectorAll<HTMLElement>('button, input, p, span, b, i, small, h2, div')) {
       const own = [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim() !== ''), box = e.getBoundingClientRect()
       if (!box.width || !box.height || !(own || e instanceof HTMLButtonElement || e instanceof HTMLInputElement) || getComputedStyle(e).visibility === 'hidden') continue
       // Numbers count up and down in their place: they are left out, or each would be another line.
       const text = e.innerText.replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60), its = `${e.tagName} ${e.dataset.action ?? e.dataset.a ?? e.dataset.b ?? ''}${e.dataset.key ?? e.dataset.id ?? ''} ${text}`
-      let key = its
-      for (let i = 2; now.has(key); i++) key = `${its} ${i}`
-      now.set(key, [box.left, box.top, box.right])
+      now.set(its, [...(now.get(its) ?? []), [box.left, box.top, box.right]])
     }
     if (root) name ||= root.className
     // A number that grows in its place stands there still: one of its two ends is where it was.
-    const gone = [...was].flatMap(([key, [x, y, r]]) => { const at = now.get(key), by = at ? Math.hypot(Math.min(Math.abs(at[0] - x), Math.abs(at[2] - r)), at[1] - y) : 0; return by > 1 ? [{ key, by }] : [] })
+    const gone = [...was].flatMap(([key, all]) => {
+      const at = now.get(key) ?? [], by = all.map(([x, y, r]) => Math.min(...at.map((a) => Math.hypot(Math.min(Math.abs(a[0] - x), Math.abs(a[2] - r)), a[1] - y)))).filter((d) => d > 1 && d < Infinity)
+      // One that is there no more has not moved.
+      return by.sort((a, b) => a - b).slice(0, Math.max(0, by.length - Math.max(0, all.length - at.length))).map((d) => ({ key, by: d }))
+    })
     if (gone.length) {
       moves++
       if (first < 0) { first = k; who = gone.slice(0, 2).map((m) => m.key.trim()).join(' | ').slice(0, 90); came = [...now.keys()].filter((key) => !was.has(key)).slice(0, 2).map((key) => `+${key}`).concat([...was.keys()].filter((key) => !now.has(key)).slice(0, 2).map((key) => `-${key}`)).join(' | ').slice(0, 200) }
@@ -49,10 +55,11 @@ const looks = ([sel, n]: readonly [string, number]): Seen => {
 }
 
 async function each(asked: Asked, all: readonly Shown[]): Promise<void> {
-  const { page, step, row } = asked
+  const { page, step, row, only } = asked
   // How a window slides in is seen by nobody as a line that jumps.
   await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
   for (const s of all) {
+    if (!PARTS.includes(only) && !`${s.kind} ${s.what}`.includes(only)) continue
     await clear(asked)
     const at = await s.at()
     if (!at) continue
@@ -76,7 +83,7 @@ const bars = (asked: Asked, trays: readonly (readonly [string, readonly [string,
 ]
 
 export async function isleStill(asked: Asked): Promise<void> {
-  const { page, seed, only, step } = asked, isle = await isleOf(page), wants = (k: string): boolean => !only || only === k
+  const { page, seed, only, step } = asked, isle = await isleOf(page), wants = (k: string): boolean => !only || only === k || !PARTS.includes(only)
   const at = (area: HeartId, cell: number) => async (): Promise<{ x: number; y: number } | null> => { await over(asked, area, cell, 150); const p = await spot(asked, area, cell); return p.x > 0 && p.y > 50 && p.x < 1280 && p.y < 700 ? p : null }
   const pens = isle.areas.flatMap((a) => a.site.pens.map((p) => ({ area: a.id, p }))), few = <T>(kind: string, of: (a: (typeof isle.areas)[number]) => readonly { readonly what: string; readonly cell: number }[], most = 2): Shown[] => turned(isle.areas.flatMap((a) => of(a).map((x) => ({ ...x, area: a.id }))), seed, most).map((x) => ({ kind, what: `${x.what} in ${x.area}`, at: at(x.area, x.cell) }))
   if (wants('animals')) await each(asked, turned(pens, seed, 9).map(({ area, p }): Shown => ({ kind: 'card of an animal', what: `${p.name} in ${area}`, at: at(area, mid(p.corner, sideOf(p))) })))
@@ -93,7 +100,7 @@ export async function isleStill(asked: Asked): Promise<void> {
   ])
 }
 export async function zooStill(asked: Asked): Promise<void> {
-  const { page, seed, only } = asked, park = await parkOf(page), wants = (k: string): boolean => !only || only === k
+  const { page, seed, only } = asked, park = await parkOf(page), wants = (k: string): boolean => !only || only === k || !PARTS.includes(only)
   const at = (cell: number) => async (): Promise<{ x: number; y: number } | null> => { const p = await page.evaluate((c) => (window as Hooked).__run!.screenAt(c), cell); return p && p.x > 0 && p.y > 50 && p.x < 1280 && p.y < 700 ? p : null }
   if (wants('animals')) await each(asked, turned(park.pens, seed, 9).map((p): Shown => ({ kind: 'card of an animal', what: p.name, at: at(cellOf(xOf(p.corner) + 1, yOf(p.corner) + 1)) })))
   if (wants('others')) await each(asked, [
