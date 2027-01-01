@@ -2,8 +2,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandBelow } from '../../contract/land.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { LaidByDay } from '../../contract/park.ts'
+import { areaAct } from '../areas/acts.ts'
 import { playIsle } from '../areas/play.ts'
+import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { LAND } from '../data/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -14,7 +17,8 @@ import { clear } from '../ground/sight.ts'
 import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { yardHouse } from '../frontback/meadow.ts'
+import { laidByDay, yardHouse } from '../frontback/meadow.ts'
+import { W } from '../frontback/park.ts'
 import { cellAt, cellCentreWorld } from '../ids.ts'
 import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow, rampOf } from './place/below.ts'
 import { shutBy } from './place/site.ts'
@@ -28,11 +32,17 @@ const besideATrack = ({ level, dug }: Zone): number => dug.grates.filter((g) => 
 const underAGate = ({ level, dug }: Zone): number => dug.tunnels.filter((t) => t.id.includes(':to:') && level.geometry.colliders.some((c) => c.id.startsWith('way:gate:') && signedDistance(c.shape, mid(t.a, t.b, 0.5)).distance < 3)).length
 /** The yards' squares whose tunnels go on by all four sides: they had no arch till 2026-12-31, and nobody got out of the tunnels of that yard but by a pen (island 6's landing). */
 const onByAllFour = ({ fourWays }: Zone): number => fourWays
+/** With a tunnel dug by hand from every side of the landing's first yard: he seldom lays one so himself. */
+function dugAllRound(isle: Isle): Isle {
+  const { id, site } = isle.areas[0]!, yard = laidByDay(site).tunnels!.find((t) => t.mouth === true)!.cell as number
+  const dug = [yard - W, yard + 1, yard + W, yard - 1].reduce((now, c) => { const out = areaAct(now, { do: 'site', area: id, action: { type: 'dig', put: [c as SiteCell], take: [] } }); return out.ok ? out.isle : now }, { ...isle, cashM: 1e5 })
+  return { ...dug, cashM: isle.cashM }
+}
 const all = (of: (z: Zone) => number): number => zones.reduce((n, z) => n + of(z), 0)
 beforeAll(() => {
-  // Island after island till there is enough to ask, and both of those among it.
-  for (let seed = 5; seed < 29 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0 && all(onByAllFour) > 0); seed++) {
-    const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
+  // Island after island till there is enough to ask, and both of those among it; from the first with a tunnel under a gate, which is rare.
+  for (let seed = 21; seed < 45 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0); seed++) {
+    const his = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, isle = zones.length === 0 ? dugAllRound(his) : his, j = startJourney(isle)
     for (const [n, area] of j.areas.entries()) {
       const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }), dug = level.land?.below
       if (dug !== undefined) zones.push({ id: `${seed} ${area}`, level, dug, squares: park.laid!.tunnels!.map((t) => t.cell), fourWays: park.laid!.tunnels!.filter((t) => t.mouth === true && t.joins === 15).length })

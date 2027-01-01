@@ -1298,7 +1298,7 @@ async function everyPart(): Promise<void> {
   const parts = [
     ...KINDS.map((k) => [`over-${k}`, fresh('over', k)] as const),
     ...KINDS.map((k) => [k, fresh('tools stands', k)] as const),
-    ['answers', 'answers --days=14 --seed=5'], ['tower', 'tower --fresh --days=0 --seed=2'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'loop', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const),
+    ['answers', 'answers --days=14 --seed=5'], ['tower', 'tower --fresh --days=0 --seed=2'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const), ['loop', 'loop --days=14 --seed=3'],
   ].filter(([name]) => asked.length === 0 || asked.some((p) => name!.startsWith(p))) as (readonly [string, string])[]
   if (process.env.DRIVE_NO_BUILD !== '1') await build({ root, logLevel: 'warn' })
   const reds: string[] = []
