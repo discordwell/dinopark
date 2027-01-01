@@ -280,9 +280,11 @@ function belowPieces(below: LandBelow): Piece[] {
   return out
 }
 
-const cornersOf = (at: Float32Array, k: number): string => at.subarray(k * 9, k * 9 + 9).join()
+/** A triangle by its corners, as one number: each coordinate by a weight of its own. */
+const WEIGHTS = [1, 31.7, 977.13, 0.317, 101.9, 3001.7, 0.0713, 17.31, 563.9] as const
+const cornersOf = (at: Float32Array, k: number): number => { let sum = 0; for (let c = 0; c < 9; c++) sum += at[k * 9 + c]! * WEIGHTS[c]!; return sum }
 /** A patch of the land without what of the tunnels lies in it: those have names of their own. */
-function without(s: Soup, its: ReadonlySet<string>): Soup {
+function without(s: Soup, its: ReadonlySet<number>): Soup {
   if (its.size === 0) return s
   const keep = Array.from({ length: s.at.length / 9 }, (_, k) => k).filter((k) => !its.has(cornersOf(s.at, k))), at = new Float32Array(keep.length * 9)
   keep.forEach((k, i) => at.set(s.at.subarray(k * 9, k * 9 + 9), i * 9))
@@ -291,6 +293,20 @@ function without(s: Soup, its: ReadonlySet<string>): Soup {
 
 const pieceOf = (e: EntityView): Piece => ({ name: `${e.asset}${e.variant ? `#${e.variant}` : ''}`, soup: placed(e, true), hard: !SOFT.test(e.asset), moves: /^(actor|held|own-hand)/.test(e.key) })
 const isPlant = (asset: string): boolean => asset.startsWith('plant.') || asset === 'garden.trees'
+
+/** A large piece in parts of twelve metres, each with a box of its own: a square of the land reads those that lie on it, and not the whole house. */
+function inParts(p: Piece): readonly Piece[] {
+  const { at, tile } = p.soup, n = at.length / 9
+  if (n < 1500) return [p]
+  const by = new Map<number, number[]>()
+  for (let k = 0; k < n; k++) { const c = Math.floor((at[k * 9]! + at[k * 9 + 3]! + at[k * 9 + 6]!) / 36) * 100_003 + Math.floor((at[k * 9 + 2]! + at[k * 9 + 5]! + at[k * 9 + 8]!) / 36), its = by.get(c); if (its === undefined) by.set(c, [k]); else its.push(k) }
+  return [...by.values()].map((ks) => {
+    const own = new Float32Array(ks.length * 9), box = new T.Box3(), v = new T.Vector3()
+    ks.forEach((k, i) => own.set(at.subarray(k * 9, k * 9 + 9), i * 9))
+    for (let i = 0; i < own.length; i += 3) box.expandByPoint(v.fromArray(own, i))
+    return { ...p, soup: { what: p.soup.what, at: own, box, ...(tile === undefined ? {} : { tile: Uint8Array.from(ks, (k) => tile[k]!) }) } }
+  })
+}
 
 /** All of the night's picture that stands still, with what the frame adds of what opens and shuts. */
 function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonly patchesAt: (x: number, z: number) => readonly Piece[] } {
@@ -307,7 +323,7 @@ function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonl
   pieces.push(...own)
   const drawn = land === undefined ? null : createLand(land, scenery.wells), made = new Map<string, Piece>()
   return {
-    stills: pieces,
+    stills: pieces.flatMap(inParts),
     patchesAt(x, z) {
       if (drawn === null) return []
       drawn.follow(x, z, true, Infinity)
@@ -322,16 +338,21 @@ function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonl
 
 // ---------------------------------------------------------------- what he does
 
+/** Ticks. */
+const STANDS = 9
 /** His body sent from `from` toward `to` for so many seconds: where he is at the end, and how high his feet came on the way. */
 function sent(act: BreachAct, from: Spot, d: Vec2, seconds: number, run = false, enough = Infinity, crouch = false): { readonly at: Vec2; readonly feet: number; readonly on: number; readonly rose: number } {
   const stood = stoodAt(act, from, Math.atan2(-d.x, -d.z), from.y), gone = goneNow(act.level, act.breach), barred = barredUnder(act.level, stood.breach)
-  let you: PlayerState = { ...stood.breach.player, sprintLeft: PLAYER.sprintSeconds }, top = from.y, on = 0
+  let you: PlayerState = { ...stood.breach.player, sprintLeft: PLAYER.sprintSeconds }, top = from.y, on = 0, still = 0
   for (let t = 0; t < seconds / TICK_SECONDS && on < enough; t++) {
     const was = you
     you = movePlayer(act.level, you, { ...IDLE_INPUT, moveZ: 1, sprint: run, crouch }, TICK_SECONDS, false, gone, barred, true).player
     // As acts/breach.ts counts it: what he pushed and did not go.
     const metres = (run ? PLAYER.sprint : crouch ? PLAYER.crouch : PLAYER.walk) * TICK_SECONDS, went = Math.hypot(you.at.x - was.at.x, you.at.z - was.at.z)
     you = { ...you, stoppedMetres: went < metres * 0.3 ? (was.stoppedMetres ?? 0) + metres - went : 0 }
+    // Who has stood so long, and come up on nothing, stands.
+    still = went < 0.004 && Math.abs((you.feet ?? 0) - (was.feet ?? 0)) < 0.004 ? still + 1 : 0
+    if (still > STANDS) break
     top = Math.max(top, you.feet ?? top)
     on = Math.max(on, (you.at.x - from.x) * d.x + (you.at.z - from.z) * d.z)
   }
@@ -450,7 +471,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // ---- what he begins to climb at a walk, and sinks back from
       else if (by !== undefined) {
         // Each such thing twice, from two places before it.
-        const first = !asked.has(`sinks|${by.id}|1`), held = asked.has(`sinks|${by.id}|2`) ? false : once(`sinks|${by.id}|${first ? 1 : 2}`, () => { const went = sent(night, p, d, 3, false, s + LOOK.past); return went.on < s + LOOK.past - 1e-6 && went.rose > 0.15 && went.feet < y + 0.1 })
+        const its = by.id.replace(/#.*$/, ''), first = !asked.has(`sinks|${its}|1`), held = asked.has(`sinks|${its}|2`) ? false : once(`sinks|${its}|${first ? 1 : 2}`, () => { const went = sent(night, p, d, 2, false, s + LOOK.past); return went.on < s + LOOK.past - 1e-6 && went.rose > 0.15 && went.feet < y + 0.1 })
         if (held) marks.push({ list: 'open', how: 'sinks', what: nameOfSolid(by), at: p, to: { x: p.x + d.x * (s + 0.4), z: p.z + d.z * (s + 0.4), y: y + 0.8 } })
       }
       if (d.x !== 0 && d.z !== 0) continue

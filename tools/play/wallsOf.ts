@@ -63,36 +63,36 @@ export interface Soup { readonly what: string; readonly at: Float32Array; readon
 
 export function soupOf(root: T.Object3D, what: string, keep: (w: number, ny: number, p: T.Vector3) => boolean): Soup {
   root.updateMatrixWorld(true)
-  const out: number[] = [], tiles: number[] = []
-  const [a, b, c, n, e] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
-  const box = new T.Box3()
+  let out = new Float32Array(1 << 14), tiles = new Uint8Array(1 << 11), n = 0
+  const [a, b, c, u, e] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
+  const box = new T.Box3(), m = new T.Matrix4()
   root.traverse((o) => {
     const mesh = o as T.Mesh
     if (!mesh.isMesh || !mesh.visible) return
     const { position, paint } = mesh.geometry.attributes as Record<string, T.BufferAttribute>
     if (position === undefined) return
-    const index = mesh.geometry.index
-    const count = index?.count ?? position.count
-    const copies = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh).count : 1
+    const index = mesh.geometry.index, count = index?.count ?? position.count, copies = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh).count : 1, painted = paint !== undefined && paint.itemSize >= 4
     for (let q = 0; q < copies; q++) {
-      const m = new T.Matrix4()
-      if ((mesh as T.InstancedMesh).isInstancedMesh) (mesh as T.InstancedMesh).getMatrixAt(q, m)
-      m.premultiply(mesh.matrixWorld)
+      if ((mesh as T.InstancedMesh).isInstancedMesh) { (mesh as T.InstancedMesh).getMatrixAt(q, m); m.premultiply(mesh.matrixWorld) } else m.copy(mesh.matrixWorld)
       for (let i = 0; i < count; i += 3) {
-        const [ia, ib, ic] = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k) as [number, number, number]
+        const ia = index?.getX(i) ?? i, its = painted ? Math.round(paint.getW(ia)) : -1
         a.fromBufferAttribute(position, ia).applyMatrix4(m)
-        b.fromBufferAttribute(position, ib).applyMatrix4(m)
-        c.fromBufferAttribute(position, ic).applyMatrix4(m)
-        n.subVectors(b, a).cross(e.subVectors(c, a)).normalize()
-        const its = paint === undefined || paint.itemSize < 4 ? -1 : Math.round(paint.getW(ia))
-        if (!keep(its, Math.abs(n.y), a)) continue
-        tiles.push(its < 0 ? 255 : its)
-        out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+        b.fromBufferAttribute(position, index?.getX(i + 1) ?? i + 1).applyMatrix4(m)
+        c.fromBufferAttribute(position, index?.getX(i + 2) ?? i + 2).applyMatrix4(m)
+        u.subVectors(b, a).cross(e.subVectors(c, a)).normalize()
+        if (!keep(its, Math.abs(u.y), a)) continue
+        if ((n + 1) * 9 > out.length) { const more = new Float32Array(out.length * 2); more.set(out); out = more }
+        if (n + 1 > tiles.length) { const more = new Uint8Array(tiles.length * 2); more.set(tiles); tiles = more }
+        tiles[n] = its < 0 ? 255 : its
+        a.toArray(out, n * 9)
+        b.toArray(out, n * 9 + 3)
+        c.toArray(out, n * 9 + 6)
+        n++
         box.expandByPoint(a).expandByPoint(b).expandByPoint(c)
       }
     }
   })
-  return { what, at: new Float32Array(out), box, tile: Uint8Array.from(tiles) }
+  return { what, at: out.slice(0, n * 9), box, tile: tiles.slice(0, n) }
 }
 
 /** The picture of one square of the site, in cubes: which are drawn in, and what by. */

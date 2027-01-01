@@ -164,7 +164,7 @@ describe('what looks open is open, what looks shut is shut', () => {
     const falls = (level: BreachLevel): number => {
       const by = new Map<string, number[]>()
       for (const { id, shape } of level.geometry.colliders) {
-        if (!id.startsWith('fence:') || shape.kind !== 'wall') continue
+        if (!/^(fence|groundFence):/.test(id) || shape.kind !== 'wall') continue
         const { a, b } = shape, long = distance(a, b), its = by.get(id.replace(/\.\d+$/, '')) ?? []
         if (long < 1) continue
         const off = { x: (-(b.z - a.z) / long) * 1.2, z: ((b.x - a.x) / long) * 1.2 }
@@ -175,7 +175,7 @@ describe('what looks open is open, what looks shut is shut', () => {
     }
     const { act } = zoneWith(1, (a) => (falls(a.level) > 1.2 ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
     for (const c of level.geometry.colliders) {
-      if (!c.id.startsWith('fence:') || c.shape.kind !== 'wall') continue
+      if (!/^(fence|groundFence):/.test(c.id) || c.shape.kind !== 'wall') continue
       const { a, b } = c.shape, n = Math.max(1, Math.round(distance(a, b)))
       for (let i = 0; i < n; i++) {
         const p = { x: a.x + ((b.x - a.x) * (i + 0.5)) / n, z: a.z + ((b.z - a.z) * (i + 0.5)) / n }
