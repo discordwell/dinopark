@@ -6,7 +6,7 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { OwnFloor } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
-import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
+import { shapeBounds, type Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
@@ -32,11 +32,11 @@ export const DECK = {
   meets: 1.3,
 } as const
 
-interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2; /** A piece of it, square in its own frame, as shapes on the ground. */ readonly square: (r: readonly [x0: number, x1: number, z0: number, z1: number]) => readonly Collider['shape'][] }
+interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2; /** And back. */ readonly own: (p: Vec2) => At; /** A piece of it, square in its own frame, as shapes on the ground. */ readonly square: (r: readonly [x0: number, x1: number, z0: number, z1: number]) => readonly Collider['shape'][] }
 /** A thing of the night in its own frame, as large as it stands. */
 function framed(level: BreachLevel, e: EntityView): Deck {
   const c = exact.cos(e.facing) * e.scale, s = exact.sin(e.facing) * e.scale
-  return { key: e.key, y: groundAt(level, e.at), to: ([x, z]) => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c }), square: (r) => onRectangle(r, e.at, e.facing, e.scale) }
+  return { key: e.key, y: groundAt(level, e.at), to: ([x, z]) => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c }), own: (p) => { const [dx, dz, k] = [p.x - e.at.x, p.z - e.at.z, e.scale * e.scale]; return [(dx * c - dz * s) / k, (dx * s + dz * c) / k] }, square: (r) => onRectangle(r, e.at, e.facing, e.scale) }
 }
 const decksOf = (level: BreachLevel, drawn: readonly EntityView[]): readonly Deck[] => drawn.filter((e) => e.asset === 'platform.deck').map((e) => framed(level, e))
 
@@ -77,8 +77,10 @@ export function withDecks(level: BreachLevel, park: ParkState): BreachLevel {
   }
   const its = (id: string): string | undefined => /^seen:(view:\d+)(#|:over:)/.exec(id)?.[1]
   // In the place of its stair's alone: the posts under it stay (till 2027-01-01 they went with the stair, and he walked through them).
-  const stairs = new Map(decks.map((d) => [d.key, d.square([D.stair.head[0] - 0.3, D.stair.foot[0] + 0.3, D.stair.foot[1] - D.stair.half - 0.3, D.stair.foot[1] + D.stair.half + 0.3])] as const))
-  const ofStair = (c: Collider): boolean => { const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }; return stairs.get(its(c.id)!)!.some((s) => signedDistance(s, mid).distance <= 0) }
+  const ofStair = (c: Collider): boolean => {
+    const { min, max } = shapeBounds(c.shape), [x, z] = decks.find((d) => d.key === its(c.id))!.own({ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }), S = D.stair
+    return x > S.head[0] - 0.3 && x < S.foot[0] + 0.3 && Math.abs(z - S.foot[1]) < S.half + 0.3
+  }
   const colliders = level.geometry.colliders.filter((c) => !stands.has(its(c.id) ?? '') || (!c.id.includes(':over:') && !ofStair(c))).map((c): Collider => {
     const leg = /^(view:\d+):leg:/.exec(c.id)?.[1], d = leg === undefined ? undefined : decks.find((x) => x.key === leg)
     return d === undefined ? c : { ...c, band: { from: d.y - 1, to: d.y + D.high - D.thick } }
