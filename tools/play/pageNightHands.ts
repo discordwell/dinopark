@@ -267,7 +267,7 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
     const card = page.__own.waits, now = dino.state().game
     if (!seen) longest = Math.max(longest, took - card)
     // Behind a gate he sees nothing, whether the night's clock stands there or goes on.
-    const unseen = now.act === 'breach' && (now.breach.tick === b.tick || veilOf(game) >= 1)
+    const unseen = now.act === 'breach' && (now.breach.tick === b.tick || veilOf(now) >= 1)
     if (took > 500) slow.push({ tick: b.tick, leg, ms: Math.round(took), card: Math.round(card), what: `${whereOf(b)}${unseen ? ', the next zone being made in the dark' : seen ? ', a picture drawn' : ''}`, unseen })
     if (now.act !== 'breach') return say()
     const then = now.breach
