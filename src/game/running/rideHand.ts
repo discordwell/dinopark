@@ -51,6 +51,8 @@ export interface RideHost {
   clears(end: number): void
   /** The other cards give way. */
   opened(): void
+  /** What is taken in hand from a card or from the ground has its tray open with it, as from its tile: "Extend from here" had it shut, with the station and the high pylon in it (a newcomer, 2027-01-01). */
+  trays(): void
   covered(x: number, y: number): boolean
   /** Where ground lies on the page, off the window too. */
   pageOf(x: number, z: number): { x: number; y: number }

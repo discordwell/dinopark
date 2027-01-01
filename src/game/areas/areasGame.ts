@@ -1726,6 +1726,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     aside: (id, cells, card) => asideAt(cells.map(mid), card, id), clears: (id, end) => slide(intoRoom(roundIt(end).map(mid).map((p) => onIsle(id, p.x, p.z)), roomNow_())),
     pageOf: onIsle,
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
+    trays: () => opensNear('rides'),
     covered: covers,
     seat: () => hasSeat(r) && r.escape === null && control === null && !ownDay.shows(),
     sits: (ride) => seat.take(ride),

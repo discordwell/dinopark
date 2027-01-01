@@ -312,6 +312,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     draft = takenUp(draft)
     aimKey = ''
     host.opened()
+    host.trays()
     host.play('ui.pick')
   }
   /** A standing line gone on with from an end of it. */
@@ -325,6 +326,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     card = null
     picked = null
     host.opened()
+    host.trays()
     host.play('ui.pick')
   }
   const NEXT = ['low', 'high', 'station', 'glass'] as const

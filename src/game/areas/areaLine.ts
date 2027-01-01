@@ -56,6 +56,7 @@ export interface AreaLineHost {
   clears(area: HeartId, end: number): void
   pageOf(area: HeartId, x: number, z: number): { x: number; y: number }
   opened(): void
+  trays(): void
   covered(x: number, y: number): boolean
 }
 
@@ -104,7 +105,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       overlay, signs: host.signs, park, cashM: () => host.isle().cashM, lendsM: (priceM) => lendsM(host.isle(), priceM), borrow: host.borrow, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(id, x, z, y) : null), pageOf: (x, z) => host.pageOf(id, x, z), point: () => (here() ? host.point(id) : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       coasters: () => true, look: (x, z) => host.look(id, x, z), seat: host.seat, sits: host.sits,
-      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: (cells, card) => host.aside(id, cells, card), clears: (end) => host.clears(id, end), opened: host.opened, covered: host.covered,
+      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: (cells, card) => host.aside(id, cells, card), clears: (end) => host.clears(id, end), opened: host.opened, trays: host.trays, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const act = rideAct(host.isle(), id, action), t = tryAct({ ...host.isle(), cashM: 1e6 }, act)

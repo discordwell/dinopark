@@ -989,6 +989,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       asked = null
       tab = 'rides'
     },
+    trays: () => page.turns('rides'),
     covered: (x, y) => screen.covered(x, y),
     coasters: () => run.coaster !== undefined,
     riders: (ride, car) => run.parties.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0),

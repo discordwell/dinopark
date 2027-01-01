@@ -235,6 +235,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!hold.station) { const { chalk, drawings } = host.park(); if (chalk) hold = { ...NO_COASTER, ...chalk, of: undefined, paper: drawings?.find((d) => d.id === chalk.paper), wish: chalk.before.at(-1)?.up ?? NO_COASTER.wish } as CoasterHold }
     if (whole) { hold = { ...hold, before: whole.slice(0, -1), after: [] }; whole = null }
     aimKey = ''
+    host.trays()
     host.play('ui.pick')
   }
 
@@ -363,6 +364,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     whole = null
     aimKey = ''
     inHand = true
+    host.trays()
     host.play('ui.pick')
   }
 
