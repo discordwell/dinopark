@@ -47,10 +47,10 @@ export function zooLetters(run: Run): Letter[] {
     out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says(Math.ceil((run.sealed.opensAt - run.tick) / MONTH_TICKS), run.endsAt !== null && run.sealed.round >= run.endsAt), picture: seal(party), opens: { what: 'open', then: `ask:${run.sealed.round}` } })
   }
   if (further) {
-    const { now, come, has } = further, of = run.further!.round, party = ROUNDS[of]!.partyId, from = LETTER[party].from, pays = has ? { pays: has } : {}
-    // Too late to take the money instead, a press leads at once to what is missing; before that the letter has both keys in it.
-    out.push(now === null ? { key: `further:${of}`, from, says: `${further.says} ${further.terms}`, picture: seal(party), ...pays, goes: true }
-      : { key: `further:${of}`, from, says: further.says, picture: seal(party), ...pays, whole: `<p>${esc(further.terms)}</p>`, answers: [come ? { what: 'come', says: come } : { what: 'show', says: 'Show me' }, { what: 'now', says: now }] })
+    const { now, come, has, there } = further, of = run.further!.round, party = ROUNDS[of]!.partyId, from = LETTER[party].from, pays = has ? { pays: has } : {}
+    // Too late to take the money instead, a press leads at once to what is missing, while something is; before that the letter has both keys in it.
+    out.push(now === null ? { key: `further:${of}`, from, says: `${further.says} ${further.terms}`, picture: seal(party), ...pays, ...(there ? {} : { goes: true }) }
+      : { key: `further:${of}`, from, says: further.says, picture: seal(party), ...pays, whole: `<p>${esc(further.terms)}</p>`, answers: [...(come ? [{ what: 'come', says: come }] : there ? [] : [{ what: 'show', says: 'Show me' }]), { what: 'now', says: now }] })
   }
   // They have been, and have not paid yet.
   if (run.further?.shown !== undefined) out.push(beenLetter(run.further, false))

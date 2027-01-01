@@ -131,6 +131,8 @@ describe('a party he has asked to come', () => {
     }
     expect(lacksNearest(run, { x: 0, z: 0 })).toBeUndefined()
     expect(row(run)!.pays).toBe(`${run.park.pens.length} of ${run.park.pens.length} pens ready`)
+    // And then a press leads nowhere, and none is offered.
+    expect([row(run)!.goes, row(run)!.answers!.map((a) => a.what)]).toEqual([undefined, ['now']])
   })
 })
 

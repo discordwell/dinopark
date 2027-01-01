@@ -15,8 +15,8 @@ import { animalView, penSays } from '../view/runView.ts'
 import { PEN_SAYS } from '../view/runWords.ts'
 import { rowOf, stormIn } from '../view/threatRows.ts'
 import { MONTH_TICKS } from './clock.ts'
-import { eveningAhead, eveningNow } from './evening.ts'
 import { playRunning } from './play.ts'
+import { enter } from './step.ts'
 import type { Run } from './state.ts'
 
 /** Asked of a scripted zoo whose letters are left shut until they open by themselves: `at` at the tick at which each goal is met, `each` four times a month. */
@@ -51,18 +51,20 @@ describe('the moment a goal is met', () => {
     expect(before).toBeGreaterThan(15)
   })
 
-  it('the last brings the evenings: one can be called at once, and it takes place', () => {
-    let called = -1, lit = false
+  it('the last brings the evenings: one can be called at once, and it takes place before any letter closes the zoo', () => {
+    let on = -1
     const run = zoo(1, (r, goal) => {
       if (goal !== 3) return
-      const view = eveningView({ ...r, park: { ...r.park, cashM: 100 } } as Run, { ahead: 1 })!
-      expect(view.refused).toBeNull()
-      expect(view.nights.length).toBeGreaterThan(1)
-      called = r.park.day
-    }, (r) => { if (r.park.record.length < 3) expect(eveningView(r, {})).toBeNull(); else lit ||= eveningNow(r) !== null })
-    expect(called).toBeGreaterThan(0)
+      r.flowM += 20
+      const view = eveningView(r, { ahead: 1 })!
+      expect([view.refused, view.nights.length > 1]).toEqual([null, true])
+      expect(enter(r, { tick: r.tick, kind: 'evening', ...view.asked })).toBe(true)
+      on = r.park.day + 1
+    }, (r) => { if (r.park.record.length < 3) expect(eveningView(r, {})).toBeNull() })
+    expect(on).toBeGreaterThan(0)
     expect(run.stage).toBe('rounds')
-    expect([lit, eveningAhead(run)]).toEqual([false, null])
+    expect(run.evenings).toMatchObject([{ on, guests: expect.any(Number) }])
+    expect(run.events.some((e) => e.kind === 'evening')).toBe(true)
   })
 
   it('no station is spoken of in the zoo, which ends with the goal it would come after; where there is a round for one it is said when', () => {

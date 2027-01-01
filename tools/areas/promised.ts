@@ -84,6 +84,10 @@ const CASES: Readonly<Record<string, Case>> = {
     await s.hover()
     await p.step(0.6)
     await p.shot('planned', { x: 0, y: 520, width: 640, height: 200 }, `${(await p.page.locator('.b-tray').allInnerTexts()).join()} | ${JSON.stringify(await p.page.evaluate(() => (window as unknown as Hooked).__run.run().evenings?.map((e) => ({ on: e.on, name: e.name, stage: (window as unknown as Hooked).__run.run().stage }))))}`)
+    // Its evening, with the lamps lit, in a zoo that nobody has told to close.
+    await p.page.evaluate((month) => { const g = (window as unknown as Hooked).__run, { on } = g.run().evenings![0]!; for (let i = 0; i < 4 * month && g.run().tick < on * month + 0.9 * month; i++) g.skip(1) }, MONTH_TICKS)
+    await p.step(1)
+    await p.shot('its night', { x: 260, y: 640, width: 700, height: 80 }, `${await p.page.locator('.b-news').innerText()} | ${JSON.stringify(await p.page.evaluate(() => { const r = (window as unknown as Hooked).__run.run(); return { stage: r.stage, month: r.park.day, on: r.evenings?.[0]?.on, inside: r.parties.length } }))}`)
   } },
   // 4 and 10: the Threat window and its shield.
   station: { zoo: () => zooWhen(1, 'follower', { days: 8, answers: 'closed' }, (r) => r.park.round === 2 && r.met.length === 0 && r.first !== undefined), async does(p) { await p.step(0.6); await p.press('.b-shield'); await p.shot('before the first escape', '.run-threatens') } },
@@ -101,7 +105,7 @@ const CASES: Readonly<Record<string, Case>> = {
         await p.page.mouse.move(at.x, at.y)
         await p.step(0.4)
         const text = await p.page.locator('.run-hand').allInnerTexts()
-        if (text.join('').length > 10) { await p.shot('a pen beside a coaster', { x: Math.max(0, at.x - 330), y: Math.max(0, at.y - 170), width: 700, height: 380 }, text.join(' | ')); return }
+        if (text.join('').length > 10) { await p.shot('a pen beside a coaster', '.run-hand', text.join(' | ')); return }
       }
     },
   },
@@ -114,12 +118,12 @@ const CASES: Readonly<Record<string, Case>> = {
       await p.page.evaluate(() => { const r = (window as unknown as Hooked).__run.run() as { park: { cashM: number }; flowM: number }; r.park = { ...r.park, cashM: 7.05 }; r.flowM = 0 })
       await p.press('[data-b="sign:animals"]')
       await p.page.locator('.fb-pal .dp-tile', { hasText: 'Triceratops' }).first().click()
-      let at: { x: number; y: number } | null = null
-      for (let c = 0; c < N && !at; c += 7) { const s = await p.page.evaluate((cell) => (window as unknown as Hooked).__run.screenAt(cell), c); if (!s || s.x < 300 || s.x > 1000 || s.y < 120 || s.y > 480) continue; await p.page.mouse.move(s.x, s.y); await p.step(0.3); if (/Costs/.test((await p.page.locator('.run-hand').allInnerTexts()).join())) at = s }
+      let at = false
+      for (let c = 0; c < N && !at; c += 7) { const s = await p.page.evaluate((cell) => (window as unknown as Hooked).__run.screenAt(cell), c); if (!s || s.x < 300 || s.x > 1000 || s.y < 120 || s.y > 480) continue; await p.page.mouse.move(s.x, s.y); await p.step(0.3); if (/Costs/.test((await p.page.locator('.run-hand').allInnerTexts()).join())) at = true }
       await p.page.evaluate(() => { ((window as unknown as Hooked).__run.run() as { flowM: number }).flowM = 0.7 })
       await p.step(0.3)
       const text = `${(await p.page.locator('.run-hand').allInnerTexts()).join(' | ')} || the bar: ${await p.page.locator('.b-purse').innerText()}`
-      await p.shot('half a million later', { x: Math.max(0, (at?.x ?? 600) - 300), y: Math.max(0, (at?.y ?? 300) - 120), width: 620, height: 300 }, text)
+      await p.shot('half a million later', '.run-hand', text)
       await p.shot('the bar', { x: 300, y: 660, width: 620, height: 60 }, text)
     },
   },

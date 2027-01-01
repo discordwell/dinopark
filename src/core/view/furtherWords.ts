@@ -70,8 +70,9 @@ export interface FurtherView {
   readonly now: string | null
   /** Null once he has asked them to come: then the one button takes it back. */
   readonly come: string | null
-  /** How much of it is there, once they are to come. */
+  /** How much of it is there, once they are to come, and whether that is all. */
   readonly has: string | null
+  readonly there: boolean
 }
 /**
  * What a party would come to see: the question under a stamp for as long as he can answer it, and once he has asked them to come, until they have been. It had gone with the next letter, one to four months before they
@@ -81,7 +82,7 @@ export function furtherView(run: Run): FurtherView | null {
   const f = run.further, open = f?.round === run.park.round && run.letterAt !== null
   if (!f || f.shown !== undefined || !(f.goes || open)) return null
   const x = aboutOf(run, f), wants = VOICE[f.want.kind].wants(x), terms = FURTHER_WORDS.pays(f.moreM, f.elseM), now = open ? FURTHER_WORDS.now(f.nowM) : null
-  return f.goes ? { says: FURTHER_WORDS.coming(f.by, wants), terms, now, come: null, has: hasOf(run, f) } : { says: FURTHER_WORDS.asks(f.by, wants), terms, now, come: FURTHER_WORDS.come, has: null }
+  return f.goes ? { says: FURTHER_WORDS.coming(f.by, wants), terms, now, come: null, has: hasOf(run, f), there: isThere(run, f.want) } : { says: FURTHER_WORDS.asks(f.by, wants), terms, now, come: FURTHER_WORDS.come, has: null, there: false }
 }
 
 export interface FurtherRow { readonly day: number; readonly what: string; readonly has: string; readonly there: boolean; readonly title: string }
