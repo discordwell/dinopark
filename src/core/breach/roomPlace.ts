@@ -23,7 +23,7 @@ import { furnitureBoxes } from './roomFurniture.ts'
 import { townSide } from './townWall.ts'
 import { below, groundAt, worldOf } from '../ground/world.ts'
 import { collidersIn } from '../geom/colliders.ts'
-import { raySpan, type Collider } from '../geom/shapes.ts'
+import { gapTo, raySpan, type Collider } from '../geom/shapes.ts'
 import { aloft, offTheGround, inATunnel } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
@@ -411,10 +411,12 @@ function walledOff(level: BreachLevel, you: You, door: Vec2, inIt = false): bool
   if (level.heights === undefined || far < 0.35) return false
   const feet = you.feet ?? groundAt(level, you.at), under = below(level, { ...you.at, y: feet }) !== null, y = feet + PLAYER.eyeHeight * 0.7, d = scale(sub(door, you.at), 1 - 0.3 / far), to = add(you.at, d)
   const slim = (c: Collider): boolean => c.shape.kind === 'circle' && c.shape.radius < 0.3
-  return collidersIn(worldOf(level).set, { min: { x: Math.min(you.at.x, to.x), z: Math.min(you.at.z, to.z) }, max: { x: Math.max(you.at.x, to.x), z: Math.max(you.at.z, to.z) } }, (c) => c.blocksMove && ((!under && !inIt) || c.id.startsWith('below:')) && !slim(c) && !c.id.startsWith('edge:') && (c.band === undefined || (c.band.from < y && c.band.to > y)))
+  return collidersIn(worldOf(level).set, { min: { x: Math.min(you.at.x, to.x), z: Math.min(you.at.z, to.z) }, max: { x: Math.max(you.at.x, to.x), z: Math.max(you.at.z, to.z) } }, (c) => c.blocksMove && ((!under && !inIt) || c.id.startsWith('below:')) && !slim(c) && gapTo(c.shape, door.x, door.z) > ITS_FRAME && !c.id.startsWith('edge:') && (c.band === undefined || (c.band.from < y && c.band.to > y)))
     .some((c) => raySpan(c.shape, you.at, d) !== null)
 }
 
+/** What comes nearer to a door than this is its own leaf and frame, metres: a small door stands in a great gate half a metre thick. */
+const ITS_FRAME = 0.35
 /** Whether he stands before a hall's door, and not behind its leaf. */
 const beforeLeaf = ({ door: { at, before } }: HallWay, p: Vec2): boolean => dot(sub(p, at), sub(before, at)) > 0
 
