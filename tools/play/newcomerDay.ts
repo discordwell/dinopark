@@ -28,6 +28,8 @@ const dir = resolve(dirArg)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '150'))
 /** Longest he lets it run without looking, seconds. */
 const LONGEST = 60
+/** And while an animal is out: these players cannot be quick, so they look oftener. */
+const OUT = 5
 /** A year of the calendar, and so many escapes dealt with, are enough (the task's of 2027-01-01). */
 const MONTHS = 12, ESCAPES = 3
 
@@ -67,7 +69,7 @@ const FRESH = String.raw`() => {
 }`
 
 /** How it stands, asked in the page: of the run itself, and of the bar he reads. */
-const STANDS = String.raw`() => {
+const STANDS = String.raw`(had) => {
   const text = (s) => (document.querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const z = window.__run, a = window.__areas, at = z ? z.run() : null, isle = a ? a.run() : null;
   const date = text('.b-date .long') || text('.b-date'), m = /([A-Z][a-z]{2})[a-z]*, year (\d+)/.exec(date);
@@ -75,18 +77,20 @@ const STANDS = String.raw`() => {
   const counts = {}, add = (k, n) => { if (n) counts[k] = (counts[k] ?? 0) + n };
   for (const p of at ? [at.park] : isle ? isle.isle.areas.map((x) => x.site?.park ?? x.park).filter(Boolean) : []) for (const k of ['pens', 'buildings', 'decor', 'lines', 'coasters', 'rides']) add(k, Array.isArray(p[k]) ? p[k].length : 0);
   if (isle) { add('zones', isle.isle.areas.length); add('crates', isle.isle.crates.length) }
-  const entries = z ? (z.log().entries ?? []) : [];
+  const entries = z ? (z.log().entries ?? []) : [], short = (x) => { const s = JSON.stringify({ ...x, tick: undefined }); return x.tick + ' ' + (s.length > 260 ? s.slice(0, 260) + '…' : s) };
+  // What is new since the last picture: in the zoo his own log, on the island what happened.
+  const told = isle ? isle.events.slice(Math.max(0, isle.events.length - Math.max(0, isle.told - had.events))) : [];
   return {
     where: z ? 'zoo' : a ? 'island' : window.__dino ? 'night' : 'between', month, date, cash: text('.b-purse'), guests: text('.b-guests'), speed: document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? '', control: !!(z ?? a)?.control(),
     inbox: text('.b-key.post'), news: text('.b-news'), seat: [...document.querySelectorAll('.b-bar .b-key')].map((b) => b.dataset.tip).filter(Boolean),
-    did: entries.map((e) => { const s = JSON.stringify({ ...e, tick: undefined }); return e.tick + ' ' + (s.length > 260 ? s.slice(0, 260) + '…' : s) }), counts,
+    did: [...entries.slice(had.entries), ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
   };
 }`
 
 /** One move, in the page's hand. Runs there: `e` and `page` are eye.ts's. */
 const MOVE = String.raw`
 const T = ${TICK_HZ}, FRESH = ${FRESH}, STANDS = ${STANDS};
-if (!e.day) { e.day = { at: [640, 360], errors: [], told: new Set() }; page.on('pageerror', (x) => e.day.errors.push('error: ' + (x.stack ?? x.message).slice(0, 600))); page.on('console', (c) => { if (c.type() === 'error') e.day.errors.push('console: ' + c.text().slice(0, 600)) }) }
+if (!e.day) { e.day = { at: [640, 360], errors: [], told: new Set(), entries: 0, events: 0 }; page.on('pageerror', (x) => e.day.errors.push('error: ' + (x.stack ?? x.message).slice(0, 600))); page.on('console', (c) => { if (c.type() === 'error') e.day.errors.push('console: ' + c.text().slice(0, 600)) }) }
 const d = e.day, ALARM = /breaks out|is out|escaped/;
 const frame = () => page.evaluate(() => window.__handClock.frame);
 /** So many frames, the last of them drawn if it is to be seen. */
@@ -135,7 +139,8 @@ await go(2, true);
 heard.push(...await take());
 const big = await shot();
 const said = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
-const truth = await page.evaluate('(' + STANDS + ')()');
+const truth = await page.evaluate('(' + STANDS + ')(' + JSON.stringify({ entries: d.entries, events: d.events }) + ')');
+d.entries = truth.entries; d.events = truth.events;
 // Kept as the page keeps it when it is left (src/game/front/gamesPage.ts does the same), without the photographs.
 const game = await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !/picture|keepsake|ownday|wall|left/.test(k)))) });
 const errors = d.errors.splice(0);
@@ -220,14 +225,12 @@ const kept = (n: number): string => gunzipSync(readFileSync(join(dir, 'games', `
 /** His game as one reads it afterwards: each picture with its month, his money, guests and what his hand did; what it changed in the park, by the game's own log; what made the move end; and under it what he wrote then. */
 function read(from: number, to: number): void {
   const notes = existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper \d+, picture (\d+), second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)] : []
-  let did = 0, month = ''
+  let month = ''
   for (const l of rows()) {
-    const fresh = l.truth.did.slice(l.truth.did.length >= did ? did : 0)
-    did = l.truth.did.length
     if (l.n < from || l.n > to) continue
     if (l.truth.date !== month) console.log(`=== ${(month = l.truth.date)}: ${l.truth.cash}, ${l.truth.guests} guests, ${Object.entries(l.truth.counts).map(([k, v]) => `${v} ${k}`).join(', ')}`)
     console.log(`${l.n} s${l.second.toFixed(0)} ${l.truth.cash} ${l.truth.guests}${l.truth.control ? ' CONTROL' : ''} ${l.took} s ${JSON.stringify(l.move)}${l.broke ? ` << ${l.broke}` : ''}${l.errors.length ? ` !! ${l.errors.join(' ; ')}` : ''}`)
-    for (const x of fresh) console.log(`      + ${x}`)
+    for (const x of l.truth.did) console.log(`      + ${x}`)
     for (const [, n, text] of notes) if (Number(n) === l.n) console.log(`      "${text!.replace(/\s+/g, ' ')}"`)
   }
 }
@@ -293,8 +296,9 @@ function hands(): void {
     if (stopped()) return words(STOPPED)
     if (overNow() !== null) return words('Your time with the game is over. Play no further: write what the park is like, and what you were about to do.')
     if (seen >= PICTURES) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
-    const m = await moved(args as Move, helper), left = PICTURES - ++seen
-    return [...m.pictures.map(jpeg), ...words(`${m.says}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
+    const out = rows().at(-1)?.truth.control === true, asked = args as Move
+    const m = await moved(out ? { ...asked, seconds: Math.min(OUT, Number(asked.seconds ?? 1)) } : asked, helper), left = PICTURES - ++seen
+    return [...m.pictures.map(jpeg), ...words(`${m.says}\n${m.row.truth.control ? `While this lasts no move of yours is longer than ${OUT} seconds.\n` : ''}(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
 }
 

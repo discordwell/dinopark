@@ -4,6 +4,7 @@
  */
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { request } from 'node:http'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { heardWords } from '../../src/core/data/heardWords.ts'
@@ -21,9 +22,15 @@ export const pictures = (dir: string): number => (existsSync(join(dir, 'pictures
 /** The rows of `moves.jsonl`. */
 export const linesOf = <T>(dir: string): T[] => (existsSync(join(dir, 'moves.jsonl')) ? readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as T) : [])
 
+/** What the page answers, however long it takes: `fetch` gives up after five minutes, and a move that draws a whole island for the first time was lost by it. */
+const asked = (port: number, code: string): Promise<string> => new Promise((done, fails) => {
+  const q = request({ host: '127.0.0.1', port, method: 'POST' }, (r) => { let all = ''; r.setEncoding('utf8').on('data', (d: string) => { all += d }).on('end', () => done(all)).on('error', fails) })
+  q.on('error', fails).end(code)
+})
+
 /** A piece of code for the held page (tools/look/eye/eye.ts). */
 export async function piece<T>(port: number, code: string): Promise<T> {
-  const said = await (await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: code })).text(), end = said.lastIndexOf('\n[tick ')
+  const said = await asked(port, code), end = said.lastIndexOf('\n[tick ')
   if (end < 0) throw new Error(said.slice(0, 1500))
   return JSON.parse(said.slice(0, end)) as T
 }
