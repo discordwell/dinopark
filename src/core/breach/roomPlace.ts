@@ -447,7 +447,9 @@ export function gateAt(level: BreachLevel, player: You, rooms?: Pick<RoomsNight,
   const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres && !walledOff(level, player, g.at)
-    if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    // From over the ground a round door is come to by its front: on the turf behind it his hand went down through that to its wheel (2027-01-01). Where no stair of his lies behind it there is none.
+    const before = under || dot(sub(player.at, h.gate.at), sub(h.gate.inside, h.gate.at)) > 0 || level.land?.below?.doors.some((d) => d.pen === h.pen) !== true
+    if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && before && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
     if (h.front !== undefined && h.hold !== 'out' && near(h.front) && !under) return { ...x, front: true }
   }
   return null

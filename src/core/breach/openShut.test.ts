@@ -186,6 +186,20 @@ describe('what looks open is open, what looks shut is shut', () => {
     expect(under).toEqual([])
   }, 120_000)
 
+  it('takes hold of a round door from before it, and not down through the turf behind it', () => {
+    const { act, it: doors } = zoneWith(6, (a) => {
+      const all = pensIn(a.level).flatMap(({ h }) => (h.comesUp === true && h.hold !== 'out' && a.level.land?.below?.doors.some((d) => d.pen === h.pen) === true ? [h.gate] : []))
+      return all.length > 0 ? all : null
+    })
+    // As high as the turf bears him there.
+    const { level } = act, turf = (p: Vec2): number => floorAt(worldOf(level), p, groundAt(level, p) + 2.6), grips = (p: Vec2, gate: Vec2): boolean => usableOf(level, put(act, { ...p, y: turf(p) }, gate).breach)?.kind === 'gate'
+    for (const { at: door, inside } of doors) {
+      const out = scale(add(inside, scale(door, -1)), 1 / distance(inside, door)), to = (ahead: number, aside: number): Vec2 => add(door, { x: out.x * ahead - out.z * aside, z: out.z * ahead + out.x * aside })
+      const behind = [-0.4, -0.9, -1.4, -1.9, -2.3].flatMap((k) => [-1.8, -0.9, -0.3, 0.3, 0.9, 1.8].map((v) => to(k, v))).filter((p) => below(level, { ...p, y: turf(p) }) === null)
+      expect([grips(to(1.5, 0), door), behind.filter((p) => grips(p, door)).length]).toEqual([true, 0])
+    }
+  })
+
   it('lets a round through over the earth of a flower bed, between its flowers, and ends it in the earth', () => {
     const { act, it: bed } = zoneWith(6, (a) => a.level.land?.stands.find((s) => s.kind === 'bed' && s.look === undefined) ?? null)
     const { level } = act, y = groundAt(level, bed.at), across = forward(bed.yaw), from = add(bed.at, scale(across, 2.5)), eye = { ...from, y: y + PLAYER.eyeHeight }
