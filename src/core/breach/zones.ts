@@ -502,12 +502,22 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
 /** Where a pen's animal has its straw and its lamp. */
 export const bedIn = (sq: Bounds, hatch: Vec2, gate: Vec2, glass?: readonly Vec2[]): Vec2 => keptIn(sq, hatch, gate, null, 'asleep', glass).at
 
-/** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
-function keptInStall(s: HeartStall, pack: PackId | null, kind: SpeciesId | PackSpecies | undefined): PenKept {
+/** The largest part of `b` that is nowhere nearer than `clear` to `p` along one of its sides; all of it where none is left. */
+function besideIt(b: Bounds, p: Vec2, clear: number): Bounds {
+  const parts: readonly Bounds[] = [
+    { min: { ...b.min, x: Math.max(b.min.x, p.x + clear) }, max: b.max }, { min: b.min, max: { ...b.max, x: Math.min(b.max.x, p.x - clear) } },
+    { min: { ...b.min, z: Math.max(b.min.z, p.z + clear) }, max: b.max }, { min: b.min, max: { ...b.max, z: Math.min(b.max.z, p.z - clear) } },
+  ]
+  const room = (c: Bounds): number => Math.max(0, c.max.x - c.min.x) * Math.max(0, c.max.z - c.min.z), best = parts.reduce((m, c) => (room(c) > room(m) ? c : m))
+  return room(best) > 0 ? best : b
+}
+
+/** The same in a stall of an area's heart: round inside its walls, lying where its straw is, and beside the keepers' way where that comes up in it (`mouth`). */
+function keptInStall(s: HeartStall, pack: PackId | null, kind: SpeciesId | PackSpecies | undefined, mouth?: Vec2): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair, box = s.walks ?? s.box
   // As far inside its walls as its nose goes before its middle, as far as the stall is wide enough: 1.6 m for each of them, and a stegosaurus went round with its head out through the boards (2027-01-01).
   const nose = kind === undefined ? 0 : assetSpec(kind in SPECIES ? SPECIES[kind as SpeciesId].asset : PACKS[kind as PackSpecies].asset).size[2] / 2 + 0.2, room = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2 - 0.3
-  const { min, max } = shrink(box, Math.max(HEART_ZONE.insetMetres, Math.min(nose, room)))
+  const inside = shrink(box, Math.max(HEART_ZONE.insetMetres, Math.min(nose, room))), { min, max } = mouth === undefined || nose === 0 ? inside : besideIt(inside, mouth, nose + assetSpec('keeper.way.mouth').size[0] / 2)
   const ring = [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at: s.bed }
 }
@@ -654,7 +664,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       .sort((a, b) => (a.species === 'velociraptor' ? 0 : 1) - (b.species === 'velociraptor' ? 0 : 1) || distance(packAt(a), s.bed) - distance(packAt(b), s.bed) || a.id - b.id)[0]
     // With nothing to put in it, it stands shut and empty: whoever tries its door finds straw.
     const hold: PenHold = mount === undefined && pack === undefined ? 'kept' : s.who === 'eaters' ? 'feeding' : 'asleep'
-    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null, mount?.species ?? pack?.species)
+    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null, mount?.species ?? pack?.species, ownWay !== undefined && s === stalls[0] ? s.hatch : undefined)
     if (pack !== undefined && keeps !== undefined) {
       packs.set(pack.id, { ...pack, behaviour: 'feeding', cell: cellOfWorld(s.bed, m) ?? pack.cell, at: s.bed })
       taken.add(pack.id)
