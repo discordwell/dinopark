@@ -12,6 +12,7 @@
  * game on the evening its great night is due: the title, the day, the control screen, the night, left twice by a reload (in the middle of its second area and on the road after it), and the next morning. By `zoo` it is the
  * night of a zoo that falls (`?day=run`), one park and no roads. `--by=turns`: cut and break by turns.
  *
+ * `--gone`: as its night begins a new version goes out, and the scripts of the one he plays are on the server no more; all there is of the night goes on.
  * `--trace`: how it goes, each minute of the night. `--shots`: a picture of each leg. `--profile`: what the page's time went to, by function.
  * The scripted player is waysPlayer.ts, his hands and his errands pageNightHands.ts. The page's clock is the tool's (../proof/stepClock.ts); every frame is run and builds its scene, one in `--every` is drawn and looked at.
  * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "put back" on the page of his games.
@@ -20,7 +21,7 @@
  * that grows from zone to zone.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { availableParallelism, tmpdir } from 'node:os'
@@ -43,7 +44,7 @@ declare global { interface Window { Night: typeof Hands } }
 
 const args = process.argv.slice(2), flag = (name: string, or: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const root = resolve(import.meta.dirname, '../..'), DIST = resolve(flag('dist', join(root, 'dist')))
-const SHORT = args.includes('--short'), OUT = resolve(flag('out', join(tmpdir(), 'page-night')))
+const SHORT = args.includes('--short'), GONE = args.includes('--gone'), OUT = resolve(flag('out', join(tmpdir(), 'page-night')))
 /** One frame in so many is drawn and looked at; ticks played in one go between two words with the page; the night's own minutes and the machine's after which it is given up. */
 const EVERY = Number(flag('every', '45')), CHUNK = 300, MOST_MINUTES = Number(flag('minutes', SHORT ? '25' : '240')), MOST_WALL = Number(flag('wall', SHORT ? '4' : '25'))
 /** Who plays it, by turns from night to night (ways.ts): one drives, one shoots, one runs, one sneaks. */
@@ -52,10 +53,11 @@ const WAYS: readonly Way[] = ['driver', 'clever', 'run', 'sneak']
 const GL = flag('gl', process.platform === 'linux' ? 'egl' : 'swiftshader')
 /** Seconds the page has for one answer; a step of its own may take, milliseconds; pictures in a row that may be black, or the same while he walks. */
 const ANSWERS = 180, STEP_MS = 1000, BLACK = 5, STILL = 4
-/** The lightest spot of a picture that is black; how little of it is another when it stands still; metres he walked meanwhile. */
+/** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; how little of it is another when it stands still; metres he walked meanwhile. */
+const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = 8
-const DARKEST = 5, SAME = 0.02, WALKED = 1.5
+const DARK_SECONDS = 75, DARKEST = 5, SAME = 0.02, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
 
@@ -63,15 +65,19 @@ const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': '
 /** A page of the same site that is not the game, for its storage; it asks for no icon. */
 const BLANK = '<!doctype html><link rel="icon" href="data:,">'
 /** The built page under an address of its own; `more`: files that lie beside it for this run alone. */
-async function serve(more: ReadonlyMap<string, string>): Promise<{ readonly base: string; close(): void }> {
+async function serve(more: ReadonlyMap<string, string>): Promise<{ readonly base: string; readonly asked: string[]; gone: boolean; close(): void }> {
+  const its = { asked: [] as string[], gone: false }
   const site = createServer(async (q, r) => {
+    its.asked.push(q.url ?? '')
+    // Another version has gone out: the scripts of this one are no more.
+    if (its.gone && /^\/assets\/.*\.js$/.test(q.url ?? '')) return void r.writeHead(404).end()
     const path = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname), file = join(DIST, path === '/' ? 'index.html' : path), extra = more.get(path)
     if (extra !== undefined) return void r.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' }).end(extra)
     if (!file.startsWith(DIST + sep)) return void r.writeHead(404).end()
     try { const body = await readFile(file); r.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); r.end(body) } catch { r.writeHead(404).end() }
   })
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done))
-  return { base: `http://127.0.0.1:${(site.address() as { port: number }).port}/`, close: () => void site.close() }
+  return Object.assign(its, { base: `http://127.0.0.1:${(site.address() as { port: number }).port}/`, close: () => void site.close() })
 }
 
 /** Runs in the page before its scripts: the browser's own clock for the tool, what lies on the card, and how long the page waited for it. */
@@ -184,7 +190,7 @@ const KEY = 'dinopark.game'
 
 interface Fault { readonly what: string; readonly second: number; readonly leg: string; readonly last: string; readonly kept: string | null }
 interface Leg { readonly leg: string; minutes: number; heap: number; card: Hands.GlCount; wall: number }
-interface Row { readonly night: string; readonly ended: string; readonly minutes: number; readonly wall: number; readonly legs: readonly Leg[]; readonly faults: readonly Fault[]; readonly hurts: number; readonly deaths: number; readonly terminals: number; readonly maps: number; readonly died: string; readonly reloads: number; readonly longest: number; readonly pictures: number; readonly mind: number; readonly page: number; readonly frames: number; readonly slowCard: number }
+interface Row { readonly night: string; readonly ended: string; readonly minutes: number; readonly wall: number; readonly legs: readonly Leg[]; readonly faults: readonly Fault[]; readonly hurts: number; readonly deaths: number; readonly terminals: number; readonly maps: number; readonly died: string; readonly reloads: number; readonly longest: number; readonly pictures: number; readonly mind: number; readonly page: number; readonly frames: number; readonly slowCard: number; /** Steps that took long and did not when they were played again: the machine's. */ readonly stood: readonly string[] }
 
 /** Broken off: nothing more can come of this page. */
 class Over extends Error {}
@@ -214,7 +220,7 @@ async function playOne(asked: Asked): Promise<Row> {
   }
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`error: ${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim()).join(' | ')}`))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url.split('/').pop() ?? ''}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !(site.gone && /Failed to load resource.*404/.test(m.text()))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url.split('/').pop() ?? ''}`) })
   page.on('crash', () => errors.push('the page has crashed'))
   page.setDefaultTimeout(ANSWERS * 1000)
   await page.addInitScript(keepPointerInPage)
@@ -278,7 +284,7 @@ async function playOne(asked: Asked): Promise<Row> {
         await fault(what)
       }
     }
-    for (const x of s.slow) { if (x.ms - x.card > STEP_MS) await fault(`a step holds the page for ${x.ms} ms, ${x.card} of them its card: ${x.what}`); else slowCard++ }
+    for (const x of s.slow) { if (x.ms - x.card > STEP_MS) await fault(`${HOLDS} ${x.ms} ms, ${x.card} of them its card: ${x.what}`); else slowCard++ }
   }
   const spent = args.includes('--profile') ? await profiled(page) : null
   const measures = async (): Promise<void> => { const h = await answer('what it holds', page.evaluate(() => window.Night.holds())); legs.push({ leg: now, minutes: 0, heap: h.heap, card: h.card, wall: Math.round(wall()) }); say(`${now}: heap ${h.heap} MB, ${h.card.textures} textures, ${h.card.buffers} buffers, ${h.card.programs} programs, ${h.card.surfaces} surfaces`) }
@@ -299,7 +305,9 @@ async function playOne(asked: Asked): Promise<Row> {
     await opened()
     await looksRound()
     say(`the night is up (${way})`)
-    let measured = '', legTicks = 0, reloadAt = -1, halted = 0
+    if (GONE) { site.gone = true; say('a new version is out: the scripts of this one are gone') }
+    site.asked.length = 0
+    let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null
     for (;;) {
       const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' || SHORT ? 1 : 2, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }))
       if (s.leg !== now) { if (legs.length > 0) { legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10 } now = s.leg; legTicks = 0; reloadAt = -1 }
@@ -312,8 +320,11 @@ async function playOne(asked: Asked): Promise<Row> {
       if (spent && s.slow.some((x) => x.ms - x.card > STEP_MS / 2)) await spent(`where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was`)
       await hears()
       if (s.act !== 'breach') { ended = s.out ?? s.act; break }
-      lastKept = await answer('the night in words', page.evaluate(() => window.Night.kept()))
+      lastKept = await answer('the night in words', page.evaluate((whole) => window.Night.kept(whole), asked.by === 'zoo'))
       if (measured !== now && legTicks > 20 * 30) { measured = now; await measures(); await shot(now) }
+      // Through a gate it is dark till the next zone lies there, and his feet go on meanwhile: black is all he sees if it never does.
+      darkSince = s.veil >= 1 ? darkSince ?? Date.now() : null
+      if (darkSince !== null && Date.now() - darkSince > DARK_SECONDS * 1000) { await fault(`behind the gate it has been dark for ${DARK_SECONDS} s, and nothing comes`); ended = `he stands in the dark, ${now}`; break }
       if (s.waits) {
         // The sign is up: a click takes it away. Else its screen is being made, or the next leg laid.
         if (s.sign !== null) await looksRound()
@@ -361,9 +372,18 @@ async function playOne(asked: Asked): Promise<Row> {
   }
   const grown = growing(legs)
   if (grown !== null) await fault(grown)
+  // A step that took long is the page's only if it does again: another's work on this machine holds it up as well.
+  const stood: string[] = []
+  for (const f of faults.filter((x) => x.what.startsWith(HOLDS) && x.kept !== null)) {
+    const went = await answer('the step again', replayed(browser, f.kept!)).catch((e: Error) => { say(`not played again: ${e.message.split('\n')[0]}`); return null })
+    if (went === null || went.longest > STEP_MS / 2) { say(`played again that step holds it for ${went?.longest ?? '?'} ms`); continue }
+    faults.splice(faults.indexOf(f), 1)
+    stood.push(`second ${f.second}, ${f.leg}: ${f.what}; ${went.longest} ms at the most when played again`)
+    say(`not the page's: ${stood.at(-1)}`)
+  }
   await Promise.race([browser.close(), sleep(10_000)])
   site.close()
-  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard }
+  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard, stood }
   writeFileSync(join(dir, 'row.json'), `${JSON.stringify(row)}\n`)
   return row
 }
@@ -385,32 +405,45 @@ function growing(legs: readonly Leg[]): string | null {
 const lineOf = (r: Row): string => `${r.faults.length === 0 ? 'ok   ' : 'FAULT'} ${r.night.padEnd(24)} ${r.ended}; ${r.minutes} min of the night, ${r.legs.length} legs, ${r.wall} s here; ${r.terminals} terminals, ${r.maps} maps, ${r.hurts} hurts, ${r.deaths} deaths (his errand: ${r.died}), ${r.reloads} reloads; longest step ${r.longest} ms; heap ${r.legs[0]?.heap ?? '-'} to ${r.legs.at(-1)?.heap ?? '-'} MB, textures ${r.legs[0]?.card.textures ?? '-'} to ${r.legs.at(-1)?.card.textures ?? '-'}`
 const faultLines = (r: Row): string => r.faults.map((f) => `        second ${f.second}, ${f.leg}: ${f.what}\n          last: ${f.last || 'nothing'}${f.kept === null ? '' : `\n          again: node tools/play/pageNight.ts again ${f.kept}`}`).join('\n')
 
-/** A fault's kept night on the page again, and his hands from there on. */
-async function again(file: string): Promise<void> {
-  const { fault, stands, ...rest } = JSON.parse(readFileSync(file, 'utf8')) as { fault: { what: string; night: string; tick: number; tape: readonly (readonly [number, string])[] }; stands: { at: string; night: string } }, zoo = fault.night.endsWith(':zoo')
-  if (zoo) throw new Error('the night of a zoo that falls is no kept game: open its address, which is always the same night')
-  const site = await serve(new Map([['/blank', BLANK]])), browser = await launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
-  page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.stack ?? e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
-  for (const script of [keepPointerInPage, counts] as const) await page.addInitScript(script)
+interface Kept { readonly fault: { readonly what: string; readonly night: string; readonly tick: number; readonly tape: readonly (readonly [number, string])[] }; readonly stands: { readonly at: string; readonly night: string } }
+/** A fault's kept night on a page of its own, and his hands from there on: what the page says then, and how long its longest step held it. */
+async function replayed(browser: Browser, file: string, { shot, profile = false, says = () => {} }: { readonly shot?: string; readonly profile?: boolean; readonly says?: (text: string) => void } = {}): Promise<Awaited<ReturnType<typeof Hands.again>>> {
+  const { fault, stands, ...rest } = JSON.parse(readFileSync(file, 'utf8')) as Kept, zoo = fault.night.endsWith(':zoo')
+  const site = await serve(new Map([['/blank', BLANK], ...(zoo ? [['/kept.json', stands.night] as const] : [])])), context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage()
+  page.setDefaultTimeout(ANSWERS * 1000)
+  page.on('pageerror', (e) => says(`PAGE ERROR ${e.stack ?? e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error') says(`console ${m.text()}`) })
+  await page.addInitScript(keepPointerInPage)
+  await page.addInitScript(counts)
+  await page.addInitScript(quickSound, QUICKER)
   await page.addInitScript(installStepClock, 1000 / 30)
-  await page.goto(`${site.base}blank`)
-  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v) }, [KEY, JSON.stringify({ ...rest, stands })] as const)
-  await page.goto(`${site.base}index.html?tunnels=1`)
-  const until = async (is: () => boolean): Promise<void> => { while (!(await page.evaluate(is))) { await page.evaluate(() => window.__handClock!.run(2, 2)); await sleep(20) } }
-  await until(() => document.querySelector('.plate button.go') !== null)
-  await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())
+  const until = async (is: () => boolean): Promise<void> => { for (const from = Date.now(); !(await page.evaluate(is));) { if (Date.now() - from > ANSWERS * 1000) throw new Error('the kept night is not opened'); await page.evaluate(() => window.__handClock!.run(2, 2)); await sleep(20) } }
+  if (zoo) await page.goto(`${site.base}index.html?state=kept.json`)
+  else {
+    await page.goto(`${site.base}blank`)
+    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v) }, [KEY, JSON.stringify({ ...rest, stands })] as const)
+    await page.goto(`${site.base}index.html?tunnels=1`)
+    await until(() => document.querySelector('.plate button.go') !== null)
+    await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())
+  }
   await until(() => window.__dino?.ready === true)
   await page.addScriptTag({ content: await handsScript() })
   await page.mouse.click(640, 200)
-  console.log(`${fault.night}: ${fault.what}\n  from tick ${fault.tick}, ${fault.tape.length} inputs`)
-  const spent = args.includes('--profile') ? await profiled(page) : null, went = await page.evaluate(([tape, ticks]) => window.Night.again(tape, ticks), [fault.tape, (fault.tape.at(-1)?.[0] ?? fault.tick) - fault.tick + 120] as const)
-  console.log(`  ${went.status === null ? 'the page says nothing' : `the page says: ${went.status}`}; its longest step took ${went.longest} ms, at tick ${went.at}`)
+  // Its first pictures make all that stands there, which the night itself had made long before.
+  await page.evaluate(() => window.__handClock!.redraw())
+  const spent = profile ? await profiled(page) : null, went = await page.evaluate(([tape, ticks]) => window.Night.again(tape, ticks), [fault.tape, (fault.tape.at(-1)?.[0] ?? fault.tick) - fault.tick + 120] as const)
   if (spent) await spent('what it all went to')
-  const shot = flag('shot', '')
-  if (shot !== '') await page.screenshot({ path: shot, type: 'jpeg', quality: 80 })
-  await browser.close()
+  if (shot !== undefined) await page.screenshot({ path: shot, type: 'jpeg', quality: 80 })
+  await context.close()
   site.close()
+  return went
+}
+async function again(file: string): Promise<void> {
+  const { fault } = JSON.parse(readFileSync(file, 'utf8')) as Kept, browser = await launch(), shot = flag('shot', '')
+  console.log(`${fault.night}: ${fault.what}\n  from tick ${fault.tick}, ${fault.tape.length} inputs`)
+  const went = await replayed(browser, file, { ...(shot === '' ? {} : { shot }), profile: args.includes('--profile'), says: (text) => console.log(text) })
+  console.log(`  ${went.status === null ? 'the page says nothing' : `the page says: ${went.status}`}; its longest step took ${went.longest} ms, at tick ${went.at}`)
+  await browser.close()
 }
 
 // ---------------------------------------------------------------- which nights
@@ -424,11 +457,15 @@ if (flag('one', '') !== '') {
   process.exit(row.faults.length === 0 ? 0 : 1)
 }
 mkdirSync(OUT, { recursive: true })
+// The build as it stands now: one made while a night is played would take the files from under it. Without the proof pages and their pictures.
+const own = join(OUT, `site-${process.pid}`)
+mkdirSync(own)
+for (const f of readdirSync(DIST)) if (!/^look/.test(f)) cpSync(join(DIST, f), join(own, f), { recursive: true, filter: (from) => !/\/assets\/.*\.(png|jpg)$/.test(from) })
 const BYS: readonly By[] = ['cut', 'break'], by = flag('by', 'turns'), players = flag('players', 'sensible').split(','), days = flag('days', '18').split(',').map(Number)
 const nights: Asked[] = named.length > 0 ? named.map(askedOf)
   : SHORT ? [{ seed: 1225, days: 14, player: 'sensible', by: 'break' }]
   : seedsOf(flag('islands', '1225')).filter((s) => s !== undefined).flatMap((seed, i) => days.flatMap((d, j) => players.map((player, k) => ({ seed, days: d, player, by: by === 'turns' ? BYS[(i + j + k) % 2]! : (by as By) }))))
-const rows: Row[] = [], passed = args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by)=/.test(a)), todo = [...nights], from = Date.now()
+const rows: Row[] = [], passed = [...args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by|dist)=/.test(a)), `--dist=${own}`], todo = [...nights], from = Date.now()
 await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs', String(Math.max(1, Math.floor(availableParallelism() / 2))))) ) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
     const name = nameOf(next), child = spawn(process.execPath, [import.meta.filename, `--one=${name}`, ...passed], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -445,4 +482,5 @@ await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs',
     if (row.faults.length > 0) process.exitCode = 1
   }
 }))
+rmSync(own, { recursive: true })
 console.log(`${rows.length} nights, ${rows.filter((r) => r.faults.length > 0).length} with a fault, ${rows.filter((r) => r.ended === 'town').length} out by the town, ${Math.round((Date.now() - from) / 1000)} s`)

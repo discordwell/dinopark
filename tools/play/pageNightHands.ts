@@ -275,11 +275,11 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
   return say()
 }
 
-/** The night as it stood some seconds ago, in the words the game keeps it in, and all his hands did since. */
-export function kept(): { readonly night: string; readonly tick: number; readonly tape: readonly Did[]; readonly last: readonly Did[] } | null {
+/** The night as it stood some seconds ago, in the words the game keeps it in, and all his hands did since. `whole`: with its ground, for one of a zoo that falls, which is no kept game. */
+export function kept(whole = false): { readonly night: string; readonly tick: number; readonly tape: readonly Did[]; readonly last: readonly Did[] } | null {
   const now = hands.tick, from = past.find((p) => now - p.did >= 5 * TICK_HZ) ?? past[0]
   if (from === undefined) return null
-  return { night: encodeNight(from.act, Date.now()), tick: from.did, tape: hands.tape.filter(([t]) => t >= from.did), last: hands.tape.slice(-20) }
+  return { night: whole ? JSON.stringify(from.act) : encodeNight(from.act, Date.now()), tick: from.did, tape: hands.tape.filter(([t]) => t >= from.did), last: hands.tape.slice(-20) }
 }
 
 /** What the page holds, once all it has let go of is gone. */
