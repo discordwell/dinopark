@@ -31,8 +31,8 @@ function nests(mother: boolean): Plan {
     day: mother ? 'the nest house north of the yard, where the one that lays is brought in' : 'a nest house that comes with the hatchery: five nests down an aisle, its roof open along its length',
     parts: [
       ground(0, 0, 144, Z0, 'dirt'), ground(0, Z1, 144, 48, 'paving'), ground(0, Z0, X0, Z1, 'dirt'), ground(X1, Z0, 144, Z1, 'dirt'),
-      // Under the boards: a skirt of slats with low ways in on every side, the piers, and the footings of the nests.
-      wx(Z0, x0, X1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(mother ? 48 : 26, 2.2), crawl(84, 2.2), crawl(122, 2.2)] }), wx(Z1, x0, X1, 'skirt', { to: F - 0.24, thick: 0.1, open: [...(mother ? [] : [crawl(20, 2.2)]), crawl(60, 2.2), crawl(88, 2.2), crawl(126, 2.2)] }), wz(X1, Z0, Z1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(33, 2.2)] }), wz(x0, Z0, Z1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(13, 2), crawl(34, 2)] }),
+      // Under the boards: a skirt of slats with low ways in on every side (and open where the mother's stair comes down through it: its slats ran across the foot of that till 2027-01-01), the piers, and the footings of the nests.
+      wx(Z0, x0, X1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(mother ? 48 : 26, 2.2), crawl(84, 2.2), crawl(122, 2.2)] }), wx(Z1, x0, X1, 'skirt', { to: F - 0.24, thick: 0.1, open: [...(mother ? [] : [crawl(20, 2.2)]), crawl(60, 2.2), crawl(88, 2.2), crawl(126, 2.2)] }), wz(X1, Z0, Z1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(33, 2.2)] }), wz(x0, Z0, Z1, 'skirt', { to: F - 0.24, thick: 0.1, open: [crawl(13, 2), ...(mother ? [crawl(24, 2.8)] : []), crawl(34, 2)] }),
       ...NESTS.slice(first).flatMap((x): Part[] => [box(x - 2.4, 22.4, x + 2.4, 25.6, F - 0.24, 'plinth'), ...[13, 19, 29, 35].map((z) => post(x + 11.4, z, 0, F - 0.24, 0.24))]),
       // The boards, two places in them where they have gone, and a slope of them down.
       ...holed(x0, Z0, X1, Z1, F, [[57.2, 33, 60, 37.6], [108.4, 9.4, 111.2, 14], ...(mother ? [[B, 22.6, B + 4, 25.4] as const] : [])]), stair(57.4, 33, 59.8, 37.6, 'n', F), stair(108.6, 9.4, 111, 14, 'n', F),
