@@ -27,6 +27,7 @@ import { letDown } from './cylinder.ts'
 import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
+import { shutThings } from './shutThings.ts'
 import { usableOf } from './usable.ts'
 import { looseNow } from './looseRounds.ts'
 import { clearBelow } from './roomPlace.ts'
@@ -621,4 +622,31 @@ it('an arm is an arm: nothing is reached from farther off than ARM says', () => 
     const u = usableOf(far.level, far.breach)
     expect(u === null || distance(far.breach.player.at, u.at) <= ARM.metres.rounds).toBe(true)
   }
+})
+
+// 2027-01-01: E held on the way to a dressing in a hall did not take it, for a shut gun rack he passed had used the press up, and a crate gave him no sound for eight seconds, two hunters on him.
+it('E held as he comes to what is shut rattles it once, and goes on for what he comes to after it', () => {
+  const { level } = out, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+  const [thing, by] = shutThings(level).filter((t) => t.zone === undefined).flatMap((t) => SIDES.map((d) => [t, d] as const)).find(([t, [x, z]]) => { const a = stood(out, { x: t.at.x + 0.9 * x, z: t.at.z + 0.9 * z }, t.at); return usableOf(level, a.breach)?.kind === 'locked' })!
+  const open = stood(out, { x: thing.at.x + 6 * by[0], z: thing.at.z + 6 * by[1] }, { x: thing.at.x + 20 * by[0], z: thing.at.z + 20 * by[1] })
+  const pressed = step(open, { use: true })
+  expect(kinds(pressed.events, 'tried')).toEqual([])
+  const there = run(stood(pressed.act, { x: thing.at.x + 0.9 * by[0], z: thing.at.z + 0.9 * by[1] }, thing.at), { use: true }, 20)
+  expect(kinds(there.events, 'tried')).toHaveLength(1)
+  const lying = level.loose!.find((r) => r.zone === undefined)!, at = stood(there.act, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)
+  expect(usableOf(level, at.breach)?.kind).toBe('rounds')
+  expect(kinds(run(at, { use: true }, 10).events, 'roundsTaken')).toHaveLength(1)
+})
+
+// 2027-01-01: four players went by sixty-seven rounds within three metres and wrote of hardly any; of thirty looks from there, by lamp, none said what it was.
+it('rounds on the ground are bright in the light of his hand lamp and gleam now and then; out of it, and with the lamp out, they are as they were', () => {
+  const lying = out.level.loose!.find((r) => r.zone === undefined && r.what !== 'roll')!, lamp = (on: boolean): BreachAct => ({ ...out, breach: { ...out.breach, hands: { ...out.breach.hands!, lamp: { on, at: 0 as never, told: true as const } } } })
+  const seen = (act: BreachAct, yaw: number, tick: number) => { const at = { x: lying.at.x + 3, z: lying.at.z }, a = stood(act, at, lying.at), all = breachView({ ...a, breach: { ...a.breach, tick: tick as never, player: { ...a.breach.player, feet: groundAt(a.level, at), yaw: a.breach.player.yaw + yaw, pitch: -0.5 } } }, []).entities; return { it: all.find((e) => e.key === `loose:${lying.id}`)!, gleams: all.find((e) => e.key === `glint:${lying.id}`)?.scale ?? 0 } }
+  const plain = seen(lamp(false), 0, 100)
+  expect(seen(lamp(true), 0, 100).it.variant).toBeGreaterThan(plain.it.variant!)
+  expect(seen(lamp(true), 1.2, 100).it.variant).toBe(plain.it.variant)
+  const over = Array.from({ length: 60 }, (_, i) => seen(lamp(true), 0, 100 + i).gleams)
+  expect(Math.max(...over)).toBeGreaterThan(0.9)
+  expect(over.filter((g) => g < 0.01).length).toBeGreaterThan(20)
+  expect(seen(lamp(false), 0, 110).gleams).toBe(0)
 })

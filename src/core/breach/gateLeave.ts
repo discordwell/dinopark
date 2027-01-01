@@ -16,6 +16,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { gapHalf, gateFrame, gateParted } from './gateWay.ts'
+import { drawnBearings, tightened } from './mapNight.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -219,17 +220,23 @@ export function goesAway(way: Pick<WayLevel, 'town'>, before: PlayerState, playe
   return out(player.at) <= -past && (out(player.at) < out(before.at) - 0.01 || (input.moveZ > 0 && out(add(player.at, forward(player.yaw))) < out(player.at) - 0.5))
 }
 
-/** His paper past a gate, where the night's own step no longer goes: up while M is held (R369; far-6, 231: "In the town I pressed M and no map came"). */
-export function paperPast(b: Pick<BreachState, 'map'>, input: FirstPersonInput, events: GameEvent[]): BreachState['map'] {
-  if (b.map === null) return null
+/**
+ * His paper past a gate, where the night's own step no longer goes: up while M is held (R369; far-6, 231: "In the town I pressed M and no map came"), and his mark on it (three of four, 2027-01-01: gone from the sheet past
+ * every gate): he stands by a gate whose name he knows, so the ring is as small as it gets.
+ */
+export function paperPast(b: Pick<BreachState, 'map' | 'mapNight' | 'player'>, input: FirstPersonInput, events: GameEvent[]): Pick<BreachState, 'map'> & Partial<Pick<BreachState, 'mapNight'>> {
+  if (b.map === null) return { map: null }
   const up = input.map === true, was = b.map.raisedSeconds > 0
   if (up !== was) events.push({ kind: up ? 'mapUp' : 'mapDown' })
-  return { ...b.map, raisedSeconds: up ? b.map.raisedSeconds + TICK_SECONDS : 0 }
+  const map = { ...b.map, raisedSeconds: up ? b.map.raisedSeconds + TICK_SECONDS : 0, circle: null }
+  if (b.mapNight === undefined) return { map }
+  const mapNight = { ...b.mapNight, bearings: tightened(b.mapNight.bearings) }, { centre, radiusMetres } = drawnBearings(mapNight.bearings, b.player.at, b.player.yaw)
+  return { mapNight, map: up ? { ...map, circle: { at: centre, radiusMetres } } : map }
 }
 
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */
 export function stepLeave(level: GateLevel, given: BreachState, l: GateLeave, events: GameEvent[], input: FirstPersonInput = IDLE_INPUT): { readonly state: BreachState; readonly done: boolean } {
-  const b = l.free === true && townOf(level) !== undefined ? { ...given, map: paperPast(given, input, events) } : given
+  const b = l.free === true && townOf(level) !== undefined ? { ...given, ...paperPast(given, input, events) } : given
   const t = leavingFor(b, l)
   const was = t - 1 / TICK_HZ
   const now = (at: number): boolean => was < at - 1e-9 && t >= at - 1e-9

@@ -38,7 +38,6 @@ import { nobodyHeard } from '../breach/silences.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
 import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
-import { heartUp } from '../breach/aid.ts'
 import { feltMoments } from './feltView.ts'
 import { passingMoments } from './passingView.ts'
 import { tideEntities, tideMoments } from './tideView.ts'
@@ -2329,7 +2328,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field"; three
   // or four over the watchers' heads in look's own frames): one cross, the nearest lit station's, and none while an animal
   // minds you (the rules' mindedNow, the quiet that mends you counts from its end): it is for after the fight.
-  const quiet = hurtOf(level, b).hurt !== undefined && !mindedNow(b)
+  const quiet = hurtOf(b).hurt !== undefined && !mindedNow(b)
   const nearestLit = quiet ? level.stations.filter((st) => stationLit(level, b, st.cell)).map((st) => st.cell).sort((x, y) => {
     const [a, c] = [centreOf(x, m), centreOf(y, m)]
     return exact.hypot2(a.x - b.player.at.x, a.z - b.player.at.z) - exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z)
@@ -2460,7 +2459,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
-  const hurt = hurtOf(level, b)
+  const hurt = hurtOf(b)
   const roofed = inTunnel(level, b) || underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
   // R438: in the front seat of his coaster his eye goes with the car, its nose and half its lean.
   const seat = seatCamera(level, b, eye)
@@ -2522,14 +2521,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
  * by that shape until it lands. Gone when the rules mend you (their `mended` event): in a lit station at once, or after
  * their quiet stretch.
  */
-function hurtOf(level: BreachLevel, b: BreachState): Pick<FirstPersonView, 'hurt'> {
+function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
   const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
   // R181 (3): the rules' tick of the save's first hurt (lane/gameplay 133b5e0f, BreachState.hurtTold), told while that hurt lasts.
   const told = (b as BreachState & { readonly hurtTold?: number }).hurtTold
   if (hurt === undefined) return {}
   const seconds = Math.max(0, (b.tick - hurt.at) / TICK_HZ)
-  const near = b.hands !== undefined && heartUp(level, b) ? { near: true as const } : {}
-  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds, ...near } : { seconds, ...near } }
+  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds } : { seconds } }
 }
 
 /**

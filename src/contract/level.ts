@@ -390,7 +390,7 @@ export interface BreachLevel {
   /** R389, 357: where the pipe stands on the wall of a later area's hall that somebody knocks on (breach/knocker.ts). Absent: none. */
   readonly hallPipe?: { readonly at: Vec2; readonly front: Vec2; readonly zone: number }
   /** R402: the keepers' boards that show the area's own way down, from its gate to its house (journey/waySigns.ts): each its middle, and the way its face looks (as an entity's facing). Absent: it has no way of its own. */
-  readonly waySigns?: readonly { readonly at: Vec2; readonly facing: number }[]
+  readonly waySigns?: readonly { readonly at: Vec2; readonly facing: number; /** It stands at the way itself. */ readonly here?: true }[]
   /** R389: the one thing here he can do for an animal and nobody asks of him (breach/unasked.ts). Absent: none. */
   readonly unasked?: Unasked
   /** R389: the animals of this area he has done something for by day, by their pens (core/journey/loved.ts). Absent: a road, or no island's night. */

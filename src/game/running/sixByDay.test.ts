@@ -14,7 +14,9 @@ import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visi
 const partOf = (tick: number): number => ofMonth(tick) / MONTH_TICKS
 /** While two sit on the bench; before any of that, each by his own animal; while the two carry the bucket; while the small one is there. */
 const BENCH = (PARTS.bench[0] + PARTS.bench[1]) / 2, OWN = PARTS.visit[0] / 2, BUCKET = PARTS.bucket[0] + 0.05, VISIT = PARTS.visit[0] + 0.1
-const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 })
+/** A zoo in which each of the six has his own: they settle that late in the month in which they asked, and the one who hurries has opened the Ministry's letter by then. */
+const settledZoo = (): Run => { const { run } = playRunning(4, 'optimiser', { pace: HURRIED, days: 9 }); while (runs(run) && !run.carers?.over) tickRun(run); return run }
+const run = settledZoo()
 const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, part: partOf(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
 const bare = groundOf(run, { lanes: [] }), [OKAFOR, DANA, ABARA, LINDQVIST] = [0, 2, 4, 5] as const
 
@@ -38,7 +40,7 @@ it('has each of them with what is his by his own animal, and all six are met so 
 describe('through the months, before the player\'s eyes', () => {
   /** Three months from the ninth on, a tenth of a second at a time; what was drawn each time. */
   const days = (() => {
-    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), out: { part: number; day: number; views: ReturnType<typeof six.views> }[] = []
+    const run = settledZoo(), six = createSixByDay(), out: { part: number; day: number; views: ReturnType<typeof six.views> }[] = []
     const from = run.park.day
     for (let i = 0; runs(run) && run.park.day < from + 3 && i < 3 * 1100; i++) {
       tickRun(run)
@@ -89,7 +91,7 @@ describe('through the months, before the player\'s eyes', () => {
 })
 
 it('has him who is pressed on his way stop to speak, and go on with his round after', () => {
-  const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
+  const run = settledZoo(), six = createSixByDay(), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
   const frame = () => { tickRun(run); six.frame(groundOf(run), 0.1, 0.1, 30, () => true) }, at = (who: string) => six.where().find((m) => m.who === who)
   while (!isAt(run.tick, RUN_KEEPERS.rounds[0]! + 0.05)) frame()
   const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says = { who: goer.who, text: 'x' }

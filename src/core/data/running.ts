@@ -234,7 +234,10 @@ export const RUN_LETTERS = {
    * The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
    */
   waits: 3,
-  /** After the zoo's last ask so many months bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). */
-  quiet: 2,
+  /**
+   * After the zoo's last ask so many months bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). At two, with a new
+   * coaster's two months on top, four newcomers of four had three to five months with "No goals" and money for which they had no use (2027-01-01); the year after it is long enough to enjoy a ride in.
+   */
+  quiet: 1,
   lastWaits: 1,
 } as const

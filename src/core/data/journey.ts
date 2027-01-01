@@ -49,6 +49,9 @@ export const LEG_GATE = {
   house: { metres: 48, half: 6 },
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
+  /** But what stood farther outside it than this before he came through stays outside, and lets him be for so many seconds. */
+  outside: 6,
+  letsBe: 60,
   /** What was close behind him is at them so long after he is through. */
   hitSeconds: 4.3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
@@ -381,6 +384,8 @@ export const JEEP = {
   smash: { soonest: 14, /** Till so long after it stopped one that was left on the road still comes to it, from as far as its lamps are seen, if no other did. */ late: 45, seen: 190, every: 0.8, blows: 12, dark: [3, 6], /** Its head no farther than this from the jeep's side. */ reach: 0.7, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
+  /** 2027-01-01, any other large one that stands in its way (inTheRoad.ts): seen so far ahead and no farther than `beside` from the road's middle; the jeep stops `short` of it, and goes by where there is so much `room`; how fast it turns to him, radians a second; and how long it goes on once it is off the road. */
+  inTheWay: { ahead: 60, beside: 7, short: 3, room: 0.3, turns: 1.6, goesOn: 6, /** It has him before it as the jeep is so near where it stops, and no faster than this. */ at: 1.5, slow: 2.6 },
 } as const
 
 /**

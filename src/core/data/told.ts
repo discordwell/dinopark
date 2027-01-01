@@ -13,7 +13,7 @@ function numberOf(text: string): number {
     low = Math.imul(low ^ c, 0x01000193)
     high = Math.imul(high ^ c, 0x01000193) ^ (high >>> 15)
   }
-  return (low >>> 0) + ((high >>> 0) % 0x20000) * 2 ** 32
+  return (low >>> 0) + ((high >>> 0) % 0x20000) * 0x1_0000_0000
 }
 export function toldAs(text: string): number {
   let n = known.get(text)

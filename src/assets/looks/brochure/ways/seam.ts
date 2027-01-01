@@ -55,7 +55,7 @@ export interface WayHand {
   door(press: Press, way: WayBelow): Posed
   doorLamps(way: WayBelow): readonly Light[]
   /** What stands by the area's house to show the way: a board on two posts, 3 wide, its top at 4.6, both faces the same picture with no word: feed a sack and a chute, nest an egg in a nest, nets a net with a wing. It is known from a hundred metres by its shape and two colours, lit by its own two lamps. At most 420. */
-  sign(m: Cut, way: WayIn): void
+  sign(m: Cut, way: WayIn, /** It stands at the way itself, with the keepers' words under the picture; drawn at this scale. Absent: on the way to it. */ at?: number): void
   signLamps(way: WayIn): readonly Light[]
   /** nest: three small ones of one kind asleep in a heap, 1.2 across: share 0 asleep and breathing; 0.5 one has its head up and looks along +X; 1 all are up. `kind` 0 a frilled one, 1 a plated one, 2 a long-necked one, 3 a runner. At most 1300 triangles. */
   heap(press: Press, kind: number): Posed

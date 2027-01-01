@@ -1,5 +1,5 @@
 /**
- * The town's paper wants one of them on its first page tomorrow (R411). It is asked on the second morning on which nobody writes to the zoo: the player says which, and
+ * The town's paper wants one of them on its first page tomorrow (R411). It is asked on the morning on which nobody writes to the zoo: the player says which, and
  * may give it a line of his own. It is printed with the next morning's post, hangs at the gate from then on, and is what the Ministry pins to its letter. It pays nothing
  * and brings nobody. Left alone, the paper takes the one most people went to see the day before.
  */
@@ -24,9 +24,9 @@ export const PAGE_MAX = PLATE_MAX
 
 const onPage = (pen: FbPen, line: string): OnPage => ({ pen: pen.id, name: pen.name, species: pen.species, line })
 
-/** A morning without a letter, and nobody at the yard who wants something: the paper writes. Once in a zoo's life. */
+/** A morning without a letter: the paper writes, in the same month as the keepers ask; there is one such month since R468, and till then it waited for the second. Once in a zoo's life. */
 export function pageMorning(run: Run): void {
-  if (run.page || run.stage !== 'rounds' || !run.park.pens.length || run.carers?.on === run.park.day + 1) return
+  if (run.page || run.stage !== 'rounds' || !run.park.pens.length) return
   run.page = { on: run.park.day + 1 }
 }
 /** It can be said yet: until the next morning's post. */

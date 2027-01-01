@@ -370,7 +370,7 @@ await driveBuild(6000, async (page, url) => {
         const was = await view()
         if (await takes('move')) {
           await step(2)
-          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button')?.click())
+          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button:not([data-a="buildBest"])')?.click())
           await step(2)
           const there = await view()
           await page.keyboard.press('Escape')

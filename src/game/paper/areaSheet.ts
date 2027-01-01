@@ -22,6 +22,7 @@ import { nthMark } from './brochure/marks.ts'
 import { wear } from './brochure/wear.ts'
 import { printCableways, signsOnZone } from './cablewaySign.ts'
 import { around, boxesOf, grown, placeWords, plainly, type Spot, type Wish } from './labels.ts'
+import { tieOf } from './ink.ts'
 import { drawKit, FOLDS, lie, offSheet, SIZE, type Box, type PrintedThing, type PrintedWord, type SheetDrawing, type SheetShape } from './sheet.ts'
 
 type Point = readonly [number, number]
@@ -166,6 +167,8 @@ export function areaSheet(paper: ParkPaper): SheetDrawing {
       const title = plaque(ctx, 'zoo' in left ? null : left.area.name ?? areaSpec(left.area.id).name), foot = compass(ctx)
       const placed = placeWords(wishes, [title, foot].map((box) => ({ box, cost: Infinity })), { x: 6, y: 6, w: SIZE.width - 12, h: SIZE.height - 12 }, 2)
       for (const { id, place } of plates) tie(ctx, placed.get(id)!.box, place)
+      // And a name that found room only farther from its house than it is high, as his own words are (ink.ts tieOf).
+      for (const { thing, box } of house) { const at = placed.get(thing.key)?.box, line = at === undefined ? null : tieOf(at, { x: box.x + box.w / 2, y: box.y + box.h / 2, rx: box.w / 2, ry: box.h / 2 }); if (line !== null) ruled(ctx, ...line) }
       for (const [id, { block: b, nth }] of blocks) {
         const { box } = placed.get(id)!, plate = plates.some((p) => p.id === id), [px, py] = plate ? [4.5, 4] : [0, 0]
         if (plate) {
@@ -189,8 +192,11 @@ function tie(ctx: Ctx, box: Box, [x, y]: Point): void {
   const near = (v: number, a: number, long: number): number => Math.max(a, Math.min(a + long, v)), [fx, fy] = [near(x, box.x, box.w), near(y, box.y, box.h)], d = Math.hypot(x - fx, y - fy) || 1, [ux, uy] = [(x - fx) / d, (y - fy) / d]
   const rim = 1 / Math.hypot(ux / BEYOND.ring, uy / (BEYOND.ring / 2)), [tx, ty] = [x - ux * rim, y - uy * rim]
   if (d <= rim + 2) return
+  ruled(ctx, [fx, fy], [tx, ty])
+}
+function ruled(ctx: Ctx, from: Point, to: Point): void {
   ctx.lineCap = 'round'
-  for (const [ink, wide] of [[INK.cream, 4], [INK.navy, 1.8]] as const) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(tx, ty); ctx.strokeStyle = ink; ctx.lineWidth = wide; ctx.stroke() }
+  for (const [ink, wide] of [[INK.cream, 4], [INK.navy, 1.8]] as const) { ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.strokeStyle = ink; ctx.lineWidth = wide; ctx.stroke() }
 }
 
 /** Metres to a bar of the edge. */
