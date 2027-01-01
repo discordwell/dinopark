@@ -17,6 +17,7 @@ import { stepMapNight } from './mapNight.ts'
 import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { waysDown } from './waysDown.ts'
+import { hallMarks } from '../paper/hallMarks.ts'
 import { downEntities, downLamps } from '../view/waysDownView.ts'
 
 /** An island whose landing has a hall's door in the wall of a tunnel, and a ramp. */
@@ -44,6 +45,10 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
   })
   it('and nobody walks out through it into the ground: it is shut', () => {
     for (const w of doors) { const floor = floorBelow(below, w.door.before.x, w.door.before.z)!, o = out(w); expect(clear(level, { ...w.door.before, y: floor + 1.2 }, { ...add(w.door.at, scale(o, -0.5)), y: floor + 1.2 })).toBe(false) }
+  })
+  it('the large mark of his pen stands at a round door that lets him down to it, and not over it, where the yard has only bars that open from inside (2026-12-29 to 2027-01-01)', () => {
+    const { stair } = hallMarks(level, level.rooms![0]!)
+    expect(waysDown(level).filter((w) => w.is === 'round' && w.zone === 0).map((w) => w.at)).toContainEqual(stair)
   })
   it('his hand never goes through a wall to a door behind it, nor between the bars of a ramp', () => {
     const pen = level.rooms![0]!.pens.find((h) => h.comesUp === true && h.hold !== 'out')!, d = below.doors.find((x) => x.pen === pen.pen)!, at = add(d.at, scale(d.out, -2)), b = stands(at, floorBelow(below, at.x, at.z)!, d.at), side = { x: -d.out.z, z: d.out.x }, mid = add(d.at, scale(d.out, -1))

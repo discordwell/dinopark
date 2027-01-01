@@ -25,5 +25,5 @@ const keyOf = (w: WayDown): string => `${w.is}:${Math.round(w.at.x)},${Math.roun
 export const downEntities = (level: BreachLevel, b: At): EntityView[] => near(level, b).map((w) => entity(`down:${keyOf(w)}`, 'keeper.down', v3(w.at.x, w.glass.y - DOWN_LAMP.foot, w.at.z), { facing: facingAlong(w.out), variant: DOWN_ART[w.is] }))
 
 export const downLamps = (level: BreachLevel, b: At): LampView[] => near(level, b).map((w) => ({
-  key: `lamp:door:${keyOf(w)}`, at: v3(w.glass.x, 0, w.glass.z), lightY: w.glass.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: DOWN_LAMP.power, pool: w.is === 'door' ? 'sodium' : 'door', mark: 'hatch' }, ...(w.is === 'tunnel' ? { cut: true as const } : {}),
+  key: `lamp:door:${keyOf(w)}`, at: v3(w.glass.x, 0, w.glass.z), lightY: w.glass.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: w.is === 'door' ? DOWN_LAMP.hut : DOWN_LAMP.power, pool: w.is === 'door' ? 'sodium' : 'door', mark: 'hatch' }, ...(w.is === 'tunnel' ? { cut: true as const } : {}),
 }))

@@ -146,7 +146,7 @@ export const ROOM_LOOK = {
  * middle of it and so high over its floor; over a hut's board, which hangs over its door, so that it lights both, and there its light goes as far as a tunnel lamp's (view/waysDownView.ts).
  */
 export const DOWN_LAMP = {
-  power: 3.4, /** Its lowest point so far under its bulb. */ foot: 0.08,
+  power: 3.4, /** A hut's, which stands alone in the open: at 3.4 it was darker from ten metres than the lamp it took the place of (2027-01-01). */ hut: 7, /** Its lowest point so far under its bulb. */ foot: 0.08,
   hangs: {
     round: { out: 0.5, up: 2.95 }, bars: { out: 0.6, up: 2.3 }, door: { out: 0.95, up: 4.5 }, station: { out: 0.25, up: 2.45 },
     feed: { out: 0.3, up: 3.2 }, nest: { out: 0.3, up: 3.2 }, nets: { out: 0.3, up: 3 }, tunnel: { out: 0.36, up: 2.02 },
