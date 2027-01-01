@@ -5,6 +5,7 @@
  *   node tools/play/newcomer.ts open DIR PORT 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'      a night from its first moment, in the control room; stays up in the background
  *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--effort=high]                     helper after helper plays it, till it is over
  *   node tools/play/newcomer.ts move DIR PORT '{"hold":["w"],"seconds":3,"turn":90}'                                         one move by one's own hand
+ *   node tools/play/newcomer.ts sheet OUT.jpg 'DIR/137=A, second 415: the parting under the pen' ...                          chosen pictures on one sheet, two in a row, each with its words under it
  *   node tools/play/newcomer.ts hands DIR PORT                                                                              what `play` gives the helper: a tool server on stdin with `move` and `note`
  *
  * A move: the mouse turns, keys go down, some seconds go by; back come a picture of what he sees at its end, over three small ones from on the way there (somebody at home sees all of it, and these players see
@@ -204,6 +205,14 @@ function at(n: number, out: string): void {
   console.log(`${out}: ${line.leg}`)
 }
 
+/** Pictures for a report: what each shows is said under it, for a reader and never for a player. */
+function sheet(out: string, wants: readonly string[]): void {
+  const cells = wants.flatMap((w) => { const [, at, n, says] = /^(.*)\/(\d+)=(.*)$/s.exec(w)!; return ['-label', says!, join(at!, 'pictures', `${pad(Number(n))}.jpg`)] })
+  const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '17', ...cells, '-tile', '2x', '-geometry', '640x+8+8', '-quality', '86', out])
+  if (made.status !== 0) throw new Error(String(made.stderr))
+  console.log(`${out}: ${wants.length} pictures`)
+}
+
 // ---------------------------------------------------------------- the player
 
 /** What each is told, word for word (the task's of 2026-12-31). */
@@ -300,6 +309,7 @@ async function play(): Promise<void> {
 if (mode === 'open') await open(portArg === undefined ? '' : rest ?? '')
 else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0); console.log(`${m.words}\npicture ${m.n}, second ${m.second.toFixed(1)}`) }
 else if (mode === 'at') at(Number(portArg), rest!)
+else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomer.ts open|play|move|hands|at DIR ...')
+else throw new Error('node tools/play/newcomer.ts open|play|move|hands|at|sheet DIR ...')
