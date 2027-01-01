@@ -185,7 +185,8 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   const behind = (p: Vec2, was: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => {
     if (inward) return p
     const { across, out } = gateFrame(way, p), least = reach(kind)
-    if (gateFrame(way, was).out <= -LEG_GATE.outside) return out <= -LEG_GATE.outside ? p : fromGateFrame(way, across, -LEG_GATE.outside)
+    // A hand's breadth of room: one held at that line reads as -5.9999, and was inside in the next tick.
+    if (gateFrame(way, was).out <= -LEG_GATE.outside + 0.1) return out <= -LEG_GATE.outside ? p : fromGateFrame(way, across, -LEG_GATE.outside)
     return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least)
   }
   const actors = animals.actors.map((a, i) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, b.actors[i]!.at, a.kind) }))

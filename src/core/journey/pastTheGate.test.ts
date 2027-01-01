@@ -45,6 +45,8 @@ describe('past a zone’s gate', () => {
     })
     expect(end.journey!.through).toBeDefined()
     expect(end.breach.hits.length).toBe(night.breach.hits.length)
+    // Nor one that walks up to it from there, and is held at the line.
+    walked(before([[-9, -12], [9, -12.5]]), 12, {}, (act) => { for (const a of act.breach.actors) if (a.mode !== 'dead') expect(gateFrame(way, a.at).out).toBeLessThan(0) })
   })
   it('and what was inside comes no farther than its leaves', () => {
     const end = walked(before([[1, 9], [-2, 14]]), 5, {}, (act) => { if (act.journey!.through !== undefined && act.journey!.through.at < act.breach.tick - 1) for (const a of act.breach.actors) if (a.mode !== 'dead') expect(gateFrame(way, a.at).out).toBeGreaterThan(0) })
