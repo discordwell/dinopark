@@ -410,7 +410,7 @@ async function playOne(asked: Asked): Promise<Row> {
     const paceFrom = Date.now()
     let measured = '', legTicks = 0, reloadAt = -1, halted = 0, darkSince: number | null = null, wasAway = false
     for (;;) {
-      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' || asked.by === 'zones' ? 1 : asked.by === 'cut' || asked.by === 'break' ? 2 : 0, longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
+      const s: Said = await answer('steps', page.evaluate((how) => window.Night.play(how), { ticks: CHUNK, way, every: EVERY, diesIn: asked.by === 'zoo' ? 1 : PIECES.has(asked.by) && asked.by !== 'zones' ? 0 : 2, diesLast: asked.by === 'zones', longFrames: !args.includes('--every-tick'), errands: !args.includes('--no-errands') }), 90)
       if (s.leg !== now) { if (legs.length > 0) { legs.at(-1)!.minutes = Math.round((legTicks / 1800) * 10) / 10 } now = s.leg; legTicks = 0; reloadAt = -1 }
       ticks += s.ticks; legTicks += s.ticks
       hurts += s.hurts - (said?.hurts ?? 0); deaths += s.told.deaths - (said?.told.deaths ?? 0); terminals += s.told.terminals - (said?.told.terminals ?? 0); maps += s.told.maps - (said?.told.maps ?? 0)
@@ -437,7 +437,7 @@ async function playOne(asked: Asked): Promise<Row> {
       } else halted = 0
       if (args.includes('--trace') && ticks % Number(flag('trace-every', '1800')) < CHUNK) say(`${now} ${(legTicks / 30).toFixed(0)} s at ${s.at.join(',')} ${s.where}, ${s.hurts} hurts; ${(ticks / wall()).toFixed(0)} ticks a second; mind ${(mindMs / ticks).toFixed(2)}, page ${(pageMs / ticks).toFixed(2)} ms a tick, ${(ticks / frames).toFixed(1)} ticks a frame${args.includes('--wants') ? `\n        ${s.wants}` : ''}`)
       if (asked.by === 'begins' && legTicks > 90 * 30 && s.where === 'on foot') { ended = 'begun'; break }
-      if (asked.by === 'zones' && /^2:(?!road)/.test(now) && s.told.terminals > 0 && s.where === 'on foot') { ended = 'two zones'; break }
+      if (asked.by === 'zones' && /^2:(?!road)/.test(now) && s.told.terminals > 0 && s.told.died !== 'not asked' && s.where === 'on foot') { ended = 'two zones'; break }
       // In the middle of the second area, and on the road after it; in the short form on the road between the two.
       if ((asked.by === 'break' ? /^2:/.test(now) && legTicks > 75 * 30 : asked.by === 'zones' && /^1:road/.test(now) && legTicks > 20 * 30) && reloadAt === -1 && s.where === 'on foot') { reloadAt = ticks; await leaves(); said = null; await hears() }
       // The scripted player's own fault, or a place that holds whoever comes there: his kept night tells which.
@@ -581,13 +581,13 @@ mkdirSync(OUT, { recursive: true })
 const own = join(OUT, `site-${process.pid}`)
 mkdirSync(own)
 for (const f of readdirSync(DIST)) if (!/^look/.test(f)) cpSync(join(DIST, f), join(own, f), { recursive: true, filter: (from) => !/\/assets\/.*\.(png|jpg)$/.test(from) })
-const BYS: readonly By[] = ['cut', 'break'], by = flag('by', 'turns'), players = flag('players', 'sensible').split(','), days = flag('days', '18').split(',').map(Number)
+const BYS: readonly By[] = ['cut', 'break'], by = flag('by', 'turns'), players = flag('players', 'sensible').split(','), days = flag('days', SHORT ? '14' : '18').split(',').map(Number)
 /** Every island once, each on another of its days and by another builder, then once more on the next: whatever has been played when it is broken off has been everywhere. */
 function rounds(seeds: readonly number[], of: readonly { readonly days: number; readonly player: string }[]): Asked[] {
   return of.flatMap((_, r) => seeds.map((seed, i) => ({ seed, ...of[(i + r) % of.length]!, by: by === 'turns' ? BYS[(r + Math.floor(i / of.length)) % 2]! : (by as By) })))
 }
 const nights: Asked[] = named.length > 0 ? named.map(askedOf)
-  : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1225')), days: days[0]!, player: players[0]!, by }))
+  : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1228')), days: days[0]!, player: players[0]!, by }))
   : rounds(seedsOf(flag('islands', '1225')).filter((x) => x !== undefined), days.flatMap((d) => players.map((player) => ({ days: d, player }))))
 const rows: Row[] = [], passed = [...args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by|dist)=/.test(a)), `--dist=${own}`], todo = [...nights], from = Date.now()
 await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs', String(Math.max(1, Math.floor(availableParallelism() / 2))))) ) }, async () => {

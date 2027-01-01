@@ -199,7 +199,7 @@ export interface Said {
   readonly wants: string
 }
 
-export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** From which zone on, counted from one, he goes to his death: in each leg once, till he has had it; 0: in none. */ readonly diesIn: number; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
+export interface Plays { readonly ticks: number; readonly way: Way; /** A picture each so many frames. */ readonly every: number; /** From which zone on, counted from one, he goes to his death: in each leg once, till he has had it; 0: in none. */ readonly diesIn: number; /** And there not before he has stood at the terminal of its hall, so that nothing is walked twice. */ readonly diesLast: boolean; readonly longFrames: boolean; /** He looks at the map and the terminals and goes to his death; else he only finds his way. */ readonly errands: boolean }
 
 const hands = new Hands()
 let spells = 0, wanted: FirstPersonInput = IDLE_INPUT, mind = player('sneak'), legNow = '', errands: Errands, stood = { at: { x: 0, z: 0 } as Vec2, since: 0 }, frames = 0, looked: Vec2 = { x: 0, z: 0 }, terminals = 0, maps = 0, died: Said['told']['died'] = 'not asked', hurts = 0, deaths = 0
@@ -214,7 +214,7 @@ const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(don
 const whereOf = (b: BreachState): string => (b.opening !== null ? `opening ${b.opening.beat}` : b.leaving !== undefined ? 'through a gate' : b.player.jeep !== undefined ? 'in the jeep' : b.rooms?.move !== undefined ? 'on a ladder' : b.player.underground !== null ? 'in a hall' : b.player.up !== undefined ? 'up' : b.player.inside !== null ? 'inside' : 'on foot')
 
 /** Plays so many ticks on, or till the leg or the night is over. */
-export async function play({ ticks, way, every, diesIn, longFrames, errands: sees }: Plays): Promise<Said> {
+export async function play({ ticks, way, every, diesIn, diesLast, longFrames, errands: sees }: Plays): Promise<Said> {
   // What is done with is let go once a minute of the night, as the browser does by itself at a person's pace: here the sounds that are over outran it, thousands in every second of the loudspeaker's.
   if (++spells % 6 === 0) page.gc?.()
   const dino = window.__dino!, clock = window.__handClock!, slow: Slow[] = [], looks: Said['looks'][number][] = [], canvas = document.querySelector('canvas')!
@@ -244,7 +244,7 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
       if (ran > 0) return say()
     }
     if (past.length === 0 || b.tick - past.at(-1)!.act.breach.tick >= PAST_EVERY) past = [...past.slice(-4), { act: game, did: b.tick }]
-    const thinks = page.__wall(), dies = diesIn > 0 && (game.journey?.seen.length ?? 1) >= diesIn && died !== 'did', was = errands.terminal, mapWas = errands.map
+    const thinks = page.__wall(), dies = diesIn > 0 && (game.journey?.seen.length ?? 1) >= diesIn && died !== 'did' && (!diesLast || errands.terminal === -1), was = errands.terminal, mapWas = errands.map
     const want = (sees ? errand(game, errands, dies) : null) ?? mind(game, b.tick - stood.since)
     wanted = want
     if (was > 0 && errands.terminal === -1) terminals++
