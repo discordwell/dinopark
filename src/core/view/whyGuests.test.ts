@@ -12,7 +12,6 @@ import { dueM, settled } from '../running/rounds.ts'
 import { drawsOf } from '../running/sights.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { firstWith } from '../testing/isleWith.ts'
-import { bestTurn } from './bestTurn.ts'
 import { FB_IDLE, fbFrame, heldCorner, heldThere, screenAdvice } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { goodSpot } from './goodSpot.ts'
@@ -26,8 +25,8 @@ const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
 function inHand(park: FbPark, species: SpeciesId): number {
   const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true } as const
   if (!at) return 0
-  // The pointer on the middle of it, and the hand turns it by itself.
-  const cell = at.corner + (sideOf(species) >> 1) * (W + 1), turn = bestTurn(park, held, cell, at.turn, (was, is) => drawsOf(is) - drawsOf(was)), corner = heldCorner(rich(park), held, cell, turn), there = heldThere(park, held, corner, turn).preview, pr = !there.ok && there.refusal.code === 'cash' && park.cashM < 20 ? heldThere(rich(park), held, corner, turn).preview : there
+  // The pointer on the middle of it, and the hand has it the way round it is the best there (runGame.ts itsTurn): turned by what a staff path alone brings it came to 171 where 225 were said (2027-01-01).
+  const cell = at.corner + (sideOf(species) >> 1) * (W + 1), { turn } = at, corner = heldCorner(rich(park), held, cell, turn), there = heldThere(park, held, corner, turn).preview, pr = !there.ok && there.refusal.code === 'cash' && park.cashM < 20 ? heldThere(rich(park), held, corner, turn).preview : there
   return pr.ok ? Math.round(drawsOf(pr.after) - drawsOf(park)) : 0
 }
 
