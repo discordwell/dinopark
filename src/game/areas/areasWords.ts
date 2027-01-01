@@ -396,6 +396,7 @@ export const SAY = {
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
 
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Named animals are never sold.', home: (names: string, many: boolean): string => `Removing the field puts ${names} in ${many ? 'crates' : 'a crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Undo sale of ${n} ${what} −${money(m)}` },
+  openUp: 'Remove field',
   justSet: { turn: 'Turn', back: (m: number): string => undoes(m), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : '') },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {

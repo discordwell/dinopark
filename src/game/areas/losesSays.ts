@@ -2,7 +2,7 @@
  * What the page says of a thing that loses money (core/areas/whyLoses.ts): the largest reason, and what helps with what it brings a month; under the pointer on its row of the money's table, and on its
  * card, where a press does it. What helps is looked for while the page draws, a few thousandths of a second a frame.
  */
-import { PLANES } from '../../core/data/areas.ts'
+import { LOTS, PLANES } from '../../core/data/areas.ts'
 import { withBrought } from '../../core/areas/brought.ts'
 import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
@@ -11,10 +11,11 @@ import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
 import { moveHelps, type Spared } from '../../core/areas/moveHelps.ts'
 import { helpsWith, hurtBy, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
 import { fedSays } from '../../core/view/fedSays.ts'
+import { animalName } from '../../core/view/fbWords.ts'
 import { worksSays, type AnimalView } from '../../core/view/runView.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { money } from '../builder/panels.ts'
-import { ANIMAL_NOTE, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
+import { ANIMAL_NOTE, ANIMAL_PLURAL, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
 import { STATION_SAYS } from './stationSays.ts'
 
@@ -54,12 +55,13 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
 /** What is paid for a sale stands in it, for a press on the line sells. */
 const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
   const name = t.kind === 'pen' ? NAMED(isle, t) : ''
-  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
+  const lot = h.act.do === 'lot' ? h.act.kind : null
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : lot ? `${LOTS.find((l) => l.kind === lot)!.heads} ${ANIMAL_PLURAL[lot] ?? animalName(lot).toLowerCase()} ${money(h.priceM)}` : h.how === 'sell' && t.kind === 'range' ? SAY.openUp : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
 /** The longest that can come of it, by its words: to another zone, or sold with whom that hurts. */
 function mostSays(isle: Isle, t: Holding, why: string | null): string {
-  const far = t.kind !== 'pen' ? [] : isle.areas.map((a): Helps => ({ how: 'move', to: a.id, act: { do: 'planes' }, netM: 88.8, priceM: 0 })), all = [...far, { how: 'sell', act: { do: 'planes' }, netM: 88.8, priceM: -88.8 } satisfies Helps].map((h) => helpSays(isle, t, h))
+  const far = t.kind !== 'pen' ? [] : isle.areas.map((a): Helps => ({ how: 'move', to: a.id, act: { do: 'planes' }, netM: 88.8, priceM: 0 })), lots = t.kind !== 'range' ? [] : LOTS.map(({ kind }): Helps => ({ how: 'lot', act: { do: 'lot', area: t.area, range: t.id, kind }, netM: 88.8, priceM: 88.8 })), all = [...far, ...lots, { how: 'sell', act: { do: 'planes' }, netM: 88.8, priceM: -88.8 } satisfies Helps].map((h) => helpSays(isle, t, h))
   return [...(why ? [why] : []), all.reduce((p, q) => (q.length > p.length ? q : p))].join('. ')
 }
 export interface LosesNow {
@@ -80,7 +82,7 @@ export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView 
   // Where nothing helps, its card has nothing of it: no trouble is named without the way out.
   if (!v || !l || v.broken || (l.known && !l.helps && l.why !== 'beds' && l.why !== 'seats') || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
   // Every one that names a way out does it at a press: "Sell Nell: +$0.3M a month" and "Not enough hotel rooms" had none (2026-12-31).
-  const does = !l.known ? { room: `${l.most}.` } : l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
+  const does = !l.known ? { room: `${l.most}.` } : l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how as Exclude<Helps['how'], 'move' | 'lot'> } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
   return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: l.says && `${l.says}.`, ...does } }
 }
 export interface LosesSeek {

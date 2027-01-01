@@ -1,11 +1,12 @@
 /** Which way round a thing in hand stands on the island (R312): what each way comes to there, read from the island as the click would leave it. */
 import { bestWay, type Way } from '../frontback/facing.ts'
 import { TURNS, type Turn } from '../frontback/park.ts'
-import { tryAct, type AreaAct, type Tried } from './acts.ts'
+import { tryKnown, type AreaAct, type Tried } from './acts.ts'
 import { faultsOf, viewsLost } from './faults.ts'
 import type { AreaReading } from './reading.ts'
 import type { Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
+import { LENT_M } from './site.ts'
 
 type Ok = Extract<Tried, { ok: true }>
 export interface IsleWay extends Way { readonly tried: Ok }
@@ -25,5 +26,5 @@ export function wayOf(t: Ok, area: HeartId, own: number, turn: Turn, whom?: numb
 
 /** Every way round the thing can stand there, by the act for each; the money is not asked. */
 export const waysAt = (isle: Isle, area: HeartId, own: number, act: (turn: Turn) => AreaAct, turns: readonly Turn[] = TURNS, whom?: number): IsleWay[] =>
-  turns.flatMap((turn) => { const t = tryAct({ ...isle, cashM: 1e6 }, act(turn)); return t.ok ? [wayOf(t, area, own, turn, whom)] : [] })
+  turns.flatMap((turn) => { const t = tryKnown({ ...isle, cashM: LENT_M }, act(turn)); return t.ok ? [wayOf(t, area, own, turn, whom)] : [] })
 export { bestWay }

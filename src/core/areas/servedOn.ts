@@ -3,7 +3,7 @@ import { reading } from '../frontback/hand.ts'
 import { betterServed, choiceOf, laneDug, penCosts, servedBy, taken, type Choice, type Costs } from '../frontback/serves.ts'
 import type { Served } from '../frontback/actions.ts'
 import { LENT_M, lent } from './site.ts'
-import { tryAct, type AreaAct, type Tried } from './acts.ts'
+import { keepTry, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { areaOf, type Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
 import { TUNNELS } from '../data/frontBack.ts'
@@ -34,7 +34,10 @@ export function choiceOn(isle: Isle, a: AreaAct, plain = false): Choice<IsleCost
 export function servedOn(isle: Isle, a: AreaAct, plain = false, said?: 'first' | 'back'): AreaAct {
   const c = choiceOn(isle, a, plain)
   const way = c && taken(c, said, isle.cashM)
-  return way ? servedSo(a, servedBy(way))! : a
+  if (!way) return a
+  const act = servedSo(a, servedBy(way))!
+  keepTry({ ...isle, cashM: LENT_M }, act, way.costs.tried)
+  return act
 }
 /** What is in the hand while tunnels are offered, looked for a place as it goes down there from this purse: all round, from below, or over a staff path. So its price is that of the click. */
 export const handServed = (isle: Isle, hand: InHand, said?: 'first' | 'back'): InHand => {
