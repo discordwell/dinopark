@@ -35,7 +35,7 @@ const MONTHS = 12, ESCAPES = 3
 
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
 interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
-/** How the park stood. `month`: of the calendar, 0 the first, through zoo and island. */
+/** How the park stood. `month`: since the first, March of year 1, which is 0, through zoo and island; -1 where no date stands. */
 interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
 interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
 interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
@@ -73,7 +73,7 @@ const STANDS = String.raw`(had) => {
   const text = (s) => (document.querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const z = window.__run, a = window.__areas, at = z ? z.run() : null, isle = a ? a.run() : null;
   const date = text('.b-date .long') || text('.b-date'), m = /([A-Z][a-z]{2})[a-z]*, year (\d+)/.exec(date);
-  const month = m ? (Number(m[2]) - 1) * 12 + ((['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(m[1]) + 10) % 12) : -1;
+  const month = m ? (Number(m[2]) - 1) * 12 + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(m[1]) - 2 : -1;
   const counts = {}, add = (k, n) => { if (n) counts[k] = (counts[k] ?? 0) + n };
   for (const p of at ? [at.park] : isle ? isle.isle.areas.map((x) => x.site?.park ?? x.park).filter(Boolean) : []) for (const k of ['pens', 'buildings', 'decor', 'lines', 'coasters', 'rides']) add(k, Array.isArray(p[k]) ? p[k].length : 0);
   if (isle) { add('zones', isle.isle.areas.length); add('crates', isle.isle.crates.length) }
