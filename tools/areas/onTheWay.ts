@@ -170,7 +170,7 @@ async function rides(asked: Asked): Promise<void> {
   if (c) {
     const run = runFor(c)!, high = run.points.filter((p) => p.h > 7)
     for (let i = 0; i < 10; i++) { const p = high[Math.floor((i + 0.5) * high.length / 10)]; if (p) put('a coaster, its raised track', c.id, p.x, p.y, p.h) }
-    for (const [i, j, h] of [[0.5, 0.5, 17], [1, 0.5, 19], [1.5, 0.5, 17], [0.7, 0.8, 18], [1.3, 0.8, 18], [1, 1, 20]] as const) put('a coaster, its roof', c.id, xOf(c.station.corner) + i, yOf(c.station.corner) + j, h)
+    for (const [i, j, h] of [[0.5, 0.5, 14], [1, 0.5, 19], [1.5, 0.5, 17], [0.7, 0.8, 18], [1.3, 0.8, 18], [1, 1, 20]] as const) put('a coaster, its roof', c.id, xOf(c.station.corner) + i, yOf(c.station.corner) + j, h)
   }
   for (const p of l?.posts ?? []) if (p.what === 'mast') { const q = postAt(p); put('a gondola, its tower', l!.id, q.x, q.y, headM(park, p) * 0.6) }
   for (const { what, id, x, z, up } of places) {
