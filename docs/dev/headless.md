@@ -46,6 +46,6 @@ The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `
 - `node tools/proof/hand.ts <url> --step` lets an agent play the page tick by tick ([docs/play/HOW.md](../play/HOW.md)).
 - `pnpm play:node [persona] [seed]` plays a run of the first builder's rules to its ending through `advanceGame`. No page builds by those rules any more; the night they end in is the game's.
 
-**Games the tests share.** In a test run what a scripted player has made (`playIsle`, `landingZoo`) is played by the first file that asks for it and kept for the others in `node_modules/.cache/plays`, under all the code of the rules (`RULES` in that file): a changed rule plays anew (`src/testing/playsKept.ts`). Within one file the second asking plays it, so a test that compares two plays still compares them.
+**Games the tests share.** In a test run what a scripted player has made (`playIsle`, `landingZoo`) is played by the first file that asks for it and kept for the others in `node_modules/.cache/plays`, under all the code of the rules: a changed rule plays anew (`src/testing/playsKept.ts`, `RULES`). Within one file the second asking plays it, so a test that compares two plays still compares them.
 
 **Determinism.** The rules give the same bits in Node and in the browser (`src/core/geom/exactMath.ts`), so a log played again in Node must end in the page's own state. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
