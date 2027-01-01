@@ -220,7 +220,7 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
  * YOU_HURT.packLetsBeSeconds, SAVE.packLetsBeSeconds: a pack gives you up as a stand-off run out does (FODDER.standoffSeconds)
  * and goes back to its food for `seconds`.
  */
-function letsBe(a: Actor, seconds: number): Actor {
+export function letsBe(a: Actor, seconds: number): Actor {
   if (a.mode === 'dead' || a.busy !== undefined || seconds <= 0) return a
   const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
   return { ...rest, mode: 'feeding', timer: 0, standoff: -seconds }

@@ -175,7 +175,7 @@ export function firstBearings(seed: number): Bearings {
 }
 
 /** The bearings made as tight as at the checkpoint, where the truth lies inside them kept (R198). */
-const tightened = (b: Bearings): Bearings => {
+export const tightened = (b: Bearings): Bearings => {
   const { shakenUntil: _s, ...rest } = b
   return { ...rest, circleMetres: BEARINGS.tightestStanding.circleMetres, fanDegrees: BEARINGS.tightestStanding.fanDegrees }
 }

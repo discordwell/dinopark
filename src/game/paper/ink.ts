@@ -328,10 +328,11 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   if (!night || !map.circle) return null
   // Its middle stays on what is printed: he is in the park, and drawn half off the sheet it told him nothing (playtest two-4, 817).
   const onto = (v: number, long: number): number => Math.min(long, Math.max(0, v)) * M
-  const [x, y] = onSheet(shape)({ x: onto(night.fan.x, SITE.width), z: onto(night.fan.y, SITE.height) })
+  const [onX, onZ] = [onto(night.fan.x, SITE.width), onto(night.fan.y, SITE.height)], [x, y] = onSheet(shape)({ x: onX, z: onZ })
   return {
     x, y,
-    r: Math.max(INKED.leastGuess, map.circle.radius * M * shape.k),
+    // Past the gate he is off what is printed: as wide then as holds him still.
+    r: Math.max(INKED.leastGuess, (map.circle.radius + Math.hypot(night.fan.x - onX / M, night.fan.y - onZ / M)) * M * shape.k),
     // A yaw of 0 faces north and grows to the left; the angles on the ground here grow to the right from east.
     facing: -Math.PI / 2 - night.fan.yaw,
     half: night.fan.halfAngle,

@@ -49,6 +49,9 @@ export const LEG_GATE = {
   house: { metres: 48, half: 6 },
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
+  /** But what stood farther outside it than this before he came through stays outside, and lets him be for so many seconds. */
+  outside: 6,
+  letsBe: 60,
   /** What was close behind him is at them so long after he is through. */
   hitSeconds: 4.3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
