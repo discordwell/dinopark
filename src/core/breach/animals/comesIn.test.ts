@@ -224,7 +224,8 @@ it('a compy that is in a tunnel goes about it as anywhere, and is made no hunter
 }, 240_000)
 
 it('one he has only hurt down there goes out again by the way that stands open', () => {
-  const act = goes(chased(1), 7, 14).act, one = below(act)[0]!
+  // One of them is down there after some seconds, on one island sooner than on another.
+  const act = [7, 5, 9, 11, 3].map((seconds) => goes(chased(1), seconds, 14).act).find((a) => below(a).length > 0)!, one = below(act)[0]!
   let now: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => (a.id === one.id ? { ...a, pack: null, grazed: { where: 'tail' as const, at: act.breach.tick, times: 1, drops: [], away: { pack, does: 'runs' as const, since: act.breach.tick, gun: act.breach.player.at, back: tickOf(90000) } } } as Actor : a)) } }
   for (let k = 0; k < 14 * TICK_HZ; k++) now = stepNight(now).act
   expect(inATunnel(level, now.breach.actors[one.id]!)).toBe(false)

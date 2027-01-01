@@ -80,8 +80,8 @@ it('one whose night had to supply a hut near the room he wakes in: the dome of t
 }, 600_000)
 
 it('the landing of an island where a rock or a trunk of his land lies where it stood', () => {
-  const act = firstWith(32, (n) => {
-    const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 1.3 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
+  const act = firstWith(2, (n) => {
+    const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
     if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'rock' && distance(p, blindly(cut.act)) < p.radius)) return null
     return { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   })
