@@ -140,6 +140,21 @@ export const ROOM_LOOK = {
   lampColour: 0xf4f8ff,
 } as const
 
+/**
+ * 2027-01-01, the owner's (2026-12-31: "we can make the door into the keeper's room a bit more obvious, like a sign that says "Keepers only beyond this point" and a light. Or just a subtle light over the door; that's what games usually do!"): the one small lamp over every door that
+ * leads to a keepers' hall (breach/waysDown.ts), an ordinary one, in the colour of the tunnels'. Its light falls on the door and a little on the ground before it (looks/brochure/lights.ts `door`): one is to notice the door, and not the lamp. `hangs`: at each kind so far out from the
+ * middle of it and so high over its floor; over a hut's board, which hangs over its door, so that it lights both, and there its light goes as far as a tunnel lamp's (view/waysDownView.ts).
+ */
+export const DOWN_LAMP = {
+  power: 3.4, /** Its lowest point so far under its bulb. */ foot: 0.08,
+  hangs: {
+    round: { out: 0.5, up: 2.95 }, bars: { out: 0.6, up: 2.3 }, door: { out: 0.95, up: 4.5 }, station: { out: 0.25, up: 2.45 },
+    feed: { out: 0.3, up: 3.2 }, nest: { out: 0.3, up: 3.2 }, nets: { out: 0.3, up: 3 }, tunnel: { out: 0.36, up: 2.02 },
+  },
+} as const
+/** keeper.down's variant for each, in the order of `hangs`. */
+export const DOWN_ART = { round: 0, bars: 1, door: 2, station: 3, feed: 4, nest: 5, nets: 6, tunnel: 7 } as const
+
 // ---------------------------------------------------------------- every zone's room (home/rooms, 2026-12-22, R234 to R236)
 
 /**

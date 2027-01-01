@@ -1,10 +1,10 @@
 import { Cut, PI, clamp, define, instance, tile, type V } from '../kit.ts'
 import type { Light } from '../press.ts'
-import { K, plateOf, streak } from '../keeper.ts'
+import { K, keepersOnly, plateOf, streak } from '../keeper.ts'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { Press } from '../ink.ts'
 import { LAND } from '../../../../core/data/land.ts'
-import { LOW_DOOR, ROOM_ART } from '../../../../core/data/roomArt.ts'
+import { LOW_DOOR, OUTER_DOOR, ROOM_ART } from '../../../../core/data/roomArt.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
 // its coaming, the leaf behind it with its six dogs and a push plate on either side (R447; till then a wheel), which goes up into the wall over the way once the plate is full of light (`hold` 0 to 1; till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
@@ -55,6 +55,8 @@ function low(press: Press): AssetInstance {
   l.surface = tile.enamel
   for (const y of [0.24, 1.08]) l.box(K.iron, 0, y, 0.02, 2 * w - 0.12, 0.08, 0.04)
   for (const s of [-1, 1]) for (const y of [0.24, 1.08]) l.box(K.ochre, s * (w - 0.2), y, 0.04, 0.2, 0.08, 0.05)
+  // The board of the tall one's has no room over this: it is on the leaf, before whoever comes.
+  keepersOnly(l, 0, 1.5, 0.03, 1.84, 0.74)
   l.surface = tile.armour
   l.box(K.bright, 0, HAND, 0.02, ACROSS + 0.05, TALL + 0.05, 0.05)
   l.surface = tile.interlock
@@ -70,6 +72,8 @@ function low(press: Press): AssetInstance {
 
 export default define('keeper.door', (press, variant) => {
   if (variant === LOW_DOOR.variant) return low(press)
+  // One over the ground, which leads in to all of it, has the keepers' words on its board, and the small lamp under that (keeper.down) in the place of the strip over it.
+  const above = variant === OUTER_DOOR
   const plate = Math.floor(variant / 10) % 10, out = variant % 2 === 1, bolted = variant % 10 >= 2
   const m = new Cut(press)
   const inner = way(0, -0.2)
@@ -96,10 +100,13 @@ export default define('keeper.door', (press, variant) => {
   // The pen's board, its own lamp over it.
   m.box(K.soot, 0, 3.8, 0.06, 3.22, 1.16, 0.1)
   m.box(K.green, 0, 3.8, 0.085, 3.12, 1.06, 0.07)
-  plateOf(m, plate, -1.08, 3.8, 0.14, 0.88, out)
-  m.box(K.iron, 0, 4.5, 0.2, 2.6, 0.09, 0.3)
-  if (!out) m.surface = tile.interlock
-  m.box(out ? K.soot : K.amber, 0, 4.43, 0.24, 2.4, 0.06, 0.16)
+  if (above) keepersOnly(m, 0, 3.8, 0.125, 3, 1.02)
+  else {
+    plateOf(m, plate, -1.08, 3.8, 0.14, 0.88, out)
+    m.box(K.iron, 0, 4.5, 0.2, 2.6, 0.09, 0.3)
+    if (!out) m.surface = tile.interlock
+    m.box(out ? K.soot : K.amber, 0, 4.43, 0.24, 2.4, 0.06, 0.16)
+  }
   m.surface = tile.enamel
   m.box(K.iron, 0, 2.77, 0.03, 1.72, 0.26, 0.12)
   m.surface = bolted ? tile.stop : tile.interlock
@@ -162,4 +169,4 @@ export default define('keeper.door', (press, variant) => {
   })
   a.setPose('open', 0)
   return a
-}, (_clip, _t, variant) => variant === LOW_DOOR.variant ? [] : [...(variant % 2 === 1 ? [] : [[0, 4.2, 0.9, 3, undefined, 'sodium'] as Light]), ...(variant % 10 >= 2 ? [[0, 2.77, 0.5, -1.4] as Light] : [])])
+}, (_clip, _t, variant) => variant === LOW_DOOR.variant || variant === OUTER_DOOR ? [] : [...(variant % 2 === 1 ? [] : [[0, 4.2, 0.9, 3, undefined, 'sodium'] as Light]), ...(variant % 10 >= 2 ? [[0, 2.77, 0.5, -1.4] as Light] : [])])

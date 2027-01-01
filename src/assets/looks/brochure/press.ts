@@ -1100,7 +1100,7 @@ function printShop(night: boolean) {
       falloff[i]!.set(inverseReach**2, peak*pulse, spread*model.lamp.spread/.14, width/(air*air))
       const colour = tint[i]!
       const glow = model.glow.strength * Math.min(4, Math.abs(power))*pulse
-      if (pool === 'sodium' || pool === 'tunnel') colour.set(1, .79, .43, glow)
+      if (pool === 'sodium' || pool === 'tunnel' || pool === 'door') colour.set(1, .79, .43, glow)
       else if (pool === 'exit') colour.set(.6, 1, .72, glow)
       else if (pool === 'cold') colour.set(.72, .93, 1, glow)
       else if (pool === 'ember') colour.set(1, .5, .2, glow)

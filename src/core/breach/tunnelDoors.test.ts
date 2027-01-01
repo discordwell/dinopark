@@ -16,6 +16,8 @@ import { pickUpMap } from './map.ts'
 import { stepMapNight } from './mapNight.ts'
 import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
+import { waysDown } from './waysDown.ts'
+import { downEntities, downLamps } from '../view/waysDownView.ts'
 
 /** An island whose landing has a hall's door in the wall of a tunnel, and a ramp. */
 const night: BreachAct = firstWith(5, (n) => {
@@ -79,5 +81,22 @@ describe('the bars of a ramp', () => {
     }
     expect(says(t.a[2], { ...level.land!, below: { ...below, tunnels: [] } }), 'with no tunnel there').toBe(true)
     expect(says(t.a[2], level.land)).toBe(false)
+  })
+})
+
+describe('the small lamp over every door that leads to a keepers’ hall', () => {
+  const downs = waysDown(level)
+  it('hangs over every one of them, once: the hall’s own, the round doors of the pens from which one comes to it, the ramps', () => {
+    for (const w of doors) expect(downs.filter((d) => d.is === 'tunnel' && distance(d.at, w.door.at) < 0.1).length).toBe(1)
+    expect(downs.some((d) => d.is === 'round')).toBe(true)
+    expect(downs.some((d) => d.is === 'bars')).toBe(true)
+  })
+  it('burns before it, where nothing stands between that and its door', () => {
+    for (const d of downs) {
+      const eye = add(d.at, scale(d.out, 2)), feet = d.is === 'tunnel' ? d.floor : groundAt(level, eye), b = stands(eye, feet, d.at), lamp = downLamps(level, b).find((l) => distance(l.at, d.glass) < 0.1)!
+      expect(lamp, `${d.is} at ${d.at.x},${d.at.z}`).toBeDefined()
+      expect(clear(level, { ...d.glass }, { ...add(d.at, scale(d.out, 0.34)), y: d.floor + 1.6 }), `its light on the door, ${d.is}`).toBe(true)
+      expect(downEntities(level, b).filter((e) => distance(e.at, d.at) < 0.1).length).toBe(1)
+    }
   })
 })
