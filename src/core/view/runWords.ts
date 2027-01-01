@@ -234,7 +234,7 @@ export const HAND_SAYS = {
   get turnFed() { return `Keepers cannot reach it: turn it (${KEY.turn}).` },
   get turnClear() { return `Guests would see staff areas: turn it (${KEY.turn}).` },
   /** Set down beside a coaster that runs: how long its fence holds it there, and how long it would without the trains (running/unrest.ts disturbedAt). */
-  trains: (months: number, calm: number): string => `Trains disturb it here: may escape ${whenSays(months)}, else ${calm === Infinity ? 'never' : whenSays(calm)}.`,
+  trains: (months: number, calm: number): string => `Trains disturb it here: may escape ${whenSays(months)}, without them ${calm === Infinity ? 'never' : whenSays(calm)}.`,
   again: (animal: string, share: number): string => `Another ${animal} brings only ${Math.round(share * 100)}% as many guests.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   /** A yard that feeds nobody it finds hungry: whom it is still too far from, or that nobody is; and what the gold ground round it is (yardReach.ts). */

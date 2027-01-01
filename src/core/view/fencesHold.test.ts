@@ -51,7 +51,7 @@ describe('a pen in the hand beside a coaster that runs', () => {
       const { months } = holdsOf(on).find((h) => h.pen === id)!
       if (!line) { far++; expect(restless(on.park, id)).not.toBe('stirred'); continue }
       near++
-      expect(line).toMatch(/^Trains disturb it here: may escape in about (\d+) months, else in about \d+ months\.$/)
+      expect(line).toMatch(/^Trains disturb it here: may escape in about (\d+) months, without them in about \d+ months\.$/)
       expect(line).toContain(whenSays(months))
       // By the clock's own steps.
       let steps = 0

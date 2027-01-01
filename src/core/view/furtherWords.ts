@@ -115,5 +115,5 @@ export function furtherStill(run: Run): string | null {
  * and for two months after, and was waited for (2027-01-01).
  */
 export const furtherSaid = (f: Further, paid: boolean): { readonly party: PartyId; readonly from: string; readonly says: string; readonly pays: string } => ({
-  party: partyOf(f), from: LETTER[partyOf(f)].from, says: FURTHER_WORDS[f.shown ? 'saw' : 'not'], pays: `+${sum(f.shown ? f.moreM : f.elseM)}${paid ? '' : ' this month'}`,
+  party: partyOf(f), from: LETTER[partyOf(f)].from, says: FURTHER_WORDS[f.shown ? 'saw' : 'not'], pays: `+${sum(f.shown ? f.moreM : f.elseM)}${paid ? '' : ' on its way'}`,
 })

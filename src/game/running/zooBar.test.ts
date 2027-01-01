@@ -108,7 +108,7 @@ describe('a party he has asked to come', () => {
     while (run.further!.shown === undefined) tickRun(run)
     const f = run.further!, sums = (): string[] => zooLetters(run).flatMap((l) => (l.key === 'been:0' ? [l.pays!] : [])), had = cashOf(run)
     let waits = 0
-    while (run.further) { waits++; expect(sums()).toEqual([`+$${f.elseM}M this month`]); tickRun(run) }
+    while (run.further) { waits++; expect(sums()).toEqual([`+$${f.elseM}M on its way`]); tickRun(run) }
     expect(waits / MONTH_TICKS).toBeLessThan(0.25)
     expect(cashOf(run) - had).toBeGreaterThan(f.elseM - 2)
     expect(sums()).toEqual([])

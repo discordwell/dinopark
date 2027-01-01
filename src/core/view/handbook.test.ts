@@ -69,7 +69,7 @@ describe('the handbook takes its numbers from the tables', () => {
     // The one that no zoo sells is named as that, and nobody else (2027-01-01).
     const never = ANIMALS.filter((s) => FB_SPECIES[s].round >= ZOO_ENDS_AT)
     expect(never).toEqual(['tyrannosaurus'])
-    expect(textOf('why-guests-come')).toContain('No tyrannosaurus is for sale in the zoo.')
+    expect(textOf('why-guests-come')).toContain('In the zoo you can never buy a tyrannosaurus.')
     expect(textOf('safety-of-a-zone')).toContain(`A zone starts at ${RATING.base}.`)
     expect(textOf('when-it-comes')).toContain(`from the ${BIG_ONE.from}th month`)
   })

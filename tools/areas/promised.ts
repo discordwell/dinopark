@@ -36,7 +36,7 @@ function zooWhen(seed: number, who: 'follower' | 'optimiser', options: Parameter
 const goal = (n: number) => (r: Run): boolean => r.park.record.length === n && r.park.record.at(-1)!.met
 
 interface Stood { readonly name: string; readonly words: string; readonly file: string }
-interface Case { readonly zoo: () => string; /** The ground is to be seen in it; else no draw call reaches the graphics driver, and it takes seconds. */ readonly draws?: true; readonly does: (p: At) => Promise<void> }
+interface Case { readonly zoo: () => string; /** The ground is to be seen in it; else no draw call reaches the graphics driver, and it takes seconds. */ readonly draws?: true; /** The page's own clock runs: the control screen and the title want it. `plain`: and the game is a new one of its own, kept as a player's. */ readonly runs?: 'kept' | 'plain'; readonly does: (p: At) => Promise<void> }
 interface At { readonly page: Page; step(s?: number): Promise<void>; skip(ticks: number): Promise<void>; press(what: string): Promise<void>; /** The picture of this box of the page with what stands in it. */ shot(name: string, of: string | { x: number; y: number; width: number; height: number }, words?: string): Promise<void> }
 const WIN = '.b-win', has = async (p: At, what: string): Promise<boolean> => (await p.page.locator(what).count()) > 0
 
@@ -113,6 +113,31 @@ const CASES: Readonly<Record<string, Case>> = {
     },
   },
   rating: { zoo: () => zooWhen(1, 'follower', { days: 12, lines: 'good', coasters: 'good', answers: 'closed' }, (r) => r.park.day > 4 && (ratingOf([r]) ?? 100) <= 94), async does(p) { await p.step(0.6); await p.press('.b-rating'); await p.page.evaluate(() => { const i = document.querySelector('.b-win .in'), r = [...document.querySelectorAll('.b-win .row')].find((e) => e.textContent?.includes('rating')); if (i && r) i.scrollTop = (r as HTMLElement).offsetTop - 160 }); await p.shot('pressed', WIN) } },
+  // 14: the title over the bar's month.
+  title: {
+    zoo: () => '', runs: 'plain',
+    async does(p) {
+      const corner = await p.page.evaluate(() => { const g = (window as unknown as Hooked).__run; for (let c = 0; c < 500; c++) if (g.act({ type: 'pen', species: 'gallimimus', fence: 'wire', corner: c, turn: 'south' })) return c; return -1 })
+      await p.step(0.3)
+      const bar = (await p.page.locator('.b-date').first().innerText()).replace(/\s+/g, ' ')
+      await p.page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+      await p.page.reload()
+      const plate = p.page.locator('text=/Zoo, \\w+, year/').first()
+      await plate.waitFor()
+      await p.shot('the plate of a game begun in March', { x: 340, y: 130, width: 600, height: 460 }, `the bar: ${bar} | the title: ${await plate.innerText()} (${corner >= 0})`)
+    },
+  },
+  // 17: the first escape of a zoo that is closed: nobody is there to send away.
+  lesson: {
+    zoo: () => zooWhen(1, 'follower', { days: 8, answers: 'closed' }, (r) => r.park.round === 2 && r.met.length === 0), runs: 'kept',
+    async does(p) {
+      await p.page.evaluate(() => { const g = (window as unknown as Hooked).__run, r = g.run(), quiet = r.park.pens.find((x) => ['stegosaurus', 'triceratops', 'diplodocus'].includes(x.species))!; r.parties.length = 0; g.enter({ tick: r.tick, kind: 'out', case: { kind: 'first', pens: [quiet.id], rain: false, seed: 5, whys: ['first'], empty: true } }) })
+      await p.page.waitForFunction(() => (window as unknown as { __control?: { beat(): string } }).__control?.beat() === 'fight', undefined, { timeout: 60_000 })
+      // The hand goes its way in 2.4 s, and lies on the button at the end of it.
+      await p.page.waitForTimeout(1600 + 1900)
+      await p.shot('CLEAR with nobody there', { x: 640, y: 360, width: 640, height: 360 }, await p.page.locator('.ctl .ctl-clear, .ctl [class*=clear]').first().innerText())
+    },
+  },
   // 19: a pen with a pool set in it, beside pens with none.
   pond: {
     draws: true,
@@ -151,7 +176,7 @@ async function ask(name: string, of: Case, zoo: string, build: string, dist: str
     page.on('pageerror', (e) => console.log(`${name} ${build}: PAGE ERROR ${e.message}`))
     await page.addInitScript((text) => window.localStorage.setItem('dinopark.testZoo', text), zoo)
     if (!of.draws) await page.addInitScript(() => { for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) (WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[n] = () => {} })
-    await page.goto(`http://127.0.0.1:${port}/?headless=1&day=run&played=follower&kept=1&escape=none&seed=1`)
+    await page.goto(`http://127.0.0.1:${port}/?${of.runs === 'plain' ? 'seed=3' : `${of.runs ? '' : 'headless=1&'}day=run&played=follower&kept=1&escape=none&seed=1`}`)
     await page.waitForFunction(() => '__run' in window)
     const step = (s = 0.3): Promise<void> => page.evaluate((n) => { const g = (window as unknown as Hooked).__run; for (let left = n; left > 0.001; left -= 0.1) g.step(Math.min(0.1, left)) }, s)
     await step(0.6)
