@@ -62,7 +62,7 @@ describe('the gold', () => {
 
 it('is judged by the zoo: on the gold, elsewhere and no worse, elsewhere and worse', () => {
   const seen = { gold: 0, own: 0, worse: 0 }
-  for (const seed of [2, 3, 4]) {
+  for (const seed of [2, 3, 4, 5, 6, 7, 8]) {
     const { run } = playRunning(seed, 'optimiser', { days: 4 }), rich = richOf(run.park)
     for (const species of ['stegosaurus', 'gallimimus', 'diplodocus'] as const) {
       const gold = goodSpot(run.park, species)

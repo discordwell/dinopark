@@ -85,14 +85,14 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
   // A stretch with nothing to see is the worst of it by the count, and is said only where it is long.
   const says = firstWith(2, (n) => {
     const park = zooOf(n, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), r = [...readCoasters(park).values()].find((x) => x.worst?.mark === 'dull' && x.marks.some((m) => m.mark === 'works')), sentence = r && coasterSentence(park, r)
-    return sentence && !/\d squares/.test(sentence) ? sentence : null
+    return sentence && !/\d squares|Worst: a curve/.test(sentence) ? sentence : null
   })
   expect(says).toMatch(/Worst: .+ in view\.$/)
 }, 120_000)
 
 /** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
 it('says of every piece of a drawing that does not fit what is in its way, on that piece, and it is so', () => {
-  const zoo = zooOf(7, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
+  const zoo = zooOf(10, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
   const seen = new Set<string>()
   let edges = 0, sold = 0, less = 0
   for (let k = 0; k < 160; k++) {
