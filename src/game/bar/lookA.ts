@@ -4,7 +4,7 @@
  * Two things are B's, by the coordinating session: the clock's key that is on is plainly lit, and the news has a red ground while an animal is at its fence.
  */
 import type { Look } from './look.ts'
-import { FONT } from '../paper/fonts/faces.ts'
+import { FONT } from '../fonts/faces.ts'
 
 const INK = '#13272f', PAPER = '#fdfcf7', RED = '#d92b1c', ORANGE = '#f08a1f', GOLD = '#f6c22b'
 const HUES = { land: '#2c8a4b', animals: '#d9482a', houses: '#a9700f', rides: '#1c78bd', garden: '#c4397c', evenings: '#5a4bb3' }

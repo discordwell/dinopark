@@ -37,7 +37,7 @@ export const SIZE = { width: 1060, height: 552 } as const
 /** Folded four across and two down, as it came off the wall (held.ts bends it there). */
 export const FOLDS = { across: [265, 530, 795], down: [SIZE.height / 2] } as const
 
-/** A typeface the sheet is set in, from src/game/paper/fonts (each with its licence beside it). */
+/** A typeface the sheet is set in, from src/game/fonts (each with its licence beside it). */
 export interface Face {
   readonly family: string
   readonly url: string

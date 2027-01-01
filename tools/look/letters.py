@@ -6,7 +6,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[2]
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+/?.,!&…$'"
-font = TTFont(ROOT / 'src/game/paper/fonts/BarlowSemiCondensed-SemiBold.woff2')
+font = TTFont(ROOT / 'src/game/fonts/BarlowSemiCondensed-SemiBold.woff2')
 glyphs, cmap, width = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
 
 def plain(ring, off=26):
@@ -41,6 +41,6 @@ def cut(name):
 rows = [f"  {c!r}: [{width[cmap[ord(c)]][0]}, '{cut(cmap[ord(c)])}']," for c in CHARS]
 rows = [r.replace('"\'"', '"\'"') for r in rows]
 (ROOT / 'src/assets/looks/brochure/barlow.ts').write_text(
-    "/** Barlow Semi Condensed, semi-bold, as corners: made by tools/look/letters.py from the typeface beside src/game/paper/fonts/OFL-barlowsemicondensed.txt (SIL Open Font License 1.1). A letter's advance and its rings, in thousandths of the type's size, y up. */\n"
+    "/** Barlow Semi Condensed, semi-bold, as corners: made by tools/look/letters.py from the typeface beside src/game/fonts/OFL-barlowsemicondensed.txt (SIL Open Font License 1.1). A letter's advance and its rings, in thousandths of the type's size, y up. */\n"
     "export const BARLOW: Readonly<Record<string, readonly [advance: number, rings: string]>> = {\n" + '\n'.join(rows) + "\n}\n/** How high its capitals are. */\nexport const BARLOW_CAP = 700\n")
 print(len(rows), 'letters')

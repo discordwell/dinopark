@@ -1,4 +1,4 @@
-/** Barlow Semi Condensed, semi-bold, as corners: made by tools/look/letters.py from the typeface beside src/game/paper/fonts/OFL-barlowsemicondensed.txt (SIL Open Font License 1.1). A letter's advance and its rings, in thousandths of the type's size, y up. */
+/** Barlow Semi Condensed, semi-bold, as corners: made by tools/look/letters.py from the typeface beside src/game/fonts/OFL-barlowsemicondensed.txt (SIL Open Font License 1.1). A letter's advance and its rings, in thousandths of the type's size, y up. */
 export const BARLOW: Readonly<Record<string, readonly [advance: number, rings: string]>> = {
   'A': [552, '409 10 381 120 172 121 137 2 24 3 210 698 347 690 530 9;196 212 359 215 274 549'],
   'B': [542, '289 0 65 7 71 699 367 688 477 593 471 423 407 362 477 293 485 110 442 50;180 595 181 405 352 430 378 501 352 574;384 207 325 307 181 313 181 102 326 108'],
