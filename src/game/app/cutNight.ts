@@ -62,10 +62,10 @@ function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise
       worker.terminate()
       const { night, made } = data
       if (night === null || made === null) return done(night as T)
-      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }]) => {
+      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts'), import('../../core/view/placeName.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }, { heardHere }]) => {
         haveMade(night.level, made)
         postsMade(night.level, made.posts)
-        sceneryMade(night.level, made.scenery)
+        sceneryMade(night.level, { ...made.scenery, entities: made.scenery.entities.map((e) => (e.variant === undefined ? e : { ...e, variant: heardHere(e.variant, made.told) })) })
         done(night as T)
       })
     }

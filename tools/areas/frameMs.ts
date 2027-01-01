@@ -4,6 +4,7 @@ import { createReadStream, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import type { Hooked } from './twoRules/harness.ts'
 
 const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
@@ -13,6 +14,7 @@ const SCENES = [['island', 'areas=1&headless=1&seed=5&days=14', ''], ['island, a
 for (const [name, query, tile] of SCENES) {
   const pages = await Promise.all(builds.map(async (dist) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    await page.addInitScript(keepPointerInPage)
     await page.addInitScript(() => { for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) (WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[n] = () => {} })
     await page.goto(`http://127.0.0.1:${await serve(dist)}/?${query}`); await page.waitForFunction(() => (window as Hooked).__areas ?? (window as Hooked).__run)
     await page.evaluate((sel) => {
