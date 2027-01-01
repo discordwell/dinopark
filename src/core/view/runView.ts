@@ -676,7 +676,7 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
 const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
   const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {

@@ -100,6 +100,8 @@ const ASKS = '.ar .tools [data-asks].on'
 const built = async (page: Asked['page']): Promise<string> => (await stateOf(page)).ground.replace(/"day":-?\d+|"\d+":\{"named":\d+,"painted":\d+,"moved":\d+,"tower":\d+\},?/g, '')
 /** So many pictures at sixty a second, as his page draws them. */
 const frames = (page: Asked['page'], n: number): Promise<void> => page.evaluate((k) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let i = 0; i < k; i++) g.step(0.017) }, n)
+/** Till nothing more has come to what stands there for two seconds, twenty at the most: what helps is worked out while the page draws. */
+const settles = async (page: Asked['page'], sel: string): Promise<void> => { for (let k = 0, was = '', still = 0; k < 20 && still < 2; k++) { await frames(page, 60); const now = await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].map((e) => `${e.innerText}${e.dataset.tip ?? ''}`).join('|').replace(/[\d.,]+/g, '#'), sel); still = now === was ? still + 1 : 0; was = now } }
 /** Whether a press on this takes a thing up that stands. */
 const lifts = (page: Asked['page'], sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && (e.dataset.action === 'move' || e.dataset.does === 'move')), sel)
 /** Does all that the press offers. How far it came. `lifted`: that press took a thing up. */
@@ -202,9 +204,8 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
   for (const of of turned.slice(0, 14)) {
     const open = cardOf(asked, isle, of)
     await open()
-    // What helps comes to the card a moment after it opens.
-    if (isle) await frames(page, 60)
-    const lines = await page.evaluate(() => { const c = document.querySelector<HTMLElement>('.run-animal'); return !c || !c.getBoundingClientRect().width ? [] : [...c.querySelectorAll<HTMLElement>('.run-fed .no,.run-fed .run-hides,.run-fed p:not(.note),.run-out.mayGo,.run-helps')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden').map((e) => ({ says: (e.querySelector<HTMLElement>(':scope > span') ?? e).innerText.replace(/\s+/g, ' ').trim(), kind: e.matches('.no') ? 'fed' : e.matches('.mayGo') ? 'goes' : 'held', does: [...e.querySelectorAll<HTMLElement>('[data-does]')].map((b) => b.dataset.does!), sel: e.dataset.action ? `.run-animal .paper ${e.matches('.no') ? '.run-fed .no' : '.run-fed .run-hides'}[data-action]` : null, waits: e.matches('.waits') })) })
+    await settles(page, '.run-animal .run-fed, .run-animal .run-out')
+    const lines = await page.evaluate(() => { const c = document.querySelector<HTMLElement>('.run-animal'); return !c || !c.getBoundingClientRect().width ? [] : [...c.querySelectorAll<HTMLElement>('.run-fed .no,.run-fed .run-hides,.run-fed p:not(.note),.run-out.mayGo,.run-helps')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden').map((e) => ({ says: (e.querySelector<HTMLElement>(':scope > span') ?? e).innerText.replace(/\s+/g, ' ').trim(), kind: e.matches('.no') ? 'fed' : e.matches('.mayGo') ? 'goes' : 'held', does: [...e.querySelectorAll<HTMLElement>('[data-does]:not([disabled])')].map((b) => b.dataset.does!), sel: e.dataset.action ? `.run-animal .paper ${e.matches('.no') ? '.run-fed .no' : '.run-fed .run-hides'}[data-action]` : null, waits: e.matches('.waits') })) })
     for (const l of lines) {
       // A pen that is closed for a visit or after an escape has nothing wrong with it.
       if (!l.says || /^★|private visit|^Closed/.test(l.says) || l.waits) continue
@@ -223,6 +224,8 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
 async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]> {
   const { page, step } = asked, open = async (): Promise<void> => { await clear(asked); await press(asked, '.b-shield:not(.none):not(.on)'); await step(0.8) }
   await open()
+  // How soon guards are at each is worked out a piece a picture, and the button for a station comes with it.
+  await settles(page, '.run-threatens .rows')
   const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-threatens .rows .who')].filter((e) => !e.matches('.storm') && e.querySelector('.when')).map((e) => ({ key: e.querySelector<HTMLElement>('.name[data-key]')!.dataset.key!, says: e.innerText.replace(/\s+/g, ' ').trim(), why: e.querySelector<HTMLElement>('.lacks,.because,.eater')?.innerText ?? '', guards: e.querySelector<HTMLElement>('.guards')?.innerText ?? '', later: e.querySelector<HTMLElement>('.pay[disabled] small')?.innerText ?? '', press: [...e.querySelectorAll<HTMLElement>('button:not(.name):not([disabled])')].map((b) => ({ action: b.dataset.action!, does: b.dataset.does ?? b.dataset.how ?? '', key: b.dataset.key! })) })))
   return some(rows.flatMap((r): Trouble[] => {
     // Of two that go together each has its own button in the one row.
@@ -286,7 +289,7 @@ async function losers(asked: Asked, names: readonly string[]): Promise<Trouble[]
   await purse(asked, 900); await step(0.2)
   const open = async (): Promise<void> => { await clear(asked); await press(asked, '.b-bar [data-b="book:money"]:not(.on)'); await step(0.3); await press(asked, '.b-win [data-do="acct"]'); await step(1.2) }
   await open()
-  for (let k = 0; k < 20; k++) await step(0.3)
+  await settles(page, '.ar .acct .thing.loses')
   const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .acct .thing.loses[data-tip]')].map((e) => ({ sel: `.ar .acct .thing[data-area="${e.dataset.area}"][data-kind="${e.dataset.kind}"][data-id="${e.dataset.id}"]`, says: `${e.dataset.kind}: ${e.dataset.tip}` })))
   return some(rows.map((r) => ({ at: 'money table', says: r.says, bad: (g) => -net(g), open, sel: r.sel, least: 0.04 })), names)
 }
