@@ -10,6 +10,7 @@ import type { Journey, Laying } from '../../contract/journey.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
+import { layAnyway } from '../../core/journey/layAnyway.ts'
 import type { VisitKind } from '../../core/visit/lay.ts'
 import type { Laid, LayAsk, LayWord, LIES_READY } from './oneNight.worker.ts'
 
@@ -108,7 +109,8 @@ export const layIsleLeft = (left: string, isle: Cuttable, on: HeartId | Journey)
   offThePage(asked(isle, on, left), async () => (await import('../../core/keep/nightKeep.ts')).openNight(left, await here(isle, on, true)))
 
 async function here(isle: Cuttable, on: HeartId | Journey, left = false): Promise<BreachAct> {
-  if (typeof on !== 'string') return (await import('../../core/journey/layAnyway.ts')).layAnyway(isle, on, left)
+  // With the page from the first: each leg of a night asks for a worker, and where there is none to be had any more (a new version is out, the connection is gone) this is all there is between him and a shut gate (2027-01-01).
+  if (typeof on !== 'string') return layAnyway(isle, on, left)
   const [{ withOneNight }, { cutArea }] = await Promise.all([import('../../core/breach/oneNight.ts'), import('../../core/areas/night.ts')])
   const { act, park } = cutArea(isle, on)!
   return withOneNight(act, { built: park })

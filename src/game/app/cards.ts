@@ -4,6 +4,7 @@ import { cards } from '../../assets/looks/brochure/ui/cards.ts'
 import { hasPicture, showLastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 import { NIGHT_OVER } from '../../core/view/help.ts'
+import { showNightEnd } from './nightEnd.ts'
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag)
@@ -67,19 +68,16 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
   host.overlay.append(style, panel)
   let shown = ''
 
-  let ended: (() => void) | null = null, away = false
+  let ended: (() => void) | null = null
 
-  /** A night's end has the whole window and no box (R370, nightEnd.ts), which is fetched only then; black until it is here. */
+  /** A night's end has the whole window and no box (R370, nightEnd.ts). It comes with the night: fetched only then, it was not there any more where a new version had gone out meanwhile, and he sat before black with no button (2027-01-01). */
   const renderEnd = (view: Extract<CardView, { readonly card: 'ending' }>): void => {
     panel.remove()
     backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;filter:brightness(0);background:#000;pointer-events:none'
     const button = element('button', 'primary', morning ? TO_THE_MORNING : NIGHT_OVER)
     button.onclick = morning ?? (() => location.reload())
-    void import('./nightEnd.ts').then(({ showNightEnd }) => {
-      if (away) return
-      ended?.()
-      ended = showNightEnd(host.overlay, view, button)
-    })
+    ended?.()
+    ended = showNightEnd(host.overlay, view, button)
   }
 
   const render = (view: Exclude<CardView, { readonly card: 'ending' }>): void => {
@@ -130,7 +128,6 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
       else render(view)
     },
     dispose: () => {
-      away = true
       ended?.()
       panel.remove()
       style.remove()
