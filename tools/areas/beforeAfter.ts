@@ -25,8 +25,8 @@ const FRAME = 50, [before = 'dist', after = 'dist', out = 'boat-out/shots'] = pr
 const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' }
 
 interface On { readonly page: Page; step(seconds: number): Promise<void>; /** Presses the first of these that is to be seen; false where none is. */ press(sel: string): Promise<boolean> }
-const MOMENTS: Readonly<Record<string, { readonly seed: number; readonly days: number; readonly does: (on: On) => Promise<void> }>> = {
-  card: { seed: 4, days: 12, async does({ page, step, press }) {
+const MOMENTS: Readonly<Record<string, { readonly seed: number; readonly days: number; /** What of the page is shown: left, top, width, height. */ readonly cut: readonly [number, number, number, number]; readonly does: (on: On) => Promise<void> }>> = {
+  card: { seed: 4, days: 12, cut: [0, 60, 800, 740], async does({ page, step, press }) {
     const park = JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__run!.run().park, (_k, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_k, v: { $?: string; cells?: number[] } | null) => (v?.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells!) : v)) as Park
     for (const p of park.pens) { await page.evaluate((c) => (window as Hooked).__run!.enter({ kind: 'out', case: c } as never), breakOf(park, [p.id], 77, false, [])); await step(0.3); if (await page.evaluate(() => !!(window as Hooked).__run!.run().escape)) break }
     for (let i = 0; i < 80 && !(await page.evaluate(() => (window as Hooked).__control?.beat() === 'fight')); i++) { if (i === 3) await press('.b-news button'); await step(0.25) }
@@ -34,9 +34,9 @@ const MOMENTS: Readonly<Record<string, { readonly seed: number; readonly days: n
     const at = await page.evaluate(() => { const r = document.querySelector('.ctl-card')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
     await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.up(); await step(0.45)
   } },
-  storm: { seed: 4, days: 12, async does(on) { await storm(on); await on.press('.b-shield'); await on.step(1.6) } },
-  own: { seed: 1, days: 3, async does(on) { await storm(on); await on.press('.b-shield'); await on.step(1.6); await on.press('.run-threatens button.name'); await on.step(1.2) } },
-  far: { seed: 4, days: 12, async does(on) { await on.press('.b-bar [data-b="book:guests"]'); await on.step(0.6); await on.press('.b-win button[data-b="short:far"]'); await on.step(1.6) } },
+  storm: { seed: 4, days: 12, cut: [840, 440, 400, 320], async does(on) { await storm(on); await on.press('.b-shield'); await on.step(1.6) } },
+  own: { seed: 1, days: 3, cut: [500, 70, 400, 450], async does(on) { await storm(on); await on.press('.b-shield'); await on.step(1.6); await on.press('.run-threatens button.name'); await on.step(1.2) } },
+  far: { seed: 4, days: 12, cut: [0, 620, 400, 180], async does(on) { await on.press('.b-bar [data-b="book:guests"]'); await on.step(0.6); await on.press('.b-win button[data-b="short:far"]'); await on.step(1.6) } },
 }
 /** Strong fences all round, and a storm told for the first of them. */
 const storm = async ({ page, step }: On): Promise<void> => {
@@ -45,7 +45,7 @@ const storm = async ({ page, step }: On): Promise<void> => {
 }
 
 async function shot(dist: string, name: string, file: string): Promise<void> {
-  const { seed, days, does } = MOMENTS[name]!, server = createServer((q, a) => {
+  const { seed, days, does, cut: [x, y, width, height] } = MOMENTS[name]!, server = createServer((q, a) => {
     const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), f = join(dist, path === '/' ? 'index.html' : path)
     if (!existsSync(f)) return void a.writeHead(404).end()
     a.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' })
@@ -71,10 +71,10 @@ async function shot(dist: string, name: string, file: string): Promise<void> {
     }
     await does({ page, step, press })
     await page.evaluate(() => (window as Hooked).__handClock!.run(1, 0))
-    await page.screenshot({ path: file })
+    await page.screenshot({ path: file, clip: { x, y, width, height } })
   } finally { await browser.close(); server.close() }
 }
 mkdirSync(out, { recursive: true })
 const names = Object.keys(MOMENTS).filter((n) => !only || only.includes(n)), files = names.flatMap((n) => [[before, n, join(out, `${n}-before.png`)], [after, n, join(out, `${n}-after.png`)]] as const)
 await Promise.all(files.map(([dist, n, file]) => shot(resolve(dist), n, file)))
-spawnSync('montage', [...files.map(([, , f]) => f), '-tile', '2x', '-geometry', '800x+8+8', join(out, 'sheet.png')], { stdio: 'inherit' })
+spawnSync('montage', ['-pointsize', '18', ...files.flatMap(([dist, n, f]) => ['-label', `${n}, ${dist === before ? 'before' : 'after'}`, f]), '-tile', '2x', '-geometry', '480x+8+8', join(out, 'sheet.png')], { stdio: 'inherit' })
