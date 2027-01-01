@@ -13,6 +13,9 @@ describe('the rating', () => {
   it('is nothing while nobody has come', () => {
     expect(ratingOf([])).toBeNull()
     expect(ratingOf([{ today: day(), past: [] }])).toBeNull()
+    // After an escape the first who came stood before the closed pen, and the page said 0 % (2027-01-01).
+    expect(ratingOf([{ today: day([0, 3]), past: [] }])).toBeNull()
+    expect(ratingOf([{ today: day([18, 6]), past: [] }])).toBe(75)
   })
   it('is how many of a hundred saw what they came for, over all pens and areas', () => {
     expect(ratingOf([{ today: day([100, 0]), past: [] }])).toBe(100)

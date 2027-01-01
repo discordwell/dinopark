@@ -60,7 +60,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
 const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
   const name = t.kind === 'pen' ? NAMED(isle, t) : h.act.do === 'sellFlyer' ? 'pteranodon' : t.kind === 'net' ? 'lookout' : ''
   const lot = h.act.do === 'lot' ? h.act.kind : null
-  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : lot ? `${LOTS.find((l) => l.kind === lot)!.heads} ${ANIMAL_PLURAL[lot] ?? animalName(lot).toLowerCase()} ${money(h.priceM)}` : h.how === 'sell' && t.kind === 'range' ? SAY.openUp : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : lot ? `${LOTS.find((l) => l.kind === lot)!.heads} ${ANIMAL_PLURAL[lot] ?? animalName(lot).toLowerCase()} ${money(h.priceM)}` : h.how === 'sell' && t.kind === 'range' ? `${SAY.openUp}${h.priceM < 0 ? ` +${money(-h.priceM)}` : ''}` : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
 /** The longest that can come of it, by its words: to another zone, or sold with whom that hurts. */

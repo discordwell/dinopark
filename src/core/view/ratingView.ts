@@ -12,10 +12,12 @@ const WHYS = ['far', 'full', 'shut'] as const satisfies readonly GaveUp[]
 /** The pens' counts that it is made of: this month's and the last one's. */
 const pensOf = ({ today, past }: Counted): readonly (readonly [number, PenDay])[] => [past.at(-1), today].flatMap((day) => [...(day?.pens ?? [])])
 
+/** So many have to have come for an animal before there is one: of the first alone it was 0 % or 100 %, and after an escape, with that pen closed, 0 % (2027-01-01). */
+const ENOUGH = 20
 export function ratingOf(runs: Iterable<Counted>): number | null {
   let looked = 0, came = 0
   for (const run of runs) for (const [, p] of pensOf(run)) { looked += p.looked; came += p.looked + WHYS.reduce((n, w) => n + p.gaveUp[w], 0) }
-  return came === 0 ? null : Math.round((looked / came) * 100)
+  return came < ENOUGH ? null : Math.round((looked / came) * 100)
 }
 
 /** One thing that takes points from it. `to`: where a press leads, the worst first; `tray`: the sign it opens. Neither: nothing helps against it, or it has passed. */
