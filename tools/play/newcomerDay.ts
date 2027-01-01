@@ -11,6 +11,7 @@
  *   node tools/play/newcomerDay.ts from DIR N PORT                     the game as it was kept at picture N, opened on a page of its own, to look a fault up
  *   node tools/play/newcomerDay.ts sheet OUT.jpg 'DIR/137=the plate that is gone' ...      chosen pictures on one sheet, two in a row, each with its words under it
  *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there
+ *   node tools/play/newcomerDay.ts account DIR OUT.md 'Player C'        all he wrote, word for word: his notes with the picture and the month, and what each helper left for the next
  *
  * A move is what a hand does (the pointer goes to a place in the picture and rests there, clicks, drags, turns the wheel; a key) and then some seconds of the game at the speed he has set. Back come the picture at its end,
  * 1280 x 720, so that a place in it is a place on the page, three small ones from on the way, and in words what was heard. It ends by itself when something new comes up on the page (`FRESH`).
@@ -24,7 +25,7 @@ import { join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, notesOf, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg)
@@ -240,15 +241,28 @@ const kept = (n: number): string => unpacked(join(dir, 'games', `${pad(n)}.json.
 
 /** His game as one reads it afterwards: each picture with its month, his money, guests and what his hand did; what it changed in the park, by the game's own log; what made the move end; and under it what he wrote then. */
 function read(from: number, to: number): void {
-  const notes = existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper \d+, picture (\d+), second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)] : []
+  const notes = notesOf(dir)
   let month = ''
   for (const l of rows()) {
     if (l.n < from || l.n > to) continue
     if (l.truth.date !== month) console.log(`=== ${(month = l.truth.date)}: ${l.truth.cash}, ${l.truth.guests} guests, ${Object.entries(l.truth.counts).map(([k, v]) => `${v} ${k}`).join(', ')}`)
     console.log(`${l.n} s${l.second.toFixed(0)} ${l.truth.cash} ${l.truth.guests}${l.truth.control ? ' CONTROL' : ''} ${l.took} s ${JSON.stringify(l.move)}${l.broke ? ` << ${l.broke}` : ''}${l.errors.length ? ` !! ${l.errors.join(' ; ')}` : ''}`)
     for (const x of l.truth.did) console.log(`      + ${x}`)
-    for (const [, n, text] of notes) if (Number(n) === l.n) console.log(`      "${text!.replace(/\s+/g, ' ')}"`)
+    for (const { n, text } of notes) if (n === l.n) console.log(`      "${text.replace(/\s+/g, ' ')}"`)
   }
+}
+
+/** Word for word, for whoever reads the report: nothing of it is left out or mended. */
+function account(out: string, who: string): void {
+  const all = rows(), dates = new Map(all.map((l) => [l.n, l.truth.date || l.truth.where])), notes = notesOf(dir), helpers = [...new Set(all.map((l) => l.helper))], first = join(dir, `said-${helpers[0]! - 1}.md`)
+  // A head of his own stands below ours.
+  const left = (file: string): string => readFileSync(file, 'utf8').trim().replace(/^#+ /gm, '##### ')
+  const parts = helpers.map((h) => {
+    const file = join(dir, `said-${h}.md`)
+    return `## Helper ${h}\n\n${notes.filter((x) => x.helper === h).map((x) => `**${x.n}** (${dates.get(x.n) ?? '?'}). ${x.text.trim()}`).join('\n\n')}\n${existsSync(file) ? `\n### For the one after him\n\n${left(file)}\n` : ''}`
+  })
+  writeFileSync(out, `# ${who}, word for word\n\nWhat each helper wrote in the notebook as he played, with the picture he was at and the month of his park, and at the end of each what he left for the one after him.\n\n${helpers[0]! > 1 && existsSync(first) ? `## What the first of them was given to read\n\n${left(first)}\n\n` : ''}${parts.join('\n')}`)
+  console.log(`${out}: ${notes.length} notes of ${helpers.length} helpers`)
 }
 
 /** What a move was for. `built`: his hand changed the park in it, or he had something from a tray in it and was finding the place; `read`: a window of the bar, a letter or a card stood open; `waited`: he let it run for five seconds or more; `looked`: all else. */
@@ -369,8 +383,9 @@ else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Mo
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
 else if (mode === 'spent') spent()
+else if (mode === 'account') account(resolve(portArg!), rest ?? 'The player')
 else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'quarters') await quarters(resolve(portArg!))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|from|quarters DIR ...')
+else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|account|from|sheet|quarters DIR ...')

@@ -77,6 +77,9 @@ export function wrote(dir: string, helper: number, text: string): Content[] {
   return words('Written down.')
 }
 
+/** The notebook as it was written: by whom, at which picture. */
+export const notesOf = (dir: string): { readonly helper: number; readonly n: number; readonly text: string }[] => (existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper (\d+), picture (\d+), second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)].map((m) => ({ helper: Number(m[1]), n: Number(m[2]), text: m[3]! })) : [])
+
 /** A tool server by the Model Context Protocol on stdin, a line of JSON a message. */
 export function serve(tools: readonly Tool[], call: (name: string, args: Record<string, unknown>) => Promise<Content[]>): void {
   const answer = (id: unknown, result: unknown): void => void process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, result })}\n`)
@@ -96,8 +99,6 @@ export function serve(tools: readonly Tool[], call: (name: string, args: Record<
 
 /** How the command line says that the model was not let answer. */
 const REFUSED = 'safeguards flagged'
-/** What this helper has written in the notebook so far. */
-const noted = (dir: string, helper: number): string => (existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper (\d+), picture \d+, second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)].filter((m) => Number(m[1]) === helper).map((m) => m[2]!).join('\n\n') : '')
 interface Ended { readonly result?: string; readonly is_error?: boolean }
 export interface Played {
   readonly dir: string
@@ -128,7 +129,7 @@ export async function playOn(p: Played): Promise<void> {
     let end: Ended | undefined
     for (let tries = 0, refused = 0; tries < 6 && refused < 3 && end === undefined; tries++) {
       const text = existsSync(log) ? readFileSync(log, 'utf8') : '', session = text.lastIndexOf(REFUSED) > text.lastIndexOf('"subtype":"init"') ? undefined : [...text.matchAll(/"session_id":"([0-9a-f-]+)"/g)].at(-1)?.[1]
-      const own = session === undefined && text !== '' ? noted(dir, helper) : ''
+      const own = session === undefined && text !== '' ? notesOf(dir).filter((x) => x.helper === helper).map((x) => x.text).join('\n\n') : ''
       if (tries > 0) await new Promise((r) => setTimeout(r, 30_000 * tries))
       const said = await new Promise<string>((done) => {
         const c = spawn('claude', ['-p', ...(session === undefined ? [] : ['--resume', session]), '--model', flag('model', 'opus'), '--effort', flag('effort', 'high'), '--tools', '', '--strict-mcp-config', '--mcp-config', config, '--allowedTools', 'mcp__game__move,mcp__game__note', '--setting-sources', '', '--system-prompt', 'You are a person at home, playing a game.', '--output-format', 'stream-json', '--verbose'], { cwd: home, stdio: ['pipe', 'pipe', openSync(join(dir, 'helper.err'), 'a')] })
