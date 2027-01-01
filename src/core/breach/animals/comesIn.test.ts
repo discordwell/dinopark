@@ -31,7 +31,7 @@ const { act: laid, pack } = firstWith(6, (n) => {
   const [foot, in14] = [-1.6, -15.6].map((off) => { const p = add(m.at, scale(m.out, off)), y = floorBelow(level.land!.below, p.x, p.z); return y === undefined ? null : { ...p, y: y + 1.2 } })
   const door = level.rooms![0]!.ways.some((w) => foot != null && tunnelMetres(level, foot, w.door.before) < Infinity)
   return foot == null || in14 == null || !door || !clear(level, foot, in14) ? null : { act, pack: free.pack }
-})
+}, 24, 'two arches on its landing, a pair of raptors that walks free there, and a straight tunnel with a way out behind the first arch')
 const { level } = laid, dug = level.land!.below!, m = dug.mouths[0]!, foot = add(m.at, scale(m.out, -1.6))
 /** As far in as it goes. */
 const deep = tunnelNet(level)!.at.filter((p) => tunnelMetres(level, p, foot) < 60).reduce((a, b) => (tunnelMetres(level, b, foot) > tunnelMetres(level, a, foot) ? b : a))
@@ -158,7 +158,7 @@ it('it comes in by the round door of a pen whose animal is out, down the stair b
       if (door !== undefined && free !== undefined) return { act, door, pack: free.pack }
     }
     return null
-  })
+  }, 24, 'a zone with the round door of an empty pen and raptors that walk free')
   const { level: l, breach: b } = at.act, net = tunnelNet(l)!, way = openWays(l, b.rooms).find((w) => w.key === `below:door:${at.door.pen}`)!, floor = (p: Vec2): number | undefined => floorBelow(l.land!.below, p.x, p.z)
   const by = add(at.door.at, scale(at.door.out, 9)), start = openNear(l, 'small', { ...by, y: groundAt(l, by) }, 6)!, far = net.at.filter((p) => tunnelMetres(l, p, way.inside) < 16).reduce((a, c) => (tunnelMetres(l, c, way.inside) > tunnelMetres(l, a, way.inside) ? c : a))
   let k = 0, told = 0, inside = 0, bitten = false
@@ -218,7 +218,7 @@ it('a compy that is in a tunnel goes about it as anywhere, and is made no hunter
       if (one !== undefined && (tunnelNet(there.level)?.at.length ?? 0) > 60) return { act: there, compy: one }
     }
     return null
-  })
+  }, 24, 'a zone with compies and some sixty places of tunnel')
   const net = tunnelNet(act.level)!.at, at = net[net.length >> 1]!, by = net.reduce((p, q) => (Math.abs(tunnelMetres(act.level, q, at) - 6) < Math.abs(tunnelMetres(act.level, p, at) - 6) ? q : p)), b = act.breach
   let now: BreachAct = { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...b.headline, phase: 'away' }, actors: b.actors.map((a) => (a.id === compy.id ? { ...a, at: { x: at.x, z: at.z }, feet: at.y } : { ...a, mode: 'dead' as const })), player: { ...b.player, at: { x: by.x, z: by.z }, feet: by.y, yaw: 0, pitch: 0, underground: null, inside: null } } }
   expect(inATunnel(act.level, now.breach.actors[compy.id]!)).toBe(true)

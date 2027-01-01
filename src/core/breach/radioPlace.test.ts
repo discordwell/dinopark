@@ -60,18 +60,18 @@ const zoo = (seed: number, player: 'careful' | 'optimiser', lines: boolean): Bre
 const laidOn = (cut: BreachAct): BreachAct => withOneNight(atTheDoor(cut))
 
 it('a zoo whose airfield has its step under the dome of the room he wakes in', () => {
-  const cut = firstWith(263, (n) => { const act = zoo(n, 'optimiser', true), dome = act.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!; return signedDistance(dome.shape, blindly(act)).distance < 0 ? act : null })
+  const cut = firstWith(263, (n) => { const act = zoo(n, 'optimiser', true), dome = act.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!; return signedDistance(dome.shape, blindly(act)).distance < 0 ? act : null }, 24, 'the step of its airfield under the dome of the room he wakes in')
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 
 it('one whose airfield has its step on the town’s own gate', () => {
-  const cut = firstWith(130, (n) => { const act = zoo(n, 'optimiser', false); return act.level.strongpointStep === buildingDoor(act.park, 'visitorCenter', act.park.visitorCenter).outside ? act : null })
+  const cut = firstWith(130, (n) => { const act = zoo(n, 'optimiser', false); return act.level.strongpointStep === buildingDoor(act.park, 'visitorCenter', act.park.visitorCenter).outside ? act : null }, 24, 'the step of its airfield on the town’s own gate')
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 
 it('one whose night had to supply a hut near the room he wakes in: the dome of that is behind his door, and no hut in it', () => {
   // One zoo in 45 or fewer has such a hut (2026-12-31).
-  const cut = firstWith(21, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null }, 120)
+  const cut = firstWith(21, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null }, 120, 'a hut the night had to supply near the room he wakes in')
   const dome = cut.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!.shape as { readonly center: Vec2 }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
   expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(-20)
   expect(Math.abs(d.x * f.z - d.z * f.x), 'metres off its line').toBeLessThan(1)
@@ -84,7 +84,7 @@ it('the landing of an island where a rock or a trunk of his land lies where it s
     const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
     if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'rock' && distance(p, blindly(cut.act)) < p.radius)) return null
     return { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
-  })
+  }, 24, 'a rock of his land where the radio stood')
   // By the step still, and not on the other side of the field.
   expect(distance(act.level.way!.airfield.radio, blindly(act))).toBeLessThan(16)
   expect(amiss(act)).toEqual([])
@@ -96,7 +96,7 @@ const thicket = (): NonNullable<typeof inLeaves> => (inLeaves ??= firstWith(4, (
   const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
   if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(cut.act)) < p.radius - 1)) return null
   return { cut, how: layingOf(isle, cut.act.journey!) }
-}))
+}, 24, 'the step of its airfield in a thicket'))
 const landing = ({ cut, how }: NonNullable<typeof inLeaves>, more: Partial<Laying> = {}): BreachAct => ({ ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: { ...how, ...more } }), journey: cut.act.journey! })
 /** From how many of seven places eight metres before it he sees it, on the side the step lies on from the pad, whence he comes: to either hand the wrecks stand. */
 const seenFrom = ({ level }: BreachAct): number => {
