@@ -1727,6 +1727,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     pageOf: onIsle,
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
     trays: () => opensNear('rides'),
+    full: () => handFull(),
     covered: covers,
     seat: () => hasSeat(r) && r.escape === null && control === null && !ownDay.shows(),
     sits: (ride) => seat.take(ride),

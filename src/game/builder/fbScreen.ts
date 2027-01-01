@@ -109,7 +109,7 @@ export interface RunningPart {
   readonly panels: readonly HTMLElement[]
   /** The pen looked at is being dressed: nothing is laid over its colours. */
   readonly dressing?: boolean
-  /** A ride or something for the garden is in hand. */
+  /** A ride, something for the garden or a viewing tower is in hand. */
   readonly holding?: boolean
   /** Something is in the hand, or the pointer is on its way to a click: the view goes nowhere by itself (D263). */
   readonly still?: boolean
@@ -291,7 +291,7 @@ const CSS = `
 .fb-pal .turn kbd{font:700 12px var(--b-type);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 5px;margin-left:auto}
 ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
-.fb-marks.hand .fb-name{pointer-events:none}
+.fb-marks.hand :is(.fb-name,.fb-sale,.fb-lost){pointer-events:none}
 /* While he speaks of viewing platforms: each stands under its pen's board, which hid the light on it. */
 .fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:var(--b-round-key)}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
