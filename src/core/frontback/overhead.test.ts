@@ -160,6 +160,14 @@ describe('a ride drawn under what passes there already', () => {
 /**
  * Two rides of the forty kept parks went through a bridge of planks that had come after them (tools/play/struck.test.ts, 2026-12-31): the bridge did not know of the ride over it, nor the ride of the bridge.
  */
+it('a gondola does not come back low over its own glass, and its hand knows that before the act does', () => {
+  const mouth = (x: number, y: number): LinePost => ({ what: 'mouth', cell: cellOf(x, y) }), park = pens(), posts = (high: boolean): LinePost[] => [station(13, 15), mast(14, 10, true), mouth(16, 8), mouth(21, 5), mast(21, 4, high), mast(15, 6, high), mast(10, 11, high), station(6, 15)]
+  for (const high of [false, true]) {
+    const fault = lineFault(park, posts(high), false), out = act(park, { type: 'line', do: 'lay', id: null, ring: false, posts: posts(high) })
+    expect([high, fault?.code ?? null, out.ok]).toEqual([high, high ? null : 'house', high])
+  }
+})
+
 describe('a footbridge and a ride over it', () => {
   const walk = (p: FbPark, ...put: number[]): FbPark => done(p, { type: 'walk', put: put.filter((c) => !isPath(p.kind[c]!)), take: [] })
   /** Three pens with a staff path from the west to the east below them, and a walk over it at every third square. */

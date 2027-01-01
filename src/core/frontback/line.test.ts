@@ -6,9 +6,9 @@ import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
 import { fareShare, headM, postAt, readLine, ropeOf, tasteOf, type Drawn } from './line.ts'
 import type { Mark } from './rideSight.ts'
-import { bringTo, pulledTo, settingsFor, swapDoes } from '../view/lineView.ts'
-import { SWAP } from '../view/lineWords.ts'
-import { lineFault, postFault, stationBy, stationSpots } from './lineAct.ts'
+import { aimAt, bringTo, lineSays, pulledTo, settingsFor, swapDoes, withAim, type Hold } from '../view/lineView.ts'
+import { SWAP, TOO_FAR } from '../view/lineWords.ts'
+import { lineFault, postFault, reaches, stationBy, stationSpots, turnFault } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
 import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, xOf, yOf, type FbPark, type LinePost } from './park.ts'
 
@@ -53,6 +53,41 @@ it('a tower goes as far as the pointer has gone, taken hold of by its shaft as b
     expect(goes(up, 0, 0)).toEqual(foot)
     expect(goes(up, 0, 2)).toEqual({ x: foot.x, y: foot.y + 2 })
   }
+})
+
+/** A newcomer of 2027-01-01: a click farther than one cable had set two pylons past one by the river where 190 of 226 such places turn too sharply, no line through it could be finished, and every last station read "Too far: 8 squares at most", one right beside the last pylon too. */
+describe('a gondola drawn by hand', () => {
+  const park = parkWithPens(), bent: Hold = { posts: [station(13, 12), mast(18, 13), mast(23, 13)], next: 'low' }
+  const everywhere = Array.from({ length: 600 }, (_, c) => ({ x: xOf(c) + 0.5, y: yOf(c) + 0.5 }))
+
+  it('goes on beyond one cable only by turns that a cabin takes', () => {
+    let far = 0, round = 0
+    for (const at of everywhere) {
+      const aim = aimAt(park, bent, at)
+      if (!aim || aim.fault || aim.station || aim.add.length < 2) continue
+      far++
+      // Behind the last pylon there is no straight way.
+      if (at.x < 20) round++
+      const posts = withAim(bent.posts, aim)
+      for (let i = 2; i < posts.length; i++) expect(turnFault(park, posts.slice(0, i), posts[i]!), `${at.x},${at.y}, post ${i}`).toBe(null)
+    }
+    expect([far > 100, round > 20]).toEqual([true, true])
+  })
+
+  it('has a last station refused for what is wrong with it, and "too far" is said only of one that is', () => {
+    const last = bent.posts.at(-1)!, said = new Map<string, number>()
+    for (const at of everywhere.filter((_, i) => i % 3 === 0)) {
+      const aim = aimAt(park, { ...bent, next: 'station' }, at)
+      if (!aim?.fault) continue
+      const near = reaches(last, aim.add.at(-1)!, park), says = lineSays(park, { ...bent, next: 'station' }, aim, null, null, { guests: 0, loses: [] }, 100)[0]!.text
+      said.set(aim.fault.code, (said.get(aim.fault.code) ?? 0) + 1)
+      if (near) expect(says, `${at.x},${at.y} ${aim.fault.code}`).not.toContain(TOO_FAR(LINE.reach))
+    }
+    expect([...said.values()].reduce((n, m) => n + m, 0)).toBeGreaterThan(10)
+    // A line whose own turn no cabin takes: no station ends it, and what is wrong is said of the pylon it is at.
+    const sharp: Hold = { posts: [station(13, 12), mast(20, 13), mast(17, 16)], next: 'station' }, aim = aimAt(park, sharp, { x: 13.5, y: 16.5 })!
+    expect(lineSays(park, sharp, aim, null, null, { guests: 0, loses: [] }, 100).map((r) => r.text)).toEqual([expect.stringMatching(/^Pylon 1: .*turn/)])
+  })
 })
 
 describe('laying a gondola', () => {

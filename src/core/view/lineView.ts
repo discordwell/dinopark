@@ -12,7 +12,7 @@ import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../
 import { LEAST_LINE_M, cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
-import { endsFault, stationsTaken, towersToward, type StationTaken } from '../frontback/lineWay.ts'
+import { endsFault, stationsTaken, towersOn, towersToward, type StationTaken } from '../frontback/lineWay.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, isSolid, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
@@ -64,6 +64,8 @@ export interface Aim {
   readonly aside?: true
   /** The pointer is over land that is not his: the last of `add` is the cable's end in the hand, and a press sets nothing. */
   readonly off?: true
+  /** With a fault: it is of this post of the line as it is, and not of what is in the hand. */
+  readonly of?: number
   /** With a fault: the pointer is over something the cable could go right through instead (R351), and what that is. */
   readonly offers?: Place['kind']
 }
@@ -143,14 +145,14 @@ const OUT_FROM = [0, 4, 12, 30]
 function overNobodys(park: FbPark, beyond: Beyond, posts: readonly LinePost[], last: LinePost, own: number, at: { readonly x: number; readonly y: number }): Aim {
   const end = (hand: boolean): LinePost => ({ what: 'mast', cell: -1, high: true, at: { zone: '', cell: -1, door: -1, x: at.x, y: at.y, ridge: false, ...(hand ? { hand: true as const } : {}) } }), off = end(false)
   const from = (p: LinePost): Refusal | null => (reaches(p, off, park) ? cableFault(park, p, off, own) : { code: 'span', cell: -1 })
-  let fault = from(last), way: readonly LinePost[] = []
+  let fault = from(last) ?? turnFault(park, posts, off, own), way: readonly LinePost[] = []
   if (fault) {
     const free = freeSquares(park, posts, own).map((c) => ({ c, m: (xOf(c) + 0.5 - at.x) * (xOf(c) + 0.5 - at.x) + (yOf(c) + 0.5 - at.y) * (yOf(c) + 0.5 - at.y) })).filter(({ m }) => m <= LINE.beyond * LINE.beyond).sort((a, b) => a.m - b.m)
     for (const n of OUT_FROM) {
       const post: LinePost | null = free[n] ? { what: 'mast', cell: free[n].c, high: true } : null
       if (!post || postFault(park, post, own, posts)) continue
-      const no = from(post), on = no ? null : towersToward(park, last, post, true, own, posts)
-      if (on) { fault = null; way = [...on, post]; break }
+      const no = from(post), on = no ? null : towersOn(park, posts, post, true, own)
+      if (on && !turnFault(park, [...posts, ...on, post], off, own)) { fault = null; way = [...on, post]; break }
       if (no && no.code !== 'span') fault = no
     }
   }
@@ -162,7 +164,8 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
   if (last && park.about?.beyond && (under < 0 || !inParcel(park, under))) return overNobodys(park, park.about.beyond, posts, last, own, at)
   if (under < 0) return null
   if (last && first?.what === 'station' && posts.length >= 3 && (postCells(first).includes(under) || under === first.door)) {
-    const way = towersToward(park, last, first, next === 'high', own, posts)
+    const old = wrongIn(park, posts, false, own), way = old ? null : towersOn(park, posts, first, next === 'high', own)
+    if (old) return { add: [], closes: null, fault: old.fault, of: old.post, station: false }
     return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   const path = isPath(park.kind[under]!), high = next === 'high'
@@ -172,13 +175,15 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
     const near = s.aside ? ({ aside: true } as const) : {}
     if (from && !s.spot) {
-      // It would stand here, and no cable comes to it, or none that is long enough to be a ride.
-      const bare = stationNear(park, at, own, kept), close = bare?.spot && reaches(from, bare.post, park) && ropeOf(park, { posts: [...kept, bare.post], ring: false }).long < LINE.least
-      return { add: [(bare ?? s).post], closes: null, fault: close ? { code: 'half-line' } : bare?.spot ? { code: 'span', cell: under } : s.fault, station: !close, ...tower }
+      // It would stand here, and no cable comes to it, or none that is long enough to be a ride: why not is asked of the line as it would be, for "Too far" had stood for a turn and a roof as well (2027-01-01).
+      const old = wrongIn(park, kept, false, own)
+      if (old) return { add: [], closes: null, fault: old.fault, of: old.post, station: false }
+      const bare = stationNear(park, at, own, kept), by = bare?.spot && (reaches(from, bare.post, park) ? [] : towersOn(park, kept, bare.post, high, own) ?? towersToward(park, from, bare.post, high, own)), no = by && endsFault(park, [...kept, ...by, bare.post], own)
+      return { add: [(bare ?? s).post], closes: null, fault: bare?.spot ? no || { code: 'span', cell: under } : s.fault, ...(bare?.spot ? { station: next === 'station' && no?.code !== 'half-line' } : { station: true, ...tower }) }
     }
     if (!from || !s.spot) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower, ...near }
     // The way a cable finds by itself is the fairer one; where the whole line would not be laid so, the one that is known to do.
-    const fair = towersToward(park, from, s.post, high, own, kept), way = fair && !endsFault(park, [...kept, ...fair, s.post], own) ? fair : s.spot.way
+    const fair = towersOn(park, kept, s.post, high, own), way = fair && !endsFault(park, [...kept, ...fair, s.post], own) ? fair : s.spot.way
     return { add: [...way, s.post], closes: 'station', fault: null, station: true, ...again, ...near }
   }
   if (!last || next === 'station') return station(posts)
@@ -202,11 +207,11 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
   }
   const aside = cell === under ? {} : ({ aside: true } as const)
   // Said only where a second press would do it.
-  const post = stands(cell), beside = path && !station(posts).fault ? ({ beside: true } as const) : {}
-  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false, ...beside, ...aside }
+  const post = { what: 'mast', cell, high } as const, beside = (way: readonly LinePost[]): { readonly beside?: true } => (path && !station([...posts, ...way]).fault ? { beside: true } : {})
+  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false, ...beside([]), ...aside }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
-  const way = towersToward(park, last, post, high, own, posts)
-  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false, ...beside, ...aside }
+  const way = towersOn(park, posts, post, high, own)
+  return { add: [...(way ?? []), post], closes: null, fault: way ? null : towersToward(park, last, post, high, own) ? { code: 'turn', cell, glass: last.what === 'mouth' } : { code: 'span', cell: under }, station: false, ...(way ? beside(way) : {}), ...aside }
 }
 const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** Every square a tower could stand on, reach aside. */
@@ -280,22 +285,28 @@ export function thingAt(park: FbPark, cell: number): string | null {
  * keepers' lane had come under his tower, and "Build it" answered four clicks with a sound and no word).
  */
 export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'ring'>): { readonly post: number; readonly says: string } | null {
-  const called = (i: number): string => (posts[i]!.what === 'station' ? (i === 0 ? LINE_STUCK.first : LINE_STUCK.station) : LINE_STUCK.tower(posts.slice(0, i + 1).filter((p) => p.what !== 'station').length))
-  const at = (post: number, fault: Refusal): { readonly post: number; readonly says: string } => {
-    const what = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' ? thingAt(park, fault.cell) : null
-    return { post, says: LINE_STUCK.says(called(post), what, after(handNo(fault.code, true) ?? noSays(park, null, fault, NO_PURSE))) }
-  }
-  for (let i = 0; i < posts.length; i++) {
-    const fault = postFault(park, posts[i]!, -1, posts.slice(0, i)) ?? turnFault(park, posts.slice(0, i), posts[i]!)
-    if (fault) return at(i, fault)
-  }
-  for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
-    const j = (i + 1) % posts.length, fault = cableFault(park, posts[i]!, posts[j]!)
-    if (fault) return at(j, fault)
-  }
+  const wrong = wrongIn(park, posts, ring, -1)
+  if (wrong) return { post: wrong.post, says: stuckSays(park, posts, wrong.post, wrong.fault) }
   // Of one from zone to zone the island says the rest as it is built.
   const fault = posts.some((p) => elsewhere(p)) ? null : lineFault(park, posts, ring)
-  return fault && at(posts.length - 1, fault)
+  return fault && { post: posts.length - 1, says: stuckSays(park, posts, posts.length - 1, fault) }
+}
+function stuckSays(park: FbPark, posts: readonly LinePost[], post: number, fault: Refusal): string {
+  const called = posts[post]!.what === 'station' ? (post === 0 ? LINE_STUCK.first : LINE_STUCK.station) : LINE_STUCK.tower(posts.slice(0, post + 1).filter((p) => p.what !== 'station').length)
+  const what = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' && fault.code !== 'turn' ? thingAt(park, fault.cell) : null
+  return LINE_STUCK.says(called, what, after(handNo(fault.code, true) ?? noSays(park, null, fault, NO_PURSE)))
+}
+/** The first post of a line so far that does not fit there, or the one its cable cannot come to. A turn is said of the post it is at. */
+function wrongIn(park: FbPark, posts: readonly LinePost[], ring: boolean, own: number): { readonly post: number; readonly fault: Refusal } | null {
+  for (let i = 0; i < posts.length; i++) {
+    const fault = postFault(park, posts[i]!, own, posts.slice(0, i)), turn = fault ? null : turnFault(park, posts.slice(0, i), posts[i]!, own)
+    if (fault ?? turn) return { post: turn ? i - 1 : i, fault: (fault ?? turn)! }
+  }
+  for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
+    const j = (i + 1) % posts.length, fault = cableFault(park, posts[i]!, posts[j]!, own)
+    if (fault) return { post: j, fault }
+  }
+  return null
 }
 
 /** What other cabins do to who comes: guests a day fewer of the families and more of the bold, or the other way about, all of them together, and how many it carries an hour, as its card counts them: whoever reckons a day's guests by the twenty (`per`) has as many people on the ride (day-7, D392: "It carries 0 an hour, now 1", of 14). */
@@ -334,6 +345,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.off) return [aim.fault ? row(null, aim.fault.code === 'span' ? TOO_FAR(LINE.beyond) : partNo(park, aim.fault) ?? handNo(aim.fault.code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true) : row(null, LINE_HAND.onward)]
   if (aim.fault) {
     const { code } = aim.fault
+    if (aim.of !== undefined) return [row(null, stuckSays(park, hold.posts, aim.of, aim.fault), true)]
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
     if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? (hold.next === 'station' && stationsFor(park, hold).length ? [row(null, LINE_HAND.goldSquares)] : []) : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
     return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationsFor(park, hold).length > 0 || (stationSpots(park, ownOf(hold), hold.posts).length > 0 ? null : false)), true)]

@@ -14,7 +14,8 @@ import { KIND, W, H, cellOf, isLane, type FbPark, type LinePost } from './park.t
 /** What a tower, a square of cable, a square of works crossed weigh in the choosing, and what a new animal under a span takes off. */
 const WEIGHS = { tower: 1.4, square: 0.14, works: 0.1, sight: 0.3, least: 0.2, /** A tower on his trees or beds: one more tower rather than that. */ planted: 1.6 }
 
-export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null {
+/** `turns`: no turn on the way is too sharp for a cabin, and none at `from` for whoever comes there from the post given. */
+export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = [], turns: { readonly after: LinePost | undefined } | null = null): LinePost[] | null {
   const a = postAt(from), b = postAt(to)
   const direct = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
   const taken = [...already, from, to]
@@ -53,10 +54,11 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
     if (at < 0) return null
     if (at === last) break
     done[at] = 1
+    const came = turns && (at === 0 ? turns.after : spots[prev[at]!]!.post), two = came ? [came, spots[at]!.post] : []
     for (let i = 1; i < spots.length; i++) {
       if (done[i]) continue
       // Not over whatever stands there where it would be no nearer with everything to see on its way: that is what takes the time.
-      if (cost[at]! + leastFor(spots[at]!, spots[i]!) + takes[i]! >= cost[i]! - 1e-9) continue
+      if (cost[at]! + leastFor(spots[at]!, spots[i]!) + takes[i]! >= cost[i]! - 1e-9 || turnFault(park, two, spots[i]!.post, own)) continue
       const w = weigh(spots[at]!, spots[i]!) + takes[i]!
       if (cost[at]! + w < cost[i]! - 1e-9) { cost[i] = cost[at]! + w; prev[i] = at }
     }
@@ -99,6 +101,24 @@ export function reached(park: FbPark, from: LinePost, high: boolean, own: number
 
 /** A place where a station ends the line that is drawn, and the towers it takes to get there. */
 export interface StationTaken extends StationSpot { readonly way: readonly LinePost[] }
+/** The same of a whole line so far, kept for whoever asks again while its hand is over the ground. */
+function drawnOn(park: FbPark, posts: readonly LinePost[], high: boolean, own: number): Drawn {
+  let of = takenKept.get(park)
+  if (!of) takenKept.set(park, (of = new Map()))
+  const key = `${own}:${high}:${JSON.stringify(posts)}`
+  let drawn = of.get(key)
+  if (!drawn) of.set(key, (drawn = { all: reached(park, posts.at(-1)!, high, own, posts), ways: new Map() }))
+  return drawn
+}
+/**
+ * The towers on the way from the last post of a line in the hand to another, that one not among them, each turn of it one a cabin takes: the turn at the post it starts from was not asked, and past a pylon by a river
+ * no line could be finished (a newcomer, 2027-01-01). Null where there is no such way.
+ */
+export function towersOn(park: FbPark, posts: readonly LinePost[], to: LinePost, high: boolean, own: number): readonly LinePost[] | null {
+  const from = posts.at(-1)!, runs = (way: readonly LinePost[] | null): readonly LinePost[] | null => (way && [...way, to].every((p, i) => !turnFault(park, [...posts, ...way.slice(0, i)], p, own)) ? way : null)
+  const between = (up: boolean): readonly LinePost[] | null => (leaves(from, to) ? null : towersBetween(park, from, to, up, own, posts, { after: posts.at(-2) }))
+  return runs(towersToward(park, from, to, high, own, posts)) ?? between(high) ?? between(!high) ?? (to.what === 'mast' ? drawnOn(park, posts, high, own).all.find(({ post }) => post.what === 'mast' && post.cell === to.cell && post.high === to.high)?.by.slice(0, -1) ?? null : null)
+}
 interface Drawn { readonly all: readonly Reached[]; /** Of each place that was asked for: how it is taken, or null. */ readonly ways: Map<StationSpot, StationTaken | null> }
 const takenKept = new WeakMap<FbPark, Map<string, Drawn>>()
 /** How many ways to one place are looked at before it counts as none; and how many squares off the pointer a place may be to be asked for on a mere hover. */
@@ -110,12 +130,7 @@ const WAYS_TRIED = 6, ABOUT = 4
 export function stationsTaken(park: FbPark, posts: readonly LinePost[], high: boolean, own: number, at?: { readonly x: number; readonly y: number }): readonly StationTaken[] {
   const last = posts.at(-1), all = stationSpots(park, own, posts), spots = at ? all.filter((s) => { const q = postAt(s.post); return Math.abs(q.x - at.x) <= ABOUT && Math.abs(q.y - at.y) <= ABOUT }) : all
   if (!last) return spots.map((s) => ({ ...s, way: [] }))
-  let of = takenKept.get(park)
-  if (!of) takenKept.set(park, (of = new Map()))
-  const key = `${own}:${high}:${JSON.stringify(posts)}`
-  let drawn = of.get(key)
-  if (!drawn) of.set(key, (drawn = { all: reached(park, last, high, own, posts), ways: new Map() }))
-  const { all: towers, ways } = drawn, asked = (s: StationSpot): StationTaken | null => {
+  const { all: towers, ways } = drawnOn(park, posts, high, own), asked = (s: StationSpot): StationTaken | null => {
     let tried = 0
     for (const { post, by } of towers) {
       if (!reaches(post, s.post, park) || turnFault(park, [...posts, ...by], s.post, own) || cableFault(park, post, s.post, own)) continue
