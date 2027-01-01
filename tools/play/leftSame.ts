@@ -12,12 +12,12 @@ import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
-import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { layAnyway } from '../../src/core/journey/layAnyway.ts'
-import { cutJourney, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { cutJourney, nextLeg } from '../../src/core/journey/legs.ts'
 import { encodeNight, journeyIn, openNight } from '../../src/core/keep/nightKeep.ts'
 import { jsonDiff } from '../proof/run.ts'
 import { seedsOf } from './one-night.ts'
@@ -29,10 +29,11 @@ const EVERY = Number(flag('every', '45')) * TICK_HZ, ON = Number(flag('on', '10'
 function one(seed: number): boolean {
   const isle = playIsle(seed, landingZoo(seed), flag('player', 'sensible') as IslePlayer, Number(flag('days', '18')), { keepers: 'tunnel' }).isle, cut = cutJourney(isle)
   if (cut === null) { console.log(`--  ${seed}: no night`); return true }
-  let act: BreachAct = { ...withOneNight(cut.act, { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }, good = true
+  // As the game itself lays it (isleDay.ts `toNight`).
+  let act = layAnyway(isle, startJourney(isle)), good = true
   for (let n = 0; n < LEGS; n++) {
     const { leg } = act.journey!, name = `${n + 1}:${leg.kind === 'area' ? leg.area : `road to ${leg.road.to.join('/')}`}`, mind = player(flag('way', 'driver') as Way)
-    let stood = { at: act.breach.player.at, since: act.breach.tick as number }, twin: { act: BreachAct; since: number } | null = null, asked = 0, ticks = 0, over = false
+    let stood = { at: act.breach.player.at, since: act.breach.tick as number }, twin: { act: BreachAct; since: number } | null = null, asked = 0, ticks = 0, over = false, laid: BreachAct | null = null
     const found: string[] = []
     for (; ticks < MOST && !legOver(act); ticks++) {
       const input = mind(act, act.breach.tick - stood.since), next = advanceBreach(act, input)
@@ -54,7 +55,9 @@ function one(seed: number): boolean {
       if (distance(act.breach.player.at, stood.at) > 9) stood = { at: act.breach.player.at, since: act.breach.tick }
       if (ticks % EVERY === EVERY - 1 && !legOver(act)) {
         const text = encodeNight(act, 0), journey = journeyIn(text, isle)
-        const back = journey === null ? null : openNight(text, structuredClone(layAnyway(isle, journey, true)))
+        // Its ground once a leg: it is the same each time he comes back to it.
+        if (journey !== null) laid ??= structuredClone(layAnyway(isle, journey, true))
+        const back = journey === null || laid === null ? null : openNight(text, { ...laid, journey })
         asked++
         if (back === null) found.push(`left at ${Math.round(ticks / TICK_HZ)} s it is not opened`)
         else twin = { act: back, since: ticks }
