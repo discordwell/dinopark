@@ -27,7 +27,7 @@ const at = flag('at', Object.keys(HEIGHTS).join()).split(',')
 const halfOf = (h: string): number => HEIGHTS[h] ?? Number(h)
 mkdirSync(out, { recursive: true })
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } as Record<string, string> })
+const browser = await chromium.launch({ channel: 'chromium', args: [process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } as Record<string, string> })
 
 async function serve(dist: string): Promise<string> {
   const root = resolve(dist), site = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname); try { const b = await readFile(join(root, p === '/' ? 'index.html' : p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'text/html' }); r.end(b) } catch { r.writeHead(404).end() } })
