@@ -111,11 +111,9 @@ export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
 /** Whether a collider lets this one by: a person, or an animal (every one of them takes an edge in a bound). */
 export const goesPast = (c: Collider, animal: boolean): boolean => c.lets === (animal ? 'animal' : 'person')
 
-/**
- * Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. As high as it truly is (`top`), where that is over what hides behind it: a bin was out of his way a hand before it bore him, and he sank back from it (2027-01-01).
- */
+/** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
 export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
-  c.blocksMove && (c.band === undefined || (Math.max(c.band.to, c.top ?? -Infinity) > feet + HEIGHTS.step && c.band.from < feet + tall))
+  c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
 
 /**
  * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses. `bounds`: it takes a cut's edge in a bound (a hunter).

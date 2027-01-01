@@ -182,7 +182,9 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const was = feetOf(level, player)
   // In a window as low as its head has him (555).
   const tall = Math.min(input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand, sillUnder(world, from, was, HEIGHTS.you.stand) ?? Infinity)
-  const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
+  const inHisWay = stopsAt(world, from, was, tall)
+  // What he gets up on is before him till it bears him: a litter bin hides less than it is high, and was out of his way a hand before he was on it, and he sank back (2027-01-01).
+  const stopped: Blocks = (c) => inHisWay(c) || (c.blocksMove && c.top !== undefined && c.band !== undefined && c.band.to <= was + HEIGHTS.step && c.top > was + HEIGHTS.step && getsOver(world, c, ground)), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
   // What only stands about gives, is led round or squeezed past (pastThings.ts). A top no more than a step over his feet is a floor to him.
   const ground = player.fell === undefined ? climbedFrom(world, from, was) : underFoot(world, from, was), R = PLAYER.radius, onRim = (c: Collider): boolean => isEdge(c) && was > ground + 0.03 && topOf(c) <= was + 0.05, meets: Blocks = (c) => stops(c) && !bearsHim(world, c, was) && !onRim(c)
   const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
