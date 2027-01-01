@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandBelow } from '../../contract/land.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { LaidByDay } from '../../contract/park.ts'
+import type { LaidByDay, ParkState } from '../../contract/park.ts'
 import { areaAct } from '../areas/acts.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
@@ -178,6 +178,9 @@ describe('his tunnels by night', () => {
     // Its tunnels go on north: east is left. And north and east: then before the yard itself.
     expect(comes(1)).toMatchObject({ x: 1, z: 0 })
     expect(comes(1 | 2)).toMatchObject({ x: -1, z: 0 })
+    // A safari's range on the side that was left: not against its fence either.
+    const range = shutBy({ pens: [], grounds: [{ id: 1, cells: [cellAt(x + 1, y)!] }] as unknown as NonNullable<ParkState['grounds']>, laid: { houses: [yard] } as unknown as LaidByDay })
+    expect(rampOf({ houses: [yard] }, { cell, joins: 0, over: 'staff', mouth: true }, range).out).toMatchObject({ x: 0, z: -1 })
     // A tunnel on every side: it goes off from one of them.
     expect(rampOf({ houses: [yard] }, { cell, joins: 15, over: 'staff', mouth: true }, shut)).toMatchObject({ on: expect.anything(), free: true })
   })

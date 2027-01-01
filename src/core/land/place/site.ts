@@ -131,11 +131,11 @@ export function outOf(box: Bounds, p: Vec2): Vec2 {
 }
 
 /**
- * Whether somebody on foot is stopped at a place by what the player built by day: a pen with its fence, the wall of a yard's house, of the halt or of an arch; or by the fence at the end of the land, past which there is
- * nothing (till 2026-12-30 that was free ground here, and 8 of 582 ramps of his tunnels came up with their head a metre before it).
+ * Whether somebody on foot is stopped at a place by what the player built by day: a pen or a range with its fence, the wall of a yard's house, of the halt or of an arch; or by the fence at the end of the land, past which there is
+ * nothing (till 2026-12-30 that was free ground here, and 8 of 582 ramps of his tunnels came up with their head a metre before it; till 2027-01-01 a range was, and one came up against the safari's fence).
  */
-export function shutBy(park: Pick<ParkState, 'pens' | 'laid'>): (p: Vec2) => boolean {
-  const pens = new Set<number>(park.pens.flatMap((p) => cellsOfPen(p))), walls = dayHouseBodies(park)
+export function shutBy(park: Pick<ParkState, 'pens' | 'laid' | 'grounds'>): (p: Vec2) => boolean {
+  const pens = new Set<number>([...park.pens.flatMap((p) => cellsOfPen(p)), ...(park.grounds ?? []).flatMap((g) => g.cells)]), walls = dayHouseBodies(park)
   return (p) => { const c = cellAt(Math.floor(p.x / CELL_WORLD_METRES), Math.floor(p.z / CELL_WORLD_METRES)); return c === null || pens.has(c) || walls.some((w) => signedDistance(w.shape, p).distance < 0.6) }
 }
 
