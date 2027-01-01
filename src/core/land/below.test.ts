@@ -213,6 +213,8 @@ describe('his tunnels by night', () => {
     expect(all(underAGate), 'tunnels under a gate').toBeGreaterThan(0)
     for (const { id, level, dug } of zones) for (const t of dug.tunnels.filter((q) => q.id.includes(':to:'))) {
       const [p, q] = [mid(t.a, t.b, 0.05), mid(t.a, t.b, 0.95)]
+      // The door of a hall is shut till he opens it.
+      if (dug.halls?.some((h) => fromSegment(t.a, t.b, h.at) < t.half)) continue
       expect(clear(level, { ...p, y: p.y + 1.6 }, { ...q, y: q.y + 1.2 }), `${id} ${t.id}`).toBe(true)
     }
   })
