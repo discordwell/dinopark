@@ -4,6 +4,7 @@
  * of escape it had met. And, for looking at the island by itself, the zoo a scripted
  * player leaves: one played on the same running clock, through its closing year, so that it lands with what a player lands with.
  */
+import { played } from '../playsBy.ts'
 import type { CaseKind } from '../control/state.ts'
 import { genesOf } from '../data/genes.ts'
 import { packingOf } from '../frontback/packing.ts'
@@ -34,12 +35,12 @@ export function leftOf(run: Run): ZooLeft {
   return zooLeft(run.park, cashM, run.met, { councilM, month: run.park.day + 1 + waited, ...(given.length ? { given } : {}) })
 }
 
-const played = new Map<string, ZooLeft>()
+const lefts = new Map<string, ZooLeft>()
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. Played once for each number: a test file asked for the same one fourteen times, at two seconds each (2027-01-01). */
 export function landingZoo(seed: number, builder: Builder = 'follower', coasters?: 'good' | 'careless'): ZooLeft {
-  const key = [seed, builder, coasters].join(), known = played.get(key)
+  const key = [seed, builder, coasters].join(), known = lefts.get(key)
   if (known) return known
-  const left = leftOf(playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) }).run)
-  played.set(key, left)
+  const left = played('zoo', [seed, builder, coasters ?? null], () => leftOf(playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) }).run))
+  lefts.set(key, left)
   return left
 }

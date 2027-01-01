@@ -3,7 +3,6 @@
  * they build to it, take their time over each click, and wait for the money while the zoo earns it. What a player
  * meets on the clock is measured with them (tools/play/running.ts); the same seed, builder and pace give the same game.
  */
-import { played } from '../playsBy.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -110,8 +109,7 @@ function careless(park: FbPark, rng: Rng): Action | null {
   return of.length ? of[rng.int(of.length)]! : null
 }
 
-export const playRunning = (seed: number, player: Builder, options: PlayRunning = {}): Played => (options.onTick ? playOut(seed, player, options) : played('zoo', [seed, player, options], () => playOut(seed, player, options)))
-function playOut(seed: number, player: Builder, options: PlayRunning): Played {
+export function playRunning(seed: number, player: Builder, options: PlayRunning = {}): Played {
   const { endsAt = 3, pace = PERSON, days = 60, answers = player === 'careless' ? 'idle' : 'first-timer', onTick } = options
   const gardens = options.gardens ?? (player === 'careless' ? 'none' : 'placed')
   const leaves = options.leaves === true ? LEAVING[player] : options.leaves || null, leaving = leaves && options.cargo ? { ...leaves, cargo: true } : leaves

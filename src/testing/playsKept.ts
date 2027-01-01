@@ -9,9 +9,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { deserialize, serialize } from 'node:v8'
-import { keepPlaysBy } from '../playsBy.ts'
+import { keepPlaysBy } from '../core/playsBy.ts'
 
-const ROOT = join(import.meta.dirname, '../../..'), KEPT = join(ROOT, 'node_modules/.cache/plays')
+const ROOT = join(import.meta.dirname, '../..'), KEPT = join(ROOT, 'node_modules/.cache/plays')
 /** Days a game is kept that nobody asks for any more. */
 const DAYS = 2
 
@@ -36,7 +36,8 @@ keepPlaysBy((what, of, play) => {
   if (!asked.has(name) && existsSync(file)) { asked.add(name); return deserialize(readFileSync(file)) as ReturnType<typeof play> }
   asked.add(name)
   const game = play(), part = `${file}.${process.pid}`
-  writeFileSync(part, serialize(game))
+  const { run: _run, ...kept } = game as { run?: unknown }
+  writeFileSync(part, serialize(what === 'isle' ? kept : game))
   renameSync(part, file)
   return game
 })

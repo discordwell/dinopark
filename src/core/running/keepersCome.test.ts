@@ -20,14 +20,14 @@ import { enter, startRun, tickRun } from './step.ts'
 /** A zoo from its first pens on, its letters left lying. */
 const zoo = (seed: number): Run => playRunning(seed, 'optimiser', { days: 1, post: 'waits' }).run
 
-it('come with the hundredth guest and not before, whether or not a letter has been opened, and the card counts till then', () => {
+it('come with the hundredth guest and not before, whether or not a letter has been opened, and the card says so till then', () => {
   let fed = 0
   for (const seed of [1, 2, 3, 5]) {
     const run = zoo(seed)
     while (!hasKeepers(run.park)) {
       expect(run.came).toBeLessThan(ROUNDS[0]!.guests)
       expect(run.park.round).toBe(0)
-      for (const p of run.park.pens) expect(penSays(run, p.id)!.fed).toMatchObject({ is: false, waits: true, text: expect.stringMatching(new RegExp(`^Not fed yet: keepers come at 100 guests \\(${run.came} now\\)\\.( Add an animal\\.)?$`)) })
+      for (const p of run.park.pens) expect(penSays(run, p.id)!.fed).toMatchObject({ is: false, waits: true, text: expect.stringMatching(new RegExp(`^Not fed yet: keepers come at 100 guests\\.( Add an animal\\.)?$`)) })
       tickRun(run)
     }
     expect([run.park.round, run.sealed ?? null]).toEqual([0, null])

@@ -8,6 +8,7 @@ import { chromium, type Page } from 'playwright'
 import { cellOf, sideOf, xOf, yOf } from '../../src/core/frontback/park.ts'
 import { AGE, type Asked, type Hooked } from './twoRules/harness.ts'
 import { clear, isleOf } from './twoRules/page.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { over, spot } from './twoRules/prices.ts'
 
 const args = process.argv.slice(2), [out = 'shots', ...builds] = args.filter((a) => !a.startsWith('--')), seeds = (args.find((a) => a.startsWith('--seeds='))?.slice(8) ?? '1,2').split(',').map(Number), kept = args.find((a) => a.startsWith('--kept='))?.slice(7)
@@ -34,6 +35,7 @@ for (const build of [builds[0]!, ...builds]) {
     for (const seed of seeds) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), age = AGE[(seed - 1) % 4]!, file = kept ? join(kept, `isles-${seed}-${age}.json`) : '', lies = file !== '' && existsSync(file), step = (n: number, s: number): Promise<void> => page.evaluate(([k, by]) => { for (let i = 0; i < k!; i++) (window as Hooked).__areas!.step(by!) }, [n, s])
       page.setDefaultTimeout(180_000)
+      await page.addInitScript(keepPointerInPage)
       // Only what is photographed is drawn: each picture in software takes as long as a hundred that are not.
       await page.addInitScript(() => {
         for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {

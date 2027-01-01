@@ -54,7 +54,11 @@ export interface PlayOptions {
 export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => {
   const play = (): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
   // Whoever hears each tick of it has to be there.
-  return options.onTick ? play() : played('isle', [seed, zoo, player, days, options], play)
+  if (options.onTick) return play()
+  const { run, ...game } = played('isle', [seed, zoo, player, days, options], (): Omit<IsleGame, 'run'> & { run?: IsleRun } => play())
+  // The run itself goes on from where it is, with guests on their way from zone to zone who are in no record of it: one that was kept is played for that.
+  let on = run
+  return { ...game, get run() { return (on ??= play().run) } }
 }
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
