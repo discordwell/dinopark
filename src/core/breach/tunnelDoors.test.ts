@@ -6,15 +6,16 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { HallWay } from '../../contract/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { floorBelow } from '../land/place/below.ts'
+import { floorBelow, withHalls } from '../land/place/below.ts'
 import { firstWith, isleWith, legTo } from '../testing/isleWith.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { pickUpMap } from './map.ts'
 import { stepMapNight } from './mapNight.ts'
-import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
+import { beforeDoor, gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { waysDown } from './waysDown.ts'
 import { hallMarks } from '../paper/hallMarks.ts'
@@ -57,6 +58,21 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
     expect(gateAt(walled, b.player, b.rooms)).toBeNull()
     for (const m of below.mouths) for (const w of doors) { const p = add(m.at, scale(m.out, 0.5)); expect(usableOf(level, stands(p, groundAt(level, p), w.door.at))?.kind).not.toBe('way') }
   })
+})
+
+// Island 26's hatchery, 2026-12-31: the nest's own way down lay over a tunnel. Its mound stood in that, shut, and he who stood before the nest had nothing under his hand.
+it('a way down that lies on the ground over a tunnel is no door of that tunnel: he goes in from the ground, and nothing of it stands below', () => {
+  const clearOf = (p: Vec2): boolean => level.geometry.colliders.every((c) => !c.blocksMove || signedDistance(c.shape, p).distance > 1.6) && Math.abs(groundAt(level, p)) < 0.3
+  const lies = below.tunnels.flatMap((t) => { const [a, b] = [{ x: t.a[0], z: t.a[1] }, { x: t.b[0], z: t.b[1] }], long = distance(a, b), dir = scale(sub(b, a), 1 / Math.max(long, 1e-6)), at = add(a, scale(dir, 3)), before = add(a, scale(dir, 4.3)); return long > 7 && clearOf(at) && clearOf(before) ? [{ at, before, facing: Math.atan2(-(at.x - before.x), -(at.z - before.z)) }] : [] })
+  expect(lies.length).toBeGreaterThan(0)
+  for (const door of lies) {
+    const way: HallWay = { ...level.rooms![0]!.ways[0]!, door, own: 'nest' }, its = { ...level, rooms: [{ ...level.rooms![0]!, ways: [way] }] }
+    expect(floorBelow(below, door.before.x, door.before.z), 'there is a tunnel under it').toBeDefined()
+    expect([inHisTunnel(its, way), beforeDoor(its, way)]).toEqual([false, groundAt(level, door.before)])
+    expect(usableOf(its, stands(door.before, groundAt(level, door.before), door.at))?.kind, 'from the ground').toBe('way')
+    expect(usableOf(its, stands(door.before, floorBelow(below, door.before.x, door.before.z)!, door.at))?.kind, 'from the tunnel').not.toBe('way')
+    expect(withHalls({ ...below, halls: [] }, [door]).halls).toEqual([])
+  }
 })
 
 describe('the bars of a ramp', () => {
