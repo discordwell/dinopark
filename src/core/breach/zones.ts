@@ -671,6 +671,21 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
   }
 
+  /** The small door in a pen's big gate, by which one goes in to an animal whose own way in is a round door; where that has no room, a gate in its fence (`elsewhere`). */
+  const frontOf = (pen: PenState, elsewhere: () => PenNight['gate']): PenNight['gate'] =>
+    smallDoor(mainGate(gateInside(park, pen), m), (p) => solid.geometry.colliders.every((x) => !x.blocksMove || x.id.startsWith(`fence:${pen.id}:`) || x.id.startsWith(`gate:${pen.id}:`) || signedDistance(x.shape, p).distance > 0.4)) ?? elsewhere()
+
+  /**
+   * The pen of an animal that stands in the zone's house tonight, where a tunnel comes up in it: empty, and its round door a door like every other. The stall goes by that pen's number, and till 2027-01-01 the pen had no entry of its own: its door had no leaf and no wheel, and the ground
+   * shut it all the same ("he looks out into the open and is stopped by nothing": islands 6 and 9). After the stalls, so that whoever asks for the animal by its pen's number finds it where it is.
+   */
+  const vacantNight = (animal: LevelAnimal): readonly PenNight[] => {
+    const round = park.laid?.penDoors?.find((d) => d.pen === animal.pen && d.lies === 'in the pen'), pen = park.pens.find((p) => p.id === animal.pen)
+    if (round === undefined || pen === undefined) return []
+    const big = mainGate(gateInside(park, pen), m)
+    return [{ pen: animal.pen, hold: 'kept', vacant: true, gate: roundDoor(round), comesUp: true, front: frontOf(pen, () => fenceGate(solid, gateNav, gateDoor, penSquare(animal.cells, m), undefined, big, { min: big.at, max: big.at }, hall !== undefined, pen.lane, struck?.get(pen.id))), fence: 'whole' }]
+  }
+
   const { laid } = park, shut = shutBy(park), opens = new Set<number>((laid?.penDoors ?? []).flatMap((d) => (d.lies === 'in the pen' && d.on !== null ? [d.on] : [])))
   // Those that a pen's round door opens on. Into one that goes from yard to yard alone nobody comes from above, for its arches are down: a hall whose door was in that had no way in (islands 1006 and 1015, 2026-12-30).
   const nets = netsOf(laid?.tunnels ?? []).filter((net) => net.some((s) => opens.has(s.cell))), tunnels = nets.flat(), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
@@ -750,13 +765,13 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       else if (hold === 'feeding' && role === 'flock') animals.set(animal.pen, { ...own, state: 'loose', night: 'den' })
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
-        pen: animal.pen, hold, gate, ...(round === undefined ? {} : { comesUp: true as const }), ...(round === undefined || broken ? {} : { front: smallDoor(mainGate(gateInside(park, c.pen), m), (p) => solid.geometry.colliders.every((x) => !x.blocksMove || x.id.startsWith(`fence:${c.pen.id}:`) || x.id.startsWith(`gate:${c.pen.id}:`) || signedDistance(x.shape, p).distance > 0.4)) ?? fenceGate(standing, gateNav, gateDoor, sq, undefined, mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined, c.pen.lane, struck?.get(c.pen.id)) }), fence: broken ? 'broken' : 'whole',
+        pen: animal.pen, hold, gate, ...(round === undefined ? {} : { comesUp: true as const }), ...(round === undefined || broken ? {} : { front: frontOf(c.pen, () => fenceGate(standing, gateNav, gateDoor, sq, undefined, mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined, c.pen.lane, struck?.get(c.pen.id))) }), fence: broken ? 'broken' : 'whole',
         ...(broken ? {} : { bed: keeps?.at ?? bedIn(sq, step, gate.at, glass) }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }
     })
-    if (heart || one) nights.push(...stalls.map((s) => stallNight(s, group.length + stalls.length === 1)))
+    if (heart || one) nights.push(...stalls.map((s) => stallNight(s, group.length + stalls.length === 1)), ...[...brought.values()].flatMap(vacantNight))
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
@@ -800,7 +815,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   for (const h of rooms.flatMap((r) => r.pens)) {
     // A stall that stands empty is no pen, and has no animal.
     const a = animals.get(h.pen)
-    if (a !== undefined && h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
+    if (a !== undefined && h.hold === 'kept' && h.vacant !== true && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
   }
 
   // ---- the jobs: one a zone, its all-clear; each walk lamp a sensor lit is the nearest zone's now
