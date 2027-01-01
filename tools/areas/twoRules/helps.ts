@@ -171,6 +171,8 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (!t.sel && t.later) return tell('', `nothing to be had yet, and it says when: ${t.later}`)
   if (!t.sel) return tell('mute', 'no press')
   await timed('open', t.open)
+  // To whom a row leads is worked out while he reads it: three seconds.
+  if (t.at === 'guests window' && isle) await frames(page, 180)
   // Its line changes a moment after the card opens: till these words stand there, for it is found by its place.
   const stands = (): Promise<boolean> => page.evaluate(([q, says]) => { const e = document.querySelector<HTMLElement>(q!); return e !== null && e.getBoundingClientRect().width > 0 && (e.closest('.run-fed') === null || e.innerText.replace(/\s+/g, ' ').includes(says!)) }, [t.sel!, t.says.slice(0, 24)] as const)
   for (let wait = 0; wait < 6 && !(await stands()); wait++) await frames(page, 45)
