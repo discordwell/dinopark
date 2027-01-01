@@ -6,7 +6,7 @@
  */
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape, turned } from './coaster.ts'
+import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, sameStation, shapeOf, type PieceShape, turned } from './coaster.ts'
 import { besideM, besidesOf, cornerAt, crossedBy, crossesOf, groundOf, needsAt, overFault, overOf, sidesFault, stationCells, STATION_OVER, stepsOf, stood, trackFault, type Crossed } from './coasterAct.ts'
 import { sound, soundAfter } from './tunnel.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
@@ -40,11 +40,11 @@ export function chalkGround(c: Pick<Half, 'station' | 'before' | 'after'>): Read
   return out
 }
 
-const crossedKept = new WeakMap<readonly TrackNode[], { readonly park: FbPark; readonly after: readonly TrackNode[]; readonly crossed: Crossed }>()
+const crossedKept = new WeakMap<readonly TrackNode[], { readonly park: FbPark; readonly station: CoasterStation; readonly after: readonly TrackNode[]; readonly crossed: Crossed }>()
 /** The track that stands already, the other coasters' and this one's own two halves. */
 function crossedIn(park: FbPark, h: Half): Crossed {
   const kept = crossedKept.get(h.before)
-  if (kept && kept.park === park && kept.after === h.after) return kept.crossed
+  if (kept && kept.park === park && kept.after === h.after && sameStation(kept.station, h.station)) return kept.crossed
   const all = new Map(crossedBy(park, h.of ?? -1)), ahead = headOf(h).cell, goal = goalOf(h).cell
   const add = (cell: number, low: number, high: number): void => { if (cell !== ahead && cell !== goal) all.set(cell, [...(all.get(cell) ?? []), { low, high }]) }
   const ends = new Set(stationCells(h.station))
@@ -54,7 +54,7 @@ function crossedIn(park: FbPark, h: Half): Crossed {
     if (p) for (const o of crossesOf(lineOf(a, p, h.after[i]!.up))) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
   }
   for (const c of ends) add(c, 0, STATION_OVER)
-  crossedKept.set(h.before, { park, after: h.after, crossed: all })
+  crossedKept.set(h.before, { park, station: h.station, after: h.after, crossed: all })
   return all
 }
 
@@ -345,7 +345,8 @@ function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<v
 /** Steps up at which the hand lays its first piece. */
 export const FIRST_UP = 6
 const homes = new WeakMap<FbPark, Map<string, boolean>>()
-const homeKey = (station: CoasterStation): string => `${station.corner},${station.turn},${station.door},${station.flip}`
+/** A station by its place and the way round it stands. */
+export const homeKey = (station: CoasterStation): string => `${station.corner},${station.turn},${station.door},${station.flip}`
 /** The same where it has been asked already; undefined: nobody has yet. */
 export const knownHome = (park: FbPark, station: CoasterStation): boolean | undefined => homes.get(park)?.get(homeKey(station))
 /**

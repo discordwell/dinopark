@@ -29,8 +29,8 @@ const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: x
 /** The first fresh player of the coaster stood twice before "No piece fits from here", at every height, for forty steps, and was not told why (docs/play/coaster-1). */
 describe('laying a coaster never ends in a silence', () => {
   it('whoever clicks rings always has a ring to click, and a place where nothing could follow says why', () => {
-    // Not zoo 5, where from one of its stations no piece goes on at any height and nothing says so, in this version as in the one before (2027-01-01: for whoever works on the coaster's hand).
-    const park = { ...zooOf(6, { days: 8, leaves: true, answers: 'closed' }), cashM: 1000 }, rng = createRng(3)
+    // From one station of zoo 5 no piece went on and nothing said so, when others had been asked before it: the next test (2027-01-01).
+    const park = { ...zooOf(5, { days: 8, leaves: true, answers: 'closed' }), cashM: 1000 }, rng = createRng(3)
     const stations = stationSpots(park).flatMap((s): CoasterStation[] => (s.post.what === 'station' && s.wayM < 0.5 ? [{ corner: s.post.corner, turn: s.post.turn, door: s.post.door, flip: rng.next() < 0.5 }] : [])).filter((s) => comesHome(park, s))
     let ends = 0
     for (let k = 0; k < 25; k++) {
@@ -54,6 +54,14 @@ describe('laying a coaster never ends in a silence', () => {
 })
 
 // "Dead end: something is in the way." was said right after the click that had set the station (tools/areas/hands.ts in the stables, 2026-12-30).
+// A station set, taken back and set again beside it was asked with the track of the first one, for both have none yet: of 32 in zoo 2 one had no ring then, and 7 by itself (2027-01-01).
+it('has the same rings from a station whichever was in the hand before it', () => {
+  const park = { ...zooOf(5, { days: 8, leaves: true, answers: 'closed' }), cashM: 1000 }, all = stationSpots(park).flatMap((s): CoasterStation[] => (s.post.what === 'station' ? [{ corner: s.post.corner, turn: s.post.turn, door: s.post.door, flip: false }] : []))
+  const from = all.filter((_, i) => i % 7 === 0).filter((s) => comesHome(park, s)).flatMap((s) => [s, { ...s, flip: true }]), rings = (hold: CoasterHold): string => JSON.stringify(headsFor(park, hold))
+  expect(from.length).toBeGreaterThan(20)
+  for (const station of from) expect(rings({ ...NO_COASTER, station }), JSON.stringify(station)).toBe(rings({ ...NO_COASTER, before: [], after: [], station }))
+})
+
 it('offers no station from which no track goes on', () => {
   const isle = playIsle(6, landingZoo(6), 'sensible', 6, { keepers: 'tunnel' }).isle, park = lent(isle.areas.find((a) => a.id.startsWith('stables'))!)
   let offered = 0

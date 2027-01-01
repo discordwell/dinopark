@@ -10,7 +10,7 @@ import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, stretchesOf, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, knownHome, nextPieces, seekHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, homeKey, knownHome, nextPieces, seekHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots, type StationSpot } from '../frontback/lineAct.ts'
@@ -96,7 +96,7 @@ interface NextUp { readonly live: readonly Next[]; readonly dead: readonly Next[
 const nextKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly next: NextUp }>()
 /** The same, remembered while the pointer moves over them. */
 export function nextFor(hold: CoasterHold, on: Stood): NextUp {
-  const key = `${hold.wish}:${hold.after.length}:${hold.station!.corner}`, kept = nextKept.get(hold.before)
+  const key = `${hold.wish}:${hold.after.length}:${homeKey(hold.station!)}`, kept = nextKept.get(hold.before)
   if (kept && kept.key === key && kept.park === on.park) return kept.next
   const half = halfOf(hold, on), all = nextPieces(on.park, half, hold.wish), live = all.filter((n) => n.closes || goesOn(on.park, { ...half, before: [...half.before, n.to] }))
   const next = { live, dead: all.filter((n) => !live.includes(n)) }
@@ -109,7 +109,7 @@ interface WayBack { readonly before: readonly TrackNode[]; readonly pieces: numb
 const backKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly back: WayBack | null }>()
 /** Where nothing can follow the last piece: as few pieces back as something else can than what lay there. */
 function wayBack(hold: CoasterHold, on: Stood): WayBack | null {
-  const key = `${hold.wish}:${hold.after.length}:${hold.station!.corner}`, kept = backKept.get(hold.before)
+  const key = `${hold.wish}:${hold.after.length}:${homeKey(hold.station!)}`, kept = backKept.get(hold.before)
   if (kept && kept.key === key && kept.park === on.park) return kept.back
   let back: WayBack | null = null
   for (let pieces = 1; !back && pieces <= Math.min(BACK, hold.before.length); pieces++) {
