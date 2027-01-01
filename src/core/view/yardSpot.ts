@@ -6,7 +6,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { foodSteps } from '../frontback/facing.ts'
-import { H, N, TURNS, W, cellOf, cheb, endsOf, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, N, TURNS, W, cellOf, cheb, endsOf, keepersAt, openTo, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
 import { GUEST_M, PAYS_IN } from '../frontback/serves.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
@@ -26,7 +26,7 @@ export function yardFor(park: FbPark, held: Held, corner: number, turn: Turn): Y
   if (held.kind === 'stake' || (held.kind === 'part' && held.part.type !== 'pen') || !hasKeepers(park)) return null
   let all = kept.get(park.kind)
   if (!all) kept.set(park.kind, (all = new Map()))
-  const key = `${JSON.stringify(held)}:${corner}:${turn}:${park.pens.length}:${park.round}`
+  const key = `${JSON.stringify(held)}:${corner}:${turn}:${park.pens.length}:${openTo(park)}`
   let out = all.get(key)
   if (out === undefined) all.set(key, (out = findYard(richOf(park), held, corner, turn)))
   return out
@@ -59,7 +59,7 @@ const fedBy = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
 export function yardToFeed(park: FbPark, id: number): YardSpot | null {
   let all = fedBy.get(park.kind)
   if (!all) fedBy.set(park.kind, (all = new Map()))
-  const key = `${id}:${park.pens.length}:${park.round}`
+  const key = `${id}:${park.pens.length}:${openTo(park)}`
   let out = all.get(key)
   if (out === undefined) all.set(key, (out = findFor(richOf(park), id)))
   return out

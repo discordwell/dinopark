@@ -28,9 +28,11 @@ import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { MOVE_NOTE } from '../move/moveWords.ts'
 import { SURE, isMuch } from './twice.ts'
 
+/** What a viewing tower needs here, in the letter that brings it: the stamp of the goal before, or where that was missed the next party's own. */
+const towerCame = (park: FbPark, met: boolean): string | null => (openTo(park) === TOWER.round && park.record.some((r) => r.met && r.round === TOWER.round - 1) === met ? towerNote(park) : null)
 /** The rest of a party's letter: what it wants, how this park makes its tower, and the sections of the Act that open with it. */
 function restOf(run: Run, says: string): string {
-  const note = run.park.round === TOWER.round ? towerNote(run.park) : null
+  const note = towerCame(run.park, false)
   return `${says ? `<p>${esc(says)}</p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}${sectionsOpening(run.park).map((id) => `<p><b>s.${id.slice(1)}</b> ${esc(SECTIONS[id].text)}</p>`).join('')}`
 }
 /** What stands in the zoo's inbox now: the ask, a letter not opened yet, the question under a stamp, and everybody who waits for a yes or a no. */
@@ -59,10 +61,10 @@ export function zooLetters(run: Run): Letter[] {
   return out
 }
 
-/** A stamp, as the letter it is. */
-export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>): Plain {
-  const party = ROUNDS[e.round]!.partyId
-  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party }
+/** A stamp, as the letter it is, with what came with the goal. */
+export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>, park: FbPark): Plain {
+  const party = ROUNDS[e.round]!.partyId, note = e.stamp === 'met' && e.round === TOWER.round - 1 ? towerCame(park, true) : null
+  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party, ...(note ? { text: [{ says: note }] } : {}) }
 }
 /** What the Ministry has to say, or the advisor, all the cards in their order in one letter; `closing`: what goes along, after the notice. */
 export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Plain {

@@ -114,7 +114,7 @@ import { roundIt, type RideHand } from '../running/rideHand.ts'
 import { createThreatCard, lastSays } from '../running/threatCard.ts'
 import { createEnding } from '../control/ending.ts'
 import { canLeave, changedBy, firstRoad, saysOf, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
-import { causesOf } from '../../core/running/unrest.ts'
+import { causesOf, disturbedAt } from '../../core/running/unrest.ts'
 import { GUESTS_LIKE } from './stationSays.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
 import { createSoldCard } from '../running/soldCard.ts'
@@ -268,7 +268,7 @@ import { OF_THE_HALL } from './houseCard.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 import { NEW_LAND_SECONDS, newLandSign, newLandWashes } from './newLand.ts'
 import { amongWashes, overWashes } from './heldLook.ts'
-import { animalOf, askOf, fenceRowsOn, looseOf, stormTold, threatOf, threatRowOf, whyOf } from './isleView.ts'
+import { animalOf, askOf, fenceRowsOn, laterFirst, looseOf, stormTold, threatOf, threatRowOf, whyOf } from './isleView.ts'
 import { isStorming } from '../../core/running/storm.ts'
 
 export interface AreasStart {
@@ -2822,6 +2822,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // What is wrong and what mends it are one line, the zoo's own (runView.ts handSays).
         if (fresh.lack === 'bowl') lines.push(`<span class="bad">${other?.fed ? HAND_SAYS.turnFed : HAND_SAYS.hungry}</span>`, ...(!other?.fed && !gold && fits.lit.near.length ? [SAY.toLight] : []))
         if (fresh.lack === 'eye') lines.push(`<span class="bad">${other?.clear ? HAND_SAYS.turnClear : turnsItself ? HAND_SAYS.worksAll : HAND_SAYS.works}</span>`)
+        const trains = row.dark ? null : disturbedAt(after!.site, fresh.pen, fresh.lack === 'bowl')
+        if (trains) lines.push(`<span class="bad">${esc(HAND_SAYS.trains(trains.months, trains.calm))}</span>`)
         if (row.walk < 0.9) lines.push(`<span class="bad">${ANIMAL_NOTE.walk(1 - row.walk)}</span>`)
         if (row.dark) lines.push('<span class="good">Cannot escape under the net</span>', '<span class="bad">50% fewer guests: under the net</span>')
         if (row.loud) lines.push(`<span class="bad">${ANIMAL_NOTE.loud(row.loud)}</span>`)
@@ -3879,7 +3881,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     if (!whole && inspect?.kind === 'nursery') breed.saw(active)
     hud.frame({
-      alarm: goesNow(), told: isle.talk?.name ? TOLD_OF(isle.talk.name, talkOf(isle, r.tick) - 1) : null, noneYet: isle.outs === 0, ended: isle.ended ? { n: Math.floor(isle.lastOver / MONTH_TICKS) + 1, says: lastSays(isle.ended)! } : null, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
+      alarm: goesNow(), told: isle.talk?.name ? TOLD_OF(isle.talk.name, talkOf(isle, r.tick) - 1) : null, noneYet: isle.outs === 0, later: laterFirst(r), ended: isle.ended ? { n: Math.floor(isle.lastOver / MONTH_TICKS) + 1, says: lastSays(isle.ended)! } : null, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
       tunnels: anyTunnel() ? { on: tunnelView.on() } : null,
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       waits: alone ? null : eggNews(isle, breed.seen, toEggs),
@@ -3966,7 +3968,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (of?.kind === 'building') worksOut(isle, active, canLeave(areaOf(isle, active)!))
     }
     threatens.frame(control || r.escape || r.cut || !threat ? null : {
-      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: ((s) => s && { ...s.row, guards: saysOf(soonIn(isle, areaOf(isle, s.area)!, isle.storms!.now!.pen, true)) })(stormTold(r)), noneYet: isle.outs === 0, last: lastSays(isle.ended),
+      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: ((s) => s && { ...s.row, guards: saysOf(soonIn(isle, areaOf(isle, s.area)!, isle.storms!.now!.pen, true)) })(stormTold(r)), noneYet: isle.outs === 0, later: laterFirst(r), last: lastSays(isle.ended),
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)

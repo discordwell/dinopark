@@ -45,15 +45,25 @@ export function stirsOf(park: FbPark): readonly Stirs[] {
  * What he pays for ends the danger (the coordinating session, 2026-12-29: a stranger's stegosaurus stood "any time now. Electric fence already." with nothing left to do about it):
  * behind more than wire only one that is hungry or has a ride about it climbs, and against both of these he can do something.
  */
-function stirsAt(park: FbPark, pen: FbPen, hungry: boolean): Stirs {
+function stirsAt(park: FbPark, pen: FbPen, hungry: boolean, stirred = stirredBy(park, pen.id) >= STIRRED): Stirs {
   const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, sideOf(pen)) <= DAY.controlWatchCells)
-  const stirred = stirredBy(park, pen.id) >= STIRRED, ate = isManeater(pen), lacks = hungry || stirred
+  const ate = isManeater(pen), lacks = hungry || stirred
   const { nature } = WILD[pen.species], calms = nature === 'hunter' || nature === 'tyrant' ? 0 : UNREST.calms
   const temper = UNREST.temper[pen.species] * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1) * (ate ? UNREST.maneater : 1) * (watched ? UNREST.watched : 1)
   return {
     pen: pen.id, temper, wireDoes: !stirred && temper <= calms, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - calms : -UNREST.calms,
     why: hungry ? 'hungry' : stirred ? (trainStirs(park, pen.id) ? 'stirred' : 'cabins') : ate ? 'maneater' : pen.fence === 'wire' ? 'wire' : 'strong',
   }
+}
+
+/** Months from calm until its fence holds it no longer; Infinity where it does for good. */
+const holdsFor = ({ rise, top }: Pick<Stirs, 'rise' | 'top'>): number => (rise > 0 ? top / rise : Infinity)
+/**
+ * What the trains near a pen cost in months: how long its fence holds the animal there from calm, and how long it would without them; null where none stir it. Asked of a pen in the hand: one set down inside a
+ * coaster's loop was out in 2.5 months, and not a word had been said (a player of 2027-01-01).
+ */
+export function disturbedAt(park: FbPark, pen: FbPen, hungry: boolean): { readonly months: number; readonly calm: number } | null {
+  return stirredBy(park, pen.id) < STIRRED ? null : { months: holdsFor(stirsAt(park, pen, hungry)), calm: holdsFor(stirsAt(park, pen, hungry, false)) }
 }
 
 /** Unrest by pen; none of whoever is not in it. */
@@ -109,8 +119,11 @@ function goers(h: Herd): readonly Goer[] {
 }
 /** Months to the millionth: all that have waited out the rest after a break stand at the very same number, and the last digit of a sum had said who is next, one name in one step and another in the next (2 of 30 breaks, 2026-12-31). */
 const alike = (months: number): number => (Number.isFinite(months) ? Math.round(months * 1e6) : months)
-/** Whom the Threat window names: everybody that may go within `UNREST.tells` months, as they are kept now, the soonest first. Each as if it were alone; after a break the others wait. */
-export const comingOf = (h: Herd): readonly Goes[] => goers(h).filter((g) => g.months <= UNREST.tells).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
+/** Everybody that will go as they are kept now, however far off, the soonest first. Each as if it were alone; after a break the others wait. */
+export const goingOf = (h: Herd): readonly Goes[] => goers(h).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
+/** Whom the Threat window names: those of them that may go within `UNREST.tells` months. */
+export const comingOf = (h: Herd): readonly Goes[] => goingOf(h).filter(named)
+export const named = (g: Pick<Goes, 'months'>): boolean => g.months <= UNREST.tells
 /** A ground's pens by their fences, the weakest first: how many months each holds as they are kept now, those that hold for good after them, and wire before what is stronger. */
 /** Whether wire holds one that is as it is now: fed, and nothing stirring it. */
 export const wireDoes = (park: Parameters<typeof stirsOf>[0], pen: number): boolean => stirsOf(park).find((s) => s.pen === pen)?.wireDoes === true
@@ -144,13 +157,14 @@ export function nextOf(h: Herd): Next | null {
 /**
  * The ground as it will be in so many months, if they are kept as they are: unrest climbs in straight lines, so the one that goes, and who goes with it, can be asked of the very moment. Asked of the
  * ground as it stood, the second of two was at the top only in the step in which the first went, and "next" was one name till then (13 of 103 breaks on 20 islands, 2026-12-29).
- * `months`: from the last reckoning, for the unrest is as it was at that; `gone`: how many of them are over, for how long one has been named runs on with the clock. (Taken for the whole step it had moved him who was named last before the other.)
+ * `months`: from the last reckoning, for the unrest is as it was at that, and so is for how long each has been named (`lastStep`). What had gone by since was taken off that once more: for 35 ticks of 36 the
+ * window said that the one named last would stay, and then he went in the other's place (2027-01-01).
  */
-export function foretold(h: Herd, months: number, gone: number): Herd {
+export function foretold(h: Herd, months: number): Herd {
   if (months <= 0) return h
   const named = new Map(climbs(h).flatMap((s) => {
     const had = h.named.get(s.pen), comes = s.rise > 0 ? Math.max(0, (s.top - (h.unrest.get(s.pen) ?? 0)) / s.rise - UNREST.tells) : Infinity
-    return had !== undefined ? [[s.pen, had + months - gone] as const] : comes < months ? [[s.pen, months - comes] as const] : []
+    return had !== undefined ? [[s.pen, had + months] as const] : comes < months ? [[s.pen, months - comes] as const] : []
   }))
   return { ...h, unrest: steppedOn(h, months), named }
 }

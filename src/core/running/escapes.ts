@@ -20,7 +20,7 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter, toldAfter } from './weight.ts'
-import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
 import { STORM } from '../data/storm.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
 import { eveningAhead } from './evening.ts'
@@ -44,7 +44,7 @@ function nextIn(run: Run): { readonly next: Next | null; readonly ticks: number 
   if (!h) return { next: null, ticks: Infinity }
   const late = moment(run.seed, run.met.length), since = run.met.length ? run.tick - run.lastOver : null
   // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
-  const next = first && { ...(nextOf(foretold(h, reckoned(first, late, since, run.tick), (run.tick % STEP_TICKS) / MONTH_TICKS)) ?? first), months: first.months, near: first.near }
+  const next = first && { ...(nextOf(foretold(h, reckoned(first, late, since, run.tick))) ?? first), months: first.months, near: first.near }
   return soonerOf(next, run.storms?.now, run.tick, late, since, (_, of) => of)
 }
 /** Who is next as the zoo stands, and in how many months; null where nobody can go. */
@@ -52,15 +52,21 @@ export function nextNow(run: Run): Next | null {
   const { next } = nextIn(run)
   return next && { ...next, months: Math.max(next.months, restLeft(run)) }
 }
-const comes = new WeakMap<Run, { readonly park: FbPark; readonly tick: number; readonly unrest: Run['unrest']; readonly storms: Run['storms']; readonly all: readonly Goes[] }>()
-/** Whom the Threat window names (unrest.ts `comingOf`); asked for several times a frame. */
-export function comingNow(run: Run): readonly Goes[] {
+interface Comes { readonly park: FbPark; readonly tick: number; readonly unrest: Run['unrest']; readonly storms: Run['storms']; readonly all: readonly Goes[]; readonly later: readonly Goes[] }
+const comes = new WeakMap<Run, Comes>()
+function comesNow(run: Run): Comes {
   const { park, tick, unrest, storms } = run, was = comes.get(run)
-  if (was && was.park === park && was.tick === tick && was.unrest === unrest && was.storms === storms) return was.all
-  const h = herdOf(run), rest = restLeft(run), all = h ? withStorm(comingOf(h).map((g) => (g.months < rest ? { ...g, months: rest } : g)), storms?.now, tick, (g) => g.pen === storms!.now!.pen, (_, g) => g) : []
-  comes.set(run, { park, tick, unrest, storms, all })
-  return all
+  if (was && was.park === park && was.tick === tick && was.unrest === unrest && was.storms === storms) return was
+  const h = herdOf(run), rest = restLeft(run), going = h ? goingOf(h) : []
+  const all = h ? withStorm(going.filter(named).map((g) => (g.months < rest ? { ...g, months: rest } : g)), storms?.now, tick, (g) => g.pen === storms!.now!.pen, (_, g) => g) : []
+  const now = { park, tick, unrest, storms, all, later: going.filter((g) => !all.some((a) => a.pen === g.pen)) }
+  comes.set(run, now)
+  return now
 }
+/** Whom the Threat window names (unrest.ts `comingOf`); asked for several times a frame. */
+export const comingNow = (run: Run): readonly Goes[] => comesNow(run).all
+/** Those it does not name yet, and who will go all the same if they are kept as they are. */
+export const laterNow = (run: Run): readonly Goes[] => comesNow(run).later
 /** Its pens by their fences, the weakest first. */
 export const pensByFence = (run: Run): readonly number[] => [...holdsOf(run)].sort(weaker).map((h) => h.pen)
 /** Whether a wire fence holds this one for good, so that a strong one would be money for nothing. Before it is settled who is owed the first escape it can be said of nobody. */

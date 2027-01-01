@@ -13,7 +13,7 @@ import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { saysOf, soonIn, stationHelps } from '../../core/areas/soonOn.ts'
-import { comingOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
+import { comingOn, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
@@ -35,8 +35,8 @@ import { withBrought } from '../../core/areas/brought.ts'
 import { FINE, animalView, worksSays, type AnimalView, type HeldBack, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { TALK_OF } from '../../core/view/runWords.ts'
-import { stationWay, stormRow, threatRow, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
+import { TALK_OF, whenSays } from '../../core/view/runWords.ts'
+import { stationWay, stormRow, threatRow, type Later, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
 import { feedWay, fedSays, moveWay } from '../../core/view/fedSays.ts'
 import { lent } from '../../core/areas/site.ts'
 
@@ -130,6 +130,11 @@ function dialOf(r: IsleRun): IsleThreat | null {
 }
 
 const costsOf = (f: ReturnType<typeof fencing>): { readonly guests: number; readonly why: string } | null => (f && f.more < 0 ? { guests: -f.more, why: SAFER(f.now, f.then, f.more) } : null)
+/** Who will be the first to go of those the Threat window does not name yet. */
+export function laterFirst(r: IsleRun): Later | null {
+  const g = laterOn(r.isle, r.tick)[0], p = g && penById(areaOf(r.isle, g.area)!.site, g.pen)
+  return p ? { name: p.name, months: g.months } : null
+}
 /** The storm that is told: its row in the Threat window, and what is said of it aloud once. */
 export function stormTold(r: IsleRun): { readonly row: StormRow; readonly on: number; readonly area: HeartId; readonly warns: string } | null {
   const s = stormOn(r.isle), site = s && !s.went && areaOf(r.isle, s.area)?.site, where = s ? areaName(r.isle, s.area) : ''
@@ -147,9 +152,10 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
   if (!p) return null
   const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), soon = soonIn(isle, areaOf(isle, area)!, pen, comingOn(isle, r.tick).some((g) => g.area === area && g.pen === pen && g.storm)), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
-  return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
+  const is = (g: Goes): boolean => g.area === area && g.pen === pen, late = laterOn(isle, r.tick).find(is)
+  return threatRow(site!, p, comingOn(isle, r.tick).find(is) ?? late ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
-    next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
+    next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen), ...(late ? { then: whenSays(late.months) } : {}),
   }, waysOn(isle, areaOf(isle, area)!, pen))
 }
 

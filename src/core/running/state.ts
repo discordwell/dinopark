@@ -238,7 +238,7 @@ export interface Gone { readonly pen: number; readonly species: SpeciesId; reado
 
 /** A night by lamplight he has put on, or will (evening.ts). */
 export interface Evening {
-  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year. */
+  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year (of one called before that, the months it was called ahead). */
   readonly on: number
   readonly hung: number
   readonly month: number

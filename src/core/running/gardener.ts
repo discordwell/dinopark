@@ -9,7 +9,7 @@ import { act, type Action, type Put } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { N, isPath, penEnds, type FbPark } from '../frontback/park.ts'
 import { SH, SW, cellOfSpot, hasCome, middleOf, refusedAt, sxOf, syOf, spotAt, walkRuns, cornerSpot } from '../frontback/pieces.ts'
-import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
+import { mindsWorks, seenCells } from '../frontback/rules.ts'
 import { alongOf, cellsTo, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 
@@ -31,7 +31,7 @@ export function traffic(park: FbPark): Float64Array {
 /** The cheapest thing worth laying now, or null: a hedge that gives a pen its star back; then the garden, a piece at a time. */
 export function gardenNow(park: FbPark, half: 'placed' | 'hedges' | 'garden' = 'placed'): Decor | null {
   const can = (a: Decor | null): Decor | null => (a && priceOf(a) <= park.cashM * SPENDS && act(park, a).ok ? a : null)
-  if (park.round >= STAR_ROUND.unspoilt && half !== 'garden') {
+  if (mindsWorks(park) && half !== 'garden') {
     for (const p of reading(park).pens) {
       const a = p.lack === 'eye' ? can(screenFor(park, p.pen.id)) : null
       if (a) return a

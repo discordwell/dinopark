@@ -10,7 +10,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinsFirst, cabinsMost, divesOf, elsewhere, goesOut, postersOf, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { LEAST_LINE_M, lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
-import { cellOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
+import { cellOf, openTo, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, leastDrawnM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
@@ -398,7 +398,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const rode = last.get(key)
     return rode && (Math.abs(rode.view - r.view) > 0.04 || Math.abs(rode.thrill - r.thrill) > 0.04 || rode.riders !== r.riders) ? rode : before.get(key) ?? null
   }
-  const kinds = (): readonly CabinKind[] => CABIN_KINDS.filter((k) => host.park().round >= CABIN_ROUND[k])
+  const kinds = (): readonly CabinKind[] => CABIN_KINDS.filter((k) => openTo(host.park()) >= CABIN_ROUND[k])
 
   /** What is wrong with the whole line that is only drawn, asked anew when it or the zoo has changed. */
   let judged: { readonly park: FbPark; readonly posts: readonly LinePost[]; readonly is: ReturnType<typeof stuckAt> } | null = null

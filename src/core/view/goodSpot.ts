@@ -9,7 +9,7 @@ import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
-import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
+import { hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
 import { viewsSpoiled } from './fbView.ts'
@@ -39,7 +39,7 @@ function comesTo(rich: FbPark, a: SetDown): (GoodSpot & { readonly lost: number;
   const pr = preview(rich, a)
   if (!pr.ok) return null
   const id = rich.nextId, mine = pr.reading.pens.find((p) => p.pen.id === id)!, soon = withLanesToCome(pr.after), brings = drawsOf(pr.after) - drawsOf(rich)
-  const clear = !worksBy(soon).get(id)!.length, whole = soon.decor === rich.decor, lost = viewsLost(withLanesToCome(rich), soon).length, spoils = lost > 0 || (rich.round >= STAR_ROUND.unspoilt && viewsSpoiled(rich, pr).length > 0)
+  const clear = !worksBy(soon).get(id)!.length, whole = soon.decor === rich.decor, lost = viewsLost(withLanesToCome(rich), soon).length, spoils = lost > 0 || (mindsWorks(rich) && viewsSpoiled(rich, pr).length > 0)
   return {
     corner: a.corner, turn: a.turn, priceM: pr.priceM, fed: !hasKeepers(rich) || mine.kept, clear, whole, lost, rate: brings / Math.max(pr.priceM, 1),
     reds: Number(!clear) + Number(!whole) + Number(spoils) + Number(walkTo(pr.after, id) < FAR_WALK) + Number(Math.round(brings) < 0),

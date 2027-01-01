@@ -766,7 +766,7 @@ function findTowerWay(park: FbPark, spares = true): TowerWay | null {
  * core's own need stands otherwise, and whenever it already names a tower or a pack.
  */
 function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice, 'project'> {
-  if (park.round !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
+  if (openTo(park) !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
   const way = towerWay(park)
   if (!way || way.kind === 'upgrade' || !way.paid) return a
   const species = way.kind === 'pen' ? way.part.species : penById(park, way.id)!.species
