@@ -181,7 +181,7 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   // The card that asks whether he goes to the island: that is where a zoo that closes leads.
   if (await shown(page, '.run-leave')) return tell('', 'asks whether he goes to the island')
   const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
-  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : tell(how, via)
+  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && /Security station\W+after your \w+ goal/.test(via) ? tell('', 'nothing to be had yet, and the window it leads to says when') : tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`
   if (better <= (t.least ?? 0.001)) return tell('same', much)
@@ -234,7 +234,7 @@ async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]
     const sel = (action: string, does_: readonly string[] = ['']): string | null => { const b = r.press.find((p) => p.action === action && does_.includes(p.does)); return b ? `.run-threatens [data-action="${action}"][data-key="${b.key}"]${b.does ? `:is([data-does="${b.does}"],[data-how="${b.does}"])` : ''}` : null }
     const any = sel('helps', ['station', 'move', 'feed', 'feeds', 'digs']) ?? sel('fence') ?? sel('both')
     const why: Trouble = /first escape/.test(r.why) ? { at: 'threat', says: `Threat: ${r.why}`, bad: seconds(of), open, sel: any, pen: of, least: 0.5, ...(r.later ? { later: r.later } : {}) }
-      : { at: 'threat', says: `Threat: ${r.why || 'may escape'}`, bad: /hungry/i.test(r.why) ? HUNGRY(hers('helps', ['feed', 'feeds', 'digs'])) : /near a/i.test(r.why) ? STIRRED(hers('helps', ['move'])) : named(hers('fence', [''])), open, sel: /hungry/i.test(r.why) ? sel('helps', ['feed', 'feeds', 'digs']) : /near a/i.test(r.why) ? sel('helps', ['move']) : sel('fence') ?? sel('both'), pen: of }
+      : { at: 'threat', says: `Threat: ${r.why || 'may escape'}`, bad: /hungry/i.test(r.why) ? HUNGRY(hers('helps', ['feed', 'feeds', 'digs'])) : /near a/i.test(r.why) ? STIRRED(hers('helps', ['move'])) : named(hers('fence', [''])), open, sel: /hungry/i.test(r.why) ? sel('helps', ['feed', 'feeds', 'digs']) : /near a/i.test(r.why) ? sel('helps', ['move']) : sel('fence') ?? sel('both'), pen: of, ...(r.later ? { later: r.later } : {}) }
     return [why, ...(road ? [{ at: 'threat', says: `Threat: ${r.guards}`, bad: seconds(of), open, sel: sel('helps', ['station', 'move']), pen: of, least: 0.5 }] : [])]
   }), names)
 }
