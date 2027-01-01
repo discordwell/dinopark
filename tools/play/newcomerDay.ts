@@ -8,6 +8,7 @@
  *   node tools/play/newcomerDay.ts read DIR 130 154                    his words beside what was true: month, money, guests, what his hand did, what it changed, and what he wrote of it
  *   node tools/play/newcomerDay.ts spent DIR                           what his time went on, in seconds of the game, a line a month; and the longest stretches in which he decided nothing
  *   node tools/play/newcomerDay.ts from DIR N PORT                     the game as it was kept at picture N, opened on a page of its own, to look a fault up
+ *   node tools/play/newcomerDay.ts sheet OUT.jpg 'DIR/137=the plate that is gone' ...      chosen pictures on one sheet, two in a row, each with its words under it
  *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there
  *
  * A move is what a hand does (the pointer goes to a place in the picture and rests there, clicks, drags, turns the wheel; a key) and then some seconds of the game at the speed he has set. Back come the picture at its end,
@@ -22,7 +23,7 @@ import { join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg)
@@ -358,6 +359,7 @@ else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Mo
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
 else if (mode === 'spent') spent()
+else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'quarters') await quarters(resolve(portArg!))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()

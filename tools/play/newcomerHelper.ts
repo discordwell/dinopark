@@ -2,7 +2,7 @@
  * What the two tools of the newcomer share (newcomer.ts the night, newcomerDay.ts the park by day): the held page asked by pieces of code, and a player who is a fresh helper with the tools he is given and nothing else
  * (`claude -p --tools ""`, no settings, an empty folder), so he can know nothing of the project. Whoever has looked at so many pictures stops and writes, and a fresh one goes on from his notes.
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { join, resolve } from 'node:path'
@@ -142,4 +142,14 @@ export async function playOn(p: Played): Promise<void> {
     console.log(`${dir}: helper ${helper} done, ${p.where()}`)
     if (flag('one', '') === '1') return
   }
+}
+
+// ---------------------------------------------------------------- for a report
+
+/** Chosen pictures on one sheet, two in a row: what each shows is said under it, for a reader and never for a player. `DIR/137=words`, or the file of a picture, `shot.jpg=words`. */
+export function sheet(out: string, wants: readonly string[]): void {
+  const cells = wants.flatMap((w) => { const [, at, says] = /^([^=]*)=(.*)$/s.exec(w)!, n = /^(.*)\/(\d+)$/.exec(at!); return ['-label', says!, n ? join(n[1]!, 'pictures', `${pad(Number(n[2]))}.jpg`) : at!] })
+  const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '17', ...cells, '-tile', '2x', '-geometry', '640x+8+8', '-quality', '86', out])
+  if (made.status !== 0) throw new Error(String(made.stderr))
+  console.log(`${out}: ${wants.length} pictures`)
 }

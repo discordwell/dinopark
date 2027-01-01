@@ -221,6 +221,22 @@ A whole night across an island on the built page, from the control room on, whos
 in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
 where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
 
+## The park by somebody who has never seen it
+
+```sh
+pnpm vite build
+node tools/play/newcomerDay.ts open DIR 4901 'seed=11'
+node tools/play/newcomerDay.ts play DIR 4901 --pictures=70 --minutes=150
+node tools/play/newcomerDay.ts spent DIR
+```
+
+The same by day: a new game from its first page on, with the mouse, the keyboard and a notebook, till a year of its calendar is over, three escapes are dealt with, or 150 minutes have gone by (a year took five to seven helpers and two to three hours, four games
+at once on eight cores). `read DIR 40 60` sets his words beside his presses, his money and what the game's own log has of it. Each picture has its game beside it as the page itself keeps it: `from DIR 53 4821` opens it on a page of its own, where a complaint can be
+looked up. `spent DIR` says month by month what his time went on and where he decided nothing; `quarters DIR OUT.jpg` has his whole park at the end of each quarter; `sheet OUT.jpg 'DIR/53=words'` lays chosen pictures side by side. Beside four players keep at most one
+page of your own open: each takes a processor and a half. What both tools share is newcomerHelper.ts.
+
+Every complaint is asked of the running game and of the code before it is called a fault: of some thirty, ten were a picture not looked at or a page misread.
+
 ## The held map's circle and fan
 
 ```sh

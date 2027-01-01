@@ -25,7 +25,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg), port = Number(portArg)
@@ -186,14 +186,6 @@ function read(from: number, to: number): void {
   }
 }
 interface Logged { readonly n: number; readonly second: number; readonly took: number; readonly leg: string; readonly move: { readonly hold: string[]; readonly tap: string[]; readonly turn: number; readonly up: number; readonly fire: number }; readonly truth: { readonly x?: number; readonly z?: number; readonly yaw?: number; readonly below?: unknown; readonly jeep?: unknown }; readonly heard: [number, string, number, boolean | undefined, number | null][] }
-
-/** Pictures for a report: what each shows is said under it, for a reader and never for a player. */
-function sheet(out: string, wants: readonly string[]): void {
-  const cells = wants.flatMap((w) => { const [, at, n, says] = /^(.*)\/(\d+)=(.*)$/s.exec(w)!; return ['-label', says!, join(at!, 'pictures', `${pad(Number(n))}.jpg`)] })
-  const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '17', ...cells, '-tile', '2x', '-geometry', '640x+8+8', '-quality', '86', out])
-  if (made.status !== 0) throw new Error(String(made.stderr))
-  console.log(`${out}: ${wants.length} pictures`)
-}
 
 // ---------------------------------------------------------------- the player
 
