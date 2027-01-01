@@ -16,6 +16,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { layVisit, type VisitKind } from '../../core/visit/lay.ts'
 import { printOf } from '../../core/save.ts'
+import { toldHere } from '../../core/data/told.ts'
 
 /** A cut to lay the night on, an area of an island to cut it on, or a leg of the journey over one (R339); and the night that was left on it (`encodeNight`'s text). */
 export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Isle; readonly area: HeartId; /** He only visits it (R444). */ readonly visit: VisitKind } | { readonly isle: Cuttable; readonly area: HeartId } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
@@ -23,7 +24,7 @@ export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; rea
 export type LayWord = { readonly ask: LayAsk; readonly ahead?: true } | { readonly kept: true }
 
 /** The night, and what was worked out of it that the page then has not to work out again in its first frame: its ground, the posts on it, all that stands there. */
-export interface Laid { readonly night: BreachAct | null; readonly made: (NightMade & { readonly posts: readonly Vec2[]; readonly scenery: SceneryView }) | null }
+export interface Laid { readonly night: BreachAct | null; readonly made: (NightMade & { readonly posts: readonly Vec2[]; readonly scenery: SceneryView; /** The words its signs' numbers stand for (data/told.ts). */ readonly told: readonly string[] }) | null }
 
 /** Said when what was to be laid ahead lies there. */
 export const LIES_READY = 'ready'
@@ -51,7 +52,7 @@ function laidNow(ask: LayAsk, ahead: boolean): void {
   kept = null
   const laid = lay(), night = ask.left === undefined ? laid : openNight(ask.left, laid)
   if (night !== null) warmAllLeads(night.level)
-  const made = night === null ? null : { ...nightMade(night.level), posts: postsOf(night), scenery: breachScenery(night.level, night.park, night.risk) }
+  const made = night === null ? null : { ...nightMade(night.level), posts: postsOf(night), scenery: breachScenery(night.level, night.park, night.risk), told: toldHere() }
   kept = { print, laid: { night, made } }
 }
 thread.onmessage = ({ data }) => {

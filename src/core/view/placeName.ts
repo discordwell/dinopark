@@ -58,6 +58,16 @@ export function placeSign(variant: number): PlaceSign | null {
   return name === '' ? null : { name, dark: (flags & 1) === 1, overBox: (flags & 2) === 2, beside: (flags & 4) === 4 }
 }
 
+/**
+ * A sign's number as it was told elsewhere (`theirs`: that one's words, told.ts `toldHere`), as it is here. The night's scenery is made in a worker, whose first long name was the page's first as well:
+ * there that is what the keepers' terminal says, and whoever had seen one and came out on the road stood before a page that had stopped (playtest of 2026-12-31, three of three).
+ */
+export function heardHere(variant: number, theirs: readonly string[]): number {
+  if (variant < LONGER) return variant
+  const n = Math.floor((variant - LONGER) / 8)
+  return LONGER + 8 * toldAs(theirs[n]!) + ((variant - LONGER) % 8)
+}
+
 export function placeName(variant: number): string | null {
   return placeSign(variant)?.name ?? null
 }

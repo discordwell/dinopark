@@ -9,3 +9,5 @@ export function toldAs(text: string): number {
   return n
 }
 export const toldBy = (n: number): string | undefined => said[n]
+/** All that was told here, in its order: what a scene made in the worker takes along to the page, which counts for itself (view/placeName.ts `heardHere`). */
+export const toldHere = (): readonly string[] => [...said]
