@@ -44,7 +44,7 @@ export function zooLetters(run: Run): Letter[] {
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId
-    out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says(Math.ceil((run.sealed.opensAt - run.tick) / MONTH_TICKS)), picture: seal(party), opens: { what: 'open', then: `ask:${run.sealed.round}` } })
+    out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says(Math.ceil((run.sealed.opensAt - run.tick) / MONTH_TICKS), run.endsAt !== null && run.sealed.round >= run.endsAt), picture: seal(party), opens: { what: 'open', then: `ask:${run.sealed.round}` } })
   }
   if (further) {
     const { now, come, has } = further, of = run.further!.round, party = ROUNDS[of]!.partyId, from = LETTER[party].from, pays = has ? { pays: has } : {}

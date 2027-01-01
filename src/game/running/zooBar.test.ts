@@ -13,6 +13,7 @@ import { openLetter } from '../../core/running/rounds.ts'
 import { cashOf, type Run } from '../../core/running/state.ts'
 import { SIGNS } from '../bar/look.ts'
 import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
+import { MOVE_CLOCK } from '../../core/data/theMove.ts'
 import { beenLetter, stampLetter, zooLetters, zooPages } from './zooBar.ts'
 
 const zoo = (days: number, leaves = false): Run => playRunning(101, 'follower', { days, ...(leaves ? { leaves } : {}) }).run
@@ -37,6 +38,12 @@ describe('what stands in the zoo’s inbox', () => {
     const run = zoo(1), sealed = (inTicks: number): string => zooLetters({ ...run, stage: 'rounds', sealed: { round: 1, opensAt: run.tick + inTicks } } as Run).find((l) => l.key.startsWith('sealed:'))!.says
     expect(sealed(3 * MONTH_TICKS)).toContain('in 3 months.')
     expect(sealed(MONTH_TICKS - 10)).toContain('in 1 month.')
+  })
+
+  it('says of the Ministry’s letter what opening it does, and nothing of a goal', () => {
+    const run = zoo(1), sealed = (round: number): string => zooLetters({ ...run, stage: 'rounds', endsAt: 3, sealed: { round, opensAt: run.tick + MONTH_TICKS } } as Run).find((l) => l.key.startsWith('sealed:'))!.says
+    expect(sealed(3)).toBe(`Open it, and the zoo’s last ${MOVE_CLOCK.months} months begin. It opens by itself in 1 month.`)
+    expect([1, 2].map(sealed).every((s) => /goal/.test(s))).toBe(true)
   })
 
   // a34 of the fifteen jobs, 2026-12-29: a press on it unfolded the same sentence over a button "Open".

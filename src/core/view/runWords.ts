@@ -4,6 +4,7 @@
  */
 import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
+import { MOVE_CLOCK } from '../data/theMove.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
@@ -423,8 +424,8 @@ export const PASS = { button: 'Skip to next month', brought: (month: number): st
 
 /** A letter that lies there, not opened (R308): on the strip. */
 export const SEALED = {
-  /** `months`: until it opens by itself (rounds.ts). */
-  says: (months: number): string => `Its goal starts when you open it, or by itself in ${count(Math.max(1, months), 'month')}.`,
+  /** `months`: until it opens by itself (rounds.ts). `last`: it is the Ministry's, which has no goal in it and closes the zoo: as one more goal it was left shut for three to five months of "No goals" (2027-01-01). */
+  says: (months: number, last: boolean): string => `${last ? `Open it, and the zoo’s last ${MOVE_CLOCK.months} months begin. It opens` : 'Its goal starts when you open it, or'} by itself in ${count(Math.max(1, months), 'month')}.`,
   open: 'Open',
 } as const
 /** The strip while no party asks. */
