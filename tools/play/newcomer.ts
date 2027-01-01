@@ -5,6 +5,7 @@
  *   node tools/play/newcomer.ts open DIR PORT 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'      a night from its first moment, in the control room; stays up in the background
  *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--effort=high]                     helper after helper plays it, till it is over
  *   node tools/play/newcomer.ts move DIR PORT '{"hold":["w"],"seconds":3,"turn":90}'                                         one move by one's own hand
+ *   node tools/play/newcomer.ts read DIR 130 154                                                                          his words beside what was true: second, place, keys, what was to be heard, and what he wrote of it
  *   node tools/play/newcomer.ts sheet OUT.jpg 'DIR/137=A, second 415: the parting under the pen' ...                          chosen pictures on one sheet, two in a row, each with its words under it
  *   node tools/play/newcomer.ts hands DIR PORT                                                                              what `play` gives the helper: a tool server on stdin with `move` and `note`
  *
@@ -205,6 +206,22 @@ function at(n: number, out: string): void {
   console.log(`${out}: ${line.leg}`)
 }
 
+/** His night as one reads it afterwards, to find where he was lost: each picture with its second, where he truly was, his keys, what was to be heard by the game's names (`*`: his own), and under it what he wrote then. */
+function read(from: number, to: number): void {
+  const wrote = [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper \d+, picture (\d+), second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)]
+  let leg = ''
+  for (const l of readFileSync(join(dir, 'moves.jsonl'), 'utf8').trim().split('\n').map((x) => JSON.parse(x) as Logged)) {
+    if (l.n < from || l.n > to) continue
+    if (l.leg !== leg) console.log(`=== ${(leg = l.leg)}`)
+    const { truth: t, move: m } = l, heard = new Map<string, number>()
+    for (const [, key, gain, placed] of l.heard) if (gain >= LEAST && !key.startsWith('step.')) heard.set(`${key}${placed === false ? '*' : ''}`, (heard.get(`${key}${placed === false ? '*' : ''}`) ?? 0) + 1)
+    const keys = [m.hold.join('+'), ...m.tap.map((k) => `tap ${k}`), m.turn ? `turn ${m.turn}` : '', m.up ? `up ${m.up}` : '', m.fire ? `fire ${m.fire}` : ''].filter(Boolean).join(' ')
+    console.log(`${l.n} s${l.second.toFixed(0)} (${t.x},${t.z} y${t.yaw}${t.below == null ? '' : ' below'}${t.jeep == null ? '' : ' jeep'}) ${l.took.toFixed(1)} s ${keys} | ${[...heard].map(([k, v]) => (v > 1 ? `${k} x${v}` : k)).join(', ')}`)
+    for (const [, n, text] of wrote) if (Number(n) === l.n) console.log(`      "${text!.replace(/\s+/g, ' ')}"`)
+  }
+}
+interface Logged { readonly n: number; readonly second: number; readonly took: number; readonly leg: string; readonly move: { readonly hold: string[]; readonly tap: string[]; readonly turn: number; readonly up: number; readonly fire: number }; readonly truth: { readonly x?: number; readonly z?: number; readonly yaw?: number; readonly below?: unknown; readonly jeep?: unknown }; readonly heard: [number, string, number, boolean | undefined, number | null][] }
+
 /** Pictures for a report: what each shows is said under it, for a reader and never for a player. */
 function sheet(out: string, wants: readonly string[]): void {
   const cells = wants.flatMap((w) => { const [, at, n, says] = /^(.*)\/(\d+)=(.*)$/s.exec(w)!; return ['-label', says!, join(at!, 'pictures', `${pad(Number(n))}.jpg`)] })
@@ -309,7 +326,8 @@ async function play(): Promise<void> {
 if (mode === 'open') await open(portArg === undefined ? '' : rest ?? '')
 else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0); console.log(`${m.words}\npicture ${m.n}, second ${m.second.toFixed(1)}`) }
 else if (mode === 'at') at(Number(portArg), rest!)
+else if (mode === 'read') read(Number(portArg), Number(rest))
 else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomer.ts open|play|move|hands|at|sheet DIR ...')
+else throw new Error('node tools/play/newcomer.ts open|play|move|hands|at|read|sheet DIR ...')

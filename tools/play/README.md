@@ -219,7 +219,7 @@ node tools/play/newcomer.ts play DIR 4891 --pictures=70 --minutes=90
 
 A whole night across an island on the built page, from the control room on, whose clock stands between two moves. The player is a fresh helper with two tools and nothing else: one moves his hands and gives back a picture and,
 in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
-where he was lost; `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
+where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
 
 ## The held map's circle and fan
 
