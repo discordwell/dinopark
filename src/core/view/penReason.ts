@@ -25,4 +25,4 @@ export function whyHeld({ held, broken, mendsIn }: Omit<Of, 'fed'>): Reason | nu
   return { text, press: does ? { action: does, data: {} } : digs ? digsPress(digs) : { action: 'hides', data: { kind: hides!.kind }, ...(hides!.affordable ? {} : { needsM: hides!.priceM }) } }
 }
 /** Why it has not three stars. Hunger first: before it is fed nothing else brings one. */
-export const whyStars = (v: Of): Reason | null => whyHungry(v) ?? whyHeld({ ...v, held: v.lacks ?? v.held })
+export const whyStars = (v: Of): Reason | null => whyHungry(v) ?? (((h) => (h.note ? null : whyHeld({ ...v, held: h })))(v.lacks ?? v.held))

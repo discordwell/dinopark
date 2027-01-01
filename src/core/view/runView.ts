@@ -75,7 +75,7 @@ import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
 import { wayOut, type Way } from './penReason.ts'
-import { THREAT_WORDS, fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
+import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
 import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
@@ -377,7 +377,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
+export type HeldBack = Says & { /** What it may say in a moment, once that is worked out: its place is kept for that from the first picture on, or the buttons under it would jump (2026-12-31). */ readonly room?: string; /** It is so, and nothing is to be done about it: no trouble, and no reason for a star that is missing. */ readonly note?: true; /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -398,11 +398,17 @@ export function worksSays(park: FbPark, pen: number, cashM: number, moves = true
   const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
   return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}), ...(by || digs ? {} : moves ? { does: 'move' as const, moves: { spares: 'works' as const, plain: PEN_SAYS.eye(null, null, false) } } : { does: 'sees' as const }) }
 }
-/** An animal's card, told to move only where that helps. Where it does not, few that come for the place it stands at are a note on it, and no trouble: nothing is to be done about them there. Staff areas in view stay, for they are why a star is missing. */
-export function movedIf(v: AnimalView, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean): AnimalView {
-  const { held, lacks } = v, stays = (h: HeldBack): boolean => !h.moves || helps(h.moves.spares), plain = ({ moves, does: _does, ...h }: HeldBack): HeldBack => (moves!.spares === 'works' ? { ...h, text: moves!.plain, does: 'sees' as const } : FINE)
-  const note = !stays(held) && held.moves!.spares !== 'works' ? [{ text: `${held.moves!.plain}.`, good: null }] : []
-  return { ...v, held: stays(held) ? held : plain(held), ...(lacks ? { lacks: stays(lacks) ? lacks : plain(lacks) } : {}), ...(note.length ? { notes: [...note, ...(v.notes ?? [])] } : {}) }
+/**
+ * An animal's card, told to move only where that helps. Where it does not, few that come for the place it stands at are a note on it, and no trouble: nothing is to be done about them there. Staff areas in view stay, for they
+ * are why a star is missing. `helps` null: not known yet; what is so is said, and what may be done has its room. Each of the three stands in the same place.
+ */
+export function movedIf(v: AnimalView, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean | null): AnimalView {
+  const said = (h: HeldBack): HeldBack => {
+    if (!h.moves) return h
+    const { moves: { spares, plain }, does: _does, ...rest } = h, is = helps(spares), text = spares === 'works' ? plain : `${plain}.`
+    return is ? h : is === null ? { ...rest, text, room: h.text } : spares === 'works' ? { ...rest, text, does: 'sees' } : { ...rest, text, note: true }
+  }
+  return { ...v, held: said(v.held), ...(v.lacks ? { lacks: said(v.lacks) } : {}) }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
@@ -602,7 +608,7 @@ export interface AnimalView {
   readonly moveM: number
   readonly sellM: number
   /** That it may escape, when, why, and how soon guards would be at it, with what helps; and what came of the last time it was out. */
-  readonly mayGo?: readonly { readonly text: string; readonly way: Way | null }[]
+  readonly mayGo?: readonly { readonly text: string; readonly way: Way | null; /** While it is worked out how soon guards are there: the longest it may say then, and the button that may come with it. */ readonly room?: { readonly text: string; readonly way: Way | null } }[]
   readonly wasOut?: string
   /** On the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
@@ -670,7 +676,7 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
 const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
   const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {

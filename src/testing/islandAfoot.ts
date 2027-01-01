@@ -2,6 +2,7 @@
 import { Group } from 'three'
 import { beyondOf } from '../core/areas/crossings.ts'
 import { readIsle } from '../core/areas/reading.ts'
+import { played } from '../core/playsBy.ts'
 import { reliefUnder } from '../core/areas/relief.ts'
 import { areaOf, type Isle } from '../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../core/data/areas.ts'
@@ -33,7 +34,7 @@ export function islandAfoot(isle: Isle, inside: number, shut = false): IslandAfo
     let s = stages.get(id)
     if (s) return s
     // Ground no night can be cut from is level (builder/dayGround.worker.ts).
-    const relief = (() => { try { return reliefUnder({ seed: isle.seed, area: areaOf(isle, id)! }) } catch { return null } })(), ground = relief && made(relief), at = areaSpec(id)
+    const relief = (() => { try { const of = { seed: isle.seed, area: areaOf(isle, id)! }; return played('land', [of], () => reliefUnder(of)) } catch { return null } })(), ground = relief && made(relief), at = areaSpec(id)
     s = createAreaStage(id, () => ground, () => beyondOf(isle, id))
     s.draw(reading.areas.find((a) => a.area.id === id)!, 0, 24, 800, {
       full: false, skip: -1, held: null, occupied: false, about: { guests: [], keepers: [], poses: new Map(), out: [], lifeSize: 1, afoot: { x: 0, z: 0 } },

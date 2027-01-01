@@ -1,4 +1,5 @@
 /** An island played by a scripted player on the zoo's clock at its first speed: what he did and when, what happened, and how the island stood at each day's end. */
+import { played } from '../playsBy.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { commander, type CommanderName } from '../control/commanders.ts'
 import { playEscape } from '../control/escape.ts'
@@ -50,7 +51,15 @@ export interface PlayOptions {
   readonly onTick?: (r: IsleRun) => void
 }
 
-export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
+export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => {
+  const play = (): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
+  // Whoever hears each tick of it has to be there.
+  if (options.onTick) return play()
+  const { run, ...game } = played('isle', [seed, zoo, player, days, options], (): Omit<IsleGame, 'run'> & { run?: IsleRun } => play())
+  // The run itself goes on from where it is, with guests on their way from zone to zone who are in no record of it: one that was kept is played for that.
+  let on = run
+  return { ...game, get run() { return (on ??= play().run) } }
+}
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
 export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, keepers = 'back', onTick }: PlayOptions = {}): IsleGame {

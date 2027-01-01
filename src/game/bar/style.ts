@@ -63,6 +63,8 @@ export const BAR_CSS = `
 /* Why not more guests come, and his pens. */
 .b .b-short{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:calc(100% - 24px);min-height:30px;margin:4px 12px;padding:3px 10px;font-weight:600}.b button.b-short{background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge)}.b button.b-short:hover{background:var(--b-act-over)}.b-short span:first-child{flex:1}.b .b-short .pr{flex:none;min-width:52px;text-align:right;font-weight:600}.b button.b-short .pr.low{color:inherit;opacity:.7}
 .b-pens{margin-top:4px;border-top:1px solid var(--b-rule)}.b .b-pen{display:grid;grid-template-columns:24px 1fr auto 36px 22px;align-items:center;gap:0 8px;box-sizing:border-box;width:100%;min-height:28px;padding:2px 12px!important}.b-pen i{display:block;width:24px;height:22px}.b-pen i:last-child{width:20px;height:20px}.b-pen b{text-align:right;font-weight:600}
+/* A line of which more is known in a moment: the longest it may say lies under it unseen, so that it has its height from the first picture on. */
+.b-room{display:grid}.b-room>*,.b-room::before{grid-area:1/1;align-self:start}.b-room::before{content:attr(data-room);visibility:hidden}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
 .b-win p.goes{cursor:pointer;text-decoration:underline;text-decoration-color:var(--b-faint);text-underline-offset:3px}.b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}

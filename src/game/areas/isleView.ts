@@ -146,10 +146,10 @@ const waysOn = (isle: Isle, area: Area, pen: number): WaysOut => (by) => {
 export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {
   const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
   if (!p) return null
-  const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
+  const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), soon = soonIn(isle, areaOf(isle, area)!, pen, comingOn(isle, r.tick).some((g) => g.area === area && g.pen === pen && g.storm)), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
   return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
-    next, guards: saysOf(soonIn(isle, areaOf(isle, area)!, pen, comingOn(isle, r.tick).some((g) => g.area === area && g.pen === pen && g.storm))), enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
+    next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
   }, waysOn(isle, areaOf(isle, area)!, pen))
 }
 

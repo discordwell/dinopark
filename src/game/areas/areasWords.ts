@@ -29,6 +29,7 @@ import { WHY_FEW } from '../../core/view/whyWords.ts'
 import { SOONER_SAYS, secondsSay } from '../../core/view/outWords.ts'
 import { LIKED, type IsleWhy } from '../../core/areas/whyFew.ts'
 import { esc, money, moneyDelta, undoes } from '../builder/panels.ts'
+import { small } from '../../core/view/gardenView.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -219,7 +220,8 @@ const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 /** Behind the price of a place that costs more a month than it brings, where every other does as well. */
 /** Of whom a sale hurts most. */
 export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
-export const LOSES = (netM: number): string => `: ${moneyDelta(netM)} a month`
+/** Less than is written as a tenth is said in thousands: "+$0.0M a month" would be no reason to sell anything. */
+export const LOSES = (netM: number): string => `: ${Math.abs(netM) < 0.05 ? `${netM < 0 ? '-' : '+'}${small(Math.abs(netM))}` : moneyDelta(netM)} a month`
 export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
@@ -394,6 +396,7 @@ export const SAY = {
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
 
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Named animals are never sold.', home: (names: string, many: boolean): string => `Removing the field puts ${names} in ${many ? 'crates' : 'a crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Undo sale of ${n} ${what} −${money(m)}` },
+  openUp: 'Remove field',
   justSet: { turn: 'Turn', back: (m: number): string => undoes(m), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : '') },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {

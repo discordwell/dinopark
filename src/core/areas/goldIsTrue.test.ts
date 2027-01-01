@@ -18,7 +18,8 @@ import { lent } from './site.ts'
 import { waysOn, type Area, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-const ISLANDS = Array.from({ length: 20 }, (_, i) => i + 1), DAYS = 8
+/** The twenty that throughStations.test.ts and throughArches.test.ts go over, as old as there: whoever comes first plays them for the rest. */
+const ISLANDS = Array.from({ length: 20 }, (_, i) => i + 1), DAYS = 10
 /** How many of the lit squares are clicked, of each post. */
 const CLICKS = 14
 const middle = (c: number): { x: number; y: number } => ({ x: xOf(c) + 0.5, y: yOf(c) + 0.5 })

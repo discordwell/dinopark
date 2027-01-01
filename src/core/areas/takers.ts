@@ -27,10 +27,10 @@ export interface Carried {
 const LOOKS = { each: 6, best: 40 } as const
 
 /**
- * `not`: the zone it is to leave. In small steps, as the search for a place is (places.ts). The zones that take an animal are known at once and are handed on before the best place among them is looked for,
+ * `not`: the zone it is to leave. `sure`: where the best of the likeliest places has something to complain of, all there are are looked at. In small steps, as the search for a place is (places.ts). The zones that take an animal are known at once and are handed on before the best place among them is looked for,
  * which takes a while: till then nothing was lit, and he saw an island like any other (2026-12-30).
  */
-export function* takersOf(poor: Isle, not: HeartId | null, { over, field, empty }: Carried): Generator<Takers | void, Takers> {
+export function* takersOf(poor: Isle, not: HeartId | null, { over, field, empty }: Carried, sure = true): Generator<Takers | void, Takers> {
   const isle: Isle = { ...poor, cashM: LENT_M }, ok = (a: AreaAct | null): boolean => a !== null && areaAct(isle, a).ok, zones: HeartId[] = [], fits: { readonly id: HeartId; readonly hand: InHand; readonly lives: boolean }[] = []
   let top: Takers['best'] = null
   const tops = (area: HeartId, hand: InHand, place: Place | null): void => { if (does(hand, place) && (!top || better(place.way, top.place.way) > 0)) top = { area, place } }
@@ -51,7 +51,7 @@ export function* takersOf(poor: Isle, not: HeartId | null, { over, field, empty 
   }
   const first = (top as Takers['best'])?.area
   for (const { id, hand } of [...fits.filter((x) => x.id === first), ...fits.filter((x) => x.id !== first && zones.includes(x.id))]) {
-    tops(id, hand, yield* bestOf(isle, id, hand, LOOKS.best, null, true))
+    tops(id, hand, yield* bestOf(isle, id, hand, LOOKS.best, null, sure))
     if ((top as Takers['best'])?.place.way.faults === 0) break
   }
   return { zones, best: top }

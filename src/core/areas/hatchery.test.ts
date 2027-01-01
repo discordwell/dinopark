@@ -4,7 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
 import { bornCoat, givesOf, type Genes } from '../data/genes.ts'
-import { N, TURNS, cellOf, cheb, sideOf, squareCells } from '../frontback/park.ts'
+import { N, TURNS, cellOf, cheb, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
@@ -30,9 +30,9 @@ function done(isle: Isle, act: AreaAct): Isle {
   if (!out.ok) throw new Error(`${act.do} refused: ${JSON.stringify(out.refusal)}`)
   return { ...out.isle, cashM: 900 }
 }
-/** The first place, from the north-west, where a thing can stand and `want` holds of the island after it; null for none. */
-function find(isle: Isle, what: SpeciesId | 'yard' | 'station', want: (isle: Isle) => boolean): Isle | null {
-  for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
+/** The first place, from the north-west, where a thing can stand and `want` holds of the island after it; null for none. `among`: the corners where it could do so at all. */
+function find(isle: Isle, what: SpeciesId | 'yard' | 'station', want: (isle: Isle) => boolean, among: (corner: number) => boolean = () => true): Isle | null {
+  for (let corner = 0; corner < N; corner++) if (among(corner)) for (const turn of TURNS) {
     const t = tryAct(isle, { do: 'site', area: area(isle).id, action: what === 'yard' || what === 'station' ? { type: 'building', kind: what, corner, turn } : { type: 'pen', species: what, corner, turn, fence: 'wire' } })
     if (t.ok && want(t.isle)) return { ...t.isle, cashM: 900 }
   }
@@ -141,7 +141,9 @@ describe('a pair and its eggs', () => {
   it('has a building of the player\'s for a wall as well as a house of its own', () => {
     // A raptor that looks on from where one house of his would shut it out.
     let walled: Isle | null = null
-    const stopped = find(paired(), 'velociraptor', (i) => !lays(i, 'stegosaurus') && (walled = find(i, 'station', (j) => lays(j, 'stegosaurus'))) !== null)
+    // A house is in the way of a look only where it stands between them: within the square that holds all of their pens.
+    const between = (i: Isle) => { const all = area(i).site.pens, x = all.map((p) => xOf(p.corner)), y = all.map((p) => yOf(p.corner)), most = Math.max(...all.map(sideOf)); return (c: number): boolean => xOf(c) >= Math.min(...x) - 2 && xOf(c) <= Math.max(...x) + most && yOf(c) >= Math.min(...y) - 2 && yOf(c) <= Math.max(...y) + most }
+    const stopped = find(paired(), 'velociraptor', (i) => !lays(i, 'stegosaurus') && (walled = find(i, 'station', (j) => lays(j, 'stegosaurus'), between(i))) !== null)
     expect(stopped).not.toBeNull()
     expect(lays(walled!, 'stegosaurus')).toBe(true)
     // 14 seconds by itself; beside others on a busy machine it ran out of the usual 30 twice (2026-12-29).

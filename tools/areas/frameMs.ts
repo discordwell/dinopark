@@ -4,8 +4,8 @@ import { createReadStream, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { keepPointerInPage } from '../proof/pagePointer.ts'
 import type { Hooked } from './twoRules/harness.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 const serve = (dist: string): Promise<number> => new Promise((done) => { const s = createServer((q, a) => { const p = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname), f = join(dist, p === '/' ? 'index.html' : p); if (!existsSync(f)) return void a.writeHead(404).end(); a.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' }); createReadStream(f).pipe(a) }); s.listen(0, '127.0.0.1', () => { const at = s.address(); done(typeof at === 'object' && at ? at.port : 0) }) })

@@ -6,7 +6,7 @@
  */
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
+import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape, turned } from './coaster.ts'
 import { besideM, besidesOf, cornerAt, crossedBy, crossesOf, groundOf, needsAt, overFault, overOf, sidesFault, stationCells, STATION_OVER, stepsOf, stood, trackFault, type Crossed } from './coasterAct.ts'
 import { sound, soundAfter } from './tunnel.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
@@ -171,89 +171,100 @@ interface Any { readonly ends: ReadonlyMap<number, readonly TrackNode[]>; readon
 function searched(...of: Parameters<typeof searching>): TrackNode[] | null {
   for (const steps = searching(...of); ; ) { const s = steps.next(); if (s.done) return s.value }
 }
+/** A piece from one of the eight ways, with all that is the same of it wherever it lies: asked of a table of words at every place, it was a quarter of a search (2026-12-31). */
+interface Piece { readonly dx: number; readonly dy: number; readonly to: Way8; readonly by: number; readonly long: number; readonly rise: number; readonly fall: number; readonly foot: ReturnType<typeof footOf>; readonly sides: ReturnType<typeof footOf>; readonly corners: ReturnType<typeof footOf> }
+const pieces: (readonly Piece[] | undefined)[] = []
+const piecesFrom = (way: Way8): readonly Piece[] => (pieces[way] ??= SHAPES[way]!.map((p): Piece => { const long = longOf(way, p); return { dx: p.dx, dy: p.dy, to: turned(way, p.by), by: p.by, long, ...stepsOf(long), foot: footOf(way, p), sides: besidesUnder(way, p), corners: cornersUnder(way, p) } }))
 /** Places looked at in one go of a search that is made a piece at a time: about a millisecond. */
 const GO = 200
+/** Heights there are, for the place each way and height of a square has among those found. */
+const UPS = 12
 function* searching(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode; readonly any?: Any }, cruise: number, wish: number, most = 9000): Generator<void, TrackNode[] | null> {
-  const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station))
-  const best = new Map<number, Step>(), heap: Step[] = []
+  const own = h.of ?? -1, crossed = crossedIn(park, h), crosses = crossed.size > 0, start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station)), { kind, owner } = park, { end } = to
+  const best: (Step | undefined)[] = [], heap: Step[] = []
   const push = (s: Step): void => {
+    let i = heap.length
     heap.push(s)
-    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p]!.cost <= heap[i]!.cost) break; [heap[p], heap[i]] = [heap[i]!, heap[p]!]; i = p }
+    for (; i > 0;) { const p = (i - 1) >> 1, q = heap[p]!; if (q.cost <= s.cost) break; heap[i] = q; i = p }
+    heap[i] = s
   }
   const pop = (): Step | undefined => {
-    const top = heap[0], end = heap.pop()
-    if (heap.length && end) {
-      heap[0] = end
-      for (let i = 0;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l]!.cost < heap[m]!.cost) m = l; if (r < heap.length && heap[r]!.cost < heap[m]!.cost) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i]!, heap[m]!]; i = m }
+    const top = heap[0], last = heap.pop(), n = heap.length
+    if (n && last) {
+      let i = 0
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i, c = last.cost; if (l < n && heap[l]!.cost < c) { m = l; c = heap[l]!.cost } if (r < n && heap[r]!.cost < c) m = r; if (m === i) break; heap[i] = heap[m]!; i = m }
+      heap[i] = last
     }
     return top
   }
-  const needs = new Map<number, number>()
-  const need = (c: number): number => { let m = needs.get(c); if (m === undefined) { const n = needsAt(park, c, own); needs.set(c, (m = 'code' in n ? Infinity : n.m)) } return m }
-  const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return to.any ? Math.max(0, Math.max(dx, dy) - to.any.wide) : Math.max(dx, dy) }
-  push({ at: start, cost: heur(start.cell), bare: 0, was: null, done: false })
+  // What a square wants of what goes over it, and of what leans out over it: the same for the whole of a search.
+  const needs: number[] = [], leans: number[] = []
+  const need = (c: number): number => { let m = needs[c]; if (m === undefined) { const n = needsAt(park, c, own); needs[c] = m = 'code' in n ? Infinity : n.m } return m }
+  const lean = (c: number): number => (c < 0 ? besideM(park, c, own) : (leans[c] ??= besideM(park, c, own)))
+  const toX = xOf(to.cell), toY = yOf(to.cell), wide = to.any ? to.any.wide : 0
+  const heur = (x: number, y: number): number => { const dx = Math.abs(x - toX), dy = Math.abs(y - toY), far = dx > dy ? dx : dy; return to.any ? Math.max(0, far - wide) : far }
+  push({ at: start, cost: heur(xOf(start.cell), yOf(start.cell)), bare: 0, was: null, done: false })
   for (let guard = 0; guard < most; guard++) {
     if (guard % GO === GO - 1) yield
     const s = pop()
     if (!s) return null
     if (s.done) continue
     s.done = true
-    const end = to.end
-    if (to.any && s.was && to.any.ends.get(s.at.cell)?.some((e) => e.way === s.at.way && e.up === s.at.up)) {
+    const { at } = s
+    if (to.any && s.was && to.any.ends.get(at.cell)?.some((e) => e.way === at.way && e.up === at.up)) {
       const way: TrackNode[] = []
       for (let k: Step = s; k.was; k = k.was) way.unshift(k.at)
-      if (to.any.found(s.at, way)) return null
+      if (to.any.found(at, way)) return null
       // On the ground outside a mouth there is no going on but in.
-      if (s.at.up === 0) continue
+      if (at.up === 0) continue
     }
-    if (!to.any && s.was && s.at.cell === to.cell && (!end || (s.at.way === end.way && s.at.up === end.up))) {
+    if (!to.any && s.was && at.cell === to.cell && (!end || (at.way === end.way && at.up === end.up))) {
       const out: TrackNode[] = []
       for (let k: Step = s; k.was; k = k.was) out.unshift(k.at)
       return out
     }
-    for (const shape of SHAPES[s.at.way]!) {
-      const flat = endOf(s.at, shape)
-      if (!flat || (flat.cell === goal.cell && !(end && flat.way === end.way))) continue
-      const last = !to.any && flat.cell === to.cell, long = longOf(s.at.way, shape), { rise, fall } = stepsOf(long)
-      const any = to.any?.ends.get(flat.cell)?.filter((e) => e.way === flat.way).map((e) => e.up) ?? []
-      const aims = end && last ? [end.up] : any.length ? [cruise, ...any] : [last ? wish : cruise]
-      for (const [j, aim] of aims.entries()) {
-        const exact = (end !== undefined && last) || j > 0
-        let up = Math.min(s.at.up + rise, Math.max(s.at.up - fall, aim, aim === 0 ? 0 : COASTER.up.least))
-        const foot = footOf(s.at.way, shape)
+    const x = xOf(at.cell), y = yOf(at.cell), low0 = metresOf(at.up), here = heur(x, y), inStation = at.cell === start.cell || at.cell === goal.cell
+    for (const p of piecesFrom(at.way)) {
+      const px = x + p.dx, py = y + p.dy, cell = cellOf(px, py)
+      if (cell < 0 || (cell === goal.cell && !(end && p.to === end.way))) continue
+      const last = !to.any && cell === to.cell, { long, rise, fall, foot } = p
+      const any = to.any?.ends.get(cell)?.filter((e) => e.way === p.to).map((e) => e.up) ?? []
+      const aims = end && last ? [end.up] : any.length ? [cruise, ...any] : [last ? wish : cruise], leadsIn = inStation || cell === start.cell || cell === goal.cell
+      for (let j = 0; j < aims.length; j++) {
+        const aim = aims[j]!, exact = (end !== undefined && last) || j > 0
+        let up = Math.min(at.up + rise, Math.max(at.up - fall, aim, aim === 0 ? 0 : COASTER.up.least))
         let bare = s.bare, ok = true
         // As high as what it goes over wants, if it can be.
         for (let tries = 0; tries < 3; tries++) {
           ok = true
+          const by = metresOf(up) - low0, more = up !== at.up ? 0.9 : 0
           for (const f of foot) {
-            const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy)
+            const c = cellOf(x + f.dx, y + f.dy)
             if (c < 0) { ok = false; break }
-            if (ends.has(c) && (c === start.cell || c === goal.cell) && (c === s.at.cell || c === flat.cell)) continue
-            const y = metresOf(s.at.up), by = metresOf(up) - y, a = y + by * f.from, b = y + by * f.to, low = Math.min(a, b), high = Math.max(a, b)
-            let m = need(c) + (up !== s.at.up ? 0.9 : 0)
-            for (const x of crossed.get(c) ?? []) if (low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track) m = Math.max(m, x.high + COASTER_CLEAR.track)
+            // Within the station's own ends it clears whatever there is.
+            if (leadsIn && (c === start.cell || c === goal.cell) && (c === at.cell || c === cell) && ends.has(c)) continue
+            const a = low0 + by * f.from, b = low0 + by * f.to, low = Math.min(a, b)
+            let m = need(c) + more
+            if (crosses) { const high = Math.max(a, b); for (const o of crossed.get(c) ?? []) if (low < o.high + COASTER_CLEAR.track && high > o.low - COASTER_CLEAR.track) m = Math.max(m, o.high + COASTER_CLEAR.track) }
             if (low < m - 0.2) { ok = false; break }
           }
-          for (const f of ok ? besidesUnder(s.at.way, shape) : []) {
-            const y = metresOf(s.at.up), by = metresOf(up) - y
-            if (Math.min(y + by * f.from, y + by * f.to) < besideM(park, cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy), own)) { ok = false; break }
+          if (ok) for (const f of p.sides) if (Math.min(low0 + by * f.from, low0 + by * f.to) < lean(cellOf(x + f.dx, y + f.dy))) { ok = false; break }
+          if (ok && crosses) for (const f of p.corners) {
+            const a = low0 + by * f.from, b = low0 + by * f.to, low = Math.min(a, b), high = Math.max(a, b)
+            if ((crossed.get(cornerAt(x + f.dx, y + f.dy)) ?? []).some((o) => low < o.high + COASTER_CLEAR.track && high > o.low - COASTER_CLEAR.track)) { ok = false; break }
           }
-          for (const f of ok ? cornersUnder(s.at.way, shape) : []) {
-            const y = metresOf(s.at.up), by = metresOf(up) - y, a = y + by * f.from, b = y + by * f.to, low = Math.min(a, b), high = Math.max(a, b)
-            if ((crossed.get(cornerAt(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy)) ?? []).some((x) => low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track)) { ok = false; break }
-          }
-          if (ok || up >= s.at.up + rise || exact) break
+          if (ok || up >= at.up + rise || exact) break
           up++
         }
         if (!ok || (exact && up !== aim)) continue
-        for (const f of foot) { const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy); bare = park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own) ? 0 : bare + (f.to - f.from) * long }
+        for (const f of foot) { const c = cellOf(x + f.dx, y + f.dy); bare = kind[c] === KIND.free || (own >= 0 && owner[c] === own) ? 0 : bare + (f.to - f.from) * long }
         if (bare > COASTER.post - 0.3) continue
-        const cost = s.cost - heur(s.at.cell) + long + WEIGHS.piece + (shape.by === 2 || shape.by === -2 ? (long < 2 ? WEIGHS.tight : WEIGHS.curve) : 0) + WEIGHS.high * up * long + heur(flat.cell)
-        const key = (flat.cell * 8 + flat.way) * 12 + up, known = best.get(key)
+        const cost = s.cost - here + long + WEIGHS.piece + (p.by === 2 || p.by === -2 ? (long < 2 ? WEIGHS.tight : WEIGHS.curve) : 0) + WEIGHS.high * up * long + heur(px, py)
+        const key = (cell * 8 + p.to) * UPS + up, known = best[key]
         if (known && known.cost <= cost + 1e-9) continue
         if (known) known.done = true
-        const next: Step = { at: { ...flat, up }, cost, bare, was: s, done: false }
-        best.set(key, next)
+        const next: Step = { at: { cell, way: p.to, up }, cost, bare, was: s, done: false }
+        best[key] = next
         push(next)
       }
     }
