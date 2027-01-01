@@ -228,8 +228,8 @@ if (args.includes('--sheet')) {
     const builds = Object.keys(by), steps = [...new Set(builds.flatMap((b) => by[b]!.map((s) => s.name)))]
     for (const s of steps) for (const b of builds) { const f = by[b]!.find((x) => x.name === s)?.file; cells.push('-label', `${b}: ${name}, ${s}`, f ? join(out, f) : 'xc:#333[300x120]') }
   }
-  for (let i = 0, n = 1; i < cells.length; i += 24, n++) spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '15', ...cells.slice(i, i + 24), '-tile', '4x', '-geometry', '460x400>+8+8', '-quality', '86', join(out, `sheet-${n}.jpg`)])
-  console.log(`${cells.length / 3} pictures on ${Math.ceil(cells.length / 24)} sheets`)
+  for (let i = 0, n = 1; i < cells.length; i += 48, n++) spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '15', ...cells.slice(i, i + 48), '-tile', '4x', '-geometry', '400x330>+8+8', '-quality', '86', join(out, `sheet-${n}.jpg`)])
+  console.log(`${cells.length / 3} pictures on ${Math.ceil(cells.length / 48)} sheets`)
 } else {
   const only = flag('only')[0]?.split(','), names = Object.keys(CASES).filter((n) => !only || only.includes(n)), builds = flag('dist').map((d) => d.split('=') as [string, string])
   if (names.includes('coaster')) process.env.NEAR = JSON.stringify(nearCoaster())
