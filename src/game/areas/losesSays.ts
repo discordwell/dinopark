@@ -39,6 +39,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
     case 'danger': return LOSES_SAYS.danger(a.rating)
     case 'nests': return nestsSay(a, t.id)
+    case 'trail': return SAY.crosses(Math.max(1, Math.round(l.guests)))
     case 'hungry': return fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === t.id)!, false).text.replace(/\.$/, '')
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)

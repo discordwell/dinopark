@@ -25,6 +25,8 @@ export type LosesWhy =
   | 'danger' | 'safe'
   /** It sees two that would lay, or the babies. */
   | 'nests'
+  /** The riding trail is crossed by what leads to it, and fewer ride. */
+  | 'trail'
   /** Its guests sleep far away. */
   | 'road'
   /** No more can come than do, whatever there is to see. */
@@ -61,6 +63,7 @@ export function lostBy(isle: Isle, thing: Holding): readonly Loses[] {
     for (const p of was.ranges) add('kind', ((is.ranges.find((x) => x.range.id === p.range.id)?.wanted ?? 0) - p.wanted) * k, { area, kind: 'range', id: p.range.id })
     add('kind', (sum(is.decks) - sum(was.decks)) * k, { area, kind: 'net', id: 0 })
     if (pairsOf(is) > pairsOf(was) || was.brood?.watched !== is.brood?.watched) add('nests', (sum(is.rail) - sum(was.rail)) * k)
+    add('trail', (is.riders - was.riders) * k)
     add(is.rating > was.rating ? 'danger' : 'safe', was.wanted * (is.comfort / was.comfort - 1))
     if (was.road > 0) add('road', was.wanted * (is.road / was.road - 1))
   }
