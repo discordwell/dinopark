@@ -12,6 +12,8 @@ import { deserialize, serialize } from 'node:v8'
 import { keepPlaysBy } from '../core/playsBy.ts'
 
 const ROOT = join(import.meta.dirname, '../..'), KEPT = join(ROOT, 'node_modules/.cache/plays')
+/** Where the rules' code lies: whatever of ours a file of src/core comes to by its imports is in one of these. */
+export const RULES = ['src/core', 'src/contract', 'src/level', 'src/testing'] as const
 /** Days a game is kept that nobody asks for any more. */
 const DAYS = 2
 
@@ -20,7 +22,7 @@ let rules: string | null = null
 function rulesNow(): string {
   if (rules !== null) return rules
   const sum = createHash('sha1').update(process.version)
-  for (const dir of ['src/core', 'src/contract']) for (const name of (readdirSync(join(ROOT, dir), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort()) sum.update(name).update(readFileSync(join(ROOT, dir, name)))
+  for (const dir of RULES) for (const name of (readdirSync(join(ROOT, dir), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort()) sum.update(name).update(readFileSync(join(ROOT, dir, name)))
   rules = sum.digest('hex').slice(0, 16)
   const old = Date.now() - DAYS * 86_400_000
   for (const of of existsSync(KEPT) ? readdirSync(KEPT) : []) if (of !== rules && statSync(join(KEPT, of)).mtimeMs < old) rmSync(join(KEPT, of), { recursive: true, force: true })
