@@ -112,6 +112,20 @@ describe('R436: he wakes at the last thing he came to', () => {
     expect(gunRounds(again({ ...poor, breach: { ...poor.breach, arrived: nightNow(poor.breach) } })).revolver).toBe(0)
   })
 
+  it('the gun in his hand is the one that has rounds, if either has (2027-01-01: the empty rifle in it and six in the revolver, and 484 seconds as one without a round)', () => {
+    const start = road(seeds[0]!), line = start.level.road!.lines[0]!, far = pointAlong(line, 60).at
+    const arms = (gun: 'rifle' | 'pistol', rounds: number, other: number | undefined): BreachAct => {
+      const act = { ...start, breach: { ...start.breach, armed: true, rounds, hands: { ...start.breach.hands!, loose: 0 }, mapNight: { ...start.breach.mapNight!, gun, ...(other === undefined ? {} : { holstered: { gun: gun === 'rifle' ? 'pistol' as const : 'rifle' as const, rounds: other } }) } } }
+      return { ...act, breach: { ...act.breach, arrived: nightNow(act.breach) } }
+    }
+    for (const [gun, rounds, other, has] of [['rifle', 0, 6, 'pistol'], ['pistol', 0, 3, 'rifle'], ['rifle', 2, 6, 'rifle'], ['pistol', 4, 0, 'pistol']] as const) {
+      const woke = dies(arms(gun, rounds, other), far).breach
+      expect(woke.mapNight!.gun, `${gun} with ${rounds}, the other with ${other}`).toBe(has)
+      expect(woke.rounds).toBeGreaterThan(0)
+      expect(gunRounds(woke).revolver + gunRounds(woke).rifle!).toBe(rounds + other)
+    }
+  })
+
   it('fallen within a few steps of it, or twice at one place, he wakes one thing further back, and in the end at the gate', () => {
     const seed = seeds.find((s) => { const f = road(s).level.finds!; return f.length > 1 && distance(f[0]!.at, f[1]!.at) > 70 })!, start = road(seed), [first, second] = start.level.finds!
     const both = visits(visits(start, first!.at), second!.at), fell = second!.at

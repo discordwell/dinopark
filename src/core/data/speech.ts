@@ -36,7 +36,8 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.locked': { by: 'you', text: LOCKDOWN.draftRoomsAtTheGate },
   // The coordinating session's branch's, 2026-12-22: what the screen said without words, said under the breath.
   'you.wreck': { by: 'you', text: 'No. No, no, no.' },
-  'you.hurt': { by: 'you', text: 'One more like that and I am dead. A station. Somewhere with a light on.' },
+  // The coordinating session, 2027-01-01: it ends after its first sentence, and nothing takes the place of the rest ("A station. Somewhere with a light on."): the landing has none, and two of four went looking for a light.
+  'you.hurt': { by: 'you', text: 'One more like that and I am dead.' },
   'you.one': { by: 'you', text: "That's one." },
   'you.two': { by: 'you', text: 'Two.' },
   'you.three': { by: 'you', text: 'Three.' },
