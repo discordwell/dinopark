@@ -78,7 +78,9 @@ export interface LandTunnelDoor { readonly pen: PenId; readonly cell: SiteCell; 
 export interface LandTunnelMouth { readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number; readonly long: number }
 /** An iron grate over one, in the ground above: its middle, how high the ground lies there and the floor under it, and whether its longer side goes north and south. */
 export interface LandGrate { readonly cell: SiteCell; readonly at: Vec2; readonly northSouth: boolean; readonly top: number; readonly floor: number }
-export interface LandBelow { readonly tunnels: readonly LandTunnel[]; readonly grates: readonly LandGrate[]; readonly walls: readonly LandTunnelWall[]; readonly doors: readonly LandTunnelDoor[]; readonly mouths: readonly LandTunnelMouth[] }
+/** The door of a keepers' hall in the wall of one: the middle of the doorway in that wall, the unit step out of it into the tunnel, half the opening in the wall and its sill. */
+export interface LandHallDoor { readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
+export interface LandBelow { readonly tunnels: readonly LandTunnel[]; readonly grates: readonly LandGrate[]; readonly walls: readonly LandTunnelWall[]; readonly doors: readonly LandTunnelDoor[]; readonly mouths: readonly LandTunnelMouth[]; /** Absent: none, or a night from before 2027-01-01, whose walls ran on through them. */ readonly halls?: readonly LandHallDoor[] }
 
 /** Where one layer passes over the other, along the line `a` to `b`, `half` to each side: a footbridge, walked on at `upper` and walked under. */
 export interface LandCrossing {

@@ -1,7 +1,10 @@
 import { Cut, PI, clamp, define, instance, tile, type V } from '../kit.ts'
 import type { Light } from '../press.ts'
 import { K, plateOf, streak } from '../keeper.ts'
-import { ROOM_ART } from '../../../../core/data/roomArt.ts'
+import type { AssetInstance } from '../../../../contract/assets.ts'
+import type { Press } from '../ink.ts'
+import { LAND } from '../../../../core/data/land.ts'
+import { LOW_DOOR, ROOM_ART } from '../../../../core/data/roomArt.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
 // its coaming, the leaf behind it with its six dogs and a push plate on either side (R447; till then a wheel), which goes up into the wall over the way once the plate is full of light (`hold` 0 to 1; till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
@@ -26,7 +29,47 @@ const way = (by: number, z: number): V[] => {
   const [w, h, c] = [WIDE + by, HIGH + by, CUT + by * 0.4]
   return [[-w, 0, z], [-w, h - c, z], [-w + c, h, z], [w - c, h, z], [w, h - c, z], [w, 0, z]]
 }
+/**
+ * 2027-01-01, the one in the wall of a tunnel (variant LOW_DOOR), +Z to the tunnel: as low as that is, in an opening LAND.tunnel.hall to either side (land/place/below.ts withHalls), its rim, its leaf and the plate for a hand all under that ceiling. Till then the tall one stood
+ * there behind the wall, its board and its lamp over the ceiling, and one saw concrete.
+ */
+function low(press: Press): AssetInstance {
+  const m = new Cut(press), [w, h, c, half] = [1.02, 1.92, 0.24, LAND.tunnel.hall + 0.06], HAND = LOW_DOOR.plate
+  const round = (by: number, z: number): V[] => [[-w - by, 0, z], [-w - by, h + by - c, z], [-w - by + c, h + by, z], [w + by - c, h + by, z], [w + by, h + by - c, z], [w + by, 0, z]]
+  const face: V[] = [[-half, 0, 0.05], [-half, h - c, 0.05], [-half, LAND.tunnel.high, 0.05], [half, LAND.tunnel.high, 0.05], [half, h - c, 0.05], [half, 0, 0.05]]
+  for (let i = 1; i < 6; i++) {
+    const [a, b, d, e] = [round(0.11, 0.05), round(0, 0.16), round(0.11, 0.16), round(0, -0.34)]
+    m.surface = tile.armour
+    m.quad(K.green, a[i - 1]!, a[i]!, face[i]!, face[i - 1]!)
+    m.quad(K.steel, b[i - 1]!, b[i]!, e[i]!, e[i - 1]!)
+    // The coaming, proud of the wall, in the ochre of the tall one's.
+    m.surface = tile.enamel
+    m.quad(K.ochre, b[i - 1]!, b[i]!, d[i]!, d[i - 1]!)
+    m.quad(K.iron, d[i - 1]!, d[i]!, a[i]!, a[i - 1]!)
+  }
+  for (const s of [-1, 1]) m.box(K.iron, s * (half - 0.04), LAND.tunnel.high / 2, 0.07, 0.08, LAND.tunnel.high, 0.08)
+  m.box(K.steel, 0, 0.035, 0, 2 * w, 0.07, 0.4)
+  const root = m.finish(false), l = new Cut(press), slab = round(-0.02, 0)
+  l.surface = tile.armour
+  for (let i = 1; i < 5; i++) l.tri(K.steel, slab[0]!, slab[i]!, slab[i + 1]!)
+  l.surface = tile.enamel
+  for (const y of [0.24, 1.08]) l.box(K.iron, 0, y, 0.02, 2 * w - 0.12, 0.08, 0.04)
+  for (const s of [-1, 1]) for (const y of [0.24, 1.08]) l.box(K.ochre, s * (w - 0.2), y, 0.04, 0.2, 0.08, 0.05)
+  l.surface = tile.armour
+  l.box(K.bright, 0, HAND, 0.02, ACROSS + 0.05, TALL + 0.05, 0.05)
+  l.surface = tile.interlock
+  l.panel('#5fae94', 0, HAND, 0.05, ACROSS, TALL)
+  l.at([0, HAND, 0], 0, () => handOn(l, 0.058))
+  const leaf = l.finish(false)
+  leaf.position.set(0, 0, -0.12)
+  root.add(leaf)
+  const a = instance(root, { open: 1, hold: 1 }, (clip, t) => { const k = clip === 'open' ? clamp(t) : 0; leaf.position.y = h * k * k * (3 - 2 * k); leaf.visible = k < 0.99 })
+  a.setPose('open', 0)
+  return a
+}
+
 export default define('keeper.door', (press, variant) => {
+  if (variant === LOW_DOOR.variant) return low(press)
   const plate = Math.floor(variant / 10) % 10, out = variant % 2 === 1, bolted = variant % 10 >= 2
   const m = new Cut(press)
   const inner = way(0, -0.2)
@@ -119,4 +162,4 @@ export default define('keeper.door', (press, variant) => {
   })
   a.setPose('open', 0)
   return a
-}, (_clip, _t, variant) => [...(variant % 2 === 1 ? [] : [[0, 4.2, 0.9, 3, undefined, 'sodium'] as Light]), ...(variant % 10 >= 2 ? [[0, 2.77, 0.5, -1.4] as Light] : [])])
+}, (_clip, _t, variant) => variant === LOW_DOOR.variant ? [] : [...(variant % 2 === 1 ? [] : [[0, 4.2, 0.9, 3, undefined, 'sodium'] as Light]), ...(variant % 10 >= 2 ? [[0, 2.77, 0.5, -1.4] as Light] : [])])

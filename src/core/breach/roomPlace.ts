@@ -135,6 +135,8 @@ export function beforeDoor(level: BreachLevel, w: HallWay): number | undefined {
   const { x, z } = w.door.before, below = floorBelow(level.land?.below, x, z)
   return below ?? groundAt(level, w.door.before)
 }
+/** Whether a way's door stands in the wall of one of his tunnels. */
+export const inHisTunnel = (level: Pick<BreachLevel, 'land'>, { door: { before } }: HallWay): boolean => floorBelow(level.land?.below, before.x, before.z) !== undefined
 const deeper = new WeakMap<RoomLevel, number>()
 /** How much lower than ROOM.floorDepthMetres a hall and its passages lie: as far as the lowest of its doors. */
 export function depthUnder(level: BreachLevel, room: RoomLevel): number {
@@ -395,11 +397,21 @@ type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
 const onSill = (level: BreachLevel, you: You, sill: number): boolean => level.heights === undefined || Math.abs((you.feet ?? groundAt(level, you.at)) - sill) < SILL
 const SILL = 1.6
 
+/** Whether a wall of his tunnels stands between him and a door, up to a hand before that: till 2027-01-01 a hand went out through the concrete to a round door behind it ("my hand reaching at a bare wall"). */
+function walledOff(level: BreachLevel, you: You, door: Vec2): boolean {
+  const dug = level.land?.below, far = distance(you.at, door)
+  if (dug === undefined || far < 0.3) return false
+  // The bars of a ramp as well, or the arch they hang in: the hall's door stands a step behind them.
+  const walls = [...dug.walls, ...dug.mouths.map((m) => ({ a: { x: m.at.x - m.out.z * m.half, z: m.at.z + m.out.x * m.half }, b: { x: m.at.x + m.out.z * m.half, z: m.at.z - m.out.x * m.half }, from: m.y - 0.5, to: m.y + 3 }))]
+  const y = (you.feet ?? groundAt(level, you.at)) + PLAYER.eyeHeight / 2, to = add(door, scale(sub(you.at, door), 0.15 / far)), side = (a: Vec2, b: Vec2, p: Vec2): number => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
+  return walls.some(({ a, b, from, to: top }) => from < y && top > y && side(a, b, you.at) * side(a, b, to) < 0 && side(you.at, to, a) * side(you.at, to, b) < 0)
+}
+
 /** The hall's door you stand at, or whose stair you stand at the foot of; null with none. */
 export function wayAt(level: BreachLevel, player: You): WayAt | null {
   if (aloft(level, player)) return null
   const below = wayOf(level, player.underground)
-  const near = waysIn(level).filter((x) => (below === null ? player.underground === null && distance(player.at, x.w.door.at) <= ROOM.wheelReachMetres && onSill(level, player, beforeDoor(level, x.w) ?? 0) : x.zone === below.zone && distance(player.at, x.w.at) <= ROOM.reachMetres))
+  const near = waysIn(level).filter((x) => (below === null ? player.underground === null && distance(player.at, x.w.door.at) <= ROOM.wheelReachMetres && onSill(level, player, beforeDoor(level, x.w) ?? 0) && !walledOff(level, player, x.w.door.at) : x.zone === below.zone && distance(player.at, x.w.at) <= ROOM.reachMetres))
   const off = (x: WayAt): number => distance(player.at, below === null ? x.w.door.at : x.w.at)
   return near.sort((a, b) => off(a) - off(b))[0] ?? null
 }
@@ -413,7 +425,7 @@ export const standsOpen = (h: Pick<PenNight, 'pen' | 'hold' | 'comesUp'>, rooms:
 /** The open round door of an empty pen that he stands at in his tunnel, or on its stair: he can shut it. Null: at none, or he is out by it. */
 export function openDoorAt(level: BreachLevel, player: You, rooms: Pick<RoomsNight, 'closed'> | undefined): PenAt | null {
   if (player.underground !== null || !inATunnel(level, player)) return null
-  return pensIn(level).find(({ h }) => standsOpen(h, rooms) && distance(player.at, h.gate.at) <= KEEPER_GATE.reachMetres && onSill(level, player, sillOf(level, h)) && dot(sub(player.at, h.gate.at), forward(h.gate.facing)) * dot(sub(h.gate.outside, h.gate.at), forward(h.gate.facing)) > 0) ?? null
+  return pensIn(level).find(({ h }) => standsOpen(h, rooms) && distance(player.at, h.gate.at) <= KEEPER_GATE.reachMetres && !walledOff(level, player, h.gate.at) && onSill(level, player, sillOf(level, h)) && dot(sub(player.at, h.gate.at), forward(h.gate.facing)) * dot(sub(h.gate.outside, h.gate.at), forward(h.gate.facing)) > 0) ?? null
 }
 
 /** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stand open, the small door too; a broken fence has no gate). */
@@ -421,7 +433,7 @@ export function gateAt(level: BreachLevel, player: You, rooms?: Pick<RoomsNight,
   if (player.underground !== null || aloft(level, player)) return null
   const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
-    const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
+    const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres && !walledOff(level, player, g.at)
     if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
     if (h.front !== undefined && h.hold !== 'out' && near(h.front) && !under) return { ...x, front: true }
   }

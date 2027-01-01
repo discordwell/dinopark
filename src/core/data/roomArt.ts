@@ -66,3 +66,6 @@ export const FURNITURE = {
 }
 /** What a piece of furniture is put near. */
 export type StandsBy = 'far' | 'lever' | 'bay' | 'bench' | 'mouth'
+
+/** keeper.door in the wall of a tunnel, under its ceiling: its variant, and how high over the floor a hand lies on its plate. */
+export const LOW_DOOR = { variant: 100, plate: 0.72 } as const

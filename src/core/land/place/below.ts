@@ -5,12 +5,12 @@
  * Every square is level round its middle and slopes in its outer half to where the next one begins, down to the lower of the two: under a pen, which is sunk, it lies lower than under a lawn. In a pen's last square the way comes
  * up to its door: straight in where it comes from behind the pen, else past the door along its side and up a stair behind it. At a yard an open ramp goes down to its arch.
  */
-import type { LandBelow, LandGrate, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
+import type { LandBelow, LandGrate, LandHallDoor, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
 import type { LaidByDay, Overhead, TunnelSquare } from '../../../contract/park.ts'
 import { LAND } from '../../data/land.ts'
 import { CELL_WORLD_METRES as M } from '../../data/scale.ts'
-import type { Vec2 } from '../../geom/vec2.ts'
+import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import type { Site, SitePen } from './site.ts'
 import type { Surface } from '../../../level/built.ts'
@@ -152,6 +152,23 @@ function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunn
     }
   }
   return out
+}
+
+/**
+ * The tunnels with the doors of the halls in their walls (`doors`: each doorway's middle and where one stands before it): the wall opens there. Till 2027-01-01 it ran on through every one of them, and two of four players walked by and never knew: the hand lay on concrete.
+ */
+export function withHalls(below: LandBelow, doors: readonly { readonly at: Vec2; readonly before: Vec2 }[]): LandBelow {
+  const halls = doors.flatMap(({ at, before }): LandHallDoor[] => { const y = floorBelow(below, before.x, before.z), d = distance(at, before); return y === undefined || d === 0 ? [] : [{ at, out: { x: (before.x - at.x) / d, z: (before.z - at.z) / d }, half: T.hall, y }] })
+  return halls.length === 0 ? below : { ...below, halls, walls: below.walls.flatMap((w) => halls.reduce<LandTunnelWall[]>((all, h) => all.flatMap((x) => openFor(x, h)), [w])) }
+}
+/** A wall without what of it runs through a doorway. */
+function openFor(w: LandTunnelWall, { at, out, half, y }: LandHallDoor): readonly LandTunnelWall[] {
+  const off = (p: Vec2): number => (p.x - at.x) * out.x + (p.z - at.z) * out.z, along = (p: Vec2): number => (p.z - at.z) * out.x - (p.x - at.x) * out.z
+  if (abs(off(w.a)) > 0.3 || abs(off(w.b)) > 0.3 || w.to < y || w.from > y + T.high) return [w]
+  const [s, e] = [along(w.a), along(w.b)], long = abs(e - s), on = (u: number): Vec2 => { const t = (u - s) / (e - s); return { x: w.a.x + (w.b.x - w.a.x) * t, z: w.a.z + (w.b.z - w.a.z) * t } }
+  if (long < 1e-6 || max(s, e) <= -half || min(s, e) >= half) return [w]
+  const way = e > s ? 1 : -1, near = -half * way, far = half * way
+  return [...((near - s) * way > 0.02 ? [{ ...w, b: on(near) }] : []), ...((e - far) * way > 0.02 ? [{ ...w, a: on(far) }] : [])]
 }
 
 /** Where the lamps hang, under the ceiling: in the middle of each square, or where an iron grate lies there some steps along one of its ways; and one where two squares meet (`joint`). */

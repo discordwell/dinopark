@@ -18,11 +18,11 @@ import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
+import { archAt, atLeaf, beforeDoor, depthUnder, inHisTunnel, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
-import { FURNITURE, ROOM_ART } from '../data/roomArt.ts'
+import { FURNITURE, LOW_DOOR, ROOM_ART } from '../data/roomArt.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
@@ -174,7 +174,7 @@ const BOARD_LAMP = { high: 4.35, out: 0.5 } as const
 function hallDoor(level: BreachLevel, b: BreachState, w: HallWay, zone: number, i: number, key: string): EntityView {
   const move = b.rooms!.move, goes = move !== undefined && (move.kind === 'down' || move.kind === 'up') && move.zone === zone && move.n === i ? moveShare(move, b.tick) : null, t = goes === null ? 0 : move!.kind === 'down' ? goes : 1 - goes, open = goes === null ? 0 : Math.min(1, Math.max(0, 1 - Math.max(0, t - 0.25) / 0.4)) * Math.min(1, t / 0.08)
   const y = beforeDoor(level, w) ?? 0, facing = facingAlong(forward(w.door.facing + Math.PI))
-  return w.own !== undefined ? entity(`${key}:hatch:${i}`, 'keeper.way.mouth', at3(w.door.at, y), { facing, variant: mouthVariant(w), clip: 'open', clipTime: open }) : entity(`${key}:way:${i}`, ART.door, at3(w.door.at, y), { facing, clip: 'open', clipTime: open })
+  return w.own !== undefined ? entity(`${key}:hatch:${i}`, 'keeper.way.mouth', at3(w.door.at, y), { facing, variant: mouthVariant(w), clip: 'open', clipTime: open }) : entity(`${key}:way:${i}`, ART.door, at3(w.door.at, y), { facing, clip: 'open', clipTime: open, ...(inHisTunnel(level, w) ? { variant: LOW_DOOR.variant } : {}) })
 }
 
 /** R402: in an area with a way of its own the lanterns of its pens' gates are out (gate.wicket). */

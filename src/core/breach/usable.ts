@@ -10,6 +10,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
+import { LOW_DOOR } from '../data/roomArt.ts'
 import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { ChairPart } from '../../contract/ownPark.ts'
 import { chairParts, handAt } from './chair.ts'
@@ -27,7 +28,7 @@ import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { archAt, beforeDoor, casingAt, gateAt, gateOf, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
+import { archAt, beforeDoor, casingAt, gateAt, gateOf, inHisTunnel, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { offTheGround } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
@@ -216,7 +217,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   const x = wayAt(level, b.player)
   if (x !== null) {
     const above = b.player.underground === null, at = above ? x.w.door.at : stairAt(x.w)
-    add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + ROOM_LOOK.gateKeyMetres : 0, z: at.z } }, ARM.half.gate, false)
+    add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + (inHisTunnel(level, x.w) ? LOW_DOOR.plate : ROOM_LOOK.gateKeyMetres) : 0, z: at.z } }, ARM.half.gate, false)
   }
   const open = openDoorAt(level, b.player, b.rooms)
   if (open !== null) { const { at: p } = open.h.gate; add({ kind: 'openDoor', x: open, at: { x: p.x, y: sillOf(level, open.h) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
