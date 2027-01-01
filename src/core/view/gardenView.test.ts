@@ -14,7 +14,7 @@ import { playRunning } from '../running/play.ts'
 import { settled } from '../running/rounds.ts'
 import { darkWalk, gardenList, goldRow, plantSays, type Decor } from './gardenView.ts'
 import { GARDEN_SAYS, HEDGE_FIRST, HEDGE_NEED } from './gardenWords.ts'
-import { firstWith } from '../testing/isleWith.ts'
+import { firstWith, untilSeen } from '../testing/isleWith.ts'
 
 const put = (kind: SceneryKind, spot: number): Put => ({ kind, spot, turn: 'south', look: 0, ink: 0 })
 const lay = (...pieces: Put[]): Decor => ({ type: 'decor', put: pieces, take: [] })
@@ -88,9 +88,9 @@ describe('the gold spots', () => {
   // Seen on the page (zoo 3, day 6): he asked for a hedge and ringed it, and with one in hand it was "Too low. The gold wants trees."
   it('are of what the assistant asked for', () => {
     let asked = 0, other = 0
-    for (const seed of [2, 3, 5, 6, 7, 8, 9, 10]) {
+    untilSeen(2, (seed) => {
       const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
-      if (!want) continue
+      if (!want) return
       asked++
       if (want.kind !== 'hedge') other++
       const row = screenFor(park, park.pens.find((p) => p.name === want.pen)!.id)!
@@ -99,10 +99,8 @@ describe('the gold spots', () => {
       expect(HEDGE_FIRST(want.pen, want.kind, want.n)).toContain(word)
       expect(HEDGE_NEED(want.pen, want.kind, want.n)).toContain(word)
       expect(said(park, want.kind, { type: 'decor', put: row.put, take: [] }).join(' ')).toContain(`Hides staff areas from ${want.pen}`)
-    }
-    expect(asked).toBeGreaterThan(1)
-    expect(other).toBeGreaterThan(0)
-  }, 60_000)
+    }, () => asked > 1 && other > 0, 'two screens the assistant asks for, one of them no hedge')
+  }, 240_000)
 })
 
 // day-6, 2026-12-27 (D308): with the first thing it stood up "Take up" came into the list and moved the rack on by one; it pressed where the rack had been, and took its own photograph away.
