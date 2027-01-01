@@ -15,7 +15,7 @@ import { NO_COASTER, aimCoaster, asksHome, cheapestHome, coasterSays, coasterSen
 import { goodCoaster } from '../running/coasterBuilders.ts'
 import { stretchesOf } from '../frontback/coaster.ts'
 
-/** A zoo a scripted player has made, played once however many ask of it: two in three of these tests played the one the test before had. */
+/** A zoo a scripted player has made, played once however many ask of it: eight of these tests ask for five of them. */
 const zoos = new Map<string, FbPark>()
 function zooOf(seed: number, options: NonNullable<Parameters<typeof playRunning>[2]>): FbPark {
   const key = JSON.stringify([seed, options])

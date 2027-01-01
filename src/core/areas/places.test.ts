@@ -23,8 +23,8 @@ describe('what is in hand', () => {
   // breeds-3: $7.4M for the yard a tip proposed for Ember, and its own lane ran through the only ground she fitted; "Something stands in the way", about sixty times.
   it('has a place where it stands as it is said, or one click that makes one, or a zone that has one, in every zone of a full island; and where it is said to have none, it has none: an animal on the whole island, a house in its zone', () => {
     const said = { place: 0, one: 0, elsewhere: 0, nowhere: 0 }
-    // Island after island till all four have come up: with tunnels everything found a place on island 3 (2026-12-31).
-    for (let n = 1; n < 9 && Object.values(said).includes(0); n++) {
+    // Island after island till all four have come up: with tunnels everything found a place on island 3 (2026-12-31). From the second on, where the last of them was found.
+    for (let n = 2; n < 10 && Object.values(said).includes(0); n++) {
       const { isle } = playIsle(n, landingZoo(n), 'sensible', 12, { breeds: 'goal' })
       /** Whether any corner would do for it: of the whole island for an animal, of its zone for a yard or a station, which serve no other ("No room for a keeper yard here."). */
       const anywhere = (hand: InHand, eats: boolean, here: HeartId): boolean => isle.areas.filter((a) => !hand.kind || a.id === here).some((a) => TURNS.some((turn) => fitCorners(a, hand.part, turn).some((corner) => {

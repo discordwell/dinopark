@@ -14,7 +14,7 @@ import { createMoneyTable } from './moneyTable.ts'
 
 let isle: Isle
 /** One on which an animal takes the guests of another of its kind. */
-beforeAll(() => { isle = firstWith(2, (n) => { const on = playIsle(n, landingZoo(n), 'squares', 11, { keepers: 'tunnel' }).isle, seek = createLosesSeek(() => 0); return eachBrings(on).some((b) => b.kind === 'pen' && losesMoney(b) && /^Takes guests from \w+: same kind\. Move /.test(seek.of(on, b)?.says ?? '')) ? on : null }) }, 240_000)
+beforeAll(() => { isle = firstWith(11, (n) => { const on = playIsle(n, landingZoo(n), 'squares', 11, { keepers: 'tunnel' }).isle, seek = createLosesSeek(() => 0); return eachBrings(on).some((b) => b.kind === 'pen' && losesMoney(b) && /^Takes guests from \w+: same kind\. Move /.test(seek.of(on, b)?.says ?? '')) ? on : null }) }, 240_000)
 
 it('says on its row and on its card why one that is of the same kind as another loses money and what helps, and the card does it', () => {
   // A clock that stands: all of the search at once.

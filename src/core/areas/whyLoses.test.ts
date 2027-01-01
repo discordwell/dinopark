@@ -17,10 +17,10 @@ const animalOf = (isle: Isle, t: Pick<Holding, 'area' | 'id'>) => areaOf(isle, t
 /** One that loses money above all because its kind stands in another zone as well, and the one there it takes them from. */
 const twiceThere = (isle: Isle) => eachBrings(isle).filter(losesMoney).flatMap((b) => { const [why] = b.kind === 'pen' ? lostBy(isle, b) : [], other = why?.why === 'kind' && why.whom && why.whom.area !== b.area ? animalOf(isle, why.whom) : undefined; return other ? [{ isle, b, other }] : [] })[0]
 const isles: Isle[] = []
-// Island after island till there is enough to ask: of 20 animals that lose money on islands 1 to 12 nine do for that reason (2026-12-31).
+// Island after island till there is enough to ask. It begins where that was found last, which spares the time and no more: from island 2 on it played eleven, for none before the twelfth has one that loses to its kind in another zone (2027-01-01).
 beforeAll(() => {
   const enough = (): boolean => isles.flatMap((i) => eachBrings(i).filter((b) => losesMoney(b) && (b.kind === 'pen' || b.kind === 'resort'))).length > 7 && isles.some(twiceThere) && isles.some((i) => i.areas.some((a) => a.resorts.some((r) => !r.given && hurtBy(i, { area: a.id, kind: 'resort', id: r.id }))))
-  for (let n = 2; n < 26 && !enough(); n++) isles.push(playIsle(n, landingZoo(n), 'squares', n % 3 ? 11 : 22, { keepers: 'tunnel' }).isle)
+  for (let n = 12; n < 36 && !enough(); n++) isles.push(playIsle(n, landingZoo(n), 'squares', n % 3 ? 11 : 22, { keepers: 'tunnel' }).isle)
 }, 240_000)
 
 it('says of one whose kind stands elsewhere too whom it takes guests from, and what brings more than selling it', () => {
