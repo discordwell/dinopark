@@ -3,14 +3,16 @@
  * gold, and what it costs is said, so that nobody hunts for it (zoo-1: "about twenty places" for a dilophosaurus, days 5 to 7).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { LINE as GONDOLA } from '../data/gondola.ts'
 import { lifted, withLanesToCome, type Action } from '../frontback/actions.ts'
+import { stationBy } from '../frontback/lineAct.ts'
 import { preview } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
 import { foodSteps } from '../frontback/facing.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { TURNS, cellOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, cellOf, openTo, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
@@ -118,6 +120,24 @@ export function moveSpot(park: FbPark, id: number): GoodSpot | null {
     of.set(id, (out = spot?.fed && spot.clear && spot.corner !== pen!.corner ? spot : null))
   }
   return out
+}
+
+const spares = new WeakMap<FbPark, Map<number, 'gondola' | 'move' | null>>()
+/** From so much larger a share of its guests the walk to a pen counts as shorter. */
+const NEARER = 0.05
+/**
+ * What spares a pen's guests a walk that is too far for many: a gondola's station by it where one fits, else other ground for it that more of them can walk to; null: neither, and it is said and is no button. The best ground for a pen is where
+ * it is fed and sees no staff areas, and may be as far off: one in zoo 3 was to be moved for the walk, and as many turned back (2027-01-01).
+ */
+export function farEnds(park: FbPark, id: number): 'gondola' | 'move' | null {
+  const of = spares.get(park) ?? new Map<number, 'gondola' | 'move' | null>()
+  spares.set(park, of)
+  if (!of.has(id)) of.set(id, openTo(park) >= GONDOLA.round && stationBy(park, id) ? 'gondola' : movedNearer(park, id) ? 'move' : null)
+  return of.get(id)!
+}
+function movedNearer(park: FbPark, id: number): boolean {
+  const at = moveSpot(park, id), there = at && heldThere(richOf(park), { kind: 'moving', id, hand: true }, at.corner, at.turn).preview
+  return there?.ok === true && walkTo(there.after, id) > walkTo(park, id) + NEARER
 }
 
 /**

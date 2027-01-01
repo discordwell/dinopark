@@ -28,7 +28,7 @@ function pull(park: FbPark, points: readonly number[], into: ReturnType<typeof r
   for (const c of points) line = drawTo(line, { i: xOf(c), j: yOf(c) })
   into.pulls++
   const plan = layPlan({ ...park, cashM: 1e4 }, 'path', line.map(({ i, j }) => cellOf(i, j)))
-  if (!plan || (plan.action.type === 'walk' && !plan.action.put.length)) { if (plan?.lines.some((l) => l.bad)) into.said++; into.nothing++; if (process.argv.includes('--why')) console.log(`NOTHING ${where} ${into === rows.anywhere ? 'anywhere' : 'along'} ${points.map((c) => `${xOf(c)},${yOf(c)}`).join(' ')}`) }
+  if (!plan || (plan.action.type === 'walk' && !plan.action.put.length)) { if (plan?.lines.some((l) => l.bad)) into.said++; into.nothing++; if (process.argv.includes('--why')) console.log(`NOTHING ${plan?.lines.find((l) => l.bad)?.text ?? 'AND NOTHING SAID'}: ${where} ${into === rows.anywhere ? 'anywhere' : 'along'} ${points.map((c) => `${xOf(c)},${yOf(c)}`).join(' ')}`) }
   if (!plan?.out.ok) return
   const after = plan.out.park, masks = pathMasks(after), over = plan.cells.filter((c) => isLane(park.kind[c]!)), bridges = bridgesOf(after)
   const along = over.filter((c) => (joinMask(c, (n) => isLane(after.kind[n]!)) & ~masks.get(c)!) === 0)

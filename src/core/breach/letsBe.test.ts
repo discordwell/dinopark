@@ -15,6 +15,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { within } from './roomPlace.ts'
+import { trunkOf } from './shoulder.ts'
 import { layLeg } from '../journey/legs.ts'
 import { firstWith, legInto } from '../testing/isleWith.ts'
 import { tickOf } from '../ids.ts'
@@ -66,7 +67,8 @@ describe('a great grazer in its own pen', () => {
       const it = act.breach.actors[a.id]!, turn = it.facing - yawTo(it.at, act.breach.player.at)
       expect(it.penned).toBe('listens')
       expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))).toBeLessThan(0.3)
-      expect(distance(it.at, h.gate.inside)).toBeGreaterThan(1.8 * LETS_BE.clear)
+      // So far its trunk is off his way, and the gate is the end of that.
+      expect(distance(it.at, h.gate.inside)).toBeGreaterThanOrEqual(LETS_BE.clear + trunkOf(a.kind)!.wide)
     }
     expect(twice).toBeGreaterThan(0)
   }, 120_000)

@@ -19,7 +19,7 @@ import { stairsIn } from './stairs.ts'
 function morning(): { readonly run: Run; readonly entities: readonly EntityView[]; readonly world: DrawnWorld } {
   const { run } = playRunning(101, 'follower', { days: 4 })
   while (run.tick % DAY_TICKS !== 330) tickRun(run)
-  const root = new Group(), entities = fbEntities(run.park).filter((e) => /^(platform|fence|gate|building|station|prop)\./.test(e.asset)).map((e) => ({ ...e, clip: null }))
+  const root = new Group(), entities = fbEntities(run.park).filter((e) => /^(platform|fence|gate|building|station|prop|walk)\./.test(e.asset)).map((e) => ({ ...e, clip: null }))
   createEntityLayer(root, { shareStill: true, instanced: new Set() }).sync(entities)
   const it = footing(root, { x0: 0, z0: 0, x1: 720, z1: 480 })
   let r = it.next()

@@ -138,8 +138,8 @@ test('home, whoever has come up to look for him does not find him while he sits 
 test('from the head of its largest fall he has seen who walks the land and what the huts have left, and his pen has it on the paper; and the second time tonight nobody comes in with him', () => {
   const first = till(away(), (p) => train(p).phase === 'fills', 400), { sighted } = first.act.breach.mapNight!
   expect(sighted?.hunters.length).toBeGreaterThan(1)
-  expect(sighted?.huts.some((h) => h.rounds)).toBe(true)
-  for (const h of sighted!.huts) expect(level.stations.some((x) => x.cell === h.cell)).toBe(true)
+  expect(sighted?.huts.length).toBeGreaterThan(0)
+  for (const h of sighted!.huts) expect(h.rounds, `hut ${h.cell}`).toBe(level.stations.find((x) => x.cell === h.cell)!.rounds > 0)
   expect(train(first).rode).toBe(1)
   // Up, the brakes full again, the bell once more, and in.
   const again = till(press(atCar((b) => thrown({ ...first.act.breach, ...b, coasters: first.act.breach.coasters!, actors: first.act.breach.actors, prowl: first.act.breach.prowl! }))), (p) => train(p).phase === 'fills', 400)

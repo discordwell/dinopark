@@ -7,14 +7,15 @@ import { PAGE_MAX, pageAsks } from './firstPage.ts'
 import { HURRIED, playRunning } from './play.ts'
 import { cashOf, type Run } from './state.ts'
 import { enter, replay, runs, tickRun } from './step.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
-/** A zoo on the morning the paper writes. */
-const { entries } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 })
-const morning = (): Run => {
-  let at = -1
-  playRunning(2, 'optimiser', { pace: HURRIED, days: 9, onTick(run) { if (at < 0 && run.page) at = run.tick } })
-  return replay({ seed: 2, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at })
-}
+/** A zoo on the morning the paper writes, in the month that is the keepers' own. */
+const { seed, entries, at } = firstWith(2, (seed) => {
+  let at = -1, own = false
+  const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, days: 9, onTick(run) { if (at < 0 && run.page) { at = run.tick; own = run.carers?.on === run.park.day + 1 } } })
+  return own ? { seed, entries, at } : null
+}, 24, 'a town\'s paper that asks in the month of the keepers\' own')
+const morning = (): Run => replay({ seed, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at })
 const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofDay(run.tick) < t)) tickRun(run) }
 
 /** On to the post that brings it. */

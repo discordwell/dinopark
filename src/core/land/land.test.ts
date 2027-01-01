@@ -136,8 +136,9 @@ it('a keepers’ gate opens on level ground on all its width', () => {
   for (const { id } of isle.areas.filter((a) => a.id !== 'landing' && a.site.pens.length > 1)) {
     const { level } = legTo(isle, id)
     for (const h of level.rooms!.flatMap((r) => r.pens).filter((x) => x.fence === 'whole')) {
-      const out = scale(sub(onFoot(h).outside, h.gate.inside), 1 / distance(onFoot(h).outside, h.gate.inside))
-      for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(Math.abs(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by))))), `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
+      // As high as it stands itself: the house in a gorge has its pen and its gate 5.4 m down.
+      const out = scale(sub(onFoot(h).outside, h.gate.inside), 1 / distance(onFoot(h).outside, h.gate.inside)), floor = groundAt(level, h.gate.at)
+      for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(Math.abs(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by)))) - floor), `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
     }
   }
 }, 480_000)

@@ -13,6 +13,7 @@ import { LIKED } from '../areas/whyFew.ts'
 import { playRunning } from '../running/play.ts'
 import { firstWith } from '../testing/isleWith.ts'
 import { richOf } from './bestTurn.ts'
+import { heldThere } from './fbView.ts'
 import { fedSays } from './fedSays.ts'
 import { moveSpot } from './goodSpot.ts'
 import { guardSpot } from './guardSpot.ts'
@@ -33,9 +34,10 @@ it('has guards sooner at an animal with the station on its gold place, by as muc
 
 it('spares a pen that is told to move the staff areas, and it is fed there', () => {
   const { rich, pen, spot } = firstWith(3, (n) => { const rich = richOf(zoo(n).park); return reading(rich).pens.filter((p) => p.spoiledBy.length).map((p) => ({ rich, pen: p.pen.id, spot: moveSpot(rich, p.pen.id) })).find((x) => x.spot) as { rich: FbPark; pen: number; spot: NonNullable<ReturnType<typeof moveSpot>> } | undefined ?? null })
-  const out = act(rich, { type: 'move', id: pen, corner: spot.corner, turn: spot.turn })
+  // As the hand sets it down, which has keepers come to it by the better way: moved as it was it went hungry there in a zoo with dearer animals (2027-01-01).
+  const out = heldThere(rich, { kind: 'moving', id: pen, hand: true }, spot.corner, spot.turn).preview
   expect(out.ok).toBe(true)
-  if (out.ok) expect([lackOf(out.park, pen).kept, lackOf(out.park, pen).spoiledBy.length]).toEqual([true, 0])
+  if (out.ok) expect([lackOf(out.after, pen).kept, lackOf(out.after, pen).spoiledBy.length]).toEqual([true, 0])
 }, 240_000)
 
 it('feeds a hungry one by the tunnel its line lays, at the price that stands there', () => {

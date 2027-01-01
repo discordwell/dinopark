@@ -86,6 +86,8 @@ export interface HudHandlers {
   takes(species: SpeciesId): void
   /** And a house, where that is what helps. */
   builds?(house: 'resort' | 'station' | 'planes'): void
+  /** What spares the walk to a pen that is too far (`to` as in `why`): a gondola's station over the ground where it fits by it, or the pen itself for nearer ground. */
+  gondola(to: string): void
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void

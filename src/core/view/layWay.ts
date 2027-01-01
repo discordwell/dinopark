@@ -76,7 +76,7 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
   for (let refused: LayPlan | null = null; ;) {
     lies = lies.slice(0, lies.findLastIndex((c) => !over(c)) + 1)
     const put = lies.filter((c) => !there(c))
-    if (!put.length) return refused ?? (what === 'path' && (pulled.length > 1 || !there(first)) ? nothing(park, pulled, walked ? LAY_SAYS.lies : NO_WHY.path) : null)
+    if (!put.length) return refused ?? (what === 'path' && (pulled.length > 1 || !there(first)) ? nothing(park, pulled, pulled.every(over) ? LAY_SAYS.along : walked ? LAY_SAYS.lies : NO_WHY.path) : null)
     const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : lies.indexOf(out.refusal.cell as number)
     refused = plan(action, out, put)
     if (at < 0 || put[0] === lies[at]) return refused

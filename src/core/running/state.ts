@@ -131,7 +131,7 @@ export interface Keeper {
   readonly id: number
   /** The yard (or the lab) it set out from. */
   readonly yard: number
-  /** Which of the six (ROSTER), once each animal has one of its own (R410): he goes to his own and to nobody else's. */
+  /** Which of the six (ROSTER), once each animal has one of its own (R410): he goes to his own and to nobody else's. Without it somebody of that yard, whom nobody knows by name. */
   readonly who?: number
   /** Lane cells to walk, and the pen fed on reaching each (or -1). */
   route: readonly { readonly cell: number; readonly feeds: number }[]

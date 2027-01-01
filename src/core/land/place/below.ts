@@ -163,7 +163,7 @@ function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunn
  * The tunnels with the doors of the halls in their walls (`doors`: each doorway's middle and where one stands before it): the wall opens there. Till 2027-01-01 it ran on through every one of them, and two of four players walked by and never knew: the hand lay on concrete.
  */
 export function withHalls(below: LandBelow, doors: readonly { readonly at: Vec2; readonly before: Vec2 }[]): LandBelow {
-  const halls = doors.flatMap(({ at, before }): LandHallDoor[] => { const y = floorBelow(below, before.x, before.z), d = distance(at, before); return y === undefined || d === 0 ? [] : [{ at, out: { x: (before.x - at.x) / d, z: (before.z - at.z) / d }, half: T.hall, y }] })
+  const halls = doors.flatMap(({ at, before }): LandHallDoor[] => { const y = floorAtDoor(below, { at, before }), d = distance(at, before); return y === undefined ? [] : [{ at, out: { x: (before.x - at.x) / d, z: (before.z - at.z) / d }, half: T.hall, y }] })
   return halls.length === 0 ? below : { ...below, halls, walls: below.walls.flatMap((w) => halls.reduce<LandTunnelWall[]>((all, h) => all.flatMap((x) => openFor(x, h)), [w])) }
 }
 /** A wall without what of it runs through a doorway. */
@@ -245,6 +245,16 @@ export function floorBelow(below: LandBelow | undefined, x: number, z: number): 
   const c = below === undefined ? null : cellAt(Math.floor(x / M), Math.floor(z / M)), its = c === null ? undefined : piecesIn(below!, c).find(({ min: lo, max: hi }) => x >= lo.x && x <= hi.x && z >= lo.z && z <= hi.z)
   return its === undefined ? undefined : floorOfPiece(its.tunnel, x, z)
 }
+/**
+ * The floor of his tunnel before a hall's door that stands in the wall of one; undefined for a door on the ground, also where a tunnel goes by under it: that goes on behind such a door. By the map alone the nest's own way down was taken for a door
+ * of the tunnel under it: its leaf stood across that, shut, and he who stood before the nest had nothing under his hand (island 26, 2027-01-01).
+ */
+export function floorAtDoor(below: LandBelow | undefined, { at, before }: { readonly at: Vec2; readonly before: Vec2 }): number | undefined {
+  const d = distance(at, before), y = d === 0 ? undefined : floorBelow(below, before.x, before.z), by = BEHIND / d
+  return y === undefined || floorBelow(below, at.x + (at.x - before.x) * by, at.z + (at.z - before.z) * by) !== undefined ? undefined : y
+}
+/** So far behind a door in a tunnel's wall is the earth, metres. */
+const BEHIND = 0.3
 /** The piece of tunnel a place lies in at a height: its floor and its ceiling there. Null: none, or he is over it. */
 export interface Within { readonly tunnel: LandTunnel; readonly floor: number; readonly roof: number }
 const index = new WeakMap<LandBelow, ReadonlyMap<number, readonly { readonly tunnel: LandTunnel; readonly min: Vec2; readonly max: Vec2 }[]>>()

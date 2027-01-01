@@ -7,10 +7,10 @@ import { assetSpec } from '../../../contract/asset-names.ts'
 import type { LandLevel, LandThing } from '../../../contract/land.ts'
 import { ESCAPE } from '../../data/land.ts'
 import { collidersIn, type ColliderSet } from '../../geom/colliders.ts'
-import { atan2 } from '../../geom/exactMath.ts'
+import { atan2, cos, sin } from '../../geom/exactMath.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
-import { alongWay, hash } from '../ground.ts'
+import { alongWay, groundOf, hash, surfaceAt } from '../ground.ts'
 import { outOfCuts, type Cuts } from './cuts.ts'
 import { resampled } from './net.ts'
 import { inside, middleOf, type Site } from './site.ts'
@@ -51,8 +51,11 @@ export function escaped(site: Site, land: LandLevel, cuts: Cuts, solids: Collide
     if (at !== undefined) put('prop.escape', at, 6.28 * roll(at, 6), { variant: 1 })
   }
   beside('walk', 0.9, 0.9, ESCAPE.dropped, ran, (at, u) => put('prop.dropped', at, yaw(u, 3 * roll(at, 7))))
-  /** Whether a stand of his would lie on the ground: on its side it reaches nearly as far about it as it was high, and one by a keepers' road hung with its awning over the drop, a box in the air (outside look at 336, row 11). */
-  const lies = (t: LandThing): boolean => outOfCuts(cuts, t.at) > assetSpec(t.asset).size[1] * 0.9
+  /** Whether a stand of his would lie on the ground: on its side it reaches nearly as far about it as it was high, and one by a keepers' road hung with its awning over the drop, a box in the air (outside look at 336, row 11); nor does one over a river's bank or the edge of the land (islands 5 and 14, 2027-01-01). */
+  const ground = groundOf(land), lies = (t: LandThing): boolean => {
+    const reach = assetSpec(t.asset).size[1] * 0.9, foot = surfaceAt(ground, t.at.x, t.at.z)
+    return outOfCuts(cuts, t.at) > reach && inside(site.bounds, t.at, -reach) && Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8).every((a) => foot - surfaceAt(ground, t.at.x + cos(a) * reach, t.at.z + sin(a) * reach) < ESCAPE.knocked.falls)
+  }
   // Of his stands the nearest to a pen that broke lies where it was knocked over.
   const down = broken.length === 0 ? [] : land.things.filter((t) => t.asset === 'prop.ices' && near(t.at) < ESCAPE.knocked.metres && lies(t)).sort((a, b) => near(a.at) - near(b.at)).slice(0, ESCAPE.knocked.most)
   return [...land.things.map((t) => (down.includes(t) ? { ...t, id: `escape:${t.id}`, asset: 'prop.ices' as const, roll: ESCAPE.knocked.roll, up: ESCAPE.knocked.up } : t)), ...laid]

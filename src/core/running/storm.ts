@@ -34,6 +34,9 @@ export const isStorming = (s: Storm | undefined, tick: number): boolean => s !==
 /** The zone it is told for is closed just now: nobody goes in, and whoever is there goes home. */
 export const isClosed = (s: Storm | undefined, tick: number): boolean => s?.shut === true && tick >= s.on - ticks(STORM.empties) && tick < ends(s)
 
+/** About what closing for it costs from now on, $M, where a month takes so much. */
+export const closingM = (s: Storm, tick: number, monthM: number, where: keyof typeof STORM.takes): number => (monthM * STORM.takes[where] * Math.max(0, ends(s) - Math.max(tick, s.on - ticks(STORM.empties)))) / ticks(STORM.empties + STORM.lasts)
+
 /** Whether a ground has a strong fence that could fail. */
 export const hasCurrent = (h: Pick<Herd, 'park' | 'shut'>): boolean => stirsOf(h.park).some((s) => s.top > 1 && !h.shut(s.pen))
 /** Whoever is most restless on a ground, whatever its fence; the first of all is a quiet one, as without a storm (unrest.ts `owedOf`). */

@@ -114,6 +114,8 @@ export interface SkyReading {
   readonly pens: readonly { readonly id: number; readonly species: SpeciesId }[]
 }
 
+/** Those of its lookouts that nobody comes for: no path reaches them, or they see nothing that another does not. */
+export const idleLookouts = (sky: Pick<SkyReading, 'lookouts'>): readonly LookoutReading[] => sky.lookouts.filter((l) => !l.joined || l.fresh === 0)
 export function readSky(area: Area): SkyReading | null {
   const { sky, site } = area
   if (!sky) return null

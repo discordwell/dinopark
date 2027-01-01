@@ -48,6 +48,8 @@ export interface Hand {
   readonly clears: Ring | null
   /** The team whose card, or whose figure, the pointer is over. */
   readonly over: number | null
+  /** The team is picked, and the pointer is not on the map yet: where the next click would send it. */
+  readonly next?: true
 }
 
 interface Flash { readonly born: number; readonly h: Happening }
@@ -329,9 +331,13 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         line(c, v, [from, ...way])
         c.strokeStyle = LOOK.crew
         c.lineWidth = 2.6 * ui
+        // Dashes that run to the animal: nobody is on his way yet. Of seven newcomers five had guessed that the first click on a card only picks the team (2026-12-31).
+        if (hand.next) { c.setLineDash([9 * ui, 8 * ui]); c.lineDashOffset = -now * 34 * ui }
         c.stroke()
-        if (beast) { ring(c, v, to, 13); c.lineWidth = 3 * ui; c.stroke() } else { ring(c, v, to, reachOf(e, u.arms)); c.fillStyle = rgba(LOOK.crew, 0.1); c.fill(); c.lineWidth = 1.5 * ui; c.stroke() }
-        says(RANK.hand, 'hand', countdown(c, seconds, 21 * ui, ui, LOOK.crew, { word: WILL.guards, solid: true }), beast ? boxAt(onScreen(v, to), sizeOf(beast)) : boxAt(onScreen(v, to), { half: 14 * ui, high: 10 * ui }), { likes: 'under' })
+        c.setLineDash([])
+        c.lineDashOffset = 0
+        if (beast && hand.next) { ring(c, v, to, 14 + 3 * Math.sin(now * 7)); c.lineWidth = 3 * ui; c.stroke() } else if (beast) { ring(c, v, to, 13); c.lineWidth = 3 * ui; c.stroke() } else { ring(c, v, to, reachOf(e, u.arms)); c.fillStyle = rgba(LOOK.crew, 0.1); c.fill(); c.lineWidth = 1.5 * ui; c.stroke() }
+        if (!hand.next) says(RANK.hand, 'hand', countdown(c, seconds, 21 * ui, ui, LOOK.crew, { word: WILL.guards, solid: true }), beast ? boxAt(onScreen(v, to), sizeOf(beast)) : boxAt(onScreen(v, to), { half: 14 * ui, high: 10 * ui }), { likes: 'under' })
       }
 
       // ---- the figures.

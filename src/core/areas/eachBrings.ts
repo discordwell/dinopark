@@ -44,9 +44,9 @@ function thingsIn(a: Area): Gone[] {
   ]
 }
 
-/** The squares a thing stands on, or is seen from; none for one the zone's ground does not hold. */
+/** The squares a thing stands on, or is seen from; none for one the zone's ground does not hold. Of a net those of the lookout `id`, 0: the first. */
 export function cellsOf(a: Area, kind: HoldingKind, id: number): readonly number[] {
-  const { site } = a, own = kind === 'net' ? a.sky?.lookouts[0]?.id : id
+  const { site } = a, own = kind === 'net' ? id || a.sky?.lookouts[0]?.id : id
   if (kind === 'loop') return a.ride ?? []
   if (kind === 'young') return a.nursery ? squareCells(a.nursery.corner, NURSERY.side) ?? [] : heartOf(a).pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells)
   return Array.from({ length: site.owner.length }, (_, c) => c).filter((c) => site.owner[c] === own)

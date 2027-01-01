@@ -16,8 +16,7 @@ import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
 import { usableOf } from '../breach/usable.ts'
-import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, openDoorAt, opensToHim, penGround, stairAt, standsOpen, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
-import { floorBelow } from '../land/place/below.ts'
+import { archAt, casingAt, gateAt, inHisTunnel, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, openDoorAt, opensToHim, penGround, stairAt, standsOpen, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
 import { holesIn, rimOf } from '../breach/holes.ts'
 import { below as inTunnelNow, spotOf } from '../ground/world.ts'
 import { youSee } from '../ground/sight.ts'
@@ -119,7 +118,7 @@ const STALL_UP_SECONDS = 240
 interface Into { readonly pen?: PenNight; readonly n?: number; readonly way?: HallWay; /** Down the ramp of a yard's arch, once its bars are up. */ readonly arch?: number; readonly at: Vec2 }
 /** Those of a zone, its pens first. */
 function waysInto(level: BreachLevel, zone: number): readonly Into[] {
-  const room = level.rooms![zone]!, inTunnel = (w: HallWay): boolean => floorBelow(level.land?.below, w.door.before.x, w.door.before.z) !== undefined
+  const room = level.rooms![zone]!, inTunnel = (w: HallWay): boolean => inHisTunnel(level, w)
   // The hall's door in his tunnel is come to by the pens' round doors.
   const arches = room.ways.some(inTunnel) ? level.land!.below!.mouths.map((m, arch): Into => ({ arch, at: add(m.at, scale(m.out, m.long + 0.8)) })) : []
   return [...(room.ways.some(inTunnel) ? room.pens.flatMap((pen, n): Into[] => (pen.comesUp === true ? [{ pen, n, at: pen.front?.outside ?? pen.gate.inside }] : [])) : []), ...room.ways.filter((w) => !inTunnel(w)).map((way): Into => ({ way, at: way.own === undefined ? way.door.before : (room.pens.find((h) => h.stall !== undefined)?.gate.outside ?? way.door.before) })), ...arches]

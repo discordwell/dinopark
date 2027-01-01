@@ -6,6 +6,6 @@ import { esc, money } from '../builder/panels.ts'
 
 export const wayPrice = ({ priceM, from }: Way): string => (from ? CARD_WORDS.from(money(priceM)) : money(priceM))
 /** The rest of such a button behind its own `data-action`, from what it does up to its end: `<button data-action="helps" ${wayHtml(w)}</button>`. `whose`: for whom, where two stand together. */
-export const wayHtml = (w: Way, whose = ''): string => `data-does="${w.action}" ${Object.entries(w.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${w.needsM === undefined ? '' : unpaid(w.needsM)}>${esc(`${w.says}${whose && `: ${whose}`}`)}${w.from ? `<small>${esc([w.brings, wayPrice(w)].filter(Boolean).join(', '))}</small>` : ` ${wayPrice(w)}`}`
+export const wayHtml = (w: Way, whose = ''): string => `data-does="${w.action}" ${Object.entries(w.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${w.needsM === undefined ? '' : unpaid(w.needsM)}>${esc(`${w.says}${whose && `: ${whose}`}`)}${w.from || w.brings ? `<small>${esc([w.brings, w.from || w.priceM ? wayPrice(w) : ''].filter(Boolean).join(', '))}</small>` : ` ${wayPrice(w)}`}`
 /** What such a button stands for, read off it as it is pressed. */
 export const wayOf = ({ does, ...data }: { readonly [k: string]: string | undefined }): Pick<Pressed, 'action' | 'data'> => ({ action: does as Pressed['action'], data: data as Pressed['data'] })

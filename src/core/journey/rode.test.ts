@@ -6,17 +6,20 @@ import { expect, it } from 'vitest'
 import { rodeHome, withDeeds } from '../areas/deeds.ts'
 import { saddlesOf } from '../areas/ride.ts'
 import { playIsle } from '../areas/play.ts'
-import { areaOf, type Isle } from '../areas/state.ts'
+import { cutArea } from '../areas/night.ts'
+import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { kindOf } from '../data/areas.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { startJourney } from './areas.ts'
 import { nightDeeds } from './deeds.ts'
 import { leftAs } from './gates.ts'
 import { layLeg, legAfter } from './legs.ts'
 
+/** An island of squares on which somebody rides away, out of stables the night goes through, on the one that is the most menacing there: it was the night's headline as well, and stood in its pen and out on the road (three of twelve, 2027-01-01). */
+const isle = firstWith(4, (n) => { const { isle } = playIsle(n, landingZoo(n), 'squares', 18), { rode, areas } = startJourney(isle); return rode !== undefined && areas.includes(rode.area) && cutArea(isle, rode.area)!.act.level.headline.pen === rode.pen ? isle : null })
+
 it('one of his that the grooms can saddle is gone from its pen in the stables, stands on the road out of them with the saddle on, and is home in the morning', () => {
-  // An island of squares: from 2026-12-27 to 28 nobody rode away on one, for the stables were asked for by their kind (`areaOf(isle, 'stables')`).
-  const isle = [6, 7, 8, 9, 10, 11, 12].map((n) => () => playIsle(n, landingZoo(n), 'squares', 18).isle).reduce<Isle | null>((found, play) => { if (found) return found; const i = play(), { rode, areas } = startJourney(i); return rode !== undefined && areas.includes(rode.area) ? i : null }, null)!
   const j = startJourney(isle), rode = j.rode!, id = rode.area, stables = areaOf(isle, id)!
   expect(kindOf(id)).toBe('stables')
   expect(saddlesOf(stables).pens).toContain(rode.pen)
@@ -37,4 +40,12 @@ it('one of his that the grooms can saddle is gone from its pen in the stables, s
   const card = { fates: [], there: [] }, day = isle.day
   expect(rodeHome(withDeeds(isle, nightDeeds(isle, road, card, day)))).toBeNull()
   expect(rodeHome(withDeeds(isle, nightDeeds(isle, { ...road, rode: { ...rode, met: true } }, card, day)))).toEqual({ area: id, pen: rode.pen, name: rode.name })
+}, 300_000)
+
+it('the one that somebody rode away on is not that zone\'s headline: another is', () => {
+  const j = startJourney(isle), { area, pen } = j.rode!, first = j.areas[0]!
+  const { level, breach } = layLeg(isle, { ...j, seen: first === area ? [area] : [first, area], done: first === area ? [] : [first], leg: { kind: 'area', area } })
+  expect(level.headline.pen).not.toBe(pen)
+  expect(level.animals.some((a) => a.pen === level.headline.pen && a.away !== true)).toBe(true)
+  expect(breach.actors.filter((a) => (a.pen as number | null) === pen)).toEqual([])
 }, 300_000)

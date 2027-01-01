@@ -8,14 +8,15 @@ import { playRunning } from './play.ts'
 import { cashOf } from './state.ts'
 import { enter, tickRun } from './step.ts'
 import { DAY_TICKS } from './clock.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
-/** A zoo in its closing year with coasters, in which he may go. */
-const closing = () => {
-  const { run } = playRunning(5, 'careful', { days: 11, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' })
+/** A zoo in its closing year with coasters, in which he may go, and nothing promised: an animal he has said yes for is fetched and paid as he leaves, and stays fetched. */
+const left = firstWith(5, (seed) => {
+  const { run } = playRunning(seed, 'careful', { days: 11, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' })
   while (run.stage === 'closing' && !mayLeave(run.move!)) for (let i = 0; i < DAY_TICKS; i++) tickRun(run)
-  expect(run.stage).toBe('closing')
-  return run
-}
+  return run.stage === 'closing' && run.park.coasters?.length && run.offer?.taken === undefined ? run : null
+}, 24, 'a closing year with a coaster, leave to go and no animal promised away')
+const closing = (): typeof left => structuredClone(left)
 
 it('he turns round on the farewell page, and the zoo goes on as it stood', () => {
   const run = closing(), was = structuredClone({ month: run.move!.month, said: run.move!.said, cashM: cashOf(run), tick: run.tick })

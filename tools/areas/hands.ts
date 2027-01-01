@@ -370,7 +370,8 @@ await driveBuild(6000, async (page, url) => {
         const was = await view()
         if (await takes('move')) {
           await step(2)
-          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button:not([data-a="buildBest"])')?.click())
+          // Only the button that leads the view to a place: "Build here" beside it sets the animal down (2026-12-31).
+          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button[data-a="showRoom"]')?.click())
           await step(2)
           const there = await view()
           await page.keyboard.press('Escape')
