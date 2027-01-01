@@ -210,7 +210,7 @@ const KEY = 'dinopark.game'
 
 interface Fault { readonly what: string; readonly second: number; readonly leg: string; readonly last: string; readonly kept: string | null }
 interface Leg { readonly leg: string; minutes: number; heap: number; card: Hands.GlCount; wall: number }
-interface Row { readonly night: string; readonly ended: string; readonly minutes: number; readonly wall: number; readonly legs: readonly Leg[]; readonly faults: readonly Fault[]; readonly hurts: number; readonly deaths: number; readonly terminals: number; readonly maps: number; readonly died: string; readonly reloads: number; readonly longest: number; readonly pictures: number; readonly mind: number; readonly page: number; readonly frames: number; readonly slowCard: number; /** Steps that took long and did not when they were played again: the machine's. */ readonly stood: readonly string[] }
+interface Row { readonly night: string; readonly ended: string; readonly minutes: number; readonly wall: number; readonly legs: readonly Leg[]; readonly faults: readonly Fault[]; readonly hurts: number; readonly deaths: number; readonly terminals: number; readonly maps: number; readonly died: string; readonly reloads: number; readonly longest: number; readonly pictures: number; readonly mind: number; readonly page: number; readonly frames: number; readonly slowCard: number; /** Steps that took long and did not when they were played again: the machine's. */ readonly stood: readonly string[]; /** What it asked the server for once it had begun. */ readonly asked: readonly string[] }
 
 /** Broken off: nothing more can come of this page; `Stopped`: as it says itself. */
 class Over extends Error {}
@@ -434,7 +434,7 @@ async function playOne(asked: Asked): Promise<Row> {
   }
   await Promise.race([browser.close(), sleep(10_000)])
   site.close()
-  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard, stood }
+  const row: Row = { night: name, ended, minutes: Math.round(ticks / 180) / 10, wall: Math.round(wall()), legs, faults, hurts, deaths, terminals, maps, died, reloads, longest: Math.round(longest), pictures, mind: Math.round(mindMs / 1000), page: Math.round(pageMs / 1000), frames, slowCard, stood, asked: [...new Set(site.asked.map((q) => q.split('/').pop()!.split('?')[0]!))] }
   writeFileSync(join(dir, 'row.json'), `${JSON.stringify(row)}\n`)
   return row
 }
@@ -513,9 +513,13 @@ const own = join(OUT, `site-${process.pid}`)
 mkdirSync(own)
 for (const f of readdirSync(DIST)) if (!/^look/.test(f)) cpSync(join(DIST, f), join(own, f), { recursive: true, filter: (from) => !/\/assets\/.*\.(png|jpg)$/.test(from) })
 const BYS: readonly By[] = ['cut', 'break'], by = flag('by', 'turns'), players = flag('players', 'sensible').split(','), days = flag('days', '18').split(',').map(Number)
+/** Every island once, each on another of its days and by another builder, then once more on the next: whatever has been played when it is broken off has been everywhere. */
+function rounds(seeds: readonly number[], of: readonly { readonly days: number; readonly player: string }[]): Asked[] {
+  return of.flatMap((_, r) => seeds.map((seed, i) => ({ seed, ...of[(i + r) % of.length]!, by: by === 'turns' ? BYS[(r + Math.floor(i / of.length)) % 2]! : (by as By) })))
+}
 const nights: Asked[] = named.length > 0 ? named.map(askedOf)
   : SHORT ? (['zones', 'begins', 'ends'] as const).map((by): Asked => ({ seed: Number(flag('islands', '1225')), days: days[0]!, player: players[0]!, by }))
-  : seedsOf(flag('islands', '1225')).filter((s) => s !== undefined).flatMap((seed, i) => days.flatMap((d, j) => players.map((player, k) => ({ seed, days: d, player, by: by === 'turns' ? BYS[(i + j + k) % 2]! : (by as By) }))))
+  : rounds(seedsOf(flag('islands', '1225')).filter((x) => x !== undefined), days.flatMap((d) => players.map((player) => ({ days: d, player }))))
 const rows: Row[] = [], passed = [...args.filter((a) => a.startsWith('--') && !/^--(jobs|islands|days|players|by|dist)=/.test(a)), `--dist=${own}`], todo = [...nights], from = Date.now()
 await Promise.all(Array.from({ length: Math.min(todo.length, Number(flag('jobs', String(Math.max(1, Math.floor(availableParallelism() / 2))))) ) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
