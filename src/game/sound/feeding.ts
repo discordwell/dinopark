@@ -201,6 +201,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
           started.push({ ...heldAt('animal.feed', heldHeard(law, e.at, ear)), who: e.key })
         }
         v.sound.move(e.at, ear, now)
+        v.next = Math.max(v.next, now)
         while (v.next < until) {
           const which = draw(rng, v.last)
           v.next += act({ ctx, out: v.sound.input, t: v.next, rng }, which, v.size, v.kind)

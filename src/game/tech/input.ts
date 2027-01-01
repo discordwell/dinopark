@@ -154,7 +154,8 @@ export function createInput(): Input {
       if (sureFor > 0) sureFor--
       if (crouchPressed && crouch !== 'climbs' && crouch !== 'folds') {
         const stays = crouch === 'hides' && down && sureFor === 0
-        crouchFor = stays || (down = !down) === false ? null : 0
+        // Let go again within the same picture (a slow machine): the key is not held, and its next press gets him up.
+        crouchFor = stays || (down = !down) === false || !anyKey(CROUCH_KEYS) ? null : 0
         sureFor = stays ? SURE_TICKS : 0
       } else if (crouchFor !== null) crouchFor++
       let x = held.moveX

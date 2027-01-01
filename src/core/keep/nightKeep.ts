@@ -216,7 +216,9 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   })
   // What went on in passages that are no more is over: a ride, a barrow, what ran over him, a hand on a lid.
   const { move: _move, acts: _acts, ride: _ride, trolleys: _tr, dinner: _d, way: _way, doors: _do, plates: _pl, arm: _arm, last, ...kept_ } = rooms ?? { zones: [] }
-  const { peek: _peek, turns: _turns, lids: _lids, below: _below, ...kept } = kept_ as typeof kept_ & { readonly peek?: unknown; readonly turns?: unknown; readonly lids?: unknown }
+  const { peek: _peek, turns: _turns, lids: _lids, below: _below, arches, ...kept } = kept_ as typeof kept_ & { readonly peek?: unknown; readonly turns?: unknown; readonly lids?: unknown }
+  // Which he has wound up is told by their place: where there is another number of them now it would be another's bars that stand open.
+  const wound = arches !== undefined && arches.length === level.land?.below?.mouths.length ? { arches } : {}
   const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: below(level, was, standing(level, s.player, fresh.player, out), s.player) })
   return goneAgain(level, {
     ...rest, ...lives, ...jobs, player, holding: null, noises: [], party: [], trail: [], companion: fresh.companion,
@@ -227,7 +229,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     // R436: and the things he came to that stand there yet.
     ...(was.reached ? { reached: standYet(level, fresh.jeeps, was.reached).map((r) => ({ ...r, came: cameBy(level, r, fresh.player), snapshot: snapshot(r.snapshot), ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}) })) } : {}),
     ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player, out) } } : {}),
-    ...(zones ? { rooms: { ...kept, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
+    ...(zones ? { rooms: { ...kept, ...wound, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),
     ...(fresh.cables ? { cables: fresh.cables } : {}),
     ...(fresh.coasters ? { coasters: fresh.coasters } : {}),

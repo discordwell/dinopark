@@ -539,7 +539,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           if (tuneHeard !== tuneOn) buses.tune.gain.setTargetAtTime(tuneHeard ? MIX.buses.tune : 0, now, MIX.declick)
           tuneOn = tuneHeard
           // Round five: no tune before the first pen, nor on the morning after until the player acts.
-          if (scene.tune !== false) tune?.play(scene.growth, until)
+          if (scene.tune !== false) tune?.play(scene.growth, now, until)
           break
         // Sound fourteen: the island by day, its own bed and no tune (beds.ts createIslandBed), through the day's bus and echo.
         case 'island':
