@@ -79,7 +79,7 @@ interface Mark { readonly list: List; readonly how: How; readonly what: string; 
 export const MEANT: readonly { readonly list: List; readonly how?: How; readonly what: RegExp; readonly why: string }[] = [
   { list: 'shut', what: /^(plant\.(meadow|rosette|heliconia)|garden\.flowers|ground\.)/, why: 'grass, ferns and flowers: one wades through them, and they hide him' },
   { list: 'shut', what: /^(marker|fx|fp|held)\./, why: 'light and smoke, and what is in his own hands' },
-  { list: 'shut', what: /^(animal|person)\./, why: 'bodies, living and dead: the rules hold him off the living (stopAtBodies), and the dead he steps over' },
+  { list: 'shut', how: 'walk', what: /^(animal|person)\./, why: 'bodies, living and dead: the rules hold him off the living (stopAtBodies), and the dead he steps over' },
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
   { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
@@ -483,7 +483,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // A bank no higher than his waist he gets up on.
       if (hit !== null && !(patch.name(hit.k).startsWith('land') && hit.y < floorAt(w, { x: p.x + d.x * (LOOK.apart * hit.share + 0.35), z: p.z + d.z * (LOOK.apart * hit.share + 0.35) }, y + HEIGHTS.clamber.metres) + 0.2)) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
-        if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
+        if (!MEANT.some((x) => x.list === 'shut' && (x.how ?? 'walk') === 'walk' && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
         // ---- what hangs into his tunnel over his head, that is none of its own
         const over = patch.across(p, to, y + LOOK.knee, Math.min(under.roof, tunnelAt(land?.below, to.x, to.z, y)?.roof ?? Infinity) - 0.12, 0, (k) => foreign(patch, k))
