@@ -63,6 +63,14 @@ export interface HandFrame {
   readonly choice?: Choice | null
 }
 
+/** Whether something the hand says of its click turns on money that has come or gone since the park was read, with `readM` in it: a price of it lies between the two. */
+export function outOfDate(hand: Pick<HandFrame, 'preview' | 'choice'> | null, readM: number, cashM: number): boolean {
+  if (!hand) return false
+  const { preview: pr, choice } = hand, can = (purseM: number) => (m: number): boolean => m <= purseM + 1e-9
+  const all = [pr.ok ? pr.priceM : pr.refusal.code === 'cash' ? pr.refusal.priceM : null, choice?.first?.costs.priceM, choice?.back?.costs.priceM].filter((m) => typeof m === 'number')
+  return all.some((m) => can(readM)(m) !== can(cashM)(m))
+}
+
 export interface FbFrame {
   readonly bar: TopBar
   readonly party: PartyId

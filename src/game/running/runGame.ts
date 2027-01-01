@@ -64,7 +64,7 @@ import { backNow, paidNow } from '../../core/running/back.ts'
 import { createPaidCard } from './paidCard.ts'
 import { towerNeed } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, outOfDate, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
 import { BACK_INK, backBand, wayNamed } from '../../core/view/layWay.ts'
 import { yardForHand, yardToFeed, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -524,6 +524,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? (cash < 5 ? cash.toFixed(1) : Math.floor(cash)) : held || rides.holding() ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
+  }
+  /** The frame with what is in the hand weighed against the purse of this moment: the park's cash is up to a million old, and a place was called too dear that a press would buy (2027-01-01). */
+  const frameNow = (of: Parameters<typeof fbFrame>[1]): { readonly park: FbPark; readonly base: FbFrame } => {
+    const park = parkNow(), base = fbFrame(park, of)
+    if (!outOfDate(base.hand, park.cashM, cashOf(run))) return { park, base }
+    read = { ...read!, park: { ...run.park, cashM: cashOf(run) } }
+    return { park: read.park, base: fbFrame(read.park, of) }
   }
 
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
@@ -1759,9 +1766,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null
-    const park = parkNow()
-    if (free && held && hover !== null && turnsItself()) turn = itsTurn(park, held, hover)
-    const base = fbFrame(park, { held: free ? held : null, turn, hover, next: () => nextAnimal(run)?.species })
+    if (free && held && hover !== null && turnsItself()) turn = itsTurn(parkNow(), held, hover)
+    const { park, base } = frameNow({ held: free ? held : null, turn, hover, next: () => nextAnimal(run)?.species })
     // While something still fits nobody needs more land: the sign by the field says that it is for sale.
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
     spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks(), need.kind === 'eye' ? screenKind(park, need.pen) : null)

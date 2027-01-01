@@ -771,7 +771,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const r = pr.refusal
     // What it would do here is said before it can be paid for: he was saving for one, and could not compare (day-3, 2026-12-25).
     if (r.code === 'cash') {
-      const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
+      const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, cashOf(run)), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
       return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
