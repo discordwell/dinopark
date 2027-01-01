@@ -34,8 +34,12 @@ export function leftOf(run: Run): ZooLeft {
   return zooLeft(run.park, cashM, run.met, { councilM, month: run.park.day + 1 + waited, ...(given.length ? { given } : {}) })
 }
 
-/** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */
+const played = new Map<string, ZooLeft>()
+/** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. Played once for each number: a test file asked for the same one fourteen times, at two seconds each (2027-01-01). */
 export function landingZoo(seed: number, builder: Builder = 'follower', coasters?: 'good' | 'careless'): ZooLeft {
-  const { run } = playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) })
-  return leftOf(run)
+  const key = [seed, builder, coasters].join(), known = played.get(key)
+  if (known) return known
+  const left = leftOf(playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) }).run)
+  played.set(key, left)
+  return left
 }

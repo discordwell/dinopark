@@ -36,6 +36,8 @@ export default defineConfig({
     environment: 'node',
     // A plain test's limit: the default 5 s is wall-clock, and the suite runs beside other work on a loaded machine.
     testTimeout: 30_000,
+    // A scripted player's game is played by the first test file that asks for it, and kept for the rest (testing/playsKept.ts).
+    setupFiles: ['src/core/testing/playsKept.ts'],
     // A test that found nothing to ask fails. Some looked for a zone by a name no island has since version 270, got none, and skipped every check they had: green, and it said nothing (2026-12-28).
     expect: { requireAssertions: true },
     // One run, one exit code: `pnpm test` runs both projects, and a file given by path runs in whichever holds it.

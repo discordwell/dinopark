@@ -1,4 +1,5 @@
 /** An island played by a scripted player on the zoo's clock at its first speed: what he did and when, what happened, and how the island stood at each day's end. */
+import { played } from '../playsBy.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { commander, type CommanderName } from '../control/commanders.ts'
 import { playEscape } from '../control/escape.ts'
@@ -50,7 +51,11 @@ export interface PlayOptions {
   readonly onTick?: (r: IsleRun) => void
 }
 
-export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
+export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => {
+  const play = (): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
+  // Whoever hears each tick of it has to be there.
+  return options.onTick ? play() : played('isle', [seed, zoo, player, days, options], play)
+}
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
 export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, keepers = 'back', onTick }: PlayOptions = {}): IsleGame {
