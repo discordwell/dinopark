@@ -86,6 +86,13 @@ export function underFoot(w: World, p: Vec2, feet: number): number {
   return best
 }
 
+/** The ground one climbs from whose feet have come up to `feet` over `p`: the highest floor any foot of his is over, however far under him by now. */
+export function climbedFrom(w: World, p: Vec2, feet: number): number {
+  let best = underFoot(w, p, feet)
+  for (const [x, z] of [[FOOT, 0], [-FOOT, 0], [0, FOOT], [0, -FOOT]] as const) { const y = floorAt(w, { x: p.x + x, z: p.z + z }, feet); if (y > best && y <= feet + 1e-6) best = y }
+  return best
+}
+
 /** Feet a tick later: on what they stand on, else falling to it, or getting up on it (HEIGHTS.clamber). */
 export function settled(w: World, p: Vec2, feet: number, dt: number): number {
   const floor = underFoot(w, p, feet)
@@ -104,9 +111,11 @@ export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
 /** Whether a collider lets this one by: a person, or an animal (every one of them takes an edge in a bound). */
 export const goesPast = (c: Collider, animal: boolean): boolean => c.lets === (animal ? 'animal' : 'person')
 
-/** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
+/**
+ * Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. As high as it truly is (`top`), where that is over what hides behind it: a bin was out of his way a hand before it bore him, and he sank back from it (2027-01-01).
+ */
 export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
-  c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
+  c.blocksMove && (c.band === undefined || (Math.max(c.band.to, c.top ?? -Infinity) > feet + HEIGHTS.step && c.band.from < feet + tall))
 
 /**
  * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses. `bounds`: it takes a cut's edge in a bound (a hunter).

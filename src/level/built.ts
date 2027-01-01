@@ -63,6 +63,8 @@ export function wallPieces(length: number, from: number, to: number, open: reado
   return out
 }
 
+/** A rock's body: how wide it is at each height, as shares of its block, and three blocks that make its round. */
+const ROCK = { levels: [{ from: 0, to: 0.5, wide: 0.95 }, { from: 0.5, to: 1, wide: 0.7 }], round: [[1, 0.45], [0.75, 0.75], [0.45, 1]] } as const
 /** In so many steps a roof's body goes up to its ridge, each as high as the roof is at its middle. */
 const SLOPES = 5
 const box = (min: Vec2, max: Vec2): Shape => ({ kind: 'box', min, max })
@@ -89,6 +91,11 @@ function solidsOf(part: Part): Solid[] {
       // A floor at the ground is drawn only.
       return part.top - part.thick <= 0 && part.top < HEIGHTS.step && !part.walk ? [] : [{ shape: box(part.min, part.max), from: part.top - part.thick, to: part.top, move: true, sight: true }]
     case 'box':
+      // A rock is round and goes in as it goes up (assets/looks/brochure/built/boxes.ts): as a block it held him, and ended his rounds, a metre and more off its corners (2027-01-01).
+      if (part.skin === 'rock') {
+        const [cx, cz, hx, hz] = [(part.min.x + part.max.x) / 2, (part.min.z + part.max.z) / 2, (part.max.x - part.min.x) / 2, (part.max.z - part.min.z) / 2], h = part.to - part.from
+        return ROCK.levels.flatMap(({ from, to, wide }) => ROCK.round.map(([x, z]): Solid => ({ shape: box({ x: cx - hx * wide * x, z: cz - hz * wide * z }, { x: cx + hx * wide * x, z: cz + hz * wide * z }), from: part.from + h * from, to: part.from + h * to, move: part.move !== false, sight: part.sight !== false })))
+      }
       return [{ shape: box(part.min, part.max), from: part.from, to: part.to, move: part.move !== false, sight: part.sight !== false }]
     case 'post':
       return [{ shape: { kind: 'circle', center: part.at, radius: part.r }, from: part.from, to: part.to, move: true, sight: true }]

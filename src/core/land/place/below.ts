@@ -93,6 +93,11 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
       grates.push({ cell: s.cell, at: on.q, northSouth: g.northSouth, top: pen === undefined ? 0 : floorOf(pen), floor: floorOfPiece(on.p, on.q.x, on.q.z) })
     }
     walls.push(...wallsOf(pieces, open))
+    // A passage that comes straight in from behind a pen is as wide as any, and the stair to its round door is narrower: what of the one stands out to either side of the other is wall. Till 2027-01-01 there was none, and the turf that hung there hid that one saw out into the night.
+    if (back !== undefined && straight) for (const v of [1, -1]) {
+      const on = (q: number): Vec2 => ({ x: at.x + back.x * edge - back.z * q * v, z: at.z + back.z * edge + back.x * q * v }), floor = meets(s.cell, back)
+      walls.push({ a: on(T.door.half), b: on(T.half), from: floor, to: floor + T.high })
+    }
   }
   return { below: { tunnels, grates, walls, doors: up, mouths }, pits, ramps }
 }

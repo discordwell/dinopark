@@ -6,7 +6,7 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { OwnFloor } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
-import type { Collider } from '../geom/shapes.ts'
+import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
@@ -76,7 +76,10 @@ export function withDecks(level: BreachLevel, park: ParkState): BreachLevel {
     for (let n = 1; n < steps.treads; n++) block(`steps:${n}`, [steps.x - steps.half, steps.x + steps.half, steps.foot - (n + 1) * tread, steps.foot - n * tread], y + Math.max(HEIGHTS.step + 0.05, ((top - y) * n) / steps.treads - 0.05))
   }
   const its = (id: string): string | undefined => /^seen:(view:\d+)(#|:over:)/.exec(id)?.[1]
-  const colliders = level.geometry.colliders.filter((c) => !stands.has(its(c.id) ?? '')).map((c): Collider => {
+  // In the place of its stair's alone: the posts under it stay (till 2027-01-01 they went with the stair, and he walked through them).
+  const stairs = new Map(decks.map((d) => [d.key, d.square([D.stair.head[0] - 0.3, D.stair.foot[0] + 0.3, D.stair.foot[1] - D.stair.half - 0.3, D.stair.foot[1] + D.stair.half + 0.3])] as const))
+  const ofStair = (c: Collider): boolean => { const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }; return stairs.get(its(c.id)!)!.some((s) => signedDistance(s, mid).distance <= 0) }
+  const colliders = level.geometry.colliders.filter((c) => !stands.has(its(c.id) ?? '') || (!c.id.includes(':over:') && !ofStair(c))).map((c): Collider => {
     const leg = /^(view:\d+):leg:/.exec(c.id)?.[1], d = leg === undefined ? undefined : decks.find((x) => x.key === leg)
     return d === undefined ? c : { ...c, band: { from: d.y - 1, to: d.y + D.high - D.thick } }
   })

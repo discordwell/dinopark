@@ -83,6 +83,7 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
   { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
+  { list: 'shut', what: /^hall: keeper\.way\.bay/, why: 'the boards over the nest’s own passage, a metre and a half up: he goes stooped in it' },
   { list: 'shut', what: /^prop\.flags/, why: 'flags on a string, over his head on the level and before his face on a bank; their posts hold him' },
   { list: 'shut', what: / \[over a sill\]$/, why: 'what is left of the glass in a broken pane: he climbs in over its sill (555)' },
   { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
@@ -322,14 +323,14 @@ function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonl
 // ---------------------------------------------------------------- what he does
 
 /** His body sent from `from` toward `to` for so many seconds: where he is at the end, and how high his feet came on the way. */
-function sent(act: BreachAct, from: Spot, d: Vec2, seconds: number, run = false, enough = Infinity): { readonly at: Vec2; readonly feet: number; readonly on: number; readonly rose: number } {
+function sent(act: BreachAct, from: Spot, d: Vec2, seconds: number, run = false, enough = Infinity, crouch = false): { readonly at: Vec2; readonly feet: number; readonly on: number; readonly rose: number } {
   const stood = stoodAt(act, from, Math.atan2(-d.x, -d.z), from.y), gone = goneNow(act.level, act.breach), barred = barredUnder(act.level, stood.breach)
   let you: PlayerState = { ...stood.breach.player, sprintLeft: PLAYER.sprintSeconds }, top = from.y, on = 0
   for (let t = 0; t < seconds / TICK_SECONDS && on < enough; t++) {
     const was = you
-    you = movePlayer(act.level, you, { ...IDLE_INPUT, moveZ: 1, sprint: run }, TICK_SECONDS, false, gone, barred, true).player
+    you = movePlayer(act.level, you, { ...IDLE_INPUT, moveZ: 1, sprint: run, crouch }, TICK_SECONDS, false, gone, barred, true).player
     // As acts/breach.ts counts it: what he pushed and did not go.
-    const metres = (run ? PLAYER.sprint : PLAYER.walk) * TICK_SECONDS, went = Math.hypot(you.at.x - was.at.x, you.at.z - was.at.z)
+    const metres = (run ? PLAYER.sprint : crouch ? PLAYER.crouch : PLAYER.walk) * TICK_SECONDS, went = Math.hypot(you.at.x - was.at.x, you.at.z - was.at.z)
     you = { ...you, stoppedMetres: went < metres * 0.3 ? (was.stoppedMetres ?? 0) + metres - went : 0 }
     top = Math.max(top, you.feet ?? top)
     on = Math.max(on, (you.at.x - from.x) * d.x + (you.at.z - from.z) * d.z)
@@ -459,7 +460,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // Under the ground all of it counts that is not the tunnel's: turf as well, which over the ground is what he stands on.
       const high = Math.max(y, floorAt(w, to, y)), hit = patch.across(p, to, high + LOOK.knee, y + Math.min(tall, HEIGHTS.you.stand) - 0.1, under === null ? 2 : 0, under === null ? undefined : (k) => patch.cls[k] === 2 || foreign(patch, k))
       // A bank no higher than his waist he gets up on.
-      if (hit !== null && !(patch.name(hit.k).startsWith('land') && hit.y < floorAt(w, to, y + HEIGHTS.clamber.metres) + 0.15)) {
+      if (hit !== null && !(patch.name(hit.k).startsWith('land') && hit.y < floorAt(w, { x: p.x + d.x * (LOOK.apart * hit.share + 0.35), z: p.z + d.z * (LOOK.apart * hit.share + 0.35) }, y + HEIGHTS.clamber.metres) + 0.2)) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
         if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
@@ -531,7 +532,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
         if (from.length === 0) continue
         // Straight on, or off it to a side from as far as he comes.
         const aside = wide / 2 + 0.5
-        const goes = from.some((p, i) => { const on = sent(act, p, d, 1.6, false, 1.5); return on.on >= 1.4 || (i === 0 && [{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => sent(act, { ...on.at, y: on.feet }, a, 2.4, false, aside).on >= aside)) })
+        const goes = from.some((p, i) => { const on = sent(act, p, d, 1.6, false, 1.5); /* Into what is low he stoops. */ return on.on >= 1.4 || sent(act, p, d, 3, false, 1.5, true).on >= 1.4 || (i === 0 && [{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => sent(act, { ...on.at, y: on.feet }, a, 2.4, false, aside).on >= aside)) })
         if (!goes) marks.push({ list: 'open', how: 'stair', what: `stair of ${h.plan}${end === 0 === s.y0 < s.y1 ? ', its foot' : ', its head'}`, at: from[0]!, to: { x: edge.x + d.x, z: edge.z + d.z, y: y + 0.8 } })
       }
     }
@@ -575,7 +576,8 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
 
 /** For whoever asks why: what stands and what is drawn within `r` of a place, each with the heights it goes from and to. */
 export function probe(act: BreachAct, at: Spot, r = 0.5): readonly string[] {
-  const pic = pictureOf(act), patch = new Patch(at.x - G / 2, at.z - G / 2, at.y - 1, at.y + 4, [...pic.stills, ...viewAt(act, at), ...pic.patchesAt(at.x, at.z)]), by = new Map<string, [number, number]>()
+  const hall = act.level.rooms?.find((r) => at.y < -4.9 && clearBelow(r, { x: at.x, z: at.z })), under = hall === undefined ? [] : breachView({ ...act, breach: { ...act.breach, opening: null, rooms: { ...act.breach.rooms!, doors: hall.ways.map(() => 1) } as never, player: { ...act.breach.player, at, inside: null, underground: hall.ways[0]!.id } } }, []).entities.filter((e) => e.asset.startsWith('keeper.')).map(pieceOf)
+  const pic = pictureOf(act), patch = new Patch(at.x - G / 2, at.z - G / 2, at.y - 1, at.y + 4, hall === undefined ? [...pic.stills, ...viewAt(act, at), ...pic.patchesAt(at.x, at.z)] : under), by = new Map<string, [number, number]>()
   for (let k = 0; k < patch.cls.length; k++) {
     const t = patch.at, i = k * 9, [x0, x1, z0, z1] = [Math.min(t[i]!, t[i + 3]!, t[i + 6]!), Math.max(t[i]!, t[i + 3]!, t[i + 6]!), Math.min(t[i + 2]!, t[i + 5]!, t[i + 8]!), Math.max(t[i + 2]!, t[i + 5]!, t[i + 8]!)]
     if (x0 > at.x + r || x1 < at.x - r || z0 > at.z + r || z1 < at.z - r) continue

@@ -96,10 +96,15 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
     for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, j > 0 ? k - cols : -1, j < rows - 1 ? k + cols : -1]) if (m >= 0 && been[m] === 0) { been[m] = 1; if (fits(m)) queue.push(m) }
   }
   // What he walks on is taken out of the whole, and all else from what stands on that: left out before that was filled, it opened a stack of sacks that stands against the steps, and that was filled with nothing.
-  const solid = open.map((v, k) => (v === 1 || (walks.length > 0 && walks.some((r) => within(((k % cols) + 0.5 - nx) * C, (Math.floor(k / cols) + 0.5 - nz) * C, r)) !== floor > 0) ? 0 : 1))
+  // Where he does not get in and a round does: between a leaf and the rail behind it. Of what is measured that is told apart, and is no wall to a round.
+  const thin = new Uint8Array(cols * rows)
+  if (measured === true) for (const line = [0]; line.length > 0;) { const k = line.pop()!; if (thin[k] === 1 || drawn[k] === 1) continue; thin[k] = 1; const i = k % cols; if (i > 0) line.push(k - 1); if (i < cols - 1) line.push(k + 1); if (k >= cols) line.push(k - cols); if (k < cols * (rows - 1)) line.push(k + cols) }
+  const whole = open.map((v, k) => (v === 1 || (walks.length > 0 && walks.some((r) => within(((k % cols) + 0.5 - nx) * C, (Math.floor(k / cols) + 0.5 - nz) * C, r)) !== floor > 0) ? 0 : 1))
   // ---- the largest rectangle of it that covers most not covered yet, over and over
-  const left = Uint8Array.from(solid)
   const out: Rect[] = []
+  for (const gap of measured === true ? [0, 1] as const : [0] as const) {
+  const solid = measured === true ? whole.map((v, k) => (v === 1 && thin[k] === gap ? 1 : 0)) : whole
+  const left = Uint8Array.from(solid)
   for (let round = 0; round < (measured === true ? 110 : 60); round++) {
     let best = { gain: 0, i0: 0, i1: 0, j0: 0, j1: 0 }
     const high = new Int32Array(cols)
@@ -125,7 +130,8 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
     if (best.gain < (w * d > 100 ? (measured === true ? 12 : 40) : 3)) break
     for (let j = best.j0; j < best.j1; j++) for (let i = best.i0; i < best.i1; i++) left[j * cols + i] = 0
     const m = (v: number, n: number): number => Math.round((v - n) * C * 100) / 100, its: Rect = [m(best.i0, nx), m(best.i1, nx), m(best.j0, nz), m(best.j1, nz)]
-    out.push(measured === true ? [...(its as [number, number, number, number]), ...howHigh(best)] : its)
+    out.push(measured !== true ? its : gap === 1 ? [...(its as [number, number, number, number]), HEADS / scale, 1] : [...(its as [number, number, number, number]), ...howHigh(best)])
+  }
   }
   return out
 

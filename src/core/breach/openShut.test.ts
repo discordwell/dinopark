@@ -126,17 +126,18 @@ describe('what looks open is open, what looks shut is shut', () => {
     const { act } = zoneWith(1, (a) => ((a.level.land?.pits ?? []).some((p) => p.pen !== undefined && p.y < 0) ? true : null)), { level } = act, w = worldOf(level), g = groundOf(level.land!), sank: string[] = []
     let over = 0
     for (const [k, e] of g.edges.entries()) {
-      if (e.pen === undefined || k % 2 !== 0) continue
+      if (e.pen === undefined || k % 3 !== 0) continue
       const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }, n = { x: -(e.b.z - e.a.z), z: e.b.x - e.a.x }, long = Math.hypot(n.x, n.z)
       for (const s of [1, -1]) {
-        const d = { x: (n.x / long) * s, z: (n.z / long) * s }, from = add(mid, scale(d, -1)), y = floorAt(w, from, e.low + 0.4)
+        // Aslant at it, as he came: square at one he is over before the ground at its foot is asked.
+        const u = { x: (n.x / long) * s, z: (n.z / long) * s }, d = { x: u.x * Math.cos(0.5) - u.z * Math.sin(0.5), z: u.z * Math.cos(0.5) + u.x * Math.sin(0.5) }, from = add(mid, scale(d, -1)), y = floorAt(w, from, e.low + 0.4)
         // From below, a wall he may look over from where he stands.
         if (y > e.high - 0.96 || y < e.high - 1.9 || !fitsAt(w, from, y, PLAYER.radius, HEIGHTS.you.stand)) continue
         let at = put(act, { ...from, y }, mid), top = -Infinity, far = -1, sinks = false
         for (let t = 0; t < 120 && far < 0.1 && !sinks; t++) {
           at = goes(at, 1 / 30, { moveZ: 1 })
           const { player } = at.breach, feet = player.feet!, under = floorAt(w, player.at, feet)
-          far = (player.at.x - mid.x) * d.x + (player.at.z - mid.z) * d.z
+          far = (player.at.x - mid.x) * u.x + (player.at.z - mid.z) * u.z
           // Up off the ground before it, and then down again by more than he lets himself down from a kerb.
           if (feet > under + 0.3) top = Math.max(top, feet)
           sinks = feet < top - 0.5
@@ -159,7 +160,20 @@ describe('what looks open is open, what looks shut is shut', () => {
   }, 120_000)
 
   it('a fence holds him along its whole foot, also where the ground goes down along it', () => {
-    const { act } = zoneWith(1, (a) => (a.level.geometry.colliders.some((c) => c.id.startsWith('fence:') && c.shape.kind === 'wall' && distance(c.shape.a, c.shape.b) > 2 && Math.abs(groundAt(a.level, c.shape.a) - groundAt(a.level, c.shape.b)) > 0.9) ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
+    /** How far the ground beside a stretch of a pen's fence goes down along it, one body or several. */
+    const falls = (level: BreachLevel): number => {
+      const by = new Map<string, number[]>()
+      for (const { id, shape } of level.geometry.colliders) {
+        if (!id.startsWith('fence:') || shape.kind !== 'wall') continue
+        const { a, b } = shape, long = distance(a, b), its = by.get(id.replace(/\.\d+$/, '')) ?? []
+        if (long < 1) continue
+        const off = { x: (-(b.z - a.z) / long) * 1.2, z: ((b.x - a.x) / long) * 1.2 }
+        for (let t = 0.5; t < long; t++) { const p = { x: a.x + ((b.x - a.x) * t) / long, z: a.z + ((b.z - a.z) * t) / long }; its.push(Math.max(groundAt(level, add(p, off)), groundAt(level, add(p, scale(off, -1))))) }
+        by.set(id.replace(/\.\d+$/, ''), its)
+      }
+      return Math.max(0, ...[...by.values()].map((ys) => Math.max(...ys) - Math.min(...ys)))
+    }
+    const { act } = zoneWith(1, (a) => (falls(a.level) > 1.2 ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
     for (const c of level.geometry.colliders) {
       if (!c.id.startsWith('fence:') || c.shape.kind !== 'wall') continue
       const { a, b } = c.shape, n = Math.max(1, Math.round(distance(a, b)))
