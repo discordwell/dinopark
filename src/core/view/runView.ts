@@ -806,7 +806,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     } else if (!park.pens.length) out.push(line('bowl', HAND_SAYS.first(KEEPERS_AT)))
     const trains = disturbedAt(pr.after, mine.pen, mine.lack === 'bowl')
-    if (trains) out.push(line(null, HAND_SAYS.trains(trains.months, trains.calm), true))
+    // On a row of its own: among the others it took the place of "Too far for almost all guests".
+    if (trains) out.push({ ...line(null, HAND_SAYS.trains(trains.months, trains.calm), true), own: true })
     if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, openTo(park) >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))

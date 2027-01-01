@@ -53,8 +53,6 @@ export const FURTHER_WORDS = {
   /** What came of it. */
   saw: 'They saw what they wanted.',
   not: 'They did not see what they wanted.',
-  /** On the stamp, once he has asked them to. */
-  brings: 'They keep the money till they come.',
   /** How much of it is there. */
   ready: (has: number, of: number, pens: boolean): string => `${has} of ${of}${pens ? ' pens ready' : ''}`,
 } as const

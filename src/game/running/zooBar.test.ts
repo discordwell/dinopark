@@ -104,7 +104,7 @@ describe('a party he has asked to come', () => {
   it('says by when its money comes until it is there, and never after; and the stamp never says that it is on its way', () => {
     const run = asked(), { nowM } = run.further!, stamp = { stamp: 'met' as const, round: 0, byDay: 0, demand: 0, paysM: nowM }
     expect(stampLetter(stamp, run.park).says).toMatch(/paid/)
-    expect(stampLetter(stamp, run.park, true).says).not.toMatch(/\$|paid/)
+    expect(stampLetter(stamp, run.park, true).says).toBe('')
     while (run.further!.shown === undefined) tickRun(run)
     const f = run.further!, sums = (): string[] => zooLetters(run).flatMap((l) => (l.key === 'been:0' ? [l.pays!] : [])), had = cashOf(run)
     let waits = 0

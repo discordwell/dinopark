@@ -15,7 +15,7 @@ import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
 import { AFTER_GOAL } from '../../core/view/lineWords.ts'
 import { towerNote } from '../../core/view/towerSays.ts'
 import { LETTER, STAMP, nearMissNeeds } from '../../core/view/fbWords.ts'
-import { FURTHER_WORDS, furtherSaid, furtherView } from '../../core/view/furtherWords.ts'
+import { furtherSaid, furtherView } from '../../core/view/furtherWords.ts'
 import { PAYS, SEALED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { askView, offerView } from '../../core/view/runView.ts'
 import { look, type Sign } from '../bar/look.ts'
@@ -65,10 +65,10 @@ export function zooLetters(run: Run): Letter[] {
   return out
 }
 
-/** A stamp, as the letter it is, with what came with the goal. `waits`: he has asked them to come and look first, and the money is not under way (it had said "paid half a month later" all the same). */
+/** A stamp, as the letter it is, with what came with the goal. `waits`: he has asked them to come and look first, and the money is not under way: their row has all of it (it had said "paid half a month later" here all the same). */
 export function stampLetter(e: Pick<Extract<RunEvent, { kind: 'stamp' }>, 'stamp' | 'round' | 'byDay' | 'demand' | 'paysM'>, park: FbPark, waits = false): Plain {
   const party = ROUNDS[e.round]!.partyId, note = e.stamp === 'met' && e.round === TOWER.round - 1 ? towerCame(park, true) : null
-  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: waits ? FURTHER_WORDS.brings : STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party, ...(note ? { text: [{ says: note }] } : {}) }
+  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: waits ? '' : STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party, ...(note ? { text: [{ says: note }] } : {}) }
 }
 /** What the Ministry has to say, or the advisor, all the cards in their order in one letter; `closing`: what goes along, after the notice. */
 export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Plain {
