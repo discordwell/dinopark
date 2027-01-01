@@ -179,5 +179,5 @@ export const COASTER_FEET = { timber: { least: 2.42, by: 0.083, most: 5.9 }, ste
 export const feetApart = (look: CoasterLook, high: number): number =>
   look === 'steel' ? (high > COASTER_FEET.steel.one ? Math.min(COASTER_FEET.steel.most, high * COASTER_FEET.steel.by) : 0) : Math.min(COASTER_FEET.timber.most, COASTER_FEET.timber.least + COASTER_FEET.timber.by * high)
 
-/** Days a new coaster has been open before the bad news can come. [R325] */
-export const COASTER_ENJOYED_DAYS = 2
+/** Months a new coaster has been open before the bad news can come (R325; two till 2027-01-01, R468). */
+export const COASTER_ENJOYED_DAYS = 1

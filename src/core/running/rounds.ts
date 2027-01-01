@@ -85,7 +85,7 @@ function postComes(run: Run): void {
     tell(run, { kind: 'party', round: run.park.round, m: paid })
     setPark(run, settled(run, { cashM: cashOf(run) + paid, grantShare: 0 }))
   }
-  // The first month nobody wants anything, and he has money: something of his own to lay (R324). And while the newest ride has not been open for two months, the bad news waits (R325).
+  // The first month nobody wants anything, and he has money: something of his own to lay (R324). And in the newest ride's first month the bad news waits (R325).
   if (last) coasterComes(run)
   if (last && ((run.quiet ?? 0) < RUN_LETTERS.quiet || enjoys(run.park) || run.further)) {
     run.quiet = (run.quiet ?? 0) + 1
@@ -105,7 +105,7 @@ function coasterComes(run: Run): void {
   run.coaster = run.park.day + 1
   tell(run, { kind: 'coaster' })
 }
-/** A coaster stands that has not been open for COASTER_ENJOYED_DAYS. */
+/** A coaster stands that has not been open for COASTER_ENJOYED_DAYS: its first month is his own. */
 const enjoys = (park: FbPark): boolean => (park.coasters ?? []).some((c) => c.open === undefined || park.day - c.open < COASTER_ENJOYED_DAYS)
 /** Asked at each step of the month: the money lies about, and every kind that can be bought has been. */
 const idleMoney = (run: Run): boolean => run.coaster === undefined && run.park.round >= COASTER.round && cashOf(run) >= COASTER.comesAtM && SPECIES.every((s) => FB_SPECIES[s].round > run.park.round || run.park.pens.some((p) => p.species === s))
