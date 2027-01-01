@@ -1,6 +1,6 @@
 // What he goes for with the mouse is there when he comes (four newcomers of 2027-01-01): the pointer goes over the built page in small steps, as a hand takes it, and each press is the mouse's.
 //   node tools/areas/onTheWay.ts plates zoos 1-4 | isles 1-4     with a pen in the hand, from thirty places of the ground in a straight line to the plate that is not lit: it stands there, and a press lights it
-//   node tools/areas/onTheWay.ts rides zoos 1-4                  the coaster's "Build" from eight sides; a ride's card under the wheel; "Extend from here" and what its tray offers; the roof, the track and the towers, each pressed where it is drawn
+//   node tools/areas/onTheWay.ts rides zoos 1-4 | isles 1-4      the coaster's "Build" from eight sides; a ride's card under the wheel; "Extend from here" and what its tray offers; the roof, the track and the towers, each pressed where it is drawn (on the island these alone)
 //   node tools/areas/onTheWay.ts names zoos 1-4                  with a viewing tower, a track and a pen in the hand: what lies under the pointer on each animal's name sign
 //   node tools/areas/onTheWay.ts first isles 1-4                 "Move to another zone" on a card: what its price says in every picture of its first four seconds
 //   node tools/areas/onTheWay.ts glass zoos 1-4                  a track half laid by a pen that its glass does not get into from there: what the hand says, a ring pressed, and the glass again
@@ -10,11 +10,12 @@ import { join } from 'node:path'
 import { act } from '../../src/core/frontback/actions.ts'
 import { headM, postAt } from '../../src/core/frontback/line.ts'
 import { runFor } from '../../src/core/frontback/coaster.ts'
-import { sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { cellOf, sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
 import { stood } from '../../src/core/frontback/coasterAct.ts'
 import { goesOn, nextPieces, type Half } from '../../src/core/frontback/coasterWay.ts'
 import { stationSpots } from '../../src/core/frontback/lineAct.ts'
 import { glassTo, leadsIn, waysLeft } from '../../src/core/frontback/tunnelWay.ts'
+import { areaSpec } from '../../src/core/data/areas.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -83,6 +84,21 @@ async function onPage({ page }: Asked): Promise<(x: number, z: number, up?: numb
   return (x, z, up = 0) => { const gx = (x - BACK * up) / 24 - 0.5 - (o % 30), gz = (z - BACK * up) / 24 - 0.5 - Math.floor(o / 30); return { x: a!.x + (b!.x - a!.x) * gx + (c!.x - a!.x) * gz, y: a!.y + (b!.y - a!.y) * gx + (c!.y - a!.y) * gz } }
 }
 const say = (o: At): string => `${o.x.toFixed(0)},${o.y.toFixed(0)}`
+
+/** Places of what is drawn of a coaster and a gondola: its raised track, its roof, its towers. Metres from the site's corner, `up` over the ground. */
+interface Place { readonly what: string; readonly id: number; readonly x: number; readonly z: number; readonly up: number }
+function drawnOf(park: FbPark, c: NonNullable<FbPark['coasters']>[number] | undefined, l: NonNullable<FbPark['lines']>[number] | undefined): readonly Place[] {
+  const places: Place[] = [], put = (what: string, id: number, x: number, z: number, up: number): void => void places.push({ what, id, x: x * M, z: z * M, up })
+  if (c) {
+    const run = runFor(c)!, high = run.points.filter((p) => p.h > 7)
+    for (let i = 0; i < 10; i++) { const p = high[Math.floor((i + 0.5) * high.length / 10)]; if (p) put('a coaster, its raised track', c.id, p.x, p.y, p.h) }
+    for (const [i, j, h] of [[0.5, 0.5, 14], [1, 0.5, 19], [1.5, 0.5, 17], [0.7, 0.8, 18], [1.3, 0.8, 18], [1, 1, 20]] as const) put('a coaster, its roof', c.id, xOf(c.station.corner) + i, yOf(c.station.corner) + j, h)
+  }
+  for (const p of l?.posts ?? []) if (p.what === 'mast') { const q = postAt(p); put('a gondola, its tower', l!.id, q.x, q.y, headM(park, p) * 0.6) }
+  return places
+}
+/** The ride whose card is open, by its name. */
+const rideOpen = ({ page }: Asked): Promise<string | null> => page.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('.run-ride')].find((x) => x.getBoundingClientRect().width > 0); return e ? e.querySelector('input')?.value ?? 'a ride' : null })
 
 async function rides(asked: Asked): Promise<void> {
   const { page, step, row, seed } = asked
@@ -166,13 +182,7 @@ async function rides(asked: Asked): Promise<void> {
   await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on')?.click())
   await step(0.2)
   // Asked anew for each: a card that opens has the map go aside for it.
-  const places: { what: string; id: number; x: number; z: number; up: number }[] = [], put = (what: string, id: number, x: number, z: number, up: number): void => void places.push({ what, id, x: x * M, z: z * M, up })
-  if (c) {
-    const run = runFor(c)!, high = run.points.filter((p) => p.h > 7)
-    for (let i = 0; i < 10; i++) { const p = high[Math.floor((i + 0.5) * high.length / 10)]; if (p) put('a coaster, its raised track', c.id, p.x, p.y, p.h) }
-    for (const [i, j, h] of [[0.5, 0.5, 14], [1, 0.5, 19], [1.5, 0.5, 17], [0.7, 0.8, 18], [1.3, 0.8, 18], [1, 1, 20]] as const) put('a coaster, its roof', c.id, xOf(c.station.corner) + i, yOf(c.station.corner) + j, h)
-  }
-  for (const p of l?.posts ?? []) if (p.what === 'mast') { const q = postAt(p); put('a gondola, its tower', l!.id, q.x, q.y, headM(park, p) * 0.6) }
+  const places = drawnOf(park, c, l)
   for (const { what, id, x, z, up } of places) {
     await clear(asked)
     await step(0.6)
@@ -180,10 +190,35 @@ async function rides(asked: Asked): Promise<void> {
     if (p.x < 20 || p.y < 20 || p.x > 1260 || p.y > 640 || !(await isOn(asked, p, 'canvas'))) continue
     await page.mouse.move(p.x - 6, p.y - 4); await page.mouse.move(p.x, p.y); await step(0.1)
     await click(asked)
-    const title = await page.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('.run-ride')].find((x) => x.getBoundingClientRect().width > 0); return e ? e.querySelector('input')?.value ?? 'a ride' : null }), name = (what.startsWith('a coaster') ? c! : l!).name
+    const title = await rideOpen(asked), name = (what.startsWith('a coaster') ? c! : l!).name
     row(what, `${id} at ${say(p)}`, title === name ? '' : 'mute', title === name ? '' : `${title ?? 'no card of a ride'}; open: ${(await text(page, '.run-animal, .fb-card, .b-win')).slice(0, 60)}`)
   }
   await shot(asked, 'clicked')
+}
+
+/** On the island: a coaster and a gondola set in one of his zones by the act, and what is drawn of them pressed. */
+async function isleRides(asked: Asked): Promise<void> {
+  const { page, step, row, seed } = asked
+  await purse(asked, 900)
+  let laid = 0
+  for (const a of (await isleOf(page)).areas.filter((x) => x.site.pens.length)) {
+    if (laid) break
+    const site = { ...a.site, cashM: 900 }, acts = [[seed, seed + 7, seed + 14, seed + 21].map((n) => goodCoaster(site, createRng(n), 60, 40)).find((x) => x && act(site, x).ok), [1, 2, 3, 4].map((k) => goodLine(site, createRng(seed + k), 30, 0)).find((x) => x && act(site, x).ok)]
+    for (const x of acts) if (x && (await page.evaluate(([area, action]) => (window as Hooked).__areas!.act({ do: 'site', area, action } as never), [a.id, x] as const))) laid++
+    await step(0.3)
+    const now = (await isleOf(page)).areas.find((x) => x.id === a.id)!.site, c = now.coasters?.at(-1), l = now.lines?.at(-1), s = areaSpec(a.id)
+    for (const { what, id, x, z, up } of drawnOf(now, c, l)) {
+      await clear(asked)
+      await over(asked, a.id, cellOf(Math.floor(x / M), Math.floor(z / M)), 150)
+      const p = await page.evaluate(([px, pz]) => (window as Hooked).__areas!.pageOf(px!, pz!), [s.x + x - BACK * up, s.z + z - BACK * up])
+      if (p.x < 20 || p.y < 20 || p.x > 1260 || p.y > 640 || !(await isOn(asked, p, 'canvas'))) continue
+      await page.mouse.move(p.x - 6, p.y - 4); await page.mouse.move(p.x, p.y); await step(0.1)
+      await click(asked)
+      const title = await rideOpen(asked), name = (what.startsWith('a coaster') ? c! : l!).name
+      row(what, `${a.id} ${id} at ${say(p)}`, title === name ? '' : 'mute', title === name ? '' : `${title ?? 'no card of a ride'}; open: ${(await text(page, '.run-animal, .fb-card, .b-win, .ar .card')).slice(0, 60)}`)
+    }
+  }
+  if (!laid) row('a ride on the island', 'any', '', 'none could be laid')
 }
 
 // ---------------------------------------------------------------- glass that does not get in from there
@@ -309,7 +344,7 @@ const none = async (): Promise<void> => {}
 const ONE = { isles: [''], zoos: [''] } as const
 await runRules(import.meta.filename, {
   plates: { zoos: (a) => plates(a, LISTS.animals, '.fb-pal [data-action="hold"][data-sort="pen"]:not(.roomless)', '.ways-at [data-action="way"]'), isles: (a) => plates(a, LISTS.animals, '.ar .tools [data-a="hold"][data-v*=\'"kind":"pen"\']:not([data-in])', '.ar .just [data-a="way"]'), parts: ONE },
-  rides: { zoos: rides, isles: none, parts: ONE },
+  rides: { zoos: rides, isles: isleRides, parts: ONE },
   glass: { zoos: glass, isles: none, parts: { isles: [''], zoos: ['late', 'shut'] } },
   names: { zoos: names, isles: none, parts: ONE },
   first: { zoos: none, isles: first, parts: ONE },
