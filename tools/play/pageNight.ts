@@ -331,7 +331,12 @@ async function playOne(asked: Asked): Promise<Row> {
       await sleep(10)
     }
   }
-  const shot = async (what: string): Promise<void> => { if (args.includes('--shots')) await page.screenshot({ path: join(dir, `${String(Math.round(ticks / 30)).padStart(5, '0')}-${what.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 }) }
+  /** Drawn afresh: after frames nobody looked at some of the last one stands there yet. */
+  const shot = async (what: string): Promise<void> => {
+    if (!args.includes('--shots')) return
+    await page.evaluate(() => window.__handClock!.redraw())
+    await page.screenshot({ path: join(dir, `${String(Math.round(ticks / 30)).padStart(5, '0')}-${what.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 })
+  }
   const opened = async (): Promise<void> => {
     await until('the night', () => window.__dino?.ready === true, 300)
     await page.addScriptTag({ content: script })

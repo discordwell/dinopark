@@ -40,9 +40,15 @@ for (let n = 0; n < Math.max(0, ...all.map((r) => r.legs.length)); n++) {
 const out = flag('sheet', '')
 if (out !== '') {
   const many = Number(flag('pictures', '24')), kinds = new Map<string, string[]>()
-  for (const { at, row } of rows.values()) for (const f of readdirSync(at).filter((x) => /^\d{5}-.*\.jpg$/.test(x))) { const kind = f.replace(/^\d+-/, '').replace(/-to-.*$/, '').replace(/^\d+-/, '').replace(/\d.*$/, ''); kinds.set(kind, [...(kinds.get(kind) ?? []), `${row.night}=${join(at, f)}`]) }
-  const chosen: string[] = []
-  for (let k = 0; chosen.length < many && [...kinds.values()].some((of) => of.length > k); k++) for (const [kind, of] of kinds) { const one = of[(k * 7) % of.length]; if (one !== undefined && chosen.length < many) { const [night, file] = one.split('='); chosen.push('-label', `${kind}, ${night}`, file!) } }
-  const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '13', ...chosen.slice(0, many * 3), '-tile', '4x', '-geometry', '400x+5+5', '-quality', '84', out])
+  for (const { at, row } of rows.values()) for (const f of readdirSync(at).filter((x) => /^\d{5}-.*\.jpg$/.test(x))) {
+    const kind = f.replace(/\.jpg$/, '').replace(/^\d+-/, '').replace(/-to-.*$/, '').replace(/^\d+-/, '').replace(/\d.*$/, '');
+    // By the address there is no morning: the page begins anew.
+    if (kind === 'the-day' && !row.night.endsWith(':break')) continue
+    kinds.set(kind, [...(kinds.get(kind) ?? []), `${row.night}=${join(at, f)}`])
+  }
+  // Of each kind of zone in turn, and each from another night.
+  const chosen: (readonly [label: string, file: string])[] = [], all_ = [...kinds]
+  for (let k = 0; chosen.length < many && k < many; k++) { const [kind, of] = all_[k % all_.length]!, [night, file] = of[(k * 13 + 5) % of.length]!.split('='); chosen.push([`${kind}, ${night}`, file!]) }
+  const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '13', ...chosen.flatMap(([label, file]) => ['-label', label, file]), '-tile', '4x', '-geometry', '400x+5+5', '-quality', '82', out])
   console.log(made.status === 0 ? `\n${out}` : String(made.stderr))
 }
