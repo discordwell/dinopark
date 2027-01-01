@@ -326,7 +326,8 @@ describe('the morning after (04 8.5)', () => {
     for (const yard of m.buildings.filter((b) => b.kind === 'yard')) {
       for (let c = 0; c < m.kind.length && !starved; c++) {
         const o = act({ ...m, cashM: 1000 }, { type: 'move', id: yard.id, corner: c, turn: 'east' })
-        if (o.ok && readPark(o.park).pens.some((p) => p.broken && p.lack === 'bowl')) starved = { ...o.park, cashM: 40 }
+        // One that something feeds again: of the yard's first place on this site nothing does.
+        if (o.ok && readPark(o.park).pens.some((p) => p.broken && p.lack === 'bowl') && advise({ ...o.park, cashM: 40 }).kind === 'bowl') starved = { ...o.park, cashM: 40 }
       }
     }
     const lacking = readPark(starved!).pens.filter((p) => p.broken && p.lack === 'bowl').map((p) => p.pen.id)

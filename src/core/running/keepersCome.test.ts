@@ -11,6 +11,7 @@ import { TURNS, isLane, penEnds } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
 import { handFrame } from '../view/fbView.ts'
 import { goodSpot } from '../view/goodSpot.ts'
+import { yardToFeed } from '../view/yardSpot.ts'
 import { handSays, penSays } from '../view/runView.ts'
 import { PAYS } from '../view/runWords.ts'
 import { nextAnimal } from '../view/whyGuests.ts'
@@ -70,6 +71,14 @@ it('the first staff paths go to the pens they feed and to no other, are paid for
     const pens = reading(run.park).pens, unfed = pens.filter((p) => !p.kept), fed = { ...run.park, keepersM: undefined, round: 0, pens: run.park.pens.filter((p) => !unfed.some((u) => u.pen.id === p.id)) }
     hungry += unfed.length
     for (const { pen } of unfed) { expect(isLane(run.park.kind[penEnds(pen).back]!)).toBe(false); expect(penSays(run, pen.id)!.fed.text).not.toContain('too long') }
+    // A keeper yard brings its path along, in its own price: without one it had to lie by a path that led there already.
+    for (const { pen } of unfed) {
+      const at = yardToFeed(run.park, pen.id), out = at && act({ ...run.park, cashM: 1e6 }, { type: 'building', kind: 'yard', corner: at.corner, turn: at.turn })
+      if (!out?.ok) throw new Error(`zoo ${seed}: no yard feeds ${pen.name}`)
+      expect(reading(out.park).pens.find((p) => p.pen.id === pen.id)!.kept).toBe(true)
+      expect(out.priceM).toBeCloseTo(FB_BUILDING.yard.priceM + out.laid.laneM, 6)
+      expect(out.laid.lane).toContain(penEnds(pen).back)
+    }
     // Every lane there is hangs from one of the fed.
     expect(layLanesForStandingPens({ ...fed, cashM: 1e6 }).kind).toEqual(run.park.kind)
     while (!run.sealed) tickRun(run)

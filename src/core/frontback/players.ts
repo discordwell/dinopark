@@ -822,14 +822,15 @@ function movePen(park: FbPark, penId: number, want: number, style: Style): Actio
  * A broken pen draws nobody until it mends, so `movePen`'s gain in guests never finds one.
  */
 function mendingMove(park: FbPark, penId: number): Action | null {
-  const pen = park.pens.find((p) => p.id === penId)!
+  const pen = park.pens.find((p) => p.id === penId)!, unseen = !readPark(park).pens.find((x) => x.pen.id === penId)!.seen
   let seenOnly: Action | null = null
   for (const a of moveOptions(park, pen, 8, 1)) {
     const o = act(park, a)
     if (!o.ok || o.priceM > park.cashM + 1e-9) continue
     const r = readPark(o.park).pens.find((x) => x.pen.id === penId)!
     if (r.seen && r.kept) return a
-    if (r.seen) seenOnly ??= a
+    // For one that guests see already and keepers do not reach it is no help: it had been moved to where it stood, for $1.1M.
+    if (r.seen && unseen) seenOnly ??= a
   }
   return seenOnly
 }

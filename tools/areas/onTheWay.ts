@@ -14,8 +14,8 @@ import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { runRules, type Asked, type Hooked } from './twoRules/harness.ts'
-import { LISTS, clear, open, parkOf, press, text } from './twoRules/page.ts'
-import { purse } from './twoRules/prices.ts'
+import { LISTS, clear, isleOf, open, parkOf, press, text } from './twoRules/page.ts'
+import { clickAt, over, purse } from './twoRules/prices.ts'
 
 const M = 24, BACK = 1.2247, STEP = 12
 interface At { readonly x: number; readonly y: number }
@@ -219,18 +219,19 @@ async function names(asked: Asked): Promise<void> {
 
 async function first(asked: Asked): Promise<void> {
   const { page, step, row } = asked
-  const who = await page.evaluate(() => { const g = (window as Hooked).__areas!, all = g.isle().areas.flatMap((a) => a.site.pens.map((p) => ({ area: a.id, pen: p.id, name: p.name }))); return all.slice(0, 5) })
-  for (const w of who) {
+  const isle = await isleOf(page)
+  for (const a of isle.areas) for (const pen of a.site.pens.slice(0, 1)) {
     await clear(asked)
-    await page.evaluate((x) => { const g = (window as Hooked).__areas! as unknown as { enter(id: string): void; inspect?(pen: number): void }; g.enter(x.area) }, w)
-    await step(0.6)
-    const at = await page.evaluate((x) => { const g = (window as Hooked).__areas! as unknown as { signs?(): { pen: number; x: number; y: number }[] }; return g.signs?.().find((s) => s.pen === x.pen) ?? null }, w)
-    if (at) { await page.mouse.move(at.x, at.y); await step(0.1); await click(asked) } else if (!(await press(asked, `[data-pen="${w.pen}"]`))) continue
+    await over(asked, a.id, pen.corner + 31, 130)
+    const at = (await page.evaluate(() => (window as Hooked).__areas!.signs())).find((s) => s.pen === pen.id)
+    if (!at) continue
+    await clickAt(asked, { x: at.left + at.width / 2, y: at.top + at.height / 2 })
     const said: string[] = []
-    for (let i = 0; i < 80; i++) { const s = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.run-animal [data-action="crate"]'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : '' }); if (s && said.at(-1) !== s) said.push(s); await step(0.05) }
+    // As he sees it: what is hidden is not there, and its room is.
+    for (let i = 0; i < 90; i++) { const s = await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"]')].find((e) => /^Move to another zone/.test(e.innerText.trim())); return b && b.getBoundingClientRect().width > 0 ? `${b.innerText.replace(/\s+/g, ' ').trim()} (${b.getBoundingClientRect().width.toFixed(0)} wide)` : '' }); if (s && said.at(-1) !== s) said.push(s); await step(0.045) }
     if (!said.length) continue
     const sums = said.flatMap((s) => /\$[\d.]+[MK]/.exec(s)?.[0] ?? [])
-    row('Move to another zone', w.name, new Set(sums).size > 1 ? 'changes' : '', said.join(' | '))
+    row('Move to another zone', pen.name, !sums.length ? 'mute' : new Set(sums).size > 1 ? 'changes' : '', said.join(' | '))
   }
 }
 

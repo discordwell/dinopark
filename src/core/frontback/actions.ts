@@ -521,6 +521,33 @@ function digToHungry(draft: Draft, yard: FbBuilding): { readonly cells: readonly
   }
   return done
 }
+/** The staff path to a pen that has none, if keepers feed it over that; null where its back takes none, and where it would be too far: nobody pays for a way that feeds nobody (serves.ts). */
+function laneTo(draft: Draft, pen: FbPen): Way | null {
+  const { back } = penEnds(pen)
+  if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge' || isSolid(draft.kind[back]!) || isLane(draft.kind[back]!)) return null
+  const route = wayTo(draft, 'lane', back), way = route && laneOff(draft, draft, back, route)
+  if (!way) return null
+  const then = draftOf(draft)
+  layRoute(then, 'lane', way)
+  const steps = stepsTo(fedFrom(then), pen)
+  return steps >= 0 && steps <= FB_SPECIES[pen.species].reach ? way : null
+}
+/** And a yard brings the staff path to those that have none because every one was too long: the first paths go to none of them (layLanesForStandingPens). */
+function leadToHungry(draft: Draft, yard: FbBuilding): { readonly cells: readonly number[]; readonly priceM: number } {
+  const cells: number[] = [], door = doorOf(yard)
+  let priceM = 0
+  if (yard.kind === 'yard' && hasKeepers(draft)) for (const p of draft.pens) {
+    const { back } = penEnds(p)
+    if (p.tunnel || back < 0 || isLane(draft.kind[back]!) || Math.abs(xOf(back) - xOf(door)) + Math.abs(yOf(back) - yOf(door)) > FB_SPECIES[p.species].reach) continue
+    const way = laneTo(draft, p)
+    if (!way) continue
+    layRoute(draft, 'lane', way)
+    cells.push(...way.cells)
+    priceM += way.priceM
+  }
+  return { cells, priceM }
+}
+const andLed = (laid: Laid, { cells, priceM }: { readonly cells: readonly number[]; readonly priceM: number }): Laid => (cells.length ? { ...laid, lane: [...laid.lane, ...cells], laneM: laid.laneM + priceM } : laid)
 /** The same with what else was laid for it. */
 const andDug = (laid: Laid, { cells, priceM }: { readonly cells: readonly number[]; readonly priceM: number }): Laid => (cells.length ? { ...laid, tunnel: [...(laid.tunnel ?? []), ...cells], tunnelM: (laid.tunnelM ?? 0) + priceM } : laid)
 /** What of the back areas an act has taken up gives back. */
@@ -636,8 +663,8 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.nextId++
       const under = linesClear(draft, park)
       if (under) return refuse(under)
-      const dug = digToHungry(draft, b)
-      return finish(draft, spec.priceM + stood.priceM + dug.priceM, andDug(stood.laid, dug), null, leftOf(draft, park))
+      const dug = digToHungry(draft, b), led = leadToHungry(draft, b)
+      return finish(draft, spec.priceM + stood.priceM + dug.priceM + led.priceM, andLed(andDug(stood.laid, dug), led), null, leftOf(draft, park))
     }
     case 'move': {
       const pen = park.pens.find((p) => p.id === action.id)
@@ -667,9 +694,9 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.buildings.sort((p, q) => p.id - q.id)
       const under = linesClear(draft, park)
       if (under) return refuse(under)
-      const againM = b!.kind === 'yard' ? rejoin(draft) : 0, dug = digToHungry(draft, moved)
+      const againM = b!.kind === 'yard' ? rejoin(draft) : 0, dug = digToHungry(draft, moved), led = leadToHungry(draft, moved)
       closeRounds(draft, park)
-      return finish(draft, MOVE.priceM + stood.priceM + againM + dug.priceM, andDug(stood.laid, dug), null, leftOf(draft, park))
+      return finish(draft, MOVE.priceM + stood.priceM + againM + dug.priceM + led.priceM, andLed(andDug(stood.laid, dug), led), null, leftOf(draft, park))
     }
     case 'sell': {
       const pen = park.pens.find((p) => p.id === action.id)
@@ -1032,16 +1059,8 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
       draft.cashM -= digTo(draft, pen)?.priceM ?? 0
       continue
     }
-    const { back } = penEnds(pen)
-    if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
-    const k = draft.kind[back]!
-    if (isSolid(k) || isLane(k)) continue
-    const route = wayTo(draft, 'lane', back)
-    if (!route) continue
-    const way = laneOff(draft, draft, back, route), fed = draftOf(draft)
-    layRoute(fed, 'lane', way)
-    const steps = stepsTo(fedFrom(fed), pen)
-    if (steps < 0 || steps > FB_SPECIES[pen.species].reach) continue
+    const way = laneTo(draft, pen)
+    if (!way) continue
     layRoute(draft, 'lane', way)
     draft.cashM -= way.priceM
   }
