@@ -145,6 +145,14 @@ export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string,
     m.beam(paper, [head[0] + o[0], D + 1, head[2] + o[2]], [foot[0] + o[0], 1, foot[2] + o[2]], 0.07)
     for (let i = 0; i <= 5; i++) { const t = i / 5, x = head[0] + (foot[0] - head[0]) * t + o[0], z = head[2] + (foot[2] - head[2]) * t + o[2]; m.box(STEEL, x, D * (1 - t) + 0.5, z, 0.07, 1.05, 0.07) }
   }
+  // A chain hooked across the opening at its head, hanging a little.
+  if (runs && s.ladder.chain !== undefined) {
+    const [a, b] = [at2(s.ladder.chain.a, s.at, D), at2(s.ladder.chain.b, s.at, D)]
+    for (const [y, sag] of [[rail * 0.92, 0.1], [rail * 0.5, 0.07]] as const) {
+      const on = (t: number): V => [a[0] + (b[0] - a[0]) * t, D + y - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]
+      for (let i = 0; i < 6; i++) m.beam(i % 2 ? STEEL : paper, on(i / 6), on((i + 1) / 6), 0.045)
+    }
+  }
   // The keepers' ladder, hooped at its head.
   if (runs) rungs(m, at2(s.ladder.foot, s.at, 0), [(s.ladder.foot.x + s.ladder.top.x) / 2 - s.at.x, D + 1.05, (s.ladder.foot.z + s.ladder.top.z) / 2 - s.at.z])
   // Under it: the motor's house with its louvres, the shaft up from it, what the keepers left.

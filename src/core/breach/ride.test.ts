@@ -173,3 +173,20 @@ test('standing at its side and looking down, his eye comes out over it; crouched
   expect(eye(0)).toBeLessThan(CABIN.half.x - 0.3)
   expect(eye(-0.8, 1)).toBeLessThan(CABIN.half.x - 0.3)
 }, 120_000)
+
+// 2027-01-01 (the night played by hand, A 1039: three times he walked off the head of it, twice hurt; looking down it E did nothing).
+test('at the head of the keepers\' ladder E takes him down whether he looks at it or down it, from wherever he stands there, and nobody steps off it by walking on', () => {
+  const s = line(SHORT).stations[0]!, { top, foot } = s.ladder, out = { x: (foot.x - top.x) / distance(foot, top), z: (foot.z - top.z) / distance(foot, top) }
+  const at = (back: number, yaw: number): Played => { const p = { x: top.x - out.x * back, z: top.z - out.z * back }, q = atLever(SHORT, alone); return { ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...you(q), at: p, feet: s.deck, yaw } } } } }
+  const down = yawTo(top, foot)
+  for (const back of [0.9, 0.5, 0.2, 0, -0.15]) expect(usableOf(level, at(back, down).act.breach), `${back} m from it`).toMatchObject({ kind: 'rungs', up: false })
+  for (const sprint of [false, true]) for (const aside of [-0.4, 0, 0.4]) {
+    let p = at(1.2, down + aside)
+    for (let k = 0; k < 2 * TICK_HZ; k++) p = tick(p, { ...IDLE_INPUT, moveZ: 1, sprint })
+    expect(you(p).feet, 'still on the deck').toBeCloseTo(s.deck, 1)
+  }
+  let p = tick(at(0.1, down), { ...IDLE_INPUT, use: true })
+  for (let k = 0; k < 12 * TICK_HZ; k++) p = tick(p, IDLE_INPUT)
+  expect(distance(you(p).at, foot)).toBeLessThan(0.5)
+  expect(you(p).feet! - s.y).toBeLessThan(0.6)
+})

@@ -575,7 +575,7 @@ export interface RoadJeep {
   readonly yaw: number
   /** How far along the road it stands. */
   readonly along: number
-  readonly wants?: { readonly what: JeepWant; /** Where that lies, near by. */ readonly at: Vec2 }
+  readonly wants?: { readonly what: JeepWant; /** Where that lies, near by. */ readonly at: Vec2; /** It is in the open bonnet of a wreck: so high over the ground, lying so, and where one stands to take it. Absent: it lies on the ground. */ readonly under?: { readonly high: number; readonly facing: number; readonly stand: Vec2 } }
 }
 
 export interface RoadBlock {
@@ -700,6 +700,8 @@ export interface InJeep {
   readonly leaves?: Tick
   /** 450 (far-9: "from the seat I saw only black, because I was still crouched in the car"): he was down as he got in, and sits up in it until he asks to be down again. Absent: he has. */
   readonly sits?: true
+  /** The E that got him in is down yet: it pulls the door after him, where that is his to pull (shutCar.ts). Absent: he has let go of it. */
+  readonly holds?: true
   /** 568: his hand went to the gun as it drove, and comes back. Absent: it did not. */
   readonly feels?: Tick
 }

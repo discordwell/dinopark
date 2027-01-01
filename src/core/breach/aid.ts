@@ -72,19 +72,27 @@ export const heartUp = (level: BreachLevel, b: BreachState): boolean =>
 const OWN = Math.round(BINDING.own.seconds * TICK_HZ), OWN_TIGHT = Math.round(BINDING.tightAt * OWN), FEELS = Math.round(0.35 * TICK_HZ)
 /** 624: so far round, ticks, nothing but its last pull is left. */
 const LAST_PULL = OWN_TIGHT - Math.round(BINDING.own.pullSeconds * TICK_HZ)
-/** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go before only its last pull is left; without one he only presses on it. */
-export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {
-  const h = b.hands
+/** A dressing in his coat, or one going on out of a box: what he found when he felt for one is forgotten. */
+function hasHad(b: BreachState): BreachState {
+  if (b.hands?.felt === undefined || (b.hands.roll !== true && b.hands.binding === undefined)) return b
+  const { felt: _had, ...hands } = b.hands
+  return { ...b, hands }
+}
+/** One tick of E held on his arm (`asked`): the dressing he carries goes round it, and is undone if he lets go before only its last pull is left; without one he feels in his coat for it, once till he has one again (`felt`). */
+export function stepArm(given: BreachState, asked: boolean, events: GameEvent[]): BreachState {
+  const b = hasHad(given), h = b.hands
   if (h === undefined) return b
+  const held = asked && h.felt !== true
   const { arm, nearly, ...hands } = h, stays = h.roll === true && b.hurt !== undefined && (nearly !== undefined || (arm ?? 0) >= LAST_PULL)
   if (!held || b.hurt === undefined) return arm === undefined && (nearly !== undefined) === stays ? b : { ...b, hands: { ...hands, ...(stays ? { nearly: true as const } : {}) } }
   const now = (arm ?? (stays ? LAST_PULL : 0)) + 1
   if (h.roll !== true) {
     // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing; I had no bandage, or it was not allowed; nobody says which"): his hand goes into his coat for one, and comes out empty.
-    // Once while he holds it, as soon as his hand is free.
-    const { took } = h, feels = now >= FEELS && (took === undefined || (b.tick - took.tick >= tookFor(took.what, took.own) * TICK_HZ && !(took.what === 'nothing' && b.tick - took.tick <= now)))
-    if (feels) events.push({ kind: 'binds', did: 'none' })
-    return { ...b, hands: { ...hands, arm: now, ...(feels ? { took: { tick: b.tick, what: 'nothing', rounds: 0, own: true } } : {}) } }
+    // As soon as his hand is free.
+    const { took } = h, feels = now >= FEELS && (took === undefined || b.tick - took.tick >= tookFor(took.what, took.own) * TICK_HZ)
+    if (!feels) return { ...b, hands: { ...hands, arm: now } }
+    events.push({ kind: 'binds', did: 'none' })
+    return { ...b, hands: { ...hands, felt: true, took: { tick: b.tick, what: 'nothing', rounds: 0, own: true } } }
   }
   if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
   if (now < OWN_TIGHT) return { ...b, hands: { ...hands, arm: now } }

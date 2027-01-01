@@ -17,6 +17,7 @@ import { oneNight } from '../testing/oneNight.ts'
 import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { aloneAt, carOf } from './carScenes.ts'
+import { usableOf } from '../breach/usable.ts'
 import { lampsOf, onJeep } from './jeep.ts'
 import { metresOf } from './roadLine.ts'
 
@@ -128,6 +129,20 @@ it('the fourth has nobody at all, and a wiper that stops half way', () => {
   const rolls = new Set(d.seen.slice(0, 40).map(wiper).filter((r) => r !== undefined).map((r) => r.toFixed(2)))
   expect(rolls.size).toBeGreaterThan(4)
   expect(wiper(d.act)).toBeCloseTo(1.42 - CARS.wiper.swings * CARS.wiper.stops, 2)
+})
+
+// 2027-01-01 (the night played by hand, D 1241: 2.9 m from it, his hand went to the wreck it lay beside, which rattled; 488 s on foot and a death. C 739: the whole road on foot).
+it('the battery is in the open bonnet of the other jeep, and his hand goes to it before it goes to that, from as far as that would rattle', () => {
+  for (const seed of [2, 3, 4]) {
+    const act = road({ drove: 1 }, seed), { level } = act, b = act.breach, wants = level.road!.jeeps[0]!.wants!, wreck = level.land!.things.find((t) => t.id === 'jeep:part')!
+    expect([wants.what, distance(wants.at, wreck.at) < JEEP.half.long], 'in it').toEqual(['battery', true])
+    const round = Array.from({ length: 24 }, (_, k) => ({ x: wants.at.x + 2.9 * Math.sin((k * Math.PI) / 12), z: wants.at.z + 2.9 * Math.cos((k * Math.PI) / 12) })).flatMap((p) => openNear(level, 'person', { ...p, y: groundAt(level, p) }, 0.3) ?? [])
+    const does = round.map((p) => { const u = usableOf(level, { ...b, player: { ...b.player, at: { x: p.x, z: p.z }, feet: p.y, yaw: Math.atan2(-(wants.at.x - p.x), -(wants.at.z - p.z)), pitch: 0, underground: null, inside: null } }); return u?.kind === 'jeep' ? u.use.does : u?.kind })
+    expect(does.length).toBeGreaterThan(8)
+    expect(does.filter((d) => d !== 'part'), `road ${seed}`).toEqual([])
+    const p = round[0]!, tick = 6000 as Tick, at: BreachAct = { ...act, breach: { ...b, tick, opening: null, armed: true, phase: 'crossing', actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: { x: p.x, z: p.z }, feet: p.y, yaw: Math.atan2(-(wants.at.x - p.x), -(wants.at.z - p.z)), pitch: 0, underground: null, inside: null } } }, took = goes(at, 0.5, { use: true })
+    expect([took.act.breach.part, took.events.filter((e) => e.kind === 'tried')], 'and the press that takes it does not rattle the wreck').toEqual(['battery', []])
+  }
 })
 
 it('a road of a night begun before has the first one, and its battery by the road', () => {

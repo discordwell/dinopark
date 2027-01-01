@@ -129,6 +129,7 @@ const HOLD_EPSILON = 1e-9
 
 /** One tick. When the breach ends it moves to the ending act with `endingCard`. */
 export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance {
+  const hurries = input.sprint || input.use || input.aim === true
   const { level } = act
   if (act.breach.phase === 'ended') return toEnding(act, [])
   // Round twenty-two (the hitch): a little of the lead's fields each tick, before it asks for them (lead.ts warmLead).
@@ -194,7 +195,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   ;[b, input] = atTheWires(level, b, input, input.use && !act.breach.useHeld, events)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
-  input = stepsUp(level, b, roomsInput(b, wayInput(level, b, input)))
+  const stood = roomsInput(b, wayInput(level, b, input))
+  input = stepsUp(level, b, stood)
+  const lastStep = input !== stood
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   // R294: his gondola first: what it carries him by is no step of his.
@@ -228,10 +231,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'brink', at: player.at })
     player = { ...player, landed: { at: b.tick, metres: 0.6 } }
   }
+  // 2027-01-01: the ground goes from under him, or the rock does not give, and he comes round (turnedBack.ts).
+  if (player.turnedBack !== undefined && before.turnedBack === undefined) {
+    events.push({ kind: 'turnedBack', by: player.turnedBack.by })
+    if (player.turnedBack.by === 'water') player = { ...player, landed: { at: b.tick, metres: 2.4 } }
+  }
   const over = player.jeep === undefined ? underGate(level, b, player.at) : null
   if (over !== null && underGate(level, b, before.at) === null) events.push({ kind: 'gateUnder', at: over })
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
-  const stop: ReturnType<typeof stoppedShort> = player.up === undefined && player.jeep === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
+  const stop: ReturnType<typeof stoppedShort> = player.up === undefined && player.jeep === undefined && player.turnedBack === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
@@ -274,6 +282,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = stepOwnHands({ ...b, player }, input, {
       busy: waking || b.boarding !== undefined || atJob || lowered || b.hands.binding !== undefined || b.bottles?.held !== undefined,
       moving: player.walkedMetres > before.walkedMetres,
+      hurries,
       pressed,
       seed: level.seed,
       fire(line, sure) {
@@ -361,7 +370,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // five seconds with a dressing in his pocket and believed he had none (far-9, 2026-12-27).
   const onArm = reach === 'arm'
   const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
-  if (input.use && (!b.useHeld || early)) b = answerUse(level, b, events)
+  // (The press that took a battery out of a wreck does not rattle the wreck as well.)
+  if (input.use && (!b.useHeld || early) && b.partAt !== b.tick) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
   // lane/way: under the map's night the shelter is the airstrip's, shut all night; use there is the radio's (stepMapNight).
   if (barred && level.way === undefined && player.inside === null && player.underground === null) {
@@ -503,7 +513,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       return { ok: true, state: { ...act, breach: back }, events }
     }
     const again = nightLost(hit.state, level)
-    events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
+    events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true, ...(again.hands === undefined || again.mapNight === undefined ? {} : { has: { gun: again.mapNight.gun, live: again.rounds > 0 } }) })
     return { ok: true, state: { ...act, breach: again, ...(act.journey === undefined ? {} : { journey: begunAgain(act.journey, again.reached?.at(-1)?.deeds) }) }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
@@ -520,8 +530,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = mended.state
   events.push(...mended.events)
   const bled = b.hurt !== undefined
-  // Hurt, with nothing in his reach and no dressing on him, E held is asked of his coat all the same, whatever is about (608).
-  b = stepArm(stepBinding(b, events), input.use && (onArm || (reach === null && b.hurt !== undefined && b.hands !== undefined && b.hands.roll !== true && b.player.underground === null && b.rooms?.move === undefined) || usableOf(level, b)?.kind === 'arm'), events)
+  // Hurt, with nothing in his reach or a step from it and no dressing on him, E pressed and held is asked of his coat, whatever is about (608).
+  const feels = reach === null && !lastStep && b.hurt !== undefined && b.hands !== undefined && b.hands.roll !== true && (!act.breach.useHeld || b.hands.arm !== undefined) && b.rooms?.move === undefined
+  b = stepArm(stepBinding(b, events), input.use && (onArm || feels || usableOf(level, b)?.kind === 'arm'), events)
   b = stepAsked(b, b.hurt !== undefined && armWants(b))
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 

@@ -98,7 +98,7 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.
     const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
     const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 })
-    if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= J.reach) out.push({ does: 'part', id, at: spec.wants.at, high: 0.2 })
+    if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= (spec.wants.under === undefined ? J.reach : J.bonnet.reach)) out.push({ does: 'part', id, at: spec.wants.at, high: spec.wants.under?.high ?? 0.2 })
     // One that has stopped for good is cover still, its door open as he left it (far-7, 2026-12-26, 1747: "hide IN the jeep, ducked under the wheel ... Bitter: the one clever idea I had, refused").
     if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'in', id, at: side, high: 1.05 }); return out }
     // A battery goes in under its nose, a wheel on at its side; a key he has with him as he gets in.
@@ -171,21 +171,26 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
       if (brings) { const { part: _p, ...rest } = b; b = rest; set(use.id, { ...n, has: true }) }
       // Into a dead one with a key of his feet still down he is not out of it again at once.
       if (n.dead !== undefined) set(use.id, { ...n, asks: true })
-      return { ...b, player: { ...b.player, jeep: { id: use.id, since: b.tick, door: b.player.at, ...(input.crouch ? { sits: true as const } : {}) } } }
+      return { ...b, player: { ...b.player, jeep: { id: use.id, since: b.tick, door: b.player.at, ...(input.crouch ? { sits: true as const } : {}), holds: true } } }
     }
     return b
   }
 
   // ---- in it
   if (b.player.jeep.sits === true && !input.crouch) { const { sits: _s, ...seat } = b.player.jeep; b = { ...b, player: { ...b.player, jeep: seat } } }
-  const s = b.player.jeep!
+  let s = b.player.jeep!
   let n = b.jeeps![s.id]!
   if (s.leaves !== undefined) {
     if (seconds(b, s.leaves as number) < J.outSeconds) return b
     const { jeep: _j, ...player } = b.player
     return { ...b, player: { ...player, at: s.door, feet: topAt(level, s.door) } }
   }
-  if (seconds(b, s.since as number) < J.inSeconds) return b
+  // The E that got him in, held on, has the door before he sits; let go of, it is a key like any other.
+  if (s.holds === true && !input.use) { const { holds: _h, ...seat } = s; b = { ...b, player: { ...b.player, jeep: seat } }; s = seat }
+  if (seconds(b, s.since as number) < J.inSeconds) {
+    if (s.holds === true && seconds(b, s.since as number) >= J.pullsAfter) { const door = stepDoor(b, n, s.id, input, say); if (door !== n) { set(s.id, door); if (doorShare(door) >= 1) return { ...b, useDone: true } } }
+    return b
+  }
   // 568: as it goes R brings his right hand to the gun, and back to the wheel: once for each press.
   const goes = Math.abs(n.road?.pace ?? 0) > J.creeps
   if (s.feels === undefined ? goes && input.open === true : input.open !== true && seconds(b, s.feels as number) >= J.feels) {
@@ -219,6 +224,8 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
+  // Shut, the key that shut it does nothing more till he lets go of it: held on it would open it again to what is at the glass.
+  if (!wasShut && doorShare(n) >= 1 && input.use) return { ...b, useDone: true }
   if (pulls) return b
   if (goesNoMore(n) && doorShare(n) >= 1) {
     // Both his hands off everything: his gun coming up, the horn and the key are none of that.

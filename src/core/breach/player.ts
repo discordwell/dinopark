@@ -13,6 +13,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
 import { feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { wadedStep, wades } from '../ground/wade.ts'
+import { borneBack, turnedInput, turnsBack } from './turnedBack.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow, type Barred } from './roomPlace.ts'
 import { underGround, offTheGround } from './aloft.ts'
@@ -40,6 +41,9 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   if (wet !== null && wet.deep > LAND.wade.knees) input = { ...input, crouch: false, sprint: false }
   else if (window !== null) input = { ...input, crouch: true, sprint: false }
   else if (over && !led && !input.crouch && !fitsSo(level, player, HEIGHTS.you.stand) && fitsSo(level, player, HEIGHTS.you.crouch)) input = { ...input, crouch: true, sprint: false }
+  // 2027-01-01: what lets nobody through turns him back by itself.
+  const turned = over && !led ? turnsBack(level, player, stride(player, input, 0).dir, wet, dt) : undefined
+  if (turned !== undefined) input = turnedInput(player, turned, input, dt)
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
@@ -48,14 +52,14 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number; readonly leant?: number | undefined } = player.underground === null
-    ? walkAboveGround(level, player, wet === null ? scale(dir, metres) : wadedStep(wet, scale(dir, metres), dt), window === null ? input : { ...input, crouch: false }, dt, gone, flees)
+    ? walkAboveGround(level, player, turned !== undefined ? borneBack(turned, wet, dt) : wet === null ? scale(dir, metres) : wadedStep(wet, scale(dir, metres), dt), window === null ? input : { ...input, crouch: false }, dt, gone, flees)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres), barred), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
   const inside = moved.underground === null && !offTheGround(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, peers: _peers, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, peers: _peers, turnedBack: _turned, ...body } = player
   // 599: he looks over it for as long as he pushes, and stands up again.
   const P = HEIGHTS.lip.peers, peers = moved.fell !== undefined ? 0 : Math.max(0, Math.min(1, (player.peers ?? 0) + ((moved.lip ?? 0) > 0 ? dt / P.seconds : -dt / P.back)))
   // R371: he knows of the edge while he is by it, and once he has let go of the key the next push is meant.
@@ -63,6 +67,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   const next: PlayerState = {
     ...body,
     ...(winded ? { winded } : {}),
+    ...(turned === undefined ? {} : { turnedBack: turned }),
     at: moved.at,
     yaw,
     pitch,

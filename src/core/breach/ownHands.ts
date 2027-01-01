@@ -21,7 +21,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
-import { canLoad, liveIn, stepOpen } from './cylinder.ts'
+import { canLoad, liveIn, looksFor, stepOpen } from './cylinder.ts'
 import { layLooseRounds } from './looseRounds.ts'
 import { wrapAngle } from './player.ts'
 import { triedAs } from './locked.ts'
@@ -122,6 +122,8 @@ export interface HandsTick {
   readonly busy: boolean
   /** You walked this tick. */
   readonly moving: boolean
+  /** You ask for your legs, your sights or a thing before you: an open gun is shut for it without ado. */
+  readonly hurries?: boolean
   /** The trigger pressed this tick, or pressed before it could fall and still wanted (PlayerState.fireHeld). */
   readonly pressed: boolean
   /** The night's seed. */
@@ -157,8 +159,8 @@ export function handsInput(b: Pick<BreachState, 'hands' | 'mapNight' | 'player'>
   // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
   // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
   const { open, looked } = b.hands
-  const loads = b.hands.pressed === true && b.mapNight?.gun === 'pistol' && canLoad(b.hands)
-  const glances = open > 0 && looked >= 0 && (looked < LOOK_IN.lookSeconds || loads) && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
+  const gun = b.mapNight?.gun ?? 'pistol', loads = b.hands.pressed === true && gun === 'pistol' && (canLoad(b.hands) || b.hands.chambers.includes('spent') || b.hands.loading !== undefined)
+  const glances = open > 0 && looked >= 0 && (looked < (b.hands.pressed === true ? looksFor(b.hands, gun) : LOOK_IN.lookSeconds) || loads) && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
   const input: FirstPersonInput = glances ? { ...given, open: true } : given
   const wanted = input.aim === true || input.open === true
   // The gun or its cylinder asked for with the paper up: the paper goes down for it, and for the other gun till that is in his hands (656).
@@ -218,7 +220,7 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
   else if (h.snaps !== undefined && h.open === 0 && input.open !== true) { const { snaps: _done, ...rest } = h; h = rest }
   const wants = input.open === true && !t.busy && h.pull === undefined && h.snaps === undefined
   if (wants && h.open === 0 && h.owed === 'open') h = without(h)
-  if (wants || h.open > 0) h = stepOpen(state, h, gun, wants, events)
+  if (wants || h.open > 0) h = stepOpen(state, h, gun, wants, events, t.hurries === true || t.busy)
   const open = h.open > 0
   // As many rounds in the revolver as chambers live, after a round went in.
   if (gun === 'pistol') state = { ...state, rounds: liveIn(h.chambers) }

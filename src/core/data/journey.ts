@@ -318,9 +318,13 @@ export const JEEP = {
   sits: { growls: 3, clear: 12 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
+  /** A battery lies where whoever wants one looks, in the open bonnet of a wreck (2027-01-01: it lay on the grass beside one; of four players two went by it, one 2.9 m off with his hand on the wreck): in the wreck's own frame, and from how far his hand goes to it, as far as the wreck's rattle reached. */
+  bonnet: { ahead: 1.62, right: 0.52, high: 1.27, reach: 3.2 },
   body: 0.36,
   /** Getting in and getting down. */
   inSeconds: 1.1,
+  /** E held on as he gets in, his hand is at the door after so long, seconds. */
+  pullsAfter: 0.5,
   outSeconds: 0.8,
   /**
    * The key. A turn of it runs the starter to a cough at `cough`, however soon he lets go; the next catches, at `seconds` of the starter in all. Kept down it is turned again

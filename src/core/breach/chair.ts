@@ -41,6 +41,8 @@ export function handAt(pose: Pose, part: Exclude<ChairPart, 'gate'>): Spot {
   const { x, y, z } = HANDS[part], at = outOfCabin(pose, { x, z })
   return { ...at, y: pose.y + y }
 }
+/** Whether the cabin of the high land's way has gone from its station without him in it: it goes down once in a night. */
+export const cabinGone = (b: Pick<BreachState, 'cables' | 'player'>): boolean => b.cables?.some((n, line) => n.chair !== undefined && n.chair.does !== 'stands' && !(b.player.up?.on === 'cabin' && b.player.up.line === line)) ?? false
 /** What of it he can work now. */
 export function chairParts(n: ChairNight): readonly Exclude<ChairPart, 'gate'>[] {
   switch (n.does) {

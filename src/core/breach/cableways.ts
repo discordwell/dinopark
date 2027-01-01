@@ -139,6 +139,8 @@ const crossings = (path: readonly Vec2[], at: Vec2, side: OwnTurn): number[] => 
 const farthest = (from: readonly number[], of: readonly number[]): { readonly at: number; readonly room: number } =>
   of.map((at) => ({ at, room: Math.min(9, ...from.map((x) => Math.abs(x - at))) - Math.abs(at) * 0.01 })).sort((a, b) => b.room - a.room)[0]!
 
+/** The opening in the rail for the keepers' ladder, metres to each side of it. */
+const LADDER_GAP = 0.55
 /** `climbed`: the keepers' ladder is there, and an opening for it. */
 function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: readonly Vec2[], stops: readonly number[], climbed = true): CableStation {
   const H: number = C.deck.half, deck = y + C.floorM.station
@@ -154,7 +156,7 @@ function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: reado
     .map((p) => ({ p, room: Math.min(...near.map((q) => distance(p, q)), distance(p, head) * 0.9, distance(p, top)) })).sort((a, b) => b.room - a.room)[0]!.p
   const facing = facingOf({ x: Math.abs(at.x - lever.x) < 1e-6 ? 0 : at.x - lever.x, z: 0 })
   const rails = TURNS.flatMap((side) => {
-    const gaps = [...over[side].map((s) => [s - C.deck.gap, s + C.deck.gap]), ...(side === turn ? [[stair - C.stair.half, stair + C.stair.half]] : []), ...(climbed && side === ladder.side ? [[ladder.at - 0.55, ladder.at + 0.55]] : [])].sort((a, b) => a[0]! - b[0]!)
+    const gaps = [...over[side].map((s) => [s - C.deck.gap, s + C.deck.gap]), ...(side === turn ? [[stair - C.stair.half, stair + C.stair.half]] : []), ...(climbed && side === ladder.side ? [[ladder.at - LADDER_GAP, ladder.at + LADDER_GAP]] : [])].sort((a, b) => a[0]! - b[0]!)
     const runs: [number, number][] = []
     let from = -H
     for (const [a, b] of [...gaps, [H, H]]) { if (a! - from > 0.5) runs.push([from, a!]); from = Math.max(from, b!) }
@@ -163,7 +165,7 @@ function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: reado
   const foot = onEdge(turn, stair, H + C.stair.run)
   const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: at.x + x! * (H - 0.8), z: at.z + z! * (H - 0.8) }))
   return {
-    post, at, turn, y, deck, stops, stair: { foot, head }, ladder: { foot: onEdge(ladder.side, ladder.at, H + 0.45), top: onEdge(ladder.side, ladder.at, H - 0.7) },
+    post, at, turn, y, deck, stops, stair: { foot, head }, ladder: { foot: onEdge(ladder.side, ladder.at, H + 0.45), top: onEdge(ladder.side, ladder.at, H - 0.7), ...(climbed ? { chain: { a: onEdge(ladder.side, ladder.at - LADDER_GAP, H - 0.12), b: onEdge(ladder.side, ladder.at + LADDER_GAP, H - 0.12) } } : {}) },
     lever: { at: lever, facing }, lamp: { x: lever.x + (at.x - lever.x) * 0.12, z: lever.z + (at.z - lever.z) * 0.12, y: deck + 2.7 }, rails, legs, posts: legs.filter((p) => near.every((q) => distance(p, q) > 1.7) && distance(p, head) > 2.2 && distance(p, top) > 1.2),
   }
 }
@@ -317,6 +319,8 @@ function stationSolids(id: string, s: CableStation, motor = true): Collider[] {
     solid('crates', about(add(s.at, add(scale(OUT[s.turn], -3.4), scale(u, 2.6))), 0.95, 0.7), s.y - 0.5, s.y + 1.2),
     ...(aside.x + aside.z === 0 ? [] : [solid('crates2', about(add(s.at, add(scale(OUT[s.turn], 2.2), scale(u, -3.6))), 0.7, 0.9), s.y - 0.5, s.y + 1.15)]),
     ...s.rails.map((r, i) => solid(`rail#d${i}`, { kind: 'wall', a: r.a, b: r.b, thickness: 0.12 }, s.deck - 0.1, s.deck + C.deck.rail, false)),
+    // 2027-01-01 (one walked off it three times, twice hurt).
+    ...(s.ladder.chain === undefined ? [] : [solid('chain', { kind: 'wall', a: s.ladder.chain.a, b: s.ladder.chain.b, thickness: 0.12 }, s.deck - 0.1, s.deck + C.deck.rail, false)]),
     ...s.posts.map((p, i) => solid(`post#${i}`, { kind: 'circle', center: p, radius: 0.14 }, s.deck - 0.1, s.deck + 4, false)),
     solid('pole', { kind: 'circle', center: s.at, radius: 0.34 }, s.deck - 0.1, s.deck + 5),
     ...(motor ? [solid('lever', about(s.lever.at, 0.45), s.deck - 0.1, s.deck + 1.6)] : []),

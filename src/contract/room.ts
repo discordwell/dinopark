@@ -391,6 +391,8 @@ export interface RoomsNight {
   readonly went?: true
   /** The times you have come up out of a hall. Absent: never. */
   readonly outs?: number
+  /** Of each hall, by its zone, which of its ways he came up by last. Absent: none yet. */
+  readonly upBy?: Readonly<Record<number, number>>
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
   /** R415: the houses' jokes he has been near, by the mover that told each here; empty: another area's did. Absent: none yet. */

@@ -227,6 +227,9 @@ describe('sounds (r80)', () => {
     // Sound lane, 2026-12-18 (R119): the waking is heard every time, the rifle only by a player who carries one.
     expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: false }], hearing(false)).map((c) => c.sound)).toEqual(['player.wake'])
     expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: true }], hearing(true)).map((c) => c.sound)).toEqual(['player.wake', 'rifle.reload'])
+    // 2027-01-01 (C 906, D 761: woken with an empty rifle he heard a magazine go in, and trusted it): of hands of his own the gun he has in them, where there is a live round in it.
+    const has = (gun: 'pistol' | 'rifle', live: boolean) => soundsFor([{ kind: 'reloaded', at: 'door', armed: true, has: { gun, live } }], hearing(true)).map((c) => c.sound)
+    expect([has('rifle', true), has('rifle', false), has('pistol', true), has('pistol', false)]).toEqual([['player.wake', 'rifle.reload'], ['player.wake'], ['player.wake', 'revolver.shut'], ['player.wake']])
     expect(soundsFor([{ kind: 'leap', actor: actorId(2) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 5, y: 0, z: 7 } })
     expect(soundsFor([{ kind: 'packAlerted', pack: packId(0) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 9, y: 0, z: 3 } })
     expect(soundsFor([{ kind: 'scatter', actor: actorId(2), at: { x: 1, z: 1 }, from: { x: 0, z: 0 }, noise: 'shot' }]).map((c) => c.sound)).not.toContain('pack.chitter')

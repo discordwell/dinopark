@@ -187,6 +187,22 @@ describe('the cylinder looked into and loaded', () => {
     for (const wanted of [{ sprint: true, moveZ: 1 }, { aim: true }]) expect(run(wide.act, wanted, ticks(LOOK_IN.shutSeconds) + 1).act.breach.hands!.open).toBe(0)
   })
 
+  // 2027-01-01 (the night played by hand, C 790, D 1283: "saw brass in the rifle, took it for loaded: two dry clicks"; the clap of an empty cylinder taken for a reload by three of four).
+  it('with nothing to put in, what is spent falls out, he sees six empty chambers and lets it slowly to, and it is not heard as a gun that was loaded', () => {
+    const empty = withHands(out, { chambers: Array(6).fill('spent') as 'spent'[], loose: 0 }, { rounds: 0 })
+    for (const press of [4, ticks(4)]) {
+      const r = run(run(empty, { open: true }, press).act, {}, ticks(6)), all = [...run(empty, { open: true }, press).events, ...r.events]
+      expect(kinds(all, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['open', 'cases', 'eased'])
+      expect(r.act.breach.hands!.chambers).toEqual(Array(6).fill('empty'))
+    }
+    const shuts = (act: BreachAct): number => { const wide = run(act, { open: true }, ticks(LOOK_IN.openSeconds + LOOK_IN.none.lookSeconds + LOOK_IN.casesSeconds)).act; return run(wide, {}, ticks(3), (a) => a.breach.hands!.open === 0).ticks }
+    expect(shuts(empty)).toBeGreaterThan(1.5 * ticks(LOOK_IN.shutSeconds))
+  })
+  it('an empty rifle shows no brass, in his hands or looked into', () => {
+    const rifle = (rounds: number): BreachAct => ({ ...out, breach: { ...out.breach, rounds, mapNight: { ...out.breach.mapNight!, gun: 'rifle' as const, holstered: { gun: 'pistol' as const, rounds: 0 } } } })
+    for (const rounds of [0, 4]) for (const open of [0, 1]) expect(breachView(withHands(rifle(rounds), { open }), []).hands!.magazine).toMatchObject({ rounds, out: open })
+  })
+
   // Playtest far-4, 107 and 184: it took the two rounds by the guard post, pressed the key to see what they were, saw a cylinder with nothing put in, and never learned.
   it('a tap with rounds in the coat loads them, and shuts by itself; the sights asked for shut it before', () => {
     const tapped = run(two, { open: true }, 4).act, done = run(tapped, {}, ticks(12), (a) => a.breach.hands!.open === 0).act.breach
@@ -532,6 +548,16 @@ describe('what lies in the night', () => {
       expect(near.every((c) => signedDistance(c.shape, r.at).distance > 0.4), `rounds ${r.id}`).toBe(true)
     }
   })
+})
+
+// 2027-01-01 (C 790: on the platform of the Mounting Steps he knelt 0.2 m from two rounds and pressed E five times; no hand ever went to them).
+it('rounds come to hand wherever they lie, high over the ground as on it, and not from under them or over them', () => {
+  const act = oneNight('compact'), { level } = act, b = act.breach, lying = level.loose!.find((r) => r.zone === undefined && r.on === undefined)!, ground = groundAt(level, lying.at)
+  for (const high of [0, 1.2, 3.1, 3.4, 5, 9]) {
+    const up: BreachAct['level'] = { ...level, loose: [{ ...lying, on: ground + high }] }
+    const from = (feet: number) => { const at = { x: lying.at.x + 0.6, z: lying.at.z }; return usableOf(up, { ...b, opening: null, player: { ...b.player, at, yaw: Math.PI / 2, pitch: 0, inside: null, underground: null, feet: ground + feet } } as BreachState)?.kind }
+    expect([from(high), from(high + 4), ...(high > 2 ? [from(high - 2.5)] : [])], `${high} m up, from over them and from under them`).toEqual(['rounds', expect.not.stringMatching('rounds'), ...(high > 2 ? [expect.not.stringMatching('rounds')] : [])].map((x) => (x === 'rounds' ? x : undefined)))
+  }
 })
 
 // "I found no loose rounds all night" (playtest far-3, 2026-12-24): those by a terminal lay on the ground over its room, and a house's under its floor.
