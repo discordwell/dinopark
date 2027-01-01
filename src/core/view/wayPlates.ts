@@ -47,3 +47,24 @@ export function zooRound(park: FbPark, pen: number, cashM: number): RoundOffer |
   const costs = of.get(pen)!
   return roundOffer(costs, cashM, () => takesOf(park, costs!.after))
 }
+
+// ---------------------------------------------------------------- while it is in the hand
+
+/** Where the plates by the hand were read, of what, and what they said there. */
+export interface PlatesAt<P> { readonly of: string; readonly place: P | null; readonly plates: readonly WayPlate[]; /** What they were worked out of: the ground, and the one he has chosen. */ readonly seen: readonly unknown[] }
+/**
+ * The two stand for as long as the thing is in the hand, whatever ground the pointer crosses on its way to them: where it cannot stand, or there is nothing to choose, they say what they said at the last place that
+ * had both, and before there was one what they say at the `first`. They had gone with the first refused square, and of 258 straight ways of the pointer to them none arrived (four newcomers, 2027-01-01).
+ * `of`: what is in the hand, null for nothing; `here`: the place it is held over now; `read`: the plates of a place.
+ */
+export function platesHeld<P>(was: PlatesAt<P> | null, of: string | null, seen: readonly unknown[], here: P | null, read: (place: P) => readonly WayPlate[], first: () => P | null): PlatesAt<P> | null {
+  if (of === null) return null
+  const now = here === null ? [] : read(here), mine = was?.of === of ? was : null
+  if (now.length) return { of, place: here, plates: now, seen }
+  if (mine && mine.seen.every((x, i) => x === seen[i])) return mine
+  for (const place of [mine?.place ?? null, first()]) {
+    const plates = place === null ? [] : read(place)
+    if (plates.length) return { of, place, plates, seen }
+  }
+  return { of, place: mine?.place ?? null, plates: mine?.plates ?? [], seen }
+}

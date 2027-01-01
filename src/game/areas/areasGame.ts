@@ -83,7 +83,7 @@ import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { waysLit } from '../builder/staffway.ts'
 import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
 import { showTunnels } from '../front/showTunnels.ts'
-import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
+import { platesHeld, platesOf, type PlatesAt, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
 import { servedBy, taken } from '../../core/frontback/serves.ts'
 import { choiceOn, handServed, laneDugOn, servedSo, type IsleCosts } from '../../core/areas/servedOn.ts'
@@ -2289,10 +2289,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
   /** Which of the two plates he has chosen himself for what is in hand, and the plates as they were last. */
-  let wanted: 'first' | 'back' | undefined, wantedFor: Tool | null = null, ways: readonly WayPlate[] = []
+  let wanted: 'first' | 'back' | undefined, wantedFor: Tool | null = null, ways: readonly WayPlate[] = [], waysAt_: PlatesAt<{ readonly on: HeartId; readonly corner: number; readonly turn: Turn }> | null = null
   /** What is in his hand would bring a tunnel: said from when it is first held over ground that takes it. */
   const digs = (): boolean => tool !== null && wantedFor === tool && ways.some((w) => w.on && w.is !== 'back')
-  const waysNow = (): void => { if (wantedFor !== tool) { wantedFor = tool; wanted = undefined; ways = [] } }
+  const waysNow = (): void => { if (wantedFor !== tool) { wantedFor = tool; wanted = undefined; ways = []; waysAt_ = null } }
   /** The plate he presses, or with the key the other one. */
   const setWay = (is?: string): void => {
     if (!tool || !ways.length) return
@@ -2751,7 +2751,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
     // Before he points anywhere the ways are those at its best place: whoever pressed "Build here" at once would never have been offered the two (2026-12-31).
-    if (hover === null) ways = its ? platesAt(actOf(tool, its.corner, its.turn)!).plates : []
+    const waysOver = (here: { readonly corner: number; readonly plates: readonly WayPlate[] } | null): void => {
+      waysAt_ = platesHeld(waysAt_, '', [handOn, wanted, area.site.kind, area.site.pens], here && { on: handOn, corner: here.corner, turn }, (at) => (at.on !== handOn ? [] : at.corner === here?.corner ? here.plates : platesAt(actOf(tool!, at.corner, at.turn)!).plates), () => its && { on: handOn, corner: its.corner, turn: its.turn })
+      ways = waysAt_?.plates ?? []
+    }
+    if (hover === null) waysOver(null)
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
     // On the marked ground it stands as it was marked.
     const onGold = gold && goldCells.includes(hover) ? gold : null
@@ -2767,7 +2771,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     // All the way round or at the back, as he chose or as is usual there (core/frontback/serves.ts).
     const stands = actOf(tool, corner)!, { way, plates } = platesAt(stands), act = way ? servedSo(stands, servedBy(way))! : stands
-    ways = plates
+    waysOver({ corner, plates })
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
     const t = short ? tryAct({ ...r.isle, cashM: LENT_M }, act) : asked

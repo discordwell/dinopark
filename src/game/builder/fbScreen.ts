@@ -70,8 +70,8 @@ import type { Body } from './lived.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
-import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
-import { isFirst } from '../../core/frontback/serves.ts'
+import type { WayPlate } from '../../core/view/wayPlates.ts'
+import { zooPlates } from '../../core/view/zooPlates.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -439,8 +439,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const advisor = barPage(overlay).advisor()
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
-  /** Those of the last place it was held over, while the pointer is on them. */
-  let plates: readonly WayPlate[] = []
+  /** The two ways to serve what is in the hand, for as long as it is there (wayPlates.ts platesHeld). */
+  let platesAt: ReturnType<typeof zooPlates> = null, plates: readonly WayPlate[] = []
   /** What is in the hand would bring a tunnel. */
   let digs = false
   const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === plates[0]?.is ? 'first' : 'back') })
@@ -776,8 +776,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
-    if (!m.held) plates = []
-    else if (m.frame.hand) { const { choice, held } = m.frame.hand; plates = choice ? platesOf(choice, isFirst(choice, held)) : [] }
+    plates = (platesAt = zooPlates(platesAt, m.park, m.held, m.frame.hand))?.plates ?? []
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
     if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
   }
