@@ -1,5 +1,6 @@
 /** "Too far to walk" in the Guests window and under the rating was a button that led to nothing that helps (2027-01-01): in zoo 3 it told to move a pen, and from there as many turned back. */
 import { expect, it } from 'vitest'
+import { LINE as GONDOLA } from '../data/gondola.ts'
 import { act } from '../frontback/actions.ts'
 import { stationBy } from '../frontback/lineAct.ts'
 import { stationsTaken } from '../frontback/lineWay.ts'
@@ -13,15 +14,16 @@ import { farEnds, moveSpot } from './goodSpot.ts'
 it('what is offered against a walk that is too far spares it, by a gondola or from other ground; and where nothing does, nothing is offered', () => {
   const met = { gondola: 0, move: 0, none: 0 }
   untilSeen(1, (seed) => {
-    const park = richOf(playRunning(seed, 'careful', { days: 9 }).run.park)
-    for (const { id, name } of park.pens) {
+    const played = richOf(playRunning(seed, 'careful', { days: 9 }).run.park)
+    // As it is, and as it was before there were gondolas.
+    for (const park of [played, { ...played, round: GONDOLA.round - 1, opened: 0 }]) for (const { id, name } of park.pens) {
       const was = walkTo(park, id)
       if (was > 0.9) continue
-      const by = farEnds(park, id), spot = stationBy(park, id), at = moveSpot(park, id), there = at && heldThere(park, { kind: 'moving', id, hand: true }, at.corner, at.turn).preview
+      const by = farEnds(park, id), spot = stationBy(park, id), at = moveSpot(park, id), there = at && heldThere(park, { kind: 'moving', id, hand: true }, at.corner, at.turn).preview, helps = there?.ok === true && walkTo(there.after, id) > was + 0.05
       met[by ?? 'none']++
-      if (by === 'gondola') expect(stationsTaken(park, [spot!.post], false, -1).some((t) => { const out = act(park, { type: 'line', do: 'lay', id: null, posts: [spot!.post, ...t.way, t.post], ring: false, set: { open: true } }); return out.ok && walkTo(out.park, id) > was })).toBe(true)
-      else if (by === 'move') expect(there?.ok === true && walkTo(there.after, id) > was, name).toBe(true)
-      else expect(spot === null && !(there?.ok === true && walkTo(there.after, id) > was + 0.05), name).toBe(true)
+      if (by === 'gondola') expect(park === played && stationsTaken(park, [spot!.post], false, -1).some((t) => { const out = act(park, { type: 'line', do: 'lay', id: null, posts: [spot!.post, ...t.way, t.post], ring: false, set: { open: true } }); return out.ok && walkTo(out.park, id) > was }), name).toBe(true)
+      else if (by === 'move') expect(helps, name).toBe(true)
+      else expect(helps || (park === played && spot !== null), name).toBe(false)
     }
   }, () => met.gondola > 1 && met.none > 1, 'pens too far to walk to, some a gondola can reach and some nothing helps')
 }, 240_000)

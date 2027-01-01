@@ -24,6 +24,7 @@ import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.t
 import { builtWayPark, wayParks } from '../testing/wayParks.ts'
 import { blockerKindOf } from '../../level/geometry.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { withWay } from './mapNight.ts'
 import { wrapAngle } from './player.ts'
 import { signFaces, signRead } from './ringSight.ts'
@@ -200,7 +201,7 @@ describe('no sign\'s box hides another sign\'s word, over the way parks (map nig
 
 describe('R208 (O): the airfield\'s box stands clear of every building', () => {
   it('on careful 68, where it stood half in the visitor center, and on the reference parks', () => {
-    for (const act of [builtWayPark(68)!.act, ...REFERENCE_PARK_NAMES.map((n) => withWay(atTheDoor(nightOf(referencePark(n).park, referencePark(n).seed as Seed).act), 'map'))]) {
+    for (const act of [firstWith(68, (n) => builtWayPark(n)?.act ?? null, 24, 'a careful zoo that comes to its night'), ...REFERENCE_PARK_NAMES.map((n) => withWay(atTheDoor(nightOf(referencePark(n).park, referencePark(n).seed as Seed).act), 'map'))]) {
       const way = act.level.way!
       const sign = way.signs!.find((s) => s.place === 'airfield')!
       const half = boardHalf(PLACE_SIGNS.names!.airfield)
