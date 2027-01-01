@@ -65,10 +65,10 @@ const on = (level: BreachLevel, p: Vec2): Spot => ({ ...p, y: groundAt(level, p)
 
 describe('what looks open is open, what looks shut is shut', () => {
   it('a round door has its leaf and is used from his tunnel, also where the animal of its pen stands in the house tonight', () => {
-    const { act, it: pen } = zoneWith(1, (a) => pensIn(a.level).find(({ h }) => h.vacant === true)?.h ?? null), { level } = act
+    const { act, it: asleep } = zoneWith(1, (a) => pensIn(a.level).find(({ h }) => h.stall !== undefined && h.keeps !== undefined && a.level.land?.below?.doors.some((d) => d.pen === h.pen) === true)?.h.pen ?? null), { level } = act
     // And so has every other on that ground: none is shut by the ground alone.
     for (const d of level.land!.below!.doors) expect(pensIn(level).some(({ h }) => h.pen === d.pen && h.comesUp === true), `the door of pen ${d.pen}`).toBe(true)
-    const door = level.land!.below!.doors.find((d) => d.pen === pen.pen)!, from = put(act, { ...pen.gate.outside, y: door.y }, pen.gate.at)
+    const pen = pensIn(level).find(({ h }) => h.pen === asleep && h.comesUp === true)!.h, door = level.land!.below!.doors.find((d) => d.pen === asleep)!, from = put(act, { ...pen.gate.outside, y: door.y }, pen.gate.at)
     expect(usableOf(level, from.breach)?.kind).toBe('gate')
     const through = goes(from, 4, (t) => ({ use: t > 3 && t < 9 })).breach.player
     expect(distance(through.at, pen.gate.inside)).toBeLessThan(0.6)
@@ -151,7 +151,7 @@ describe('what looks open is open, what looks shut is shut', () => {
   }, 120_000)
 
   it('a fence holds him along its whole foot, also where the ground goes down along it', () => {
-    const { act } = zoneWith(1, (a) => (a.level.geometry.colliders.some((c) => /^fence:\d+:.*\.\d+$/.test(c.id)) ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
+    const { act } = zoneWith(1, (a) => (a.level.geometry.colliders.some((c) => c.id.startsWith('fence:') && c.shape.kind === 'wall' && distance(c.shape.a, c.shape.b) > 2 && Math.abs(groundAt(a.level, c.shape.a) - groundAt(a.level, c.shape.b)) > 0.9) ? true : null)), { level } = act, w = worldOf(level), under: string[] = []
     for (const c of level.geometry.colliders) {
       if (!c.id.startsWith('fence:') || c.shape.kind !== 'wall') continue
       const { a, b } = c.shape, n = Math.max(1, Math.round(distance(a, b)))
