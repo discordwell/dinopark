@@ -196,8 +196,8 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
   if (answers) {
     const ways = waysAt(road, r.arm, r.back), k = asked === undefined ? byItself(road, r, ways) : Math.max(0, ways.findIndex((w) => same(w, asked)))
     if (press) next = ways[Math.max(0, Math.min(ways.length - 1, k + hand))]!
-    // Of four and five arms, held to the last on that hand.
-    else if (held >= T.lastSeconds && ways.length > 3 && r.back !== true) next = ways[hand < 0 ? 0 : ways.length - 1]!
+    // Held, to the last on that hand.
+    else if (held >= T.lastSeconds && ways.length > 2 && r.back !== true) next = ways[hand < 0 ? 0 : ways.length - 1]!
   }
   const kept: OnRoad = { ...rest, ...(hand === undefined ? {} : { hand, held, ...(slow ? { slow: true as const } : {}), ...(done === true && !press ? { done: true as const } : {}), ...(answers || (answered === true && !press) ? { answered: true as const } : {}) }), ...(next === undefined ? {} : { to: next }) }
   if (r.goes !== undefined) {

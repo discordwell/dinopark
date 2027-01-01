@@ -30,17 +30,15 @@ export const INKED = {
   leastGuess: 19,
   /**
    * 2027-01-01: himself he marks with the lead pencil and the aims stay blue pen (his own ring, washed over and hatched in the aims' blue, was taken for the room he looked for, an animal, a place already
-   * searched, by four players of four): a loose ring with nothing in it, for while it is wide its middle is no better than the rest of it (R174). Once it has closed a small arrow stands in it, the way he faces: so much
-   * of the ring's reach from its tail to its tip, and there from so many sheet units past the closed ring on down.
+   * searched, by four players of four): a loose ring with nothing in it, for while it is wide its middle is no better than the rest of it (R174), and just off its rim, to the side he faces, an arrowhead. As the ring closes on him the
+   * arrowhead comes in to its middle. So long and, to either side, so wide it is, sheet units, its tail cut in so far; so much of that once the ring has closed, which it does from so many units past its smallest on.
    * Never a cross: on his sheets that is what is done, or gone, and four of four read the one that stood here that day as "the road is crossed out".
    */
-  arrow: { share: 1.25, from: 7 },
+  arrow: { long: 44, half: 19, notch: 12, closed: 0.56, from: 9 },
   /** What is left of a ring's ink once its place is done and crossed through. */
   doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
   band: 14,
-  /** The pointer out of the band's middle: how far past it, and half its foot. */
-  pointer: { long: 34, half: 12 },
   /** Half the width of his mark at a round door, and of the one where the way down to a hall is. */
   door: 5.4,
   stair: 11,
@@ -349,11 +347,11 @@ const lostBy = (g: Pick<Guess, 'r'>): number => Math.min(1, Math.max(0, (g.r - I
  * what the ring is round).
  */
 export function guessTakes(g: Guess): readonly Box[] {
-  const { half, long } = INKED.pointer, tip = g.r + 4 + INKED.band + long, far = [g.r * 0.6, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out))
+  const { half, long } = INKED.arrow, tip = g.r + long + 9, far = [g.r, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out))
   return [grown({ x: g.x - g.r, y: g.y - g.r / 2, w: 2 * g.r, h: g.r }, NAMES.size * 0.8), ...far.map(([x, y]) => ({ x: g.x + x - half / 2, y: g.y + y - half / 2, w: half, h: half }))]
 }
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.says === undefined ? 0 : SAYS.halfWide)
+export const guessReach = (g: Guess): number => Math.max(g.r + Math.max(INKED.band + 4, (INKED.arrow.long + 9)) + 9, g.says === undefined ? 0 : SAYS.halfWide)
 /** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
 const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
@@ -378,27 +376,23 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   // His ring: gone round loosely with the lead, and wide of its own line where he is lost; nothing is shaded, as an aim's is not.
   const lost = lostBy(g)
   sparing(() => { for (const [k, out] of [1, 1 + 0.03 + 0.05 * lost].entries()) lead(ctx, loops(0, 0, r * out, 1.6, 5 + 3 * k), 3.1, 0.92) })
-  // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
-  // piece of a ring, and which way it looked "hard to read" (playtest two-2).
+  // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle the arrowhead. The band alone was a piece of a ring, and which way it looked "hard to read" (playtest two-2); with a thin
+  // point for an arrowhead five of eight who had never seen the map took the ring for him, and the wide one none but one; so, eight of eight (2027-01-01).
   const [near, far] = [r + 4, r + 4 + INKED.band]
   const wide = Math.max(from + 0.24, to)
   const point = (out: number, aside: number): Point => lay(Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside)
-  const { long, half } = INKED.pointer
-  // And he himself, once the ring has closed on him.
-  const sure = closed(g), a = (r * INKED.arrow.share) / 2
-  if (sure > 0) sparing(() => {
-    round([point(a, 0), point(-a, -a * 0.72), point(-a * 0.5, 0), point(-a, a * 0.72)])
-    ctx.fillStyle = `rgba(38,40,44,${(0.95 * sure).toFixed(2)})`
-    ctx.fill()
-  })
+  const sure = closed(g), { long, half, notch } = INKED.arrow, on = (r * (1 + 0.08 * lost) + 5 + long / 2) * (1 - sure)
   sparing(() => {
-    round([...arc(near, from, wide), ...arc(far, wide, from)])
-    ctx.fillStyle = 'rgba(52,54,58,.3)'
+    if (sure < 1) {
+      round([...arc(near, from, wide), ...arc(far, wide, from)])
+      ctx.fillStyle = `rgba(52,54,58,${(0.3 * (1 - sure)).toFixed(3)})`
+      ctx.fill()
+      lead(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5, 0.8 * (1 - sure))
+    }
+    const k = sure === 0 ? 1 : 1 + (INKED.arrow.closed - 1) * sure
+    round([point(on + (long * k) / 2, 0), point(on - (long * k) / 2, -half * k), point(on - (long * k) / 2 + notch * k, 0), point(on - (long * k) / 2, half * k)])
+    ctx.fillStyle = 'rgba(30,32,36,.97)'
     ctx.fill()
-    round([point(near - 1, -half), point(far + long, 0), point(near - 1, half)])
-    ctx.fillStyle = 'rgba(38,40,44,.9)'
-    ctx.fill()
-    lead(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5, 0.8)
   })
   if (g.says === undefined) return
   // Under the ring, or over it where he looks down the sheet.
@@ -417,7 +411,7 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
   const size = 15
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
   const ground: Ground[] = [...printed.words.map((w) => ({ box: grown(w.box, 1), cost: 6 })), ...printed.things.map((t) => ({ box: t.box, cost: 0.5 })), ...(printed.busy ?? []).map((box) => ({ box, cost: 0.12 })), { box: { x: g.x - g.r - 4, y: g.y - g.r - 4, w: 2 * g.r + 8, h: 2 * g.r + 8 }, cost: Infinity }]
-  const reach = g.r + INKED.band + INKED.pointer.long + 5
+  const reach = g.r + (INKED.arrow.long + 9) + 5
   const wish = (id: string, text: string, toward: number, from: number): Wish => {
     const [w, h] = [ctx.measureText(text).width + 2, size]
     const spots = []
@@ -436,7 +430,7 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
     const box: Box = placed.get(id)!.box
     ctx.fillStyle = BLUE
     ctx.fillText(text, box.x, box.y + box.h * 0.84)
-    const [tx, ty] = lie(Math.cos(g.facing) * (g.r + INKED.band + INKED.pointer.long * 0.6), Math.sin(g.facing) * (g.r + INKED.band + INKED.pointer.long * 0.6))
+    const [tx, ty] = lie(Math.cos(g.facing) * (g.r + INKED.arrow.long * 0.6), Math.sin(g.facing) * (g.r + INKED.arrow.long * 0.6))
     tied(ctx, box, id === 'circle' ? { x: g.x, y: g.y, rx: g.r + 4, ry: g.r / 2 + 4 } : { x: g.x + tx, y: g.y + ty, rx: 8, ry: 8 }, 53)
   }
 }
