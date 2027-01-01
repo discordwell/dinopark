@@ -5,6 +5,7 @@ import { RIDE_CROWDS } from '../data/gondola.ts'
 import { coasterTaste } from '../frontback/coasterRead.ts'
 import { readLine, tasteOf } from '../frontback/line.ts'
 import { playRunning } from '../running/play.ts'
+import { untilSeen } from '../testing/isleWith.ts'
 import { lineSays, readDrawn, thrillMade } from './lineView.ts'
 import { act } from '../frontback/actions.ts'
 import { readCoaster } from '../frontback/coasterRead.ts'
@@ -14,7 +15,7 @@ import { LINE_CARD } from './lineWords.ts'
 
 it('names each thing that adds to a line’s Thrill with what it adds, and they come to the number on the card', () => {
   let read = 0
-  for (const seed of [2, 4]) {
+  untilSeen(2, (seed) => {
     const { run } = playRunning(seed, 'optimiser', { lines: 'good' })
     for (const line of run.park.lines ?? []) {
       const r = readLine(run.park, line), says = thrillMade(run.park, r, line.cabin)
@@ -22,13 +23,12 @@ it('names each thing that adds to a line’s Thrill with what it adds, and they 
       expect(says).not.toMatch(/undefined|NaN/)
       read++
     }
-  }
-  expect(read).toBeGreaterThan(1)
-}, 60_000)
+  }, () => read > 1, 'two gondolas')
+}, 240_000)
 
 it('says beside the hand what the next post brings the riders to scream at, as it is drawn', () => {
   let said = 0
-  for (const seed of [2, 4]) {
+  untilSeen(2, (seed) => {
     const { run } = playRunning(seed, 'optimiser', { lines: 'good' })
     for (const { posts } of run.park.lines ?? []) for (let k = 1; k < posts.length; k++) {
       const before = readDrawn(run.park, posts.slice(0, k), false), after = readDrawn(run.park, posts.slice(0, k + 1), false)!
@@ -37,9 +37,8 @@ it('says beside the hand what the next post brings the riders to scream at, as i
       expect(rows.some((r) => /Thrill \+\d/.test(r.text))).toBe(more)
       if (more) said++
     }
-  }
-  expect(said).toBeGreaterThan(1)
-}, 60_000)
+  }, () => said > 1, 'two posts of a gondola that bring its riders something to scream at')
+}, 240_000)
 
 it('says on which side of the gap more would ride, and they would', () => {
   const { families, bold } = RIDE_CROWDS, gap = Math.min(...Array.from({ length: 10 }, (_, i) => tasteOf(families + ((bold - families) * i) / 9)))
@@ -53,19 +52,25 @@ it('says on which side of the gap more would ride, and they would', () => {
 
 // A newcomer of 2027-01-01 took his from Thrill 3.8 to 6.1 for $26M and had 171 guests, then 196, then 155: longer and higher it goes fewer times a month, and more want to ride than it has seats.
 it('says before it is paid that a higher piece brings fewer guests, and of a ride that it has no seat free', () => {
-  const { run } = playRunning(3, 'careful', { days: 10, coasters: 'good', answers: 'closed', post: 'opens' }), has = { more: 0, fewer: 0, full: 0 }
-  let park = { ...run.park, cashM: 1e5 }
-  for (let n = 0; n < 5; n++) {
-    const c = park.coasters![0]!, now = readCoaster(park, c)!
-    if (now.full) has.full++
-    // The piece that adds most Thrill, as he looked for it.
-    const top = c.track.flatMap((_, i) => { const to = lifted(park, c, i, 1); return to.track ? [{ i, r: readCoaster(park, { ...c, track: to.track })! }] : [] }).sort((a, b) => b.r.thrill - a.r.thrill)[0]!, lay = liftedTo(c, top.i, 1)!, said = coasterDoes(park, lay).guests, out = act(park, lay)
-    if (!out.ok) throw new Error(JSON.stringify(out.refusal))
-    park = { ...out.park, cashM: 1e5 }
-    const is = readCoaster(park, park.coasters![0]!)!
-    expect(top.r.thrill).toBeGreaterThanOrEqual(now.thrill)
-    expect(Math.abs(said - (is.guests - now.guests))).toBeLessThanOrEqual(2)
-    if (said < 0) has.fewer++; else has.more++
-  }
-  expect([has.more > 0, has.fewer > 0, has.full > 0]).toEqual([true, true, true])
-}, 60_000)
+  const has = { more: 0, fewer: 0, full: 0 }
+  untilSeen(3, (seed) => {
+    const { run } = playRunning(seed, 'careful', { days: 10, coasters: 'good', answers: 'closed', post: 'opens' })
+    let park = { ...run.park, cashM: 1e5 }
+    if (!park.coasters?.length) return
+    for (let n = 0; n < 5; n++) {
+      const c = park.coasters![0]!, now = readCoaster(park, c)!
+      if (now.full) has.full++
+      // The piece that adds most Thrill, as he looked for it.
+      const top = c.track.flatMap((_, i) => { const to = lifted(park, c, i, 1); return to.track ? [{ i, r: readCoaster(park, { ...c, track: to.track })! }] : [] }).sort((a, b) => b.r.thrill - a.r.thrill)[0]
+      // As high as it goes.
+      if (!top) return
+      const lay = liftedTo(c, top.i, 1)!, said = coasterDoes(park, lay).guests, out = act(park, lay)
+      if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+      park = { ...out.park, cashM: 1e5 }
+      const is = readCoaster(park, park.coasters![0]!)!
+      expect(top.r.thrill).toBeGreaterThanOrEqual(now.thrill)
+      expect(Math.abs(said - (is.guests - now.guests))).toBeLessThanOrEqual(2)
+      if (said < 0) has.fewer++; else has.more++
+    }
+  }, () => has.more > 0 && has.fewer > 0 && has.full > 0, 'a coaster that more ride as it goes higher, one that fewer do, and one with no seat free')
+}, 240_000)

@@ -18,10 +18,18 @@ import { groundsOf } from '../squares/ground.ts'
 import { isKind, mostly } from '../squares/zones.ts'
 
 export const isleWith = (has: (isle: Isle) => boolean, days = 14, from = 5, options: PlayOptions = {}): Isle => firstWith(from, (n) => { const { isle } = playIsle(n, landingZoo(n), 'sensible', days, options); return has(isle) ? isle : null })
-/** What the first number from this one on has of what is asked, whatever is played or laid by it: `from` is where it was found last and spares the time, no more; null: this one has it not. After so many of them (`most`: more for what is rare) it says so. */
-export function firstWith<T>(from: number, on: (n: number) => T | null, most = 24): T {
+/**
+ * What the first number from this one on has of what is asked, whatever is played or laid by it: `from` is where it was found last and spares the time, no more; null: this one has it not. After so many of them (`most`: more for what is rare) it
+ * says what was looked for (`what`, a line that goes on from "has"): a test that names a zoo or an island by its number is red at every change of a rule, and says nothing of the game.
+ */
+export function firstWith<T>(from: number, on: (n: number) => T | null, most = 24, what = 'what this test needs'): T {
   for (let n = from; n < from + most; n++) { const got = on(n); if (got !== null) return got }
-  throw new Error(`none of the numbers ${from} to ${from + most - 1} has what this test needs`)
+  throw new Error(`none of the numbers ${from} to ${from + most - 1} has ${what}`)
+}
+/** Asks one number after another until enough has been seen (`enough`), for what one alone seldom has; what holds for each is asked of all of them on the way. */
+export function untilSeen(from: number, asks: (n: number) => void, enough: () => boolean, what: string, most = 24): void {
+  for (let n = from; n < from + most; n++) { asks(n); if (enough()) return }
+  throw new Error(`the numbers ${from} to ${from + most - 1} together have not ${what}`)
 }
 
 export interface ZoneThere { readonly isle: Isle; readonly id: HeartId; readonly area: Area }
