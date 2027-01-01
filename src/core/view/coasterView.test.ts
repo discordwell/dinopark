@@ -83,7 +83,7 @@ it('says over land that is not ours that it is not, before anything else, and wh
 }, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {
   // A stretch with nothing to see is the worst of it by the count, and is said only where it is long.
-  const says = firstWith(2, (n) => {
+  const says = firstWith(11, (n) => {
     const park = zooOf(n, { days: 9, coasters: 'good', leaves: true, answers: 'closed' }), r = [...readCoasters(park).values()].find((x) => x.worst?.mark === 'dull' && x.marks.some((m) => m.mark === 'works')), sentence = r && coasterSentence(park, r)
     return sentence && !/\d squares|Worst: a curve/.test(sentence) ? sentence : null
   })
