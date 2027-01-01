@@ -112,7 +112,14 @@ const glide = async (x, y) => {
 await page.evaluate(() => { window.__tape = null });
 const from = await frame(), heard = await take(), small = [];
 if (M.at) await glide(...M.at);
-if (M.do === 'click' || M.do === 'doubleclick' || M.do === 'rightclick') { const button = M.do === 'rightclick' ? 'right' : 'left'; await go(4); for (let i = 0; i < (M.do === 'doubleclick' ? 2 : 1); i++) { await page.mouse.down({ button }); await go(3); await page.mouse.up({ button }); await go(3) } }
+// A list that hangs open under its box is the browser's own, and without a window no click of the mouse comes to it: the line he points at is taken by the keyboard, which does.
+const box = () => page.evaluate(() => { const s = document.activeElement; if (!(s instanceof HTMLSelectElement)) return null; const r = s.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, foot: r.bottom, n: s.options.length, on: s.selectedIndex } });
+const list = M.do === 'click' && d.hangs ? await box() : null, LINE = 25, [lx, ly] = d.at;
+const line = list && lx > list.left - 6 && lx < list.right + 60 ? (ly > list.foot ? Math.floor((ly - list.foot) / LINE) : ly < list.top ? list.n - 1 - Math.floor((list.top - ly) / LINE) : -1) : -1;
+if (list && line >= 0 && line < list.n) {
+  for (let i = list.on; i !== line; i += Math.sign(line - list.on)) await page.keyboard.press(line > list.on ? 'ArrowDown' : 'ArrowUp');
+  await page.keyboard.press('Enter'); await go(3); d.hangs = false;
+} else if (M.do === 'click' || M.do === 'doubleclick' || M.do === 'rightclick') { const button = M.do === 'rightclick' ? 'right' : 'left'; await go(4); for (let i = 0; i < (M.do === 'doubleclick' ? 2 : 1); i++) { await page.mouse.down({ button }); await go(3); await page.mouse.up({ button }); await go(3) } d.hangs = !d.hangs && (await box()) !== null }
 if (M.do === 'drag') { await go(3); await page.mouse.down(); await go(3); await glide(...M.to); await go(4); await page.mouse.up(); await go(3) }
 if (M.do === 'wheel') for (let i = 0; i < Math.abs(M.wheel); i++) { await page.mouse.wheel(0, M.wheel > 0 ? -100 : 100); await go(4) }
 if (M.type) { for (const c of M.type) { await page.keyboard.type(c); await go(2) } }
