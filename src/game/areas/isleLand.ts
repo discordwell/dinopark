@@ -64,7 +64,10 @@ const wildKeys = new WeakMap<Isle['areas'], string>()
 /** What the roads and the wild land change with, besides the roads. */
 export const wildKey = (isle: Areas): string => { let k = wildKeys.get(isle.areas); if (k === undefined) wildKeys.set(isle.areas, (k = keyOf(isle))); return k }
 const keyOf = (isle: Areas): string => `${zonesOn(isle).flatMap((z) => z.squares).sort((a, b) => a - b).join()}#${linesOnIsland(isle).map((l) => `${l.ring}${l.posts.map((p) => { const at = postAt(p); return `${p.what === 'mast' && p.high},${at.x},${at.y}` }).join()}`).join('|')}`
+const roadsKnown = new WeakMap<Isle['areas'], readonly Line[]>()
+/** His roads as they are drawn, up to the stops. */
+export const roadsOn = (isle: Areas): readonly Line[] => { let r = roadsKnown.get(isle.areas); if (r === undefined) { const ways = waysOn(isle), halts = zonesOn(isle).map((z) => ways.halt(z.id)); roadsKnown.set(isle.areas, (r = ways.roads.filter((w) => !w.hidden).map((w) => drawnRoad(toStops(w.line, halts))))) } return r }
 export function wildOn(isle: Areas, ground: IsleGround): { readonly roads: Laid; readonly growth: Laid } {
-  const ways = waysOn(isle), zones = zonesOn(isle), roads = ways.roads.filter((r) => !r.hidden).map((r) => drawnRoad(toStops(r.line, zones.map((z) => ways.halt(z.id)))))
+  const ways = waysOn(isle), zones = zonesOn(isle), roads = roadsOn(isle)
   return { roads: islandRoads(roads), growth: islandGrowth({ ground, his: new Set(zones.flatMap((z) => z.squares)), town: TOWN, roads, sits: [...zones.map((z) => ways.sits(z.id)), ways.sits('town')], ...((room) => (room ? { room } : {}))(cabinsOverWild(isle)) }) }
 }

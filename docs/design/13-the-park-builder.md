@@ -37,6 +37,8 @@ After five more (2026-12-29):
 
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
+**From high up the island is another drawing** (2026-12-31; twelve fresh lookers: of the near view made small none counted the zones rightly, of this one all six). Each zone is a plate in the colour of what it is for, with one thing in it that says so from the farthest (the egg, the barn, the net, the runway's tower); its animals stand in their pens several times too large, its houses are a few blocks, its guests small figures on pale walks; the keepers' lanes, lamps and benches are gone. The land nobody owns lies pale under it. Everything is where it is near by. It comes between 320 and 420 m of half the view's height, and at rest it is there or it is not. Who is out or about to go has a ring round its pen and its zone an edge in the sign's colour. What goes down on the ground is set down in the near drawing. (`src/game/areas/fromHigh.ts`, `src/assets/looks/brochure/areas/high/`.)
+
 ## Time
 
 - One month is what was a day: 1,080 ticks, 108, 36 or 18 seconds. The page says `June, year 2` and nothing smaller (his). The date runs on from the zoo to the island.

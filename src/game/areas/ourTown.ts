@@ -45,6 +45,8 @@ function gate(m: Cut, name: string): void {
 }
 
 export interface TownScene {
+  /** All that stands of it. */
+  readonly root: Group
   /** `is`: null while it is not his. */
   set(is: TownIs | null): void
   /** Its people at an hour, for a view `half` metres half-high (townLife.ts): from high up they are too small to see. */
@@ -52,10 +54,12 @@ export interface TownScene {
   dispose(): void
 }
 export function createTown(parent: Group): TownScene {
-  const folk = createCrowd(parent, 'person.guest', guestOutfits, 16)
+  const root = new Group(), folk = createCrowd(root, 'person.guest', guestOutfits, 16)
+  parent.add(root)
   let was: TownIs | null | undefined, up: AssetInstance[] = []
   const clear = (): void => { for (const a of up) { a.root.removeFromParent(); a.dispose() } up = [] }
   return {
+    root,
     set(is) {
       if (is === was) return
       was = is
@@ -72,10 +76,10 @@ export function createTown(parent: Group): TownScene {
         a.root.scale.setScalar(SQUARE.times)
         up.push(a)
       }
-      for (const a of up) parent.add(a.root)
+      for (const a of up) root.add(a.root)
     },
     live(hour, half, time) { folk.draw(half <= 330 ? townFolk(hour, time) : [], time, guestScale(half)) },
-    dispose() { clear(); folk.dispose() },
+    dispose() { clear(); folk.dispose(); root.removeFromParent() },
   }
 }
 
