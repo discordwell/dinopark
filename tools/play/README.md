@@ -233,6 +233,22 @@ ISLES=/tmp/isles node tools/play/zoneNight.ts OUT.json --isle=sensible:10 --zone
 
 Twelve islands take two and a half minutes on seven cores once they are played; playing those of `rich` takes some minutes more, once.
 
+## The park by somebody who has never seen it
+
+```sh
+pnpm vite build
+node tools/play/newcomerDay.ts open DIR 4901 'seed=11'
+node tools/play/newcomerDay.ts play DIR 4901 --pictures=70 --minutes=150
+node tools/play/newcomerDay.ts spent DIR
+```
+
+The same by day: a new game from its first page on, with the mouse, the keyboard and a notebook, till a year of its calendar is over, three escapes are dealt with, or 150 minutes have gone by (a year took six to eight helpers of 70 pictures and two and a quarter hours,
+four games at once on eight cores). `read DIR 40 60` sets his words beside his presses, his money and what the game's own log has of it. Each picture has its game beside it as the page itself keeps it: `from DIR 53 4821` opens it on a page of its own, where a complaint can be
+looked up. `spent DIR` says month by month what his time went on and where he decided nothing; `quarters DIR OUT.jpg` has his whole park at the end of each quarter; `sheet OUT.jpg 'DIR/53=words'` lays chosen pictures side by side. Beside four players keep at most one
+page of your own open: each takes a processor and a half. What both tools share is newcomerHelper.ts.
+
+Every complaint is asked of the running game and of the code before it is called a fault, and then given to somebody who did not find it, to be refuted: of 26 looked up on 2027-01-01 seven were a page misread, or the tool's own.
+
 ## The held map's circle and fan
 
 ```sh
