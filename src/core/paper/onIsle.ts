@@ -31,7 +31,7 @@ const PRINT = {
   /** The land beside the road is grown by so much from the first: about as fast one goes off it on the sheet. */
   grown: 1.5,
   /** So many steps it is bent in, and so many more in which what has not come home yet does, `pulls` of it at a time. None of the road goes farther in one than such a share of `soft` past what the land about it does: pulled two ways at once harder than that, it would fold. */
-  steps: 60, after: 30, pulls: 0.35, most: 0.3,
+  steps: 32, after: 18, pulls: 0.55, most: 0.3,
   /** A place of the road takes the land with it by its distance to the power of three; within so many metres of the sheet no nearer one is more to it. */
   soft: 55,
   /** So near a road's middle his arrow goes by how the printed road lies, and from so far off it on by how the land does. */
@@ -145,10 +145,18 @@ export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | nul
   let was = shape(0), at = was
   for (let s = 1; s <= PRINT.steps + PRINT.after; s++) {
     const next = shape(Math.min(1, s / PRINT.steps)), goes = next.map((v, k) => v - was[k]! + PRINT.pulls * (was[k]! - at[k]!)), step: Step = { at, much: muchOf(at), goes }, moved = new Float64Array(at.length)
-    const held = goes.slice(), most = PRINT.most * PRINT.soft
-    for (let k = 0; k < at.length; k += 2) { const p = along(step, at[k]!, at[k + 1]!), x = p.x - at[k]!, z = p.z - at[k + 1]!, dx = goes[k]! - x, dz = goes[k + 1]! - z, d = Math.sqrt(dx * dx + dz * dz); if (d > most) { held[k] = x + (dx * most) / d; held[k + 1] = z + (dz * most) / d } }
-    goes.set(held)
-    for (let k = 0; k < at.length; k += 2) { const p = along(step, at[k]!, at[k + 1]!); moved[k] = p.x; moved[k + 1] = p.z }
+    let held = false
+    const asOne = goes.slice()
+    for (let k = 0; k < at.length; k += 2) {
+      const p = along(step, at[k]!, at[k + 1]!), x = p.x - at[k]!, z = p.z - at[k + 1]!, dx = goes[k]! - x, dz = goes[k + 1]! - z, d = Math.sqrt(dx * dx + dz * dz), most = PRINT.most * PRINT.soft
+      moved[k] = p.x
+      moved[k + 1] = p.z
+      if (d > most) { asOne[k] = x + (dx * most) / d; asOne[k + 1] = z + (dz * most) / d; held = true }
+    }
+    if (held) {
+      goes.set(asOne)
+      for (let k = 0; k < at.length; k += 2) { const p = along(step, at[k]!, at[k + 1]!); moved[k] = p.x; moved[k + 1] = p.z }
+    }
     steps.push(step)
     ;[was, at] = [next, moved]
   }
@@ -173,12 +181,21 @@ function along({ at, goes, much }: Step, px: number, pz: number): Vec2 {
   }
   return { x: px + x / all, z: pz + z / all }
 }
+/** The last place asked of each road: the ring's and his arrow's are one. */
+const asked = new WeakMap<Laid, { readonly p: Vec2; readonly at: Vec2 }>()
+function hisPlace(laid: Laid, p: Vec2): Vec2 {
+  const had = asked.get(laid)
+  if (had !== undefined && had.p.x === p.x && had.p.z === p.z) return had.at
+  const at = bentTo(laid, p)
+  asked.set(laid, { p, at })
+  return at
+}
 const bentTo = ({ x, steps }: Laid, p: Vec2): Vec2 => steps.reduce((q, s) => along(s, q.x, q.z), { x: p.x * x.x - p.z * x.z, z: p.x * x.z + p.z * x.x })
 
 /** Where `p` lies on the sheet. */
 export function placeOnIsle(laid: Laid, p: Vec2): OnIsle {
   const each = laid.arms.map((a) => { const { d } = offLine(a.line, p); return { d, scale: a.scale, v: 1 / exact.powInt(d + 1, 6) } }), near = each.reduce((n, e) => n + e.v, 0)
-  return { at: bentTo(laid, p), scale: each.reduce((n, e) => n + e.scale * e.v, 0) / near, off: Math.min(...each.map((e) => e.d)) }
+  return { at: hisPlace(laid, p), scale: each.reduce((n, e) => n + e.scale * e.v, 0) / near, off: Math.min(...each.map((e) => e.d)) }
 }
 
 /**
@@ -186,7 +203,7 @@ export function placeOnIsle(laid: Laid, p: Vec2): OnIsle {
  * where the sheet has a metre for ten of the road's the ring all but stands and its way says nothing.
  */
 export function looksOnIsle(laid: Laid, p: Vec2, look: Vec2): number {
-  const h = 0.5, o = bentTo(laid, p), x = sub(bentTo(laid, add(p, { x: h, z: 0 })), o), z = sub(bentTo(laid, add(p, { x: 0, z: h })), o)
+  const h = 0.5, o = hisPlace(laid, p), x = sub(bentTo(laid, add(p, { x: h, z: 0 })), o), z = sub(bentTo(laid, add(p, { x: 0, z: h })), o)
   // The land's turn there, and how far to a side of that its slant has this look: less than a right angle, for it is nowhere mirrored. So only the turn is brought over to the road's, and the arrow goes round with him wherever he stands.
   const land = exact.atan2(x.z - z.x, x.x + z.z), own = exact.atan2(look.z, look.x), slant = wrapped(exact.atan2(x.z * look.x + z.z * look.z, x.x * look.x + z.x * look.z) - own - land)
   const { a, off } = laid.arms.map((q) => ({ a: q, off: offLine(q.line, p) })).sort((q, r) => q.off.d - r.off.d)[0]!, road = Math.max(0, Math.min(1, (PRINT.land - off.d) / (PRINT.land - PRINT.road)))
