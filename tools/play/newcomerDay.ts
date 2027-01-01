@@ -211,7 +211,9 @@ const TIMERS = String.raw`() => {
 const begin = (query: string, port: number, kept: string | null): Promise<number> => pieceOf<number>(port, String.raw`
 const kept = ${JSON.stringify(kept)};
 if (!e.begun) { e.begun = true; await page.addInitScript(${TIMERS}); await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#__nudge{display:none!important}'; document.documentElement.append(s) })) }
-await page.evaluate((k) => { window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); localStorage.clear(); if (k) for (const [key, v] of Object.entries(JSON.parse(k))) localStorage.setItem(key, v) }, kept);
+// From a page of this address where no game runs: one that is left keeps itself once more, over whatever was put there.
+await page.goto(new URL('dinopark.jpg', page.url()).href);
+await page.evaluate((k) => { localStorage.clear(); if (k) for (const [key, v] of Object.entries(JSON.parse(k))) localStorage.setItem(key, v) }, kept);
 await e.open(${JSON.stringify(query)});
 await e.move(640, 360);
 await e.run(20);
