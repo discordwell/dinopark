@@ -92,8 +92,8 @@ class Hands {
       if (!this.tapped.includes('KeyC')) this.key('KeyC', false)
       if (want.crouch !== (b.player.stance === 'crouch') && !(want.sprint && !want.crouch) && this.frame - this.crouchAt > 4) { this.tap('KeyC'); this.crouchAt = this.frame }
     }
-    // A press of M raises the map and another lowers it; it takes its time, and he sees whether it is up.
-    if ((want.map === true) !== ((b.map?.raisedSeconds ?? 0) > 0) && b.opening === null && b.tick - this.mapAt > TICK_HZ / 2) { this.tap('KeyM'); this.mapAt = b.tick }
+    // A press of M raises the map and another lowers it; it takes its time, and he sees whether it is up. (By the night's own ticks, which each leg begins anew, he had no map for the rest of a zone, and stood there.)
+    if ((want.map === true) !== ((b.map?.raisedSeconds ?? 0) > 0) && b.opening === null && this.frame - this.mapAt > 6) { this.tap('KeyM'); this.mapAt = this.frame }
     if (want.swap === true) this.tap('KeyQ')
     if (want.lamp === true) this.tap('KeyL')
     if (want.choose === 'contain') this.tap('Digit1')

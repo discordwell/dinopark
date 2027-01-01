@@ -333,8 +333,10 @@ async function playOne(asked: Asked): Promise<Row> {
     for (const l of s.looks) {
       pictures++
       const dark = l.dark || l.veil > 0
-      black = !dark && l.most <= DARKEST ? black + 1 : 0
-      same = !dark && l.walked > WALKED && l.moved < SAME ? same + 1 : 0
+      // What is dark for a reason says nothing, and where he does not get on a picture may be the same: neither ends what was counted.
+      if (!dark) black = l.most <= DARKEST ? black + 1 : 0
+      if (l.moved >= SAME) same = 0
+      else if (!dark && l.walked > WALKED) same++
       for (const [is, what] of [[black === BLACK, `${BLACK} pictures in a row are black (the lightest spot ${l.most} of 255)`], [same === STILL, `${STILL} pictures in a row are the same while he walks (the lightest spot ${l.most} of 255)`]] as const) {
         if (!is) continue
         await page.evaluate(() => window.__handClock!.redraw())
