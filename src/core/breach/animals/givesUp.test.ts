@@ -46,7 +46,8 @@ const first = (from: number, place: (act: BreachAct, way: OpenWay) => Vec2 | nul
 })
 const cases = {
   arch: first(5, roundACorner, ({ level, breach: b }) => level.land!.below!.mouths.map((m, i, all) => [`below:bars:${m.cell}`, { ...b.rooms!, grates: [], arches: all.map((_, k) => (k === i ? 1 : 0)) }])),
-  hole: first(5, ({ level: l }, way) => tunnelNet(l)!.at.find((p) => Math.abs(tunnelMetres(l, p, way.inside) - 11) < 0.6) ?? null, ({ level, breach: b }) => level.land!.below!.grates.filter((g) => !pensIn(level).some((p) => within(g.at, penGround(level, p.h))) && rimOf(level, g).length > 0).map((g) => [`below:hole:${g.cell}`, { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] satisfies readonly GrateNight[] }])),
+  // Where he is not caught on his way: on some islands they have him before he is at his place (7 before 2027-01-01, 5 since).
+  hole: first(7, ({ level: l }, way) => tunnelNet(l)!.at.find((p) => Math.abs(tunnelMetres(l, p, way.inside) - 11) < 0.6) ?? null, ({ level, breach: b }) => level.land!.below!.grates.filter((g) => !pensIn(level).some((p) => within(g.at, penGround(level, p.h))) && rimOf(level, g).length > 0).map((g) => [`below:hole:${g.cell}`, { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] satisfies readonly GrateNight[] }])),
 }
 /** Nine metres before the way. */
 function before({ laid, way }: Pick<Case, 'laid' | 'way'>): ReturnType<typeof openNear> {

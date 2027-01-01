@@ -9,8 +9,8 @@ import { sceneCount } from '../frontback/rules.ts'
 import { TOWER_KIND, animalName } from './fbWords.ts'
 import { TOWER_HAND, towerAt, towerKinds, towerPlaces, towerRows, towerSays } from './towerHand.ts'
 
-/** Three zoos at the end of their last goal, their towers taken down: in the third two or three can stand. */
-const parks: readonly FbPark[] = [1, 2, 3].map((seed) => playRunning(seed, 'careful').run.park).map((park) => ({ ...park, cashM: 100, pens: park.pens.map(({ tower: _, ...p }) => p) }))
+/** Three zoos at the end of their last goal, their towers taken down: in the third some can stand, as in one of six. */
+const parks: readonly FbPark[] = [1, 3, 11].map((seed) => playRunning(seed, 'careful').run.park).map((park) => ({ ...park, cashM: 100, pens: park.pens.map(({ tower: _, ...p }) => p) }))
 
 describe('the viewing tower in the hand', () => {
   it('is taken at every platform that is gold, for the price it says, and at no other', () => {

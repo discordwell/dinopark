@@ -52,8 +52,8 @@ const ZOO = [
     `Until the ${NTH[STAR_ROUND.kept - 1]!.toLowerCase()} goal pens can only get ★, until the ${NTH[STAR_ROUND.unspoilt - 1]!.toLowerCase()} ★★.`,
     table(['Animal', 'Guests a month at ★★★', 'Themes'], ...ANIMALS.map((s) => [kinds(s), FB_SPECIES[s].crowd, themes.filter((t) => FB_SPECIES[s].tags.includes(t)).map((t) => THEME[t][0]).join(', ')])),
     points(
-      // Its 420 guests were planned for all year, and looked for in the lab (two of four players, 2027-01-01).
-      ...(FB_SPECIES.tyrannosaurus.round >= ZOO_ENDS_AT ? ['In the zoo you can never buy a tyrannosaurus.'] : []),
+      // Its 420 guests were planned for all year, and looked for in the lab (two of four players, 2027-01-01). Not "in the zoo", which says that there is somewhere else.
+      ...(FB_SPECIES.tyrannosaurus.round >= ZOO_ENDS_AT ? ['Your zoo can never buy a tyrannosaurus.'] : []),
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
       `A new pen brings all its guests after ${share(RUN_DRAW.rises)} of a month.`,
       ...(TUNNELS.offered ? [`If guests can walk all the way round a pen, ${percent(ALL_ROUND.whole)} more come. With a staff path behind it they cannot.`] : []),

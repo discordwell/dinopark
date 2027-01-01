@@ -6,6 +6,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } 
 import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { chromium, type Page } from 'playwright'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
 import { laterNow } from '../../src/core/running/escapes.ts'
 import { disturbedAt } from '../../src/core/running/unrest.ts'
@@ -187,6 +188,7 @@ async function ask(name: string, of: Case, zoo: string, build: string, dist: str
   const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), all: Stood[] = []
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    await page.addInitScript(keepPointerInPage)
     page.setDefaultTimeout(30_000)
     page.on('pageerror', (e) => console.log(`${name} ${build}: PAGE ERROR ${e.message}`))
     await page.addInitScript((text) => window.localStorage.setItem('dinopark.testZoo', text), zoo)
