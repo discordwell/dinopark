@@ -158,7 +158,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     return aim
   }
   /** With glass that does not get in from the last post: the tower from which it does (tunnelWay.ts towerIn), in gold, and a press there sets that one. Looked for while the page draws, and there till the line is another. */
-  let lead: { readonly park: FbPark; readonly posts: readonly LinePost[]; readonly cells: ReadonlySet<number>; readonly steps: ReturnType<typeof towerIn>; found?: LinePost | null } | null = null
+  let lead: { readonly park: FbPark; readonly posts: readonly LinePost[]; readonly cells: ReadonlySet<number>; readonly cell: number; readonly steps: ReturnType<typeof towerIn>; found?: LinePost | null } | null = null
   const leadNow = (): LinePost | null => (lead && draft.next === 'glass' && lead.park === host.park() && lead.posts === draft.posts ? lead.found ?? null : null)
   const ledAt = (park: FbPark, p: { readonly x: number; readonly y: number }): Aim | null => {
     const to = aimAt(park, draft, p), gold = leadNow()
@@ -167,8 +167,8 @@ export function createLineHand(host: OneRideHost): LineHand {
     return Math.abs(q.x - p.x) < 1 && Math.abs(q.y - p.y) < 1 ? aimAt(park, { ...draft, next: 'low' }, q) : { ...to, would: gold }
   }
   const seeksLead = (a: Aim | null): void => {
-    const park = host.park(), p = at(), place = a?.fault?.code === 'glass' && a.fault.why === 'reach' && p ? placeBy(park, p) : null
-    if (place && p && !(lead?.park === park && lead.posts === draft.posts && lead.cells === place.cells)) lead = { park, posts: draft.posts, cells: place.cells, steps: towerIn(park, draft.posts, p, draft.of?.id ?? -1) }
+    const park = host.park(), p = at(), place = a?.fault?.code === 'glass' && a.fault.why === 'reach' && p ? placeBy(park, p) : null, cell = p ? cellOf(Math.floor(p.x), Math.floor(p.y)) : -1
+    if (place && p && !(lead?.park === park && lead.posts === draft.posts && lead.cells === place.cells && (lead.cell === cell || lead.found !== null))) lead = { park, posts: draft.posts, cells: place.cells, cell, steps: towerIn(park, draft.posts, p, draft.of?.id ?? -1) }
     if (!lead || lead.found !== undefined || draft.next !== 'glass') return
     for (const end = performance.now() + LEAD_MS; lead.found === undefined && performance.now() < end; ) { const s = lead.steps.next(); if (s.done) { lead.found = s.value; aimKey = '' } }
   }

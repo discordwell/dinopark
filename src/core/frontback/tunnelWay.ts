@@ -196,7 +196,7 @@ export function waysOut(park: FbPark, h: Half, at: At): readonly number[] {
 }
 
 const keyOf = (cell: number, way: number, up: number): number => (cell * 8 + way) * 12 + up
-interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | Refusal | null> }
+interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | Refusal | null>; left: boolean }
 const reachKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly reach: Reach }>()
 /** How the track gets to every way into a place from where it ends: worked out once, however the pointer moves over it. */
 function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: At): Reach {
@@ -208,12 +208,14 @@ function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: 
   // From the very square it stands on, too.
   for (const e of ends.get(head.cell) ?? []) if (e.way === head.way && e.up === head.up && head.up > 0) ways.set(keyOf(e.cell, e.way, e.up), [])
   for (const [k, way] of waysToAny(park, h, ends, Math.min(COASTER.up.most, Math.max(2, Math.min(5, head.up))))) if (!ways.has(k)) ways.set(k, way)
-  const reach: Reach = { ways, tried: new Map() }
+  const reach: Reach = { ways, tried: new Map(), left: false }
   reachKept.set(h.before, { key, park, reach })
   return reach
 }
 /** Ways in tried whole at one asking. */
 const FRESH = 9
+/** Some ways in were not tried yet when the glass was last asked for from there: who asks again goes on with those. "Cannot get in here" had been said with others left by which it does (2027-01-01). */
+export const waysLeft = (before: readonly TrackNode[]): boolean => reachKept.get(before)?.reach.left === true
 /** The pieces that bring a track to the fence, through the place at the pointer and out of it; or why none do. */
 export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | Refusal {
   const own = h.of ?? -1, cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
@@ -221,7 +223,7 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
   if (place.kind !== 'water' && [...h.before, ...h.after].some((n) => n.glass && place.cells.has(n.cell))) return { code: 'glass', why: 'taken', cell }
   const runs = runsThrough(park, place, at, own, new Set(stationCells(h.station)))
   if (!runs.length) return { code: 'glass', why: 'mouth', cell }
-  const { ways, tried } = reachOf(park, h, place, runs, at), head = midOf(headOf(h).cell), inside = place.cells.has(cell)
+  const reach = reachOf(park, h, place, runs, at), { ways, tried } = reach, head = midOf(headOf(h).cell), inside = place.cells.has(cell)
   const ranked = runs.flatMap((r) => {
     const up = r.ups.filter((u) => ways.has(keyOf(r.cell, r.way, u))).sort((a, b) => ways.get(keyOf(r.cell, r.way, a))!.length - ways.get(keyOf(r.cell, r.way, b))!.length)[0]
     if (up === undefined) return []
@@ -229,12 +231,12 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
     // Where he points; then by the plainest way to it and through it, and out on the far side.
     return [{ r, up, rank: off * 2 + ways.get(keyOf(r.cell, r.way, up))!.length * 0.5 + gap(head, midOf(r.cell)) * 0.3 - gap(midOf(r.cell), midOf(r.out.cell)) * 0.25 + r.bends * 0.35 + r.inside.length * 0.15 }]
   }).sort((a, b) => a.rank - b.rank)
-  // What was tried is kept, and who asks again of the same place goes on from there.
+  reach.left = false
   let fresh = 0, hung: Refusal | null = null
   for (const { r, up } of ranked) {
     let add = tried.get(r)
     if (add === undefined) {
-      if (++fresh > FRESH) break
+      if (++fresh > FRESH) { reach.left = true; break }
       tried.set(r, (add = whole(park, h, r, ways.get(keyOf(r.cell, r.way, up))!)))
     }
     if (add && 'code' in add) hung ??= add
@@ -266,14 +268,6 @@ const FROM = { tries: 28, most: 5, apart: 2.5, back: 4 } as const
 export function* leadsIn(park: FbPark, h: Half, at: At, wish: number): Generator<void, readonly number[]> {
   const place = placeBy(park, at), own = h.of ?? -1, out: number[] = []
   if (!place || placeFault(park, place, 0, own)) return out
-  // First whether it does not get in from here after all: a pointer that passes has some ways in tried and no more (`FRESH`), and "cannot get in here" had been said with others left that it does by.
-  for (let tried = -1; ; ) {
-    if (Array.isArray(glassTo(park, h, at))) return out
-    const now = reachKept.get(h.before)?.reach.tried.size ?? 0
-    if (now === tried) break
-    tried = now
-    yield
-  }
   const head = midOf(headOf(h).cell), before = new Set<number>()
   for (const r of runsThrough(park, place, at, own, new Set(stationCells(h.station)))) for (let k = 1; k <= FROM.back; k++) { const c = cellOf(xOf(r.cell) - WAY[r.way]![0] * k, yOf(r.cell) - WAY[r.way]![1] * k); if (c >= 0 && park.kind[c] === KIND.free && !place.cells.has(c)) before.add(c) }
   yield

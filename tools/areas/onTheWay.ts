@@ -14,7 +14,7 @@ import { sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
 import { stood } from '../../src/core/frontback/coasterAct.ts'
 import { goesOn, nextPieces, type Half } from '../../src/core/frontback/coasterWay.ts'
 import { stationSpots } from '../../src/core/frontback/lineAct.ts'
-import { glassTo, leadsIn } from '../../src/core/frontback/tunnelWay.ts'
+import { glassTo, leadsIn, waysLeft } from '../../src/core/frontback/tunnelWay.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -188,46 +188,67 @@ async function rides(asked: Asked): Promise<void> {
 
 // ---------------------------------------------------------------- glass that does not get in from there
 
-async function glass(asked: Asked): Promise<void> {
-  const { page, step, row, seed } = asked
-  await purse(asked, 900)
-  await page.evaluate(() => { const r = (window as Hooked).__run!.run() as { park: { round: number }; coaster?: number }; r.park = { ...r.park, round: Math.max(r.park.round, 3) }; r.coaster ??= 1 })
-  const park: FbPark = { ...(await parkOf(page)), cashM: 900 }, rng = createRng(seed), spots = stationSpots(park)
-  let found: { readonly station: Half['station']; readonly before: Half['before']; readonly at: At; readonly pen: string } | null = null
-  for (let k = 0; k < 900 && !found; k++) {
-    const pen = park.pens[k % park.pens.length]!, at = { x: xOf(pen.corner) + sideOf(pen) / 2, y: yOf(pen.corner) + sideOf(pen) / 2 }, { corner, turn, door } = spots[rng.int(spots.length)]!.post, station = { corner, turn, door, flip: k % 2 === 0 }
-    if (Math.hypot(xOf(corner) - at.x, yOf(corner) - at.y) > 9) continue
+interface Shut { readonly station: Half['station']; readonly before: Half['before']; readonly at: At; readonly pen: string; readonly rings: readonly number[] }
+/** Tracks half laid whose glass does not get in at the first asking: one that does when every way in is looked through, and one that does not and can be led to where it does. */
+function shutOnes(park: FbPark, seed: number, seen: (at: At) => boolean): { readonly late?: Shut; readonly shut?: Shut } {
+  const rng = createRng(seed), spots = stationSpots(park), out: { late?: Shut; shut?: Shut } = {}
+  for (let k = 0; k < 2500 && !(out.late && out.shut); k++) {
+    const pen = park.pens[k % park.pens.length]!, half = Math.floor(sideOf(pen) / 2) + 0.5, at = { x: xOf(pen.corner) + half, y: yOf(pen.corner) + half }, { corner, turn, door } = spots[rng.int(spots.length)]!.post, station = { corner, turn, door, flip: k % 2 === 0 }
+    if (Math.hypot(xOf(corner) - at.x, yOf(corner) - at.y) > 9 || !seen(at)) continue
     const on = stood(park, station)
     if ('code' in on) continue
     let h: Half = { station, before: [], after: [], of: on.id }
     for (let i = 0; i < 1 + (k % 3); i++) { const next = nextPieces(on.park, h, 2).filter((n) => !n.closes); if (next.length) h = { ...h, before: [...h.before, next[rng.int(next.length)]!.to] } }
     if (!h.before.length || !goesOn(on.park, h, 3)) continue
     const no = glassTo(on.park, h, at)
-    if ('code' in no && no.code === 'glass' && no.why === 'reach') found = { station, before: h.before, at, pen: pen.name }
+    if (!('code' in no) || no.code !== 'glass' || no.why !== 'reach') continue
+    let more: ReturnType<typeof glassTo> = no
+    while ('code' in more && waysLeft(h.before)) more = glassTo(on.park, h, at)
+    const steps = leadsIn(on.park, h, at, h.before.at(-1)!.up)
+    let s = steps.next()
+    while (!s.done) s = steps.next()
+    const one: Shut = { station, before: h.before, at, pen: pen.name, rings: s.value }
+    if (!('code' in more)) out.late ??= one
+    else if (one.rings.length) out.shut ??= one
   }
-  if (!found) return row('glass, no way in from there', 'a track', '', 'none found on this site')
+  return out
+}
+async function glass(asked: Asked): Promise<void> {
+  const { page, step, row } = asked
+  await purse(asked, 900)
+  await page.evaluate(() => { const r = (window as Hooked).__run!.run() as { park: { round: number }; coaster?: number }; r.park = { ...r.park, round: Math.max(r.park.round, 3) }; r.coaster ??= 1 })
+  await step(0.2)
+  const spot = await onPage(asked), clear = (at: At): boolean => { const p = spot(at.x * M, at.y * M); return p.x > 120 && p.x < 1160 && p.y > 80 && p.y < 560 }
+  const { late, shut } = shutOnes({ ...(await parkOf(page)), cashM: 900 }, asked.seed, clear), no = /Cannot get in|cannot get in|Must go through/
+  // Each on a page of its own: the hand keeps the track it has.
+  const isLate = asked.only === 'late', what = isLate ? 'glass that gets in after all' : 'glass, no way in from there', found = isLate ? late : shut
+  if (!found) return row(what, 'a track', '', 'none found on this site')
   await page.evaluate((chalk) => { const r = (window as Hooked).__run!.run() as { park: object }; r.park = { ...r.park, chalk } }, { station: found.station, before: found.before, after: [] })
   await step(0.3)
   await open(asked, LISTS.rides)
   await press(asked, '[data-id="coaster:lay"]')
   await step(0.3)
-  await press(asked, '[data-action="co-glass"]')
-  const into = async (): Promise<string> => { const p = (await onPage(asked))(found.at.x * M, found.at.y * M); await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); for (let i = 0; i < 60; i++) await step(0.017); return text(page, '.run-hand') }
-  const says = await into()
-  await shot(asked, 'glass-refused')
-  // The rings are the scene's: where they are is asked of the rules, by which the hand has them too.
-  const on = stood(park, found.station)
-  if ('code' in on) return
-  const steps = leadsIn(on.park, { station: found.station, before: found.before, after: [], of: on.id }, found.at, found.before.at(-1)!.up)
-  let cells: readonly number[] = []
-  for (;;) { const s = steps.next(); if (s.done) { cells = s.value; break } }
-  const ring = cells[0]
-  if (ring === undefined) return row('glass, no way in from there', found.pen, '', `${says}; and none from anywhere near`)
-  const p = (await onPage(asked))((xOf(ring) + 0.5) * M, (yOf(ring) + 0.5) * M)
-  await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); await step(0.1); await click(asked); await step(0.2)
-  const then = await into(), got = !/Cannot get in|cannot get in|Must go through/.test(then) && then !== ''
-  await shot(asked, 'glass-in')
-  row('glass, no way in from there', found.pen, got ? '' : 'shut', `"${says}"; the first ring pressed, and then "${then}"`)
+  if (!(await page.evaluate(() => document.querySelector('[data-action="co-glass"]')?.matches('.on, [aria-pressed="true"]')))) await press(asked, '[data-action="co-glass"]')
+  let frames = 0
+  /** Till the hand has looked through what there is: that it gets in, or that a ring is to be clicked. */
+  const into = async (): Promise<string> => {
+    const p = (await onPage(asked))(found.at.x * M, found.at.y * M)
+    await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); await step(0.05)
+    let said = await text(page, '.run-hand')
+    for (frames = 0; frames < 400 && no.test(said) && !/ring/.test(said); frames += 10) { for (let i = 0; i < 10; i++) await step(0.017); said = await text(page, '.run-hand') }
+    return said
+  }
+  const says = await into(), after = frames
+  await shot(asked, isLate ? 'glass-late' : 'glass-refused')
+  if (isLate) row(what, found.pen, no.test(says) || !says ? 'refused' : '', `"${says}" after ${after} frames`)
+  else {
+    // The rings are the scene's: where they are is asked of the rules, by which the hand has them too.
+    const ring = found.rings[0]!, p = (await onPage(asked))((xOf(ring) + 0.5) * M, (yOf(ring) + 0.5) * M)
+    await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); await step(0.1); await click(asked); await step(0.2)
+    const then = await into()
+    await shot(asked, 'glass-in')
+    row(what, found.pen, no.test(then) || !then ? 'shut' : '', `"${says}" after ${after} frames; the ring at ${Math.round(p.x)},${Math.round(p.y)} pressed, and then "${then}"`)
+  }
 }
 
 // ---------------------------------------------------------------- with something in the hand, on a name
@@ -289,7 +310,7 @@ const ONE = { isles: [''], zoos: [''] } as const
 await runRules(import.meta.filename, {
   plates: { zoos: (a) => plates(a, LISTS.animals, '.fb-pal [data-action="hold"][data-sort="pen"]:not(.roomless)', '.ways-at [data-action="way"]'), isles: (a) => plates(a, LISTS.animals, '.ar .tools [data-a="hold"][data-v*=\'"kind":"pen"\']:not([data-in])', '.ar .just [data-a="way"]'), parts: ONE },
   rides: { zoos: rides, isles: none, parts: ONE },
-  glass: { zoos: glass, isles: none, parts: ONE },
+  glass: { zoos: glass, isles: none, parts: { isles: [''], zoos: ['late', 'shut'] } },
   names: { zoos: names, isles: none, parts: ONE },
   first: { zoos: none, isles: first, parts: ONE },
 })

@@ -9,7 +9,7 @@ import { goesOn, nextPieces, wayTo, type Half } from './coasterWay.ts'
 import { cableFault, postFault, reaches, stationSpots } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost } from './park.ts'
-import { glassTo, leadsIn, mouthsTo, towerIn } from './tunnelWay.ts'
+import { glassTo, leadsIn, mouthsTo, towerIn, waysLeft } from './tunnelWay.ts'
 
 const done = (p: FbPark, a: Action): FbPark => { const out = act(p, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return { ...out.park, cashM: 1e6 } }
 const park = [[6, 6], [17, 6]].reduce<FbPark>((p, [x, y]) => done(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(x!, y!), turn: 'south', fence: 'electric' }), { ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 1e6 })
@@ -28,10 +28,12 @@ it('of a track: squares it can be led to first, and from there it goes in', () =
     if (!goesOn(on.park, h, 3)) continue
     const no = glassTo(on.park, h, at)
     if (!('code' in no) || no.code !== 'glass' || no.why !== 'reach') continue
-    const from = last(leadsIn(on.park, h, at, 2))
-    // The first asking tries some of the ways in and no more; the others are looked through before it is said that there is none.
-    if (!('code' in glassTo(on.park, h, at))) { late++; continue }
+    // One asking tries some of the ways in and no more: with others left the hand asks on before it says that there is none.
+    let more: ReturnType<typeof glassTo> = no
+    while ('code' in more && waysLeft(h.before)) more = glassTo(on.park, h, at)
+    if (!('code' in more)) { late++; continue }
     shut++
+    const from = last(leadsIn(on.park, h, at, 2))
     if (from.length) shown++
     for (const cell of from) {
       expect(stationCells(station)).not.toContain(cell)

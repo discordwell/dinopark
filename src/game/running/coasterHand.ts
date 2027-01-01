@@ -19,7 +19,7 @@ import { cheapestHome, homeNow, NO_COASTER, aimCoaster, asksHome, cameraAt, coas
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { createHomeSeek, saysLost } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
-import { leadsIn, placeBy } from '../../core/frontback/tunnelWay.ts'
+import { leadsIn, placeBy, waysLeft } from '../../core/frontback/tunnelWay.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -180,13 +180,18 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return (aim = to?.fault?.code === 'glass' && to.fault.why === 'reach' && leads().length ? { ...to, leads: true } : to)
   }
   /** Where the track can be led first, when the glass does not get in from where it ends (tunnelWay.ts): looked for while the page draws, of the last home he pointed at so, and there till the track is another. */
-  let lead: { readonly park: FbPark; readonly before: readonly TrackNode[]; readonly cells: ReadonlySet<number>; readonly steps: ReturnType<typeof leadsIn>; found: readonly number[] | null } | null = null
+  let lead: { readonly park: FbPark; readonly before: readonly TrackNode[]; readonly cells: ReadonlySet<number>; readonly cell: number; readonly steps: ReturnType<typeof leadsIn>; found: readonly number[] | null } | null = null
   const leads = (): readonly number[] => (lead && hold.glass && lead.park === host.park() && lead.before === hold.before ? lead.found ?? NO_RINGS : NO_RINGS)
   const seeksLead = (a: CoasterAim | null): void => {
-    const p = at(), on = a?.fault?.code === 'glass' && a.fault.why === 'reach' ? groundOf(host.park(), hold) : null, place = on && p ? placeBy(on.park, p) : null
-    if (on && p && place && !(lead?.park === host.park() && lead.before === hold.before && lead.cells === place.cells)) lead = { park: host.park(), before: hold.before, cells: place.cells, steps: leadsIn(on.park, halfOf(hold, on), p, hold.wish), found: null }
+    const shut = (): boolean => a?.fault?.code === 'glass' && a.fault.why === 'reach', end = performance.now() + LEAD_MS
+    // First every way in from where the track ends.
+    const asks = (): boolean => (shut() || (a?.fault?.code === 'glass' && a.fault.why === 'cable')) && waysLeft(hold.before)
+    while (asks() && performance.now() < end) { aimKey = ''; a = aimNow() }
+    if (asks()) return
+    const p = at(), on = shut() ? groundOf(host.park(), hold) : null, place = on && p ? placeBy(on.park, p) : null, cell = p ? cellOf(Math.floor(p.x), Math.floor(p.y)) : -1
+    if (on && p && place && !(lead?.park === host.park() && lead.before === hold.before && lead.cells === place.cells && (lead.cell === cell || lead.found?.length !== 0))) lead = { park: host.park(), before: hold.before, cells: place.cells, cell, steps: leadsIn(on.park, halfOf(hold, on), p, hold.wish), found: null }
     if (!lead || lead.found || !hold.glass) return
-    for (const end = performance.now() + LEAD_MS; !lead.found && performance.now() < end; ) { const s = lead.steps.next(); if (s.done) { lead.found = s.value; aimKey = '' } }
+    for (; !lead.found && performance.now() < end; ) { const s = lead.steps.next(); if (s.done) { lead.found = s.value; aimKey = '' } }
   }
   /** What a click now would be laid on: the track in hand, or what is left of it where its last pieces are given up for a way on. */
   const laidOn = (a: CoasterAim | null): CoasterHold => (a?.back ? { ...hold, before: a.back.before } : hold)
