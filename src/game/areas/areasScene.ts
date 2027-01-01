@@ -95,6 +95,8 @@ export interface AreasScene {
     readonly heldOff?: { readonly x: number; readonly z: number } | null
     /** Something is in the hand: the land lies flat, and that of the zones beside it, for there it goes down as well. */
     readonly level: boolean
+    /** His hand is on the ground of a zone: something is in it, a line is being laid or a ride's card is open. Then he sees that ground as it is from near, up to the height it is used from. */
+    readonly works?: boolean
     /** Who is out, or may go at any moment: from high up their zone and their pen are marked. */
     readonly alarm?: Alarm | null
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
@@ -441,7 +443,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], tunnels, alarm = null }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], tunnels, alarm = null, works = false }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -471,7 +473,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
       // From high up it is another drawing: over the near one while it comes, and then alone. Not while he looks into the ground, or sets something down on it.
-      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || tunnels?.on === true || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm, time: lived, guests: new Map(shown.map((a) => [a.area.id, a.guests])) })
+      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || tunnels?.on === true || (works && view.half <= PLACES_TO), ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '', alarm, time: lived, guests: new Map(shown.map((a) => [a.area.id, a.guests])) })
       const near = high.there < 1
       if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far && near; for (const f of walls.fences) f.visible = !far }
       if (made) for (const o of made.wild) o.visible = near

@@ -56,10 +56,6 @@ export function outlines(cells: ReadonlySet<number>, wide: number, cell: number)
   const outer = loops.filter((l) => areaOf(l) > 0), holes = loops.filter((l) => areaOf(l) < 0)
   return outer.map((line) => ({ line, holes: holes.filter((h) => { const [p, q] = [h[0]!, h[1]!], m: P = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return inside(m, line) && !outer.some((o) => o !== line && Math.abs(areaOf(o)) < Math.abs(areaOf(line)) && inside(m, o)) }) }))
 }
-/** The same with round corners, each `by` metres wider all round. */
-export const soft = (cells: ReadonlySet<number>, wide: number, cell: number, r: number, by = 0): readonly Shape[] =>
-  outlines(cells, wide, cell).map((s) => ({ line: round(by ? wider(s.line, by) : s.line, r), holes: s.holes.map((h) => round(by ? wider(h, -by) : h, r)) }))
-
 /** Water as it lies in the land and not in squares: the outline goes on by short steps, and each corner of it gives way to those beside it, the more the larger the water is. */
 export function shores(cells: ReadonlySet<number>, wide: number, cell: number): readonly Shape[] {
   const eased = (line: readonly P[], times: number): P[] => {

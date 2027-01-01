@@ -85,7 +85,7 @@ export class HighCut {
       this.quad(dim, [x1, y, z1], [x1, y, z0], a, b); this.quad(ink, [x0, y, z0], [x0, y, z1], b, a); this.tri(lit, [x0, y, z1], [x1, y, z1], b)
     }
   }
-  /** A dome, or with `high` a drum under it. */
+  /** A dome: lit from the page's upper left. */
   dome(ink: string, x: number, z: number, r: number, y: number, tall = r * 0.8, n = 14): void {
     const rings = 4, at = (i: number, j: number): V => { const a = (2 * Math.PI * i) / n, u = (Math.PI / 2) * (j / rings); return [x + r * Math.cos(u) * Math.sin(a), y + tall * Math.sin(u), z + r * Math.cos(u) * Math.cos(a)] }
     for (let i = 0; i < n; i++) for (let j = 0; j < rings; j++) {
@@ -94,6 +94,7 @@ export class HighCut {
       this.quad(c, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1))
     }
   }
+  /** A round wall and what lies on it. */
   drum(ink: string, x: number, z: number, r: number, high: number, y = 0, n = 14, top = ink): void {
     for (let i = 0; i < n; i++) {
       const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, m = (a + b) / 2, c = mixed(ink, '#123849', 0.08 + 0.13 * (1 + Math.sin(m - 0.9)))
