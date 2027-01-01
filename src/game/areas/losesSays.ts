@@ -95,13 +95,17 @@ export interface LosesSeek {
 const MS = 5
 /** Whether a move would spare an animal that (core/areas/moveHelps.ts), looked for while the page draws; null till that is known. */
 export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number, spares: Spared) => boolean | null {
-  let of: Isle['areas'] | null = null, key = '', steps: ReturnType<typeof moveHelps> | null = null
-  const known = new Map<string, boolean>()
+  let of: Isle['areas'] | null = null
+  /** Each that was asked goes on where it was: with one search for all, two asked in turn began each other anew, and neither was ever known. */
+  const known = new Map<string, boolean>(), seeks = new Map<string, ReturnType<typeof moveHelps>>()
   return (isle, area, pen, spares) => {
-    if (of !== isle.areas) { of = isle.areas; known.clear(); steps = null }
+    if (of !== isle.areas) { of = isle.areas; known.clear(); seeks.clear() }
     const k = `${area}|${pen}|${spares}`
-    if (!known.has(k) && (!steps || key !== k)) { key = k; steps = moveHelps(isle, area, pen, spares) }
-    for (const end = now() + MS; steps && now() < end; ) { const s = steps.next(); if (s.done) { known.set(key, s.value); steps = null } }
+    if (!known.has(k)) {
+      const steps = seeks.get(k) ?? moveHelps(isle, area, pen, spares)
+      seeks.set(k, steps)
+      for (const end = now() + MS; now() < end; ) { const s = steps.next(); if (s.done) { known.set(k, s.value); seeks.delete(k); break } }
+    }
     return known.get(k) ?? null
   }
 }

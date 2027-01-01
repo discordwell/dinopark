@@ -9,7 +9,7 @@ import { landingZoo } from '../../core/areas/zoo.ts'
 import { animalOf } from './isleView.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { firstWith } from '../../core/testing/isleWith.ts'
-import { createLosesSeek, withLoses } from './losesSays.ts'
+import { createLosesSeek, createMoveSeek, withLoses } from './losesSays.ts'
 import { createMoneyTable } from './moneyTable.ts'
 
 let isle: Isle
@@ -54,4 +54,13 @@ it('gives a frame back to the page before what helps is found', () => {
   // Its card had room for that from the first picture on, or the buttons under it would jump (2026-12-31).
   expect(then.says.startsWith(first.says)).toBe(true)
   expect(first.most.length).toBeGreaterThanOrEqual(then.says.length)
+})
+
+// Of an animal with a long walk and staff areas in view both were asked at each picture, and neither was ever known (2027-01-01).
+it('knows of two that are asked in turn whether a move spares them that', () => {
+  let t = 0
+  const seek = createMoveSeek(() => (t += 3)), daisy = eachBrings(isle).find((b) => losesMoney(b) && b.kind === 'pen')!, asks = (): readonly (boolean | null)[] => (['walk', 'works'] as const).map((spares) => seek(isle, daisy.area, daisy.id, spares))
+  expect(asks()).toContain(null)
+  for (let i = 0; i < 2000 && asks().includes(null); i++);
+  expect(asks()).not.toContain(null)
 })
