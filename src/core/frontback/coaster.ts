@@ -52,11 +52,12 @@ export function shapeOf(a: Pick<TrackNode, 'cell' | 'way'>, b: Pick<TrackNode, '
 
 /** A piece's middle line as points an eighth of a square or so apart, from one end to the other, in squares from where it begins; and its length. */
 interface Curve { readonly x: readonly number[]; readonly y: readonly number[]; readonly s: readonly number[]; readonly long: number }
-const curves = new Map<string, Curve>()
+const curves = new WeakMap<PieceShape, Curve[]>()
 function curveOf(way: Way8, p: PieceShape): Curve {
-  const key = `${way}:${p.dx},${p.dy},${p.by}`
-  let out = curves.get(key)
-  if (out) return out
+  let of = curves.get(p)
+  if (!of) curves.set(p, (of = []))
+  const known = of[way]
+  if (known) return known
   const [ux, uy] = WAY[way]!, [vx, vy] = WAY[turned(way, p.by)]!
   let a: number, b: number
   if (p.by === 0) {
@@ -79,8 +80,7 @@ function curveOf(way: Way8, p: PieceShape): Curve {
     long += Math.sqrt(ex * ex + ey * ey)
     s.push(long)
   }
-  curves.set(key, (out = { x, y, s, long }))
-  return out
+  return (of[way] = { x, y, s, long })
 }
 /** Metres over the ground of a height in steps: 0, the rails in a glass tunnel. */
 export const metresOf = (up: number): number => (up === 0 ? TUNNEL.railM : up * COASTER.stepM)

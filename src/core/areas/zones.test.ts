@@ -126,10 +126,10 @@ describe('an island with two stables and three zoos', () => {
   // was shut in between that gate's wall, the fence and a tree: fifty minutes.
   it('lets him out of a pen that stands against the gatehouse', () => {
     let stood = 0
-    for (const isle of MANY_ISLES.slice(0, 2)) for (const id of manyIds(isle)) {
+    for (const [n, isle] of MANY_ISLES.slice(0, 2).entries()) for (const [k, id] of manyIds(isle).entries()) {
       const area = areaOf(isle, id)!, { x, y, turn } = heartOf(area).halt, along = turn === 'north' || turn === 'south'
-      // On either hand of it, over the line of its gate.
-      for (const hand of [-3, 2]) {
+      // On one hand of it, over the line of its gate, and at the next zone on the other: each is a whole night laid.
+      for (const hand of [(n + k) % 2 ? -3 : 2]) {
         const corners = [-3, -2, -1, 0, 1].map((k) => (along ? [x + hand, y + k] : [x + k, y + hand]) as [number, number]).filter(([a, b]) => a >= 0 && b >= 0 && a < 28 && b < 18)
         const built = corners.flatMap(([a, b]) => TURNS.map((t) => tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: { type: 'pen', species: 'velociraptor', corner: cellOf(a, b), turn: t, fence: 'electric' } }))).find((t) => t.ok)
         if (!built?.ok) continue

@@ -17,6 +17,9 @@ import { twoOn } from '../testing/nursery.ts'
 
 const pen = (species: SpeciesId): InHand => ({ part: { pen: species }, ignore: -1, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
 const house = (kind: 'yard' | 'station'): InHand => ({ part: { building: true }, ignore: -1, kind, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'building', kind, corner, turn } }) })
+/** The island as a player who breeds has it in month twelve: three of these tests ask of the same. */
+const isles = new Map<number, Isle>()
+const isleOf = (n: number): Isle => { if (!isles.has(n)) isles.set(n, playIsle(n, landingZoo(n), 'sensible', 12, { breeds: 'goal' }).isle); return isles.get(n)! }
 const does = (isle: Isle, a: AreaAct): Isle => { const out = areaAct({ ...isle, cashM: 1e6 }, a); if (!out.ok) throw new Error(`${a.do}: ${JSON.stringify(out.refusal)}`); return { ...out.isle, cashM: 1e6 } }
 
 describe('what is in hand', () => {
@@ -25,7 +28,7 @@ describe('what is in hand', () => {
     const said = { place: 0, one: 0, elsewhere: 0, nowhere: 0 }
     // Island after island till all four have come up: with tunnels everything found a place on island 3 (2026-12-31). From the second on, where the last of them was found.
     for (let n = 2; n < 10 && Object.values(said).includes(0); n++) {
-      const { isle } = playIsle(n, landingZoo(n), 'sensible', 12, { breeds: 'goal' })
+      const isle = isleOf(n)
       /** Whether any corner would do for it: of the whole island for an animal, of its zone for a yard or a station, which serve no other ("No room for a keeper yard here."). */
       const anywhere = (hand: InHand, eats: boolean, here: HeartId): boolean => isle.areas.filter((a) => !hand.kind || a.id === here).some((a) => TURNS.some((turn) => fitCorners(a, hand.part, turn).some((corner) => {
         const t = areaAct({ ...isle, cashM: 1e6 }, hand.act(a.id, corner, turn))
@@ -48,7 +51,7 @@ it('has a best place for a nursery only where two would breed by it, and else no
   const nursery: InHand = { part: { nursery: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'nursery', area, corner, turn }) }
   const breeds = (isle: Isle, id: HeartId, p: { readonly corner: number; readonly turn: Turn }): boolean => readIsle(does(isle, nursery.act(id, p.corner, p.turn))).areas.find((a) => a.area.id === id)!.brood!.pairs.some((q) => q.lays)
   const said = { best: 0, none: 0 }
-  for (const [seed, isle] of [twoOn('triceratops'), ...[3, 5].map((s) => playIsle(s, landingZoo(s), 'sensible', 12, { breeds: 'goal' }).isle)].entries()) {
+  for (const [seed, isle] of [twoOn('triceratops'), ...[3, 5].map(isleOf)].entries()) {
     for (const { id, brood } of isle.areas) {
       if (brood) continue
       const f = placeFor(isle, id, nursery)
@@ -63,7 +66,7 @@ it('has a best place for a nursery only where two would breed by it, and else no
 /** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */
 it('refused where he wants it, it has the nearest place to there at which it would be fed, and none nearer would do', () => {
   let found = 0
-  for (const seed of [3, 5]) { const { isle } = playIsle(seed, landingZoo(seed), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }; for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
+  for (const seed of [3, 5]) { const isle = isleOf(seed), rich = { ...isle, cashM: 1e6 }; for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
     // In the middle of a lane.
     const lanes = [...site.kind.keys()].filter((c) => site.kind[c] === KIND.lane), cell = lanes[lanes.length >> 1]
     if (cell === undefined) continue
