@@ -74,7 +74,8 @@ describe.each([['a pair', pair], ['a large one', large]] as const)('%s of a pen,
     const dark = goes(u, put(u, beside(act, g, 3)!), ROUND(u))
     expect(dark.over).toBeGreaterThan(0.2)
     expect(dark.growled).toEqual([])
-    expect(mine(u, dark.act).every((a) => a.above === undefined)).toBe(true)
+    // A heavy one that lets a grate alone (../breaksIn.ts) has left it as it came by it.
+    expect(mine(u, dark.act).every((a) => a.above === undefined || a.above.left === a.above.since)).toBe(true)
     expect(dark.act.breach.prowl!.find((m) => m.pack === keeps!.pack)?.above).toBeUndefined()
   }, 120_000)
 
