@@ -14,6 +14,8 @@ import { firstWith, isleWith, legTo } from '../testing/isleWith.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { pickUpMap } from './map.ts'
 import { stepMapNight } from './mapNight.ts'
+import { moveSeconds, wellShares } from './rooms.ts'
+import { belowRoom } from '../view/roomView.ts'
 import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { waysDown } from './waysDown.ts'
@@ -49,6 +51,18 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
   it('the large mark of his pen stands at a round door that lets him down to it, and not over it, where the yard has only bars that open from inside (2026-12-29 to 2027-01-01)', () => {
     const { stair } = hallMarks(level, level.rooms![0]!)
     expect(waysDown(level).filter((w) => w.is === 'round' && w.zone === 0).map((w) => w.at)).toContainEqual(stair)
+  })
+  it('from the door on, on its ladder up or down, he is inside: no night, no rain (2027-01-01: "I was outdoors in the dark")', () => {
+    for (const w of doors) for (const kind of ['up', 'down'] as const) {
+      const n = level.rooms![0]!.ways.indexOf(w), o = out(w), [from, to] = kind === 'down' ? [w.door.before, w.at] : [w.at, w.door.before], long = moveSeconds({ kind }) * TICK_HZ
+      let inside = 0
+      for (let t = 1; t < long; t++) {
+        const share = t / long, over = wellShares(level, { kind, zone: 0, n } as never, share).over, at = { x: from.x + (to.x - from.x) * over, z: from.z + (to.z - from.z) * over }, past = (at.x - w.door.at.x) * o.x + (at.z - w.door.at.z) * o.z
+        const b = { ...stands(at, 0, w.at), tick: 1000 + t, rooms: { ...night.breach.rooms!, move: { kind, zone: 0, n, since: 1000, from, to } } } as unknown as BreachState, seen = belowRoom(level, { ...b, player: { ...b.player, underground: w.id } })
+        if (past < -0.01) { expect(seen, `${kind}, ${share.toFixed(2)} of it`).toBe(true); inside++ }
+      }
+      expect(inside).toBeGreaterThan(long / 2)
+    }
   })
   it('his hand never goes through a wall to a door behind it, nor between the bars of a ramp', () => {
     const pen = level.rooms![0]!.pens.find((h) => h.comesUp === true && h.hold !== 'out')!, d = below.doors.find((x) => x.pen === pen.pen)!, at = add(d.at, scale(d.out, -2)), b = stands(at, floorBelow(below, at.x, at.z)!, d.at), side = { x: -d.out.z, z: d.out.x }, mid = add(d.at, scale(d.out, -1))

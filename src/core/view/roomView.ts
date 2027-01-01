@@ -73,8 +73,17 @@ export function railHand(level: BreachLevel, b: BreachState): WorldReach | null 
   return { grip: 'crank', at: v3(way.at.x + (on.x * c + on.z * s) * radius, eyeDrop(level, b) + PLAYER.eyeHeight - 0.14, way.at.z + (on.z * c - on.x * s) * radius), across: v3(0, 1, 0), half: 0.0225, done: 0, strain: 0.25 }
 }
 
-/** Whether you are below ground under a zone's hall: in it, in its passages or most of the way down its stair. */
-export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms !== undefined && b.player.underground !== null && downTheStair(level, b) > DOWN_THERE
+/**
+ * Whether you are below ground under a zone's hall: in it, in its passages or most of the way down its stair. Where that begins in a tunnel, from its door on: there is no night over it, and one who climbed it looked out into
+ * the open and the rain with the tunnel's concrete about him ("I was outdoors in the dark", 2027-01-01).
+ */
+export const belowRoom = (level: BreachLevel, b: Rooms): boolean => {
+  if (level.rooms === undefined || b.player.underground === null) return false
+  const move = b.rooms?.move, way = move?.kind === 'down' || move?.kind === 'up' ? level.rooms[move.zone]?.ways[move.n] : undefined
+  if (way === undefined || !inHisTunnel(level, way)) return downTheStair(level, b) > DOWN_THERE
+  const { at, before } = way.door, you = b.player.at
+  return (you.x - at.x) * (before.x - at.x) + (you.z - at.z) * (before.z - at.z) < 0
+}
 
 /**
  * How far the eye stands from where it would on level ground at 0, while your feet are not on it: on the floor below, as deep as the
