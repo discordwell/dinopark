@@ -54,8 +54,10 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
       // On along the road, a little off it: a battery by another jeep with its nose stove in, a wheel likewise, the key on one who had it.
       const s = pointAlong(line, along + between(J.part)), hand = rng.next() < 0.5 ? 1 : -1
       const by = add(s.at, scale(right(s.along), (ROAD_LIES.half + 1.6) * hand))
-      if (what !== 'key') wreck('jeep:part', add(by, scale(s.along, 2.6)), yawAlong(s.along) + 0.5 * hand)
-      wants = { what, at: by }
+      // A battery's has its nose to whoever comes, its bonnet up and that in it.
+      const other = add(by, scale(s.along, 2.6)), yaw = yawAlong(s.along) + 0.5 * hand + (what === 'battery' ? Math.PI : 0), nose = { x: -exact.sin(yaw), z: -exact.cos(yaw) }
+      if (what !== 'key') wreck('jeep:part', other, yaw)
+      wants = { what, at: what === 'battery' ? add(other, add(scale(nose, JEEP.bonnet.ahead), scale(right(nose), JEEP.bonnet.right))) : by, ...(what === 'battery' ? { under: { high: JEEP.bonnet.high, facing: facingOf(yaw), stand: by } } : {}) }
       kept.push({ at: by, radius: 1.6 })
     }
     jeeps.push({ id: 0, at, yaw, along, ...(wants === undefined ? {} : { wants }) })

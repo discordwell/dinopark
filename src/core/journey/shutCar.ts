@@ -61,12 +61,12 @@ type Say = (id: number, what: JeepEvent['what']) => void
 export function stepDoor(b: BreachState, n: JeepNight, id: number, input: FirstPersonInput, say: Say): JeepNight {
   const { comes: _c, ...bare } = n, on: JeepNight = goesNoMore(n) && somethingComes(b) && !bigAtHim(b) ? { ...bare, comes: true } : bare
   if (!goesNoMore(on)) return on
-  const { door } = on, pressed = input.use && !b.useHeld
+  const { door } = on, pressed = input.use && (!b.useHeld || b.player.jeep?.holds === true)
   if (doorShare(on) >= 1) return stirred(b, on, input)
   const begun = door !== undefined && door.shut > 0
   if (door?.swings === true) return closes(b, on, id, door.shut + TICK_SECONDS / S.door.swings, true, say)
   if (begun && !input.use) return { ...on, door: { shut: door.shut, swings: true } }
-  return (begun || (pressed && pullsDoor(on, b.player.stance === 'crouch'))) && input.use ? closes(b, on, id, (door?.shut ?? 0) + TICK_SECONDS / S.door.draws, false, say) : on
+  return (begun || (pressed && pullsDoor(on, b.player.stance === 'crouch' || b.player.jeep?.holds === true))) && input.use ? closes(b, on, id, (door?.shut ?? 0) + TICK_SECONDS / S.door.draws, false, say) : on
 }
 function closes(b: BreachState, n: JeepNight, id: number, shut: number, bangs: boolean, say: Say): JeepNight {
   if (shut < 1) return { ...n, door: { shut, ...(bangs ? { swings: true as const } : {}) } }

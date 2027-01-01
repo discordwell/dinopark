@@ -365,7 +365,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // five seconds with a dressing in his pocket and believed he had none (far-9, 2026-12-27).
   const onArm = reach === 'arm'
   const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
-  if (input.use && (!b.useHeld || early)) b = answerUse(level, b, events)
+  // (The press that took a battery out of a wreck does not rattle the wreck as well.)
+  if (input.use && (!b.useHeld || early) && b.partAt !== b.tick) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
   // lane/way: under the map's night the shelter is the airstrip's, shut all night; use there is the radio's (stepMapNight).
   if (barred && level.way === undefined && player.inside === null && player.underground === null) {

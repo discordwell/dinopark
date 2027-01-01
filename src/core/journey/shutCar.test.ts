@@ -7,6 +7,7 @@ import type { FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { JeepEvent } from '../../contract/journey.ts'
 import { SHUT_CAR as S } from '../data/shutCar.ts'
+import { doorShare } from './shutCar.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { usableOf } from '../breach/usable.ts'
@@ -130,6 +131,18 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(does(sitting(comes, 50, () => ({ use: true })).act)).toBe('out')
   }, 30_000)
 
+  // 2027-01-01 (the night played by hand, C 742 and 849: the E that got him in held on, its door stood open behind him; a bite, and a death 1.2 s after getting in).
+  it('the E that gets him in, held on, pulls the door after him, at once; and held on after that it does not open it again', () => {
+    const at = inDeadCar({ ...two, pair: { knows: 'coming', metres: 40 } }), { jeep: seat, ...you } = at.breach.player
+    const before: BreachAct = { ...at, breach: { ...at.breach, player: { ...you, at: seat!.door, yaw: Math.atan2(-(deadCarOf(at).at.x - seat!.door.x), -(deadCarOf(at).at.z - seat!.door.z)) } } }
+    const shut = (held: number): number => { let t = -1; sitting(before, 4 * TICK_HZ, (k) => (k < held ? { use: true } : {}), (k, a) => { if (t < 0 && doorShare(deadCarOf(a)) >= 1) t = k / TICK_HZ }); return t }
+    expect(shut(4), 'let go of, it stands open').toBe(-1)
+    const t = shut(4 * TICK_HZ)
+    expect(t).toBeGreaterThan(0)
+    expect(t).toBeLessThan(2.2)
+    const on = sitting(before, 9 * TICK_HZ, () => ({ use: true }))
+    expect([on.act.breach.player.jeep !== undefined, heard(on.events).includes('out')]).toEqual([true, false])
+  })
   it('a night kept while they are at the glass and opened again has nobody stand there for ever', () => {
     // He is on the road then, and the road's car as it was found (keep/nightKeep.ts).
     const act = looked(two), { jeep: _in, ...you } = act.breach.player, opened: BreachAct = { ...act, breach: { ...act.breach, player: you, jeeps: act.breach.jeeps!.map(({ looks: _l, ...n }) => n) } }
