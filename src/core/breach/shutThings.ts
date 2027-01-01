@@ -10,7 +10,7 @@ import type { PropName } from '../../contract/houses.ts'
 import { placed, planOf } from '../../level/built.ts'
 import * as exact from '../geom/exactMath.ts'
 import { shapeBounds } from '../geom/shapes.ts'
-import { distance, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { furnitureOf } from './roomFurniture.ts'
 
@@ -32,6 +32,8 @@ const BODIES: readonly { readonly id: RegExp; readonly what: ShutKind; readonly 
 ]
 /** The two of the park's own buildings one walks up to: their doors are in the middle of their south fronts, and nobody opens. */
 const FRONTS = { ids: ['visitorCenter:', 'lab:'], half: 1.4, high: 1.1 } as const
+/** The leaves of the zone's great gate: how far before its line they are taken hold of, and so far to either side of its middle; nothing once it parts (usable.ts). */
+export const TOWN_LEAVES = { id: 'way:gate', front: 0.45, half: 4.6 } as const
 /** A jeep of a house's plan, half its width and half its length. */
 const JEEP = { x: 1.1, z: 2.1 }
 
@@ -64,6 +66,11 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     if (walls.length === 0) continue
     const south = Math.max(...walls.map((b) => b.max.z)), at = { x: (Math.min(...walls.map((b) => b.min.x)) + Math.max(...walls.map((b) => b.max.x))) / 2, z: south }
     put({ id: `front:${id}`, what: 'front', at, y: groundAt(level, at) + FRONTS.high, along: { x: 1, z: 0 }, half: FRONTS.half })
+  }
+  // The great gate of the zone, while it is shut: till 2027-01-01 E at it was silent, where a pen's rattles.
+  if (level.rooms !== undefined && level.way !== undefined) {
+    const { at: g, yaw } = level.way.town.gate, f = forward(yaw), at = add(g, scale(f, TOWN_LEAVES.front))
+    put({ id: TOWN_LEAVES.id, what: 'gate', at, y: groundAt(level, at) + 1.4, along: { x: -f.z, z: f.x }, half: TOWN_LEAVES.half })
   }
   const wickets = (level.rooms ?? []).flatMap((r) => r.pens)
   for (const h of level.houses?.houses ?? []) planOf(h).parts.forEach((p, i) => {

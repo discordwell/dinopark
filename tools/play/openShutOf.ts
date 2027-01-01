@@ -477,10 +477,13 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
     for (const r of looseNow(level, night.breach)) all.push(on(r.at))
     return all.filter(near)
   }
-  /** The animals that lie or stand in a stall tonight, as they are drawn. */
+  /** The animals that lie or stand in a stall tonight, as they are drawn; and each large one at the corners of the round it goes once it is up, its face the way it goes. */
   function stalled(night: BreachAct): readonly EntityView[] {
-    const stalls = pensIn(level).flatMap(({ h }) => (h.stall === undefined ? [] : [h.stall]))
-    return stalls.length === 0 ? [] : breachView(night, []).entities.filter((e) => e.asset.startsWith('animal.') && near(e.at) && stalls.some((b) => e.at.x > b.min.x && e.at.x < b.max.x && e.at.z > b.min.z && e.at.z < b.max.z))
+    const stalls = pensIn(level).flatMap(({ h }) => (h.stall === undefined ? [] : [{ box: h.stall, keeps: h.keeps }]))
+    return stalls.length === 0 ? [] : breachView(night, []).entities.filter((e) => e.asset.startsWith('animal.') && near(e.at)).flatMap((e) => {
+      const its = stalls.find(({ box: b }) => e.at.x > b.min.x && e.at.x < b.max.x && e.at.z > b.min.z && e.at.z < b.max.z), ring = its?.keeps?.pack === null ? its.keeps.ring : []
+      return its === undefined ? [] : [e, ...ring.flatMap((c, i) => [ring[(i + 1) % ring.length]!, ring[(i + ring.length - 1) % ring.length]!].map((o, k): EntityView => ({ ...e, at: { ...e.at, x: c.x, z: c.z }, facing: k === 0 ? Math.atan2(o.x - c.x, o.z - c.z) : Math.atan2(c.x - o.x, c.z - o.z), clip: 'walk', clipTime: 0 })))]
+    })
   }
   /** What of an animal's body is beyond a wall, from the middle of it. */
   function throughItsWall(e: EntityView, patch: Patch): void {

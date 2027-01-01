@@ -7,12 +7,13 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, PenId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal, LevelPack, LevelRelay } from '../../contract/level.ts'
-import type { DayHouse, LaidByDay, PackSpecies, PenDoor, PenState, TunnelSquare } from '../../contract/park.ts'
+import type { DayHouse, LaidByDay, PackSpecies, PenDoor, PenState, SpeciesId, TunnelSquare } from '../../contract/park.ts'
 import type { HallWay, PenHold, PenKept, PenNight, ZoneRoom } from '../../contract/room.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
-import { SPECIES } from '../data/species.ts'
+import { PACKS, SPECIES } from '../data/species.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { LEG_GATE, WORSE } from '../data/journey.ts'
 import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
@@ -502,9 +503,11 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
 export const bedIn = (sq: Bounds, hatch: Vec2, gate: Vec2, glass?: readonly Vec2[]): Vec2 => keptIn(sq, hatch, gate, null, 'asleep', glass).at
 
 /** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
-function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
-  const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
-  const { min, max } = shrink(s.walks ?? s.box, HEART_ZONE.insetMetres)
+function keptInStall(s: HeartStall, pack: PackId | null, kind: SpeciesId | PackSpecies | undefined): PenKept {
+  const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair, box = s.walks ?? s.box
+  // As far inside its walls as its nose goes before its middle, as far as the stall is wide enough: 1.6 m for each of them, and a stegosaurus went round with its head out through the boards (2027-01-01).
+  const nose = kind === undefined ? 0 : assetSpec(kind in SPECIES ? SPECIES[kind as SpeciesId].asset : PACKS[kind as PackSpecies].asset).size[2] / 2 + 0.2, room = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2 - 0.3
+  const { min, max } = shrink(box, Math.max(HEART_ZONE.insetMetres, Math.min(nose, room)))
   const ring = [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at: s.bed }
 }
@@ -651,7 +654,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       .sort((a, b) => (a.species === 'velociraptor' ? 0 : 1) - (b.species === 'velociraptor' ? 0 : 1) || distance(packAt(a), s.bed) - distance(packAt(b), s.bed) || a.id - b.id)[0]
     // With nothing to put in it, it stands shut and empty: whoever tries its door finds straw.
     const hold: PenHold = mount === undefined && pack === undefined ? 'kept' : s.who === 'eaters' ? 'feeding' : 'asleep'
-    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null)
+    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null, mount?.species ?? pack?.species)
     if (pack !== undefined && keeps !== undefined) {
       packs.set(pack.id, { ...pack, behaviour: 'feeding', cell: cellOfWorld(s.bed, m) ?? pack.cell, at: s.bed })
       taken.add(pack.id)
