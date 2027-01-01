@@ -29,6 +29,8 @@ import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind, heartUp } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
+import { holdsFrame } from '../breach/porch.ts'
+import { PORCH } from '../data/openingNight.ts'
 import { armWants, usableOf, zoneOfWay } from '../breach/usable.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
@@ -90,6 +92,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', ...onDoorRim(doorWheel(level, 1), doorAcross(level, b.opening, b.player.yaw)), done: wheelTurned(b.opening), strain: 0.6 }
+  // 2027-01-01: on the frame before the bunker's door, which he does not let go of while the man is eaten.
+  const frame = holdsFrame(level, b)
+  if (frame !== null) return { grip: 'crank', at: frame, done: 0, strain: 0.35, across: { x: 0, y: 1, z: 0 }, half: PORCH.thick / 2 }
   if (b.rooms?.move !== undefined) return railHand(level, b)
   const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel

@@ -301,6 +301,7 @@ export type SoundName =
   | 'revolver.eased' | 'magazine.eased'
   // And his own breath: as cold water takes it; drawn in and held while a man is eaten, and let go.
   | 'breath.gasp'
+  | 'breath.held' | 'breath.let'
   | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'
   // R446: how the one night begins: the blast shutters fall, are struck, found, bent, give, are peeled and burst, their screws; the mug; and outside, a man taken, shaken, swallowed, and his lamp.
   | 'shutter.falls' | 'shutter.blow' | 'shutter.screw' | 'shutter.finds' | 'shutter.bends' | 'shutter.gives' | 'shutter.peels' | 'shutter.bursts' | 'mug.breaks'

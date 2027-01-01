@@ -75,6 +75,7 @@ function cases(s: Strike): void {
 export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'>
   | 'magazine.eased'
   | 'breath.gasp'
+  | 'breath.held' | 'breath.let'
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -157,6 +158,9 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
   },
   // In, sharp, through an open throat; and out again in two.
   'breath.gasp': (s) => breaths(s, H.gasp),
+  // In and no more; and out.
+  'breath.held': (s) => breaths(s, H.held),
+  'breath.let': (s) => breaths(s, H.let),
   'rounds.take': (given) => {
     const [s, v] = [into(given, H.take.level), H.take]
     for (let i = 0; i < Math.max(2, Math.min(6, s.count ?? 2)); i++) knock(later(s, i * v.apart + s.rng() * 0.03), between(s.rng, v.hz), v.seconds, v.gain, v.q)

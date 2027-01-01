@@ -88,6 +88,9 @@ export const THE_TWO = {
   out: { v: -5, u: 15 },
 } as const
 
+/** The frame before the bunker's door (breach/porch.ts): half its width between its uprights' middles, how far out they stand, how high and how thick, and where a hand takes one. */
+export const PORCH = { half: 0.62, out: 3.25, high: 2.5, thick: 0.1, hand: 1.34 } as const
+
 /**
  * Outside (the owner: "a scripted encounter where one of your bigger dinosaurs eats a dude"). Seconds are the scene's own, from the moment his look begins to turn from the
  * door; `has` is when it has the man, and all that follows counts from there.
@@ -115,8 +118,10 @@ export const OUT_THERE = {
   over: 12.2,
   /** Metres a second as it goes off. */
   pace: 4.2,
-  /** He may look about, and walk so far from where he stands; his feet slow down toward it. */
-  roams: 2.6,
+  /** He may look about, and lean so far out of the frame he stands in (PORCH); his feet slow down toward it. 2.6 until 2027-01-01, over open ground, at nothing. */
+  roams: 0.2,
+  /** From the moment his look is his own he holds his breath, and lets it go so long before the scene is over, seconds. */
+  holds: { from: 0.25, lets: 1.1 },
   /**
    * It hears him run. So much a second; at `lifts` its head is up at him; still or walking for `lets` seconds, it goes on; at 1 it comes for him, so many metres a second. It has him twice at the most.
    */

@@ -34,6 +34,9 @@ export const HANDS_SOUND = {
   turn: { level: 1.25, at: [0, 0.028], hz: [2500, 1700], gain: [0.55, 0.9], seconds: 0.016, q: 7 },
   /** Cold water to his chest: a breath torn in, and let go of in two; each at, for so long, how high and how much. */
   gasp: { level: 1.5, q: 1.1, breaths: [[0, 0.34, 1500, 1], [0.5, 0.3, 900, 0.5], [0.95, 0.4, 760, 0.35]] },
+  /** While the man is eaten: one drawn in through his teeth, and no more; and at last out. */
+  held: { level: 1.15, q: 1.6, breaths: [[0, 0.55, 2100, 1]] },
+  let: { level: 1.2, q: 1, breaths: [[0, 0.9, 1000, 0.7], [1.05, 0.5, 1300, 0.9], [1.7, 0.7, 860, 0.5]] },
   take: { level: 1.4, apart: 0.07, hz: [2700, 3900], q: 14, gain: 0.9, seconds: 0.09 },
   carton: { level: 1.2, card: { hz: 1400, seconds: 0.12, gain: 0.5, q: 0.8 }, rattles: 5, apart: 0.05, hz: [1500, 2300], q: 5, gain: 0.6 },
   stick: { level: 0.95, knockHz: 260, knock: 1, groanHz: [92, 74], groanSeconds: 0.42, groan: 0.5, grainHz: 17 },

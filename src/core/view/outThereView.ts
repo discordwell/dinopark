@@ -216,6 +216,9 @@ export function outMoments(level: BreachLevel, o: OpeningState): OpeningMoment[]
   const where = (u: number): Vec2 => (eaterAt(out, { ...n, seconds: n.has + u }) ?? { at: out.from }).at
   const step: SoundName = big ? 'felt.tread' : 'animal.step'
   if (n.comes === undefined) {
+    // His own breath stands still while it is there.
+    push('held', O.turns + O.holds.from, [{ sound: 'breath.held', at: null, volume: 1 }], n.seconds)
+    push('let', O.over - O.holds.lets, [{ sound: 'breath.let', at: null, volume: 1 }])
     // His radio, to which nobody listens.
     push('radio', 0.5, [{ sound: 'radio.chatter', at: at(out.stands, 1.3), volume: 0.8 }], n.seconds)
     push('radio2', 2.7, [{ sound: 'radio.static', at: at(out.stands, 1.3), volume: 0.7 }], n.seconds)

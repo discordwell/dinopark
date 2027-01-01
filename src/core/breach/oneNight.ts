@@ -41,6 +41,7 @@ import { atan2 } from '../geom/exactMath.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
+import { porchColliders } from './porch.ts'
 import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
 import { whoWalks } from './hisHunters.ts'
@@ -111,7 +112,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     // Its gate stands in a wall, the town's on the landing alone and an area's on the journey (R339), whose gate leads to a road; 597: on the journey it stood free till 2026-12-27.
     const walled: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...townWall(round, act.park, how?.silence === 'nobody')] } }
     // R446: where the man is eaten before the door, for the land to be laid round it.
-    const housed: BreachLevel = how === undefined || (how.chair === true && how.opens !== undefined) ? { ...walled, opening: { ...walled.opening, out: outOf(walled) } } : walled
+    const housed: BreachLevel = how === undefined || (how.chair === true && how.opens !== undefined) ? { ...walled, opening: { ...walled.opening, out: outOf(walled) }, geometry: { ...walled.geometry, colliders: [...walled.geometry.colliders, ...porchColliders(walled)] } } : walled
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.

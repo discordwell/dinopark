@@ -178,6 +178,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'player.wake': 'a gasp, waking',
   'player.mend.station': 'a bandage pulled tight',
   'player.mend.quiet': 'your breathing slowing',
+  'breath.held': 'your own breath drawn in, and held',
+  'breath.let': 'your own breath, let go of at last',
   'breath.gasp': 'your own gasp, as cold water takes your breath',
   'breath.short': 'your own breath, short and rasping',
   'breath.spent': 'your own breath giving out, then hard panting',
