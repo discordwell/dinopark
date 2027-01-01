@@ -179,7 +179,7 @@ it('it comes in by the round door of a pen whose animal is out, down the stair b
 
 // 2026-12-31: in fourteen whole nights nothing came in, for whoever only heard him in there stopped before an arch that stood open.
 it('a pair that hears him in there by an open arch and looks for him goes in to where it heard him; with the bars down it stays outside', () => {
-  const looks = (bars: number): Told => { const c = chased(bars), b = c.breach; return goes({ ...c, breach: { ...b, actors: b.actors.map((a) => (a.pack === pack ? { ...a, mode: 'prowl' as const } : a)), prowl: b.prowl!.map((x) => { if (x.pack !== pack) return x; const { hadYou: _h, ...rest } = x; return { ...rest, knows: 'searching' as const, since: tickOf(2990), sure: 0.3, until: tickOf(3600), sensed: { ...foot, y: b.player.feet! } } }) } }, 16, 3) }
+  const looks = (bars: number): Told => { const c = chased(bars), b = c.breach; return goes({ ...c, breach: { ...b, actors: b.actors.map((a) => (a.pack === pack ? { ...a, mode: 'prowl' as const } : a)), prowl: b.prowl!.map((x) => { if (x.pack !== pack) return x; const { hadYou: _h, ...rest } = x; return { ...rest, knows: 'searching' as const, since: tickOf(2990), sure: 0.3, until: tickOf(3600), sensed: { ...foot, y: b.player.feet! } } }) } }, 20, 3) }
   expect(looks(1).inFor).toBeGreaterThan(1)
   expect(looks(0).inFor).toBe(0)
 }, 120_000)

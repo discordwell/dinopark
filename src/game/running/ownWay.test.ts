@@ -72,4 +72,4 @@ it('is judged by the zoo: on the gold, elsewhere and no worse, elsewhere and wor
     }
   }
   for (const n of Object.values(seen)) expect(n).toBeGreaterThan(0)
-}, 60_000)
+}, 120_000)

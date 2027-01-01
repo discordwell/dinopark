@@ -337,10 +337,10 @@ export default define('ground.exhibit', (press, variant) => {
     }
     // Long grass and a few blossoms stand in it, low and thin enough to walk through.
     for (let i = 0; i < w * d * DIP.tufts + 4; i++) {
-      const turn = r() * Math.PI * 2, far = Math.sqrt(r()) * DIP.within, [x, y, z] = point(Math.cos(turn) * far, Math.sin(turn) * far, 0.025), k = size * (0.7 + 0.5 * r()), ink = i % 5 ? p.leaves[1 + (i % 2)]! : p.light
+      const turn = r() * Math.PI * 2, far = Math.sqrt(r()) * DIP.within, s = Math.cos(turn) * far, x = cx + w * s, z = cz + d * Math.sin(turn) * far + slope * s + bend * Math.sin(s * 3.1), k = size * (0.7 + 0.5 * r()), ink = i % 5 ? p.leaves[1 + (i % 2)]! : p.light
       m.surface = m.night ? tile.garden : tile.brush
-      m.at([x, y, z], turn, () => { for (let j = 0; j < 5; j++) { const [s, c] = arc(j, 5); m.tri(ink, [-0.2, 0, 0.12], [0.2, 0, -0.08], [s * 0.8, 0.5 + 0.5 * r(), c * 0.8]) } }, k)
-      if (i % 4 === 0) { m.surface = tile.enamel; m.at([x, y, z], turn, () => flat(m, p.flower, 0.9, 0, 0.4, 0.34, 0.3), k) }
+      low(x, z, 0.025, () => { for (let j = 0; j < 5; j++) { const [e, c] = arc(j, 5); m.tri(ink, [-0.2, 0, 0.12], [0.2, 0, -0.08], [e * 0.8, 0.5 + 0.5 * r(), c * 0.8]) } }, turn, k)
+      if (i % 4 === 0) { m.surface = tile.enamel; low(x, z, 0.025, () => flat(m, p.flower, 0.9, 0, 0.4, 0.34, 0.3), turn, k) }
     }
     m.surface = tile.enamel
   }

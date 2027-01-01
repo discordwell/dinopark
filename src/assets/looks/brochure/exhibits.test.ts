@@ -68,7 +68,7 @@ it.each(residents)('keeps all six %s orientations in bounds and identical after 
       if (Math.abs(x) < 7.68 && z >= 1.44 && z <= 9.12) above = Math.max(above, points.getY(i) * side)
     }
     expect(above, 'low cover in the roaming box').toBeLessThan(0.3)
-    for (const [, z, , d, bend, slope] of habitatPlan(species, id % 3).hollows) expect(z + d * 1.07 + Math.abs(slope) + Math.abs(bend), 'hollow crosses the centre line').toBeLessThan(50)
+    for (const [, z, , d, bend, slope] of habitatPlan(species, id % 3).hollows) for (let s = -1; s <= 1; s += 0.05) expect(z + d * 1.07 * Math.sqrt(1 - Math.min(1, s * s)) + slope * s + bend * Math.sin(3.1 * s), 'hollow crosses the centre line').toBeLessThan(50)
     // Hash the tall landmarks only. Ground scatter alone cannot distinguish a layout.
     let hash = 0
     for (let i = 0; i < points.count; i++)
