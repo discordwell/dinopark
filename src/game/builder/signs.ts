@@ -67,6 +67,12 @@ export function setApart(signs: readonly Wanted[], still: readonly Rect[], room:
   })
 }
 
+/** Where a box with buttons stands: where it `stood`, for as long as it is on the page there and lies on nothing it has to keep `off`; else `anew`. It waits for the pointer, and does not give way to it. */
+export function staysPut(stood: Spot | null, w: number, h: number, off: readonly Rect[], room: Rect, anew: () => Spot): Spot {
+  const box = stood && { left: stood.x, top: stood.y, right: stood.x + w, bottom: stood.y + h }
+  return box && box.left >= room.left && box.top >= room.top && box.right <= room.right && box.bottom <= room.bottom && !off.some((r) => real(r) && meets(box, r, 0)) ? stood : anew()
+}
+
 /** Who gives way to whom: the lower one stays. */
 export const RANK = { alarm: 0, ticket: 1, place: 2, plan: 3, asks: 4, warns: 5, says: 6, ride: 7, mark: 8, goes: 9 } as const
 /** What a sign is asked for more than its place: who gives way to whom (the lower one stays), where on it the point is that it is placed by, and whether a line leads from it to that point once it has gone aside. */

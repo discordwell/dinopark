@@ -10,7 +10,7 @@ import { twoRows } from '../../core/view/twoRows.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { underPanel, type Rect } from '../builder/boxPlace.ts'
-import { setApart, SIGNS_CSS, type Signs, type Spot } from '../builder/signs.ts'
+import { setApart, staysPut, SIGNS_CSS, type Signs, type Spot } from '../builder/signs.ts'
 import { esc } from '../builder/panels.ts'
 import { TICKETS_CSS } from '../builder/tickets.ts'
 import { isPressed } from '../builder/press.ts'
@@ -228,6 +228,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   let handHtml = ''
   /** How far beside their own places the hand's lines and the word at the pointer lay in the last picture. */
   let lay: Spot | null = null, tipLay: Spot | null = null
+  /** Where on the page they stand while they ask something. */
+  let asked_: Spot | null = null
   let line: { readonly icon: SaysIcon; readonly text: string; readonly who?: string } | null = null
 
   /** `at`: where it was last drawn, the foot of its bubble. */
@@ -267,7 +269,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     hand(says) {
       const at = says?.foot ?? says?.side ?? null
       handEl.hidden = !says?.lines?.length || !at
-      if (!says?.lines?.length || !at) return void (lay = null)
+      if (!says?.lines?.length || !at) return void (lay = asked_ = null)
       const { lines, foot, side, left = false, asks = [], works = [], about = [] } = says
       const two = twoRows(lines), html = two.rows.map((row, i) => `<div${row[0]!.own ? ' class="own"' : ''}>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
@@ -276,12 +278,15 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Under its ground, else at its corner; then beside whatever of these lies there.
       const own = foot && foot.y + 12 + h < foot_ ? { x: foot.x - w / 2, y: foot.y + 12 } : side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y }
       // Nor under the pointer: there is what he looks at, a place that is refused the most of all.
-      const on = pointer(), keeps = [...about, ...(on ? [{ left: on.x - 12, right: on.x + 16, top: on.y - 12, bottom: on.y + 22 }] : []), ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
+      const on = asks.length ? null : pointer(), keeps = [...about, ...(on ? [{ left: on.x - 12, right: on.x + 16, top: on.y - 12, bottom: on.y + 22 }] : []), ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
       // Off the middle of the window as well: that is the ground he is looking at. Where he works at a track it is the track that counts.
       const eye = { left: innerWidth * MIDDLE.x, right: innerWidth * (1 - MIDDLE.x), top: innerHeight * MIDDLE.y0, bottom: innerHeight * MIDDLE.y1 }
       const still = [...boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }
       const beside = (all: readonly Rect[], within?: number): Spot | null => setApart([{ ...own, w, h, about: all, ...(within === undefined ? {} : { within }) }], still, room, [lay], signs.animals)[0] ?? null
-      const to = (works.length || asks.length ? null : beside([...keeps, eye], innerWidth)) ?? beside(keeps, innerWidth) ?? beside([])!
+      const anew = (): Spot => (works.length || asks.length ? null : beside([...keeps, eye], innerWidth)) ?? beside(keeps, innerWidth) ?? beside([])!
+      // With a button on it he comes for it: "Build $29.5M" had gone on before the pointer, and the press was the land's (a newcomer, 2027-01-01).
+      const to = asks.length ? (asked_ = staysPut(asked_, w, h, [...keeps, ...still], room, anew)) : anew()
+      if (!asks.length) asked_ = null
       lay = { x: to.x - own.x, y: to.y - own.y }
       handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
       signs.fixed({ left: to.x, top: to.y, right: to.x + w, bottom: to.y + h })
