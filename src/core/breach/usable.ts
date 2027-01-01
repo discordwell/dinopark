@@ -314,12 +314,14 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
 }
 
 /**
- * Whether his own hand goes to his wounded arm now (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
+ * Whether his own hand goes to his wounded arm now, with a dressing in his coat (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
  * hits.ts `mend` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
- * R375: and with a dressing in his coat in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
+ * R375: and in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
+ * Without a dressing it is out of reach (2027-01-01; three of four players, hurt before a door that would have opened, took the empty hand for the door's answer): E does what it does for a whole man,
+ * and where there is nothing at all to do he feels in his coat, once (aid.ts `stepArm`).
  */
 export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld' | 'jeeps'>): boolean =>
-  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined &&
+  b.hurt !== undefined && b.hands?.roll === true && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || jeepWaits(b)) && b.rooms?.move === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
 /** Which thing it is, for whoever asks whether E is still held at the same one: a hall's door and the stair behind it are one. */

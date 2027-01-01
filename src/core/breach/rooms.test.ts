@@ -332,6 +332,17 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
     expect(p.act.breach.hands!.roll).toBeUndefined()
     expect(p.act.breach.player.underground, 'and still below').toBe(h.id)
   })
+  // 2027-01-01 (the night played by hand, C's 1157: hurt and with no dressing, 4.6 m from the right door, twelve seconds of E: "a machine that wants a coin/token/card that I don't have"; whole, he takes the last step at once).
+  it('hurt and without a dressing, E held before a door takes him the last step to it, as it does a whole man', () => {
+    const from = (metres: number, hurt: boolean, roll: boolean): Played => {
+      const at = add(h.door.before, scale(forward(h.door.facing + Math.PI), metres)), s = placed(night(compact), at), b = s.act.breach, { roll: _r, ...hands } = b.hands!
+      return { ...s, act: { ...s.act, breach: { ...b, tick: (b.tick + 400) as typeof b.tick, ...(hurt ? { hurt: { at: b.tick, by: 'fall' as const } } : {}), hands: { ...hands, ...(roll ? { roll: true as const } : {}) }, player: { ...b.player, yaw: h.door.facing, feet: groundAt(s.act.level, at) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const, at: { x: 5, z: 5 } })) } } }
+    }
+    const atIt = (p: Played): boolean => usableOf(p.act.level, p.act.breach)?.kind === 'way', comesTo = (p: Played): boolean => { for (let t = 0; t < 2 * TICK_HZ && !atIt(p); t++) p = tick(p, { ...IDLE_INPUT, use: true }); return atIt(p) }
+    const far = [0.4, 0.8, 1.2, 1.6, 2, 2.5, 3].filter((m) => { const p = from(m, false, false); return !atIt(p) && comesTo(p) })
+    expect(far.length, 'somewhere a whole man has nothing in reach and E takes him there').toBeGreaterThan(0)
+    for (const m of far) expect([comesTo(from(m, true, false)), comesTo(from(m, true, true))], `${m} m off, without a dressing and with one`).toEqual([true, false])
+  })
   // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
   it('a passage walked to its end has its stair in reach', () => {
     for (const x of room.ways) {

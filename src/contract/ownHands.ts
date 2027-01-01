@@ -189,8 +189,10 @@ export interface HandsState {
   readonly tried?: readonly string[]
   /** R333: a dressing being wound round your arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
   readonly binding?: number
-  /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
+  /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, he feels in his coat for one (`felt`). Absent: not. */
   readonly arm?: number
+  /** Hurt, he has felt in his coat for a dressing and found none: he does not do it again till he has had one. Absent: he has not. */
+  readonly felt?: true
   /** 486, 624: let go of when only its last pull was left (BINDING.own.pullSeconds): it stays round his arm so (nights kept before 2026-12-27 have the ticks here). Absent: nothing is round his arm. */
   readonly nearly?: true
   /** R404: ticks the line that names the wound's key has stood before him, in the whole night; as many as BIND_ASKS and it never stands again. Absent: it has not. */

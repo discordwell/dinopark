@@ -113,7 +113,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       case 'aid':
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
-      // R372: on his own arm; with no dressing in his coat it presses there.
+      // R372: on his own arm, with the dressing he has for it.
       case 'arm':
         return { grip: 'arm', at: u.at, done: b.hands?.arm === undefined ? null : 1, strain: b.hands?.arm === undefined ? 0 : 0.7 }
       case 'locked':

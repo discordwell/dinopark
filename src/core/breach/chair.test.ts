@@ -168,9 +168,10 @@ describe("the high land's cable (R402)", () => {
       expect(chair(went.act).does).toBe('goes')
       expect(distance(went.act.breach.player.at, outOfCabin({ ...up.at, facing: up.facing }, { x: 0.06, z: 0.62 }))).toBeLessThan(0.1)
     }
-    // Hurt, and with nothing after him, it is his own arm he sees to when he looks away from the brake.
+    // Hurt, with a dressing in his coat and nothing after him, it is his own arm he sees to when he looks away from the brake; without one it is the brake, as for a whole man.
     const a = noHunters(aboard(night)), hurt = { ...a.breach, tick: (a.breach.tick + 60 * TICK_HZ) as Tick, hurt: { at: a.breach.tick, by: 'fall' as const } }
-    expect(usableOf(a.level, { ...hurt, player: { ...hurt.player, yaw: hurt.player.yaw + Math.PI } })?.kind).toBe('arm')
+    const away = (roll: boolean): string | undefined => { const { roll: _r, ...hands } = hurt.hands!; return usableOf(a.level, { ...hurt, hands: { ...hands, ...(roll ? { roll: true as const } : {}) }, player: { ...hurt.player, yaw: hurt.player.yaw + Math.PI } })?.kind }
+    expect([away(true), away(false)]).toEqual(['arm', 'chair'])
   }, 60_000)
 
   it('takes him into the hall by E alone, and sets him down beside the basin', () => {

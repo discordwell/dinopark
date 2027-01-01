@@ -194,7 +194,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   ;[b, input] = atTheWires(level, b, input, input.use && !act.breach.useHeld, events)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
-  input = stepsUp(level, b, roomsInput(b, wayInput(level, b, input)))
+  const stood = roomsInput(b, wayInput(level, b, input))
+  input = stepsUp(level, b, stood)
+  const lastStep = input !== stood
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   // R294: his gondola first: what it carries him by is no step of his.
@@ -520,8 +522,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = mended.state
   events.push(...mended.events)
   const bled = b.hurt !== undefined
-  // Hurt, with nothing in his reach and no dressing on him, E held is asked of his coat all the same, whatever is about (608).
-  b = stepArm(stepBinding(b, events), input.use && (onArm || (reach === null && b.hurt !== undefined && b.hands !== undefined && b.hands.roll !== true && b.player.underground === null && b.rooms?.move === undefined) || usableOf(level, b)?.kind === 'arm'), events)
+  // Hurt, with nothing in his reach or a step from it and no dressing on him, E pressed and held is asked of his coat, whatever is about (608).
+  const feels = reach === null && !lastStep && b.hurt !== undefined && b.hands !== undefined && b.hands.roll !== true && (!act.breach.useHeld || b.hands.arm !== undefined) && b.rooms?.move === undefined
+  b = stepArm(stepBinding(b, events), input.use && (onArm || feels || usableOf(level, b)?.kind === 'arm'), events)
   b = stepAsked(b, b.hurt !== undefined && armWants(b))
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
