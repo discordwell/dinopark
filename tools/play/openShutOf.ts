@@ -38,6 +38,7 @@ import { netOf, nodeCentre, PERSON, reached } from '../../src/core/ground/ways.t
 import { fitsAt, floorAt, groundAt, isEdge, stopsAt, worldOf } from '../../src/core/ground/world.ts'
 import { lampsBelow, tunnelAt } from '../../src/core/land/place/below.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
+import { nightStills } from '../../src/game/fp/stills.ts'
 import { drawBelow } from '../../src/game/scene/below.ts'
 import { createLand } from '../../src/game/scene/land.ts'
 import { drawCoasters } from '../../src/game/scene/coasterNight.ts'
@@ -82,6 +83,8 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
   { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
+  { list: 'shut', what: /^prop\.flags/, why: 'flags on a string, over his head on the level and before his face on a bank; their posts hold him' },
+  { list: 'shut', what: / \[over a sill\]$/, why: 'what is left of the glass in a broken pane: he climbs in over its sill (555)' },
   { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
@@ -292,8 +295,11 @@ const isPlant = (asset: string): boolean => asset.startsWith('plant.') || asset 
 function pictureOf(act: BreachAct): { readonly stills: readonly Piece[]; readonly patchesAt: (x: number, z: number) => readonly Piece[] } {
   const { stills, scenery } = drawnStills(act), { land } = act.level
   const pieces: Piece[] = []
-  // As wallsOf.ts has them, which leaves out the crowns of trees and all leaves; the leaves are asked for by themselves, for they are seen.
+  // As wallsOf.ts has them, which leaves out the crowns of trees and all leaves, for they hold nobody; and once more with those, as what is seen and is soft.
   for (const s of stills) pieces.push({ name: s.what, soup: s, hard: true, moves: false })
+  const bare = new Map<string, number>()
+  for (const s of stills) bare.set(s.what, Math.max(bare.get(s.what) ?? 0, s.at.length))
+  for (const e of nightStills(scenery)) { const s = placed(e, true); if (SOFT.test(e.asset) || e.asset.startsWith('plant.') || s.at.length !== bare.get(e.asset)) pieces.push({ name: e.asset, soup: s, hard: false, moves: false }) }
   for (const g of drawCoasters(scenery.own).pieces) pieces.push({ name: 'coaster', soup: soupOf(g, 'coaster', () => true), hard: true, moves: false })
   for (const g of drawTunnels(scenery.own).pieces) pieces.push({ name: 'glass tunnel', soup: soupOf(g, 'glass tunnel', () => true), hard: true, moves: false })
   const own = land?.below === undefined ? [] : belowPieces(land.below), its = new Set(own.flatMap((p) => Array.from({ length: p.soup.at.length / 9 }, (_, k) => cornersOf(p.soup.at, k))))
@@ -452,7 +458,8 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       if (by !== undefined && s < LOOK.apart + 0.05) continue
       // Under the ground all of it counts that is not the tunnel's: turf as well, which over the ground is what he stands on.
       const high = Math.max(y, floorAt(w, to, y)), hit = patch.across(p, to, high + LOOK.knee, y + Math.min(tall, HEIGHTS.you.stand) - 0.1, under === null ? 2 : 0, under === null ? undefined : (k) => patch.cls[k] === 2 || foreign(patch, k))
-      if (hit !== null) {
+      // A bank no higher than his waist he gets up on.
+      if (hit !== null && !(patch.name(hit.k).startsWith('land') && hit.y < floorAt(w, to, y + HEIGHTS.clamber.metres) + 0.15)) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
         if (!MEANT.some((x) => x.list === 'shut' && x.how === undefined && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
@@ -561,7 +568,8 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   function nameOfSolid(c: Collider): string { return isEdge(c) ? 'edge of a cut' : solidOf(land, c.id) }
   function drawnAs(patch: Patch, k: number, p: Vec2): string {
     const n = patch.name(k), soft = collidersIn(w.set, { min: { x: p.x - 0.2, z: p.z - 0.2 }, max: { x: p.x + 0.2, z: p.z + 0.2 } }, (c) => c.blocksSight && !c.blocksMove).some((c) => gapTo(c.shape, p.x, p.z) < 0.2)
-    return soft ? `${n} [hides]` : n.startsWith('land') && land !== undefined ? n.replace('land', landAt(land, p)) : n
+    const sill = collidersIn(w.set, { min: { x: p.x - 0.1, z: p.z - 0.1 }, max: { x: p.x + 0.1, z: p.z + 0.1 } }, (c) => /^built:.*:sill:/.test(c.id)).length > 0
+    return soft ? `${n} [hides]` : sill ? `${n} [over a sill]` : n.startsWith('land') && land !== undefined ? n.replace('land', landAt(land, p)) : n
   }
 }
 

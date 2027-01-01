@@ -26,7 +26,7 @@ const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; re
   { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'platform.deck', measured: true, floor: DECK.high, walks: PLANKS }, { asset: 'platform.deck', variant: 1, measured: true, floor: DECK.high, walks: PLANKS }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   // Twice as large as it is drawn. Cut at its drawn size until 2027-01-01, the walk of 1.2 m behind its store was a gap of 0.6 and filled, and its rails were walls.
   { asset: 'building.yard', scale: YARD.scale, measured: true, walks: [DOCK, STEPS] }, { asset: 'building.yard', scale: YARD.scale, measured: true, floor: YARD.dock.high * YARD.scale, walks: [DOCK] },
-  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' }, { asset: 'prop.flags' }, { asset: 'prop.mast', variant: 1, measured: true },
+  { asset: 'building.bunker', clip: 'breached', measured: true }, { asset: 'opening.door', clip: 'closed', measured: true }, { asset: 'gate.round', clip: 'bent' }, { asset: 'prop.flags' }, { asset: 'prop.escape' }, { asset: 'prop.mast', variant: 1, measured: true },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
@@ -100,7 +100,7 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
   // ---- the largest rectangle of it that covers most not covered yet, over and over
   const left = Uint8Array.from(solid)
   const out: Rect[] = []
-  for (let round = 0; round < 60; round++) {
+  for (let round = 0; round < (measured === true ? 110 : 60); round++) {
     let best = { gain: 0, i0: 0, i1: 0, j0: 0, j1: 0 }
     const high = new Int32Array(cols)
     const sum = new Int32Array((cols + 1) * (rows + 1))
@@ -122,7 +122,7 @@ function rectangles({ asset, variant = 0, clip, inside, door, trunk, scale = 1, 
       }
     }
     // A building's last slivers are not worth a wall each.
-    if (best.gain < (w * d > 100 ? 40 : 3)) break
+    if (best.gain < (w * d > 100 ? (measured === true ? 12 : 40) : 3)) break
     for (let j = best.j0; j < best.j1; j++) for (let i = best.i0; i < best.i1; i++) left[j * cols + i] = 0
     const m = (v: number, n: number): number => Math.round((v - n) * C * 100) / 100, its: Rect = [m(best.i0, nx), m(best.i1, nx), m(best.j0, nz), m(best.j1, nz)]
     out.push(measured === true ? [...(its as [number, number, number, number]), ...howHigh(best)] : its)

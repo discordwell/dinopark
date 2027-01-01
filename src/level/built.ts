@@ -63,8 +63,8 @@ export function wallPieces(length: number, from: number, to: number, open: reado
   return out
 }
 
-/** In so many steps a roof's body goes up to its ridge. */
-const SLOPES = 3
+/** In so many steps a roof's body goes up to its ridge, each as high as the roof is at its middle. */
+const SLOPES = 5
 const box = (min: Vec2, max: Vec2): Shape => ({ kind: 'box', min, max })
 
 function solidsOf(part: Part): Solid[] {
@@ -98,7 +98,7 @@ function solidsOf(part: Part): Solid[] {
       // As high at each breadth of it as its slope is there: one block up to its ridge, it ended the rounds he fired over it from its gutter at the eaves (2027-01-01).
       return Array.from({ length: 2 * SLOPES }, (_, i): Solid => {
         const across = part.ridge === 'x' ? 'z' : 'x', wide = part.max[across] - part.min[across], lo = part.min[across] + (wide * i) / (2 * SLOPES), hi = part.min[across] + (wide * (i + 1)) / (2 * SLOPES)
-        return { shape: box({ ...part.min, [across]: lo }, { ...part.max, [across]: hi }), from: part.eaves, to: part.eaves + ((part.top - part.eaves) * (i < SLOPES ? i + 1 : 2 * SLOPES - i)) / SLOPES, move: true, sight: part.skin !== 'glasshouse' }
+        return { shape: box({ ...part.min, [across]: lo }, { ...part.max, [across]: hi }), from: part.eaves, to: part.eaves + ((part.top - part.eaves) * (i < SLOPES ? i + 0.5 : 2 * SLOPES - i - 0.5)) / SLOPES, move: true, sight: part.skin !== 'glasshouse' }
       })
     case 'stair': {
       const alongX = part.up === 'e' || part.up === 'w'

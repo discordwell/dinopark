@@ -90,7 +90,7 @@ describe('what looks open is open, what looks shut is shut', () => {
 
   it('at the foot and at the head of every stair of a zone’s houses he goes on', () => {
     const { act } = zoneWith(1, (a) => (a.level.houses?.houses.some((h) => h.plan === 'motherHouse') === true ? true : null)), { level } = act, w = worldOf(level), held: string[] = []
-    const walks = (from: Spot, d: Vec2, far: number): boolean => { const end = goes(put(act, from, add(from, d)), far / PLAYER.walk + 1, { moveZ: 1 }).breach.player; return (end.at.x - from.x) * d.x + (end.at.z - from.z) * d.z > far }
+    const walked = (from: Spot, d: Vec2, far: number): { readonly far: boolean; readonly at: Spot } => { const end = goes(put(act, from, add(from, d)), far / PLAYER.walk + 1, { moveZ: 1 }).breach.player; return { far: (end.at.x - from.x) * d.x + (end.at.z - from.z) * d.z > far, at: { ...end.at, y: end.feet! } } }
     for (const h of level.houses!.houses.filter((x) => x.plan === 'motherHouse')) for (const s of surfacesOf([h])) {
       if (s.axis === null || Math.abs(s.y1 - s.y0) < 1) continue
       const { min, max } = s.box, along = s.axis, wide = (along === 'x' ? max.z - min.z : max.x - min.x) / 2
@@ -98,7 +98,9 @@ describe('what looks open is open, what looks shut is shut', () => {
         const d: Vec2 = along === 'x' ? { x: end, z: 0 } : { x: 0, z: end }, edge: Vec2 = { x: d.x === 0 ? (min.x + max.x) / 2 : end < 0 ? min.x : max.x, z: d.z === 0 ? (min.z + max.z) / 2 : end < 0 ? min.z : max.z }, high = end < 0 ? s.y0 : s.y1
         const from = add(edge, scale(d, -0.8)), y = floorAt(w, from, high + 1)
         if (!fitsAt(w, from, y, PLAYER.radius, HEIGHTS.you.stand)) continue
-        if (!walks({ ...from, y }, d, 1.3) && ![{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => walks({ ...add(edge, scale(d, 0.3)), y: high }, a, wide + 0.5))) held.push(`${high.toFixed(1)} up at ${edge.x.toFixed(1)},${edge.z.toFixed(1)}`)
+        // Straight on, or off it to a side from as far as he comes.
+        const on_ = walked({ ...from, y }, d, 1.3)
+        if (!on_.far && ![{ x: -d.z, z: d.x }, { x: d.z, z: -d.x }].some((a) => walked(on_.at, a, wide + 0.5).far)) held.push(`${high.toFixed(1)} up at ${edge.x.toFixed(1)},${edge.z.toFixed(1)}`)
       }
     }
     expect(held).toEqual([])
@@ -130,11 +132,17 @@ describe('what looks open is open, what looks shut is shut', () => {
         const d = { x: (n.x / long) * s, z: (n.z / long) * s }, from = add(mid, scale(d, -1)), y = floorAt(w, from, e.low + 0.4)
         // From below, a wall he may look over from where he stands.
         if (y > e.high - 0.96 || y < e.high - 1.9 || !fitsAt(w, from, y, PLAYER.radius, HEIGHTS.you.stand)) continue
-        let at = put(act, { ...from, y }, mid), top = y
-        for (let t = 0; t < 120; t++) { at = goes(at, 1 / 30, { moveZ: 1 }); top = Math.max(top, at.breach.player.feet!) }
-        const { player } = at.breach, on_ = (player.at.x - mid.x) * d.x + (player.at.z - mid.z) * d.z
-        if (on_ > 0.1) over++
-        else if (top > y + 0.2 && player.feet! < y + 0.25) sank.push(`${mid.x.toFixed(1)},${mid.z.toFixed(1)}`)
+        let at = put(act, { ...from, y }, mid), top = -Infinity, far = -1, sinks = false
+        for (let t = 0; t < 120 && far < 0.1 && !sinks; t++) {
+          at = goes(at, 1 / 30, { moveZ: 1 })
+          const { player } = at.breach, feet = player.feet!, under = floorAt(w, player.at, feet)
+          far = (player.at.x - mid.x) * d.x + (player.at.z - mid.z) * d.z
+          // Up off the ground before it, and then down again by more than he lets himself down from a kerb.
+          if (feet > under + 0.3) top = Math.max(top, feet)
+          sinks = feet < top - 0.5
+        }
+        if (far >= 0.1) over++
+        if (sinks) sank.push(`${mid.x.toFixed(1)},${mid.z.toFixed(1)}`)
       }
       if (over + sank.length > 30) break
     }
