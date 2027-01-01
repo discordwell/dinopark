@@ -83,7 +83,7 @@ export type DayKinds =
     /** `built`: something of his lies on its square too, and the day draws it there all the same: his walk, beside its paving or on it; a staff way; a range or a ride. */
     readonly tree: { readonly built?: 'beside a walk' | 'on a walk' | 'by a staff way' | 'on a range or under a ride' }
     readonly river: object
-    readonly ridge: object
+    readonly ridge: { readonly built?: 'under a ride' }
   }
 export type Kind = keyof DayKinds
 /** Its kind and its own number there. */
