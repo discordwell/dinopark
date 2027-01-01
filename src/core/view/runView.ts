@@ -605,7 +605,8 @@ export interface AnimalView {
   readonly towerBrings: number
   /** The pen whose tower that one would take from. */
   readonly towerShares: string | null
-  readonly moveM: number
+  /** Null while it is being worked out. */
+  readonly moveM: number | null
   readonly sellM: number
   /** That it may escape, when, why, and how soon guards would be at it, with what helps; and what came of the last time it was out. */
   readonly mayGo?: readonly { readonly text: string; readonly way: Way | null; /** While it is worked out how soon guards are there: the longest it may say then, and the button that may come with it. */ readonly room?: { readonly text: string; readonly way: Way | null } }[]
@@ -617,7 +618,7 @@ export interface AnimalView {
   /** Which of the six looks after it (R410). */
   /** `who` null: nobody yet, and it can be said; `of`: whoever could. */
   readonly carer?: { readonly who: number | null; readonly name: string; readonly of: readonly number[] }
-  readonly crateM?: number
+  readonly crateM?: number | null
   /** On the island: it runs loose on a range (R425), and has no pen to be spoken of. */
   readonly loose?: true
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */

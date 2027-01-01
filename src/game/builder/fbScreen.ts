@@ -61,7 +61,7 @@ import { betweenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { bestPlaceM } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
-import { createLeastKept } from './leastKept.ts'
+import { createLeastKept, notYet } from './leastKept.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
 import { createTickets, ticketsOf, type GroundTicket } from './tickets.ts'
@@ -805,7 +805,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     least.step()
     // Where none of the animals fits it is said once, over them, and their rows are only grey.
     const animals = f.palette.filter((t) => t.part.type === 'pen'), without = animals.flatMap((t) => { const no = noRoom.get(t.id); return no ? [{ what: t.name.toLowerCase(), no }] : [] }), none = animals.length > 1 && without.length === animals.length
-    const wholeM = (t: PaletteTile): number => leastOf.get(t.id) ?? t.priceM, costs = (t: PaletteTile): string => (leastOf.get(t.id) == null ? money(t.priceM) : FROM(money(wholeM(t)))), filled = (t: PaletteTile): string => (wholeM(t) <= m.running.cashM + 1e-9 ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / wholeM(t)) * 50) * 2}%"`)
+    const wholeM = (t: PaletteTile): number => leastOf.get(t.id) ?? t.priceM, costs = (t: PaletteTile): string => ((least_) => (least_ === null ? money(t.priceM) : least_ === undefined ? notYet(FROM(money(t.priceM))) : FROM(money(least_))))(leastOf.get(t.id)), filled = (t: PaletteTile): string => (wholeM(t) <= m.running.cashM + 1e-9 ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / wholeM(t)) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} ${dear(wholeM(t), m.running.cashM)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${costs(t)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${costs(t)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
@@ -825,8 +825,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
 
   /** The card's move, with what it costs at the least. */
-  const moveButton = ({ park }: FbModel, id: number): string =>
-    `<button data-action="move" data-id="${id}" style="margin-left:auto">&#10021; ${esc(BUTTON.moveSure)} ${FROM(money(least.of(`move:${id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: id })) ?? MOVE.priceM))}</button>`
+  const moveButton = ({ park }: FbModel, id: number): string => ((m) =>
+    `<button data-action="move" data-id="${id}" style="margin-left:auto">&#10021; ${esc(BUTTON.moveSure)} ${m === undefined ? notYet(FROM(money(MOVE.priceM))) : FROM(money(m ?? MOVE.priceM))}</button>`)(least.of(`move:${id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: id })))
 
   /** A building's card: its name, its move, and for a station from the tyrannosaur's round the armoury (s.11). An animal's is the zoo's own (src/game/running/animalCard.ts). */
   const drawCard = (m: FbModel) => {

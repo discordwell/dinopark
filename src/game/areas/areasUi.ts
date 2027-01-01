@@ -65,6 +65,7 @@ import { yardFeeds } from '../../core/view/layWay.ts'
 import { shelfTiles, waysOf, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
+import { notYet } from '../builder/leastKept.ts'
 import type { WayPlate } from '../../core/view/wayPlates.ts'
 import type { Paid } from './paidFor.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
@@ -214,7 +215,7 @@ export interface UiModel {
   /** One more resort, as the hotel manager offers it (hostUi.ts). */
   readonly offer: ResortOffer | null
   /** What a thing of the lists costs at the least in the zone in view, with its ways (leastSeek.ts); null for what has one price wherever it stands. */
-  readonly least: (t: Tool, area?: HeartId) => number | null
+  readonly least: (t: Tool, area?: HeartId) => number | null | undefined
   /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** Those with a name on its ranges, and where each is (R425): their signs are over them wherever the area's gate boards are to be read. */
@@ -571,7 +572,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   /** `ownM`: its price by itself. With ways to be laid to it the tile says the least that all of it costs here, and that it can be more (the fifth jobs, 2026-12-30: "Stegosaurus $16M", and "Best place $19.6M"). */
   const tile = (t: Tool, icon: string, name: string, ownM: number | null, m: UiModel, cls = '', about = ''): string => {
     const no = noRoomOn(t, m), least = ownM === null || no.html.includes('bad') || no.land ? null : t.kind === 'loop' ? ownM : m.least(t, no.in), priceM = least ?? ownM, poor = priceM !== null && priceM > m.isle.cashM && !no.land
-    return `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${poor ? ' poor' : ''}" ${poor ? dear(priceM, m.isle.cashM) : ''} ${no.land ? `data-a="land" data-v="${no.land}"` : `data-a="hold" data-v='${JSON.stringify(t)}'`}${no.in ? ` data-in="${no.in}"` : ''}${no.no ? ` ${cannot(no.no)}` : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${no.html}</span>${priceM === null || no.land ? '' : `<span class="pr n">${least === null ? `$${priceM.toFixed(0)}M` : LAND.from(money(least))}</span>`}</button>`
+    return `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${poor ? ' poor' : ''}" ${poor ? dear(priceM, m.isle.cashM) : ''} ${no.land ? `data-a="land" data-v="${no.land}"` : `data-a="hold" data-v='${JSON.stringify(t)}'`}${no.in ? ` data-in="${no.in}"` : ''}${no.no ? ` ${cannot(no.no)}` : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${no.html}</span>${priceM === null || no.land ? '' : `<span class="pr n">${least === undefined ? notYet(LAND.from(money(priceM))) : least === null ? `$${priceM.toFixed(0)}M` : LAND.from(money(least))}</span>`}</button>`
   }
 
   /** What is for sale, those he can pay for first; while the pointer is on the list each keeps its place. */
@@ -895,7 +896,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}" ${lot ? `data-range="${id}" data-kind="${lot.kind}" ${helps!.priceM > cashM ? unpaid(helps!.priceM) : ''}` : ''}>${room('loses', null, says)}</button></div>` : `<div class="bad">${says}</div>`
   }
   /** What a house costs to move at the least, with the ways it has there: by "$1M" he had paid $3.2M. */
-  const moves = (m: UiModel, t: Tool): string => `Move ${LAND.from(money(m.least(t) ?? MOVE.priceM))}`
+  const moves = (m: UiModel, t: Tool): string => ((least) => `Move ${least === undefined ? notYet(LAND.from(money(MOVE.priceM))) : LAND.from(money(least ?? MOVE.priceM))}`)(m.least(t))
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)

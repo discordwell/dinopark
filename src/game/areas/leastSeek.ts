@@ -27,8 +27,8 @@ export function soughtOf(isle: Isle, t: Tool, id: HeartId): Sought | null {
 }
 
 export interface LeastSeek {
-  /** $M; null: it has one price wherever it stands, or fits nowhere here. */
-  of(isle: Isle, id: HeartId, t: Tool): number | null
+  /** $M; null: it has one price wherever it stands, or fits nowhere here; undefined: it is being worked out. */
+  of(isle: Isle, id: HeartId, t: Tool): number | null | undefined
   step(): void
 }
 export function createLeastSeek(): LeastSeek {

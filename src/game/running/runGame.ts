@@ -1905,7 +1905,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const leastM = shownPen ? leastKept.of(`move:${shownPen.id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: shownPen.id })) : null
     leastKept.step()
     const its = shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, undefined, rowOf(run, shownPen.id, guardsAt, stationHelps, guardsWait)) : null
-    card.frame(its && leastM !== null ? { ...its, moveM: leastM } : its, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
+    card.frame(its && leastM !== null ? { ...its, moveM: leastM ?? null } : its, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     // A place that is off the window, pointed at by its star at the edge, has its words at the edge too.

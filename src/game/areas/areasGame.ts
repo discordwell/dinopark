@@ -3765,8 +3765,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     let clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     // What it costs to move at the least, within its zone and to another one that takes it (leastSeek.ts).
     if (clicked && shownPen) {
-      const move: Tool = { kind: 'move', id: shownPen.id, from: active }, others = isle.areas.flatMap((q) => (q.id === active ? [] : least.of(isle, q.id, move) ?? []))
-      clicked = { ...clicked, moveM: least.of(isle, active, move) ?? clicked.moveM, ...(clicked.crateM === undefined ? {} : { crateM: others.length ? Math.min(...others) : clicked.crateM }) }
+      const move: Tool = { kind: 'move', id: shownPen.id, from: active }, others = isle.areas.flatMap((q) => (q.id === active ? [] : [least.of(isle, q.id, move)])), there = others.filter((m) => typeof m === 'number'), here = least.of(isle, active, move)
+      clicked = { ...clicked, moveM: here === undefined ? null : here ?? clicked.moveM, ...(clicked.crateM === undefined ? {} : { crateM: others.includes(undefined) ? null : there.length ? Math.min(...there) : clicked.crateM }) }
     }
     card.frame(clicked && ring?.on === 'tower' && ring.tower.pen === clicked.pen ? { ...clicked, towerWanted: true } : clicked, itsBox && settled(itsBox), staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: clicked ? breed.buyer(active, shownWho.id, clicked.sellM) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.

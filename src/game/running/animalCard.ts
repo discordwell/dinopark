@@ -23,6 +23,8 @@ import { atItsRail } from '../../core/frontback/furnish.ts'
 import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS, ROUND_SAYS } from '../../core/view/runWords.ts'
+import { notYet } from '../builder/leastKept.ts'
+import { MOVE } from '../../core/data/frontBack.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -401,6 +403,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const pens = !opened ? '' : PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') + walkRows(v)
       // The same for every animal, so that each button is where it was on the last one's card.
       const wide = 'wide', tip = (t: string): string => `data-tip="${esc(t)}"`, price = (t: string): string => `<span class="pr">${t}</span>`
+      const leastSays = (m: number | null): string => (m === null ? notYet(CARD_WORDS.from(money(MOVE.priceM))) : CARD_WORDS.from(money(m)))
       if (v.mend) offered.set('mend', MEND_NOW)
       hadSet ||= v.justSet !== undefined
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
@@ -419,7 +422,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const furnish = v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish')
       const tower = !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`
       // Whoever wanted to move one found it below the card's edge, after two others had looked for it on the tab "Pen", which had colours alone (player e, 2026-12-30): what one does with it stands before what one paints, on both leaves.
-      const goes = [round, v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`, v.justSet ? '' : born?.buyer ?? '', ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(CARD_WORDS.from(money(v.moveM)))}</button>`]), v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : '')].join('')
+      const goes = [round, v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(leastSays(v.crateM))}</button>`, v.justSet ? '' : born?.buyer ?? '', ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(leastSays(v.moveM))}</button>`]), v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : '')].join('')
       const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${born?.buyer ?? ''}${sells()}` : [mend, goes, fence, furnish, tower].join('')
       // Which of the six looks after it, his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
