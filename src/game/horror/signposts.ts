@@ -173,7 +173,7 @@ export function signposts(posts: readonly SignpostView[], pens: readonly PenSign
     object.add(mesh)
   }
   // The map's own type, fetched as the map is: only by a night that has one (src/game/app/plainAddress.test.ts).
-  void Promise.all([import('../paper/sheet.ts'), import('../paper/fonts/faces.ts')]).then(([{ loadFaces }, { FONT }]) => loadFaces([{ family: FACE, url: FONT.url('LilitaOne') }])).then(build)
+  void Promise.all([import('../paper/sheet.ts'), import('../fonts/faces.ts')]).then(([{ loadFaces }, { FONT }]) => loadFaces([{ family: FACE, url: FONT.url('LilitaOne') }])).then(build)
   return {
     object,
     dispose() {
