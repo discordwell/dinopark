@@ -19,7 +19,7 @@
  * The scripted player is waysPlayer.ts, his hands and his errands pageNightHands.ts. The page's clock is the tool's (../proof/stepClock.ts); every frame is run and builds its scene, one in `--every` is drawn and looked at.
  * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "put back" on the page of his games.
  * What is a fault: an error or a promise nobody caught, of the page or of a worker; a line in the console as an error; the page's own line that it has stopped; a picture that stays black, or stands still while he walks; a step
- * that holds the page for more than a second by itself (what it waits for its card is told apart: here that is software); a night that does not go on; a reload that comes back to another place; memory, or what lies on the card,
+ * that holds the page for more than a second by itself, or for three in the dark between two zones (what it waits for its card is told apart: here that is software); a night that does not go on; a reload that comes back to another place; memory, or what lies on the card,
  * that grows from zone to zone.
  */
 import { spawn } from 'node:child_process'
@@ -63,6 +63,8 @@ const AWAY = { seconds: 600, sounds: 1000 }
 const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = args.includes('--pace') ? 1 : 8
+/** A piece of the next zone is built behind the gate in the dark, where nothing stands still before his eyes. */
+const DARK_STEP_MS = 3000
 const DARK_SECONDS = 75, DARKEST = 5, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
@@ -148,7 +150,7 @@ const launch = (): Promise<Browser> => chromium.launch({
 })
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
-/** What the page's time goes to from now on, by function: asked, it says so and begins anew, the most first, their own time and with all they called, and the same of the longest stretch it did not rest in (a build with --minify=false has their names). */
+/** What the page's time goes to from now on, by function: asked, it says so and begins anew, the most first, their own time and with all they called, and the same of its longest frame (a build with --minify=false has their names). */
 async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
@@ -157,8 +159,16 @@ async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
     const { profile } = await cdp.send('Profiler.stop'), byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id] as const)))
     const nameIs = (id: number): string => { const { functionName, url, lineNumber } = byId.get(id)!.callFrame; return `${functionName || '(no name)'} ${url.split('/').pop()}:${lineNumber}` }
     const ids = profile.samples ?? [], took = (profile.timeDeltas ?? []).map((us) => us / 1000)
-    let best = { from: 0, to: 0, ms: 0 }, from = 0, ms = 0
-    ids.forEach((id, i) => { if (byId.get(id)!.callFrame.functionName === '(idle)') { from = i + 1; ms = 0 } else { ms += took[i]!; if (ms > best.ms) best = { from, to: i + 1, ms } } })
+    // One frame of the page is one call of the clock's (../proof/stepClock.ts `callFrame`).
+    const inFrame = new Map<number, boolean>(), isIn = (id: number): boolean => { let is = inFrame.get(id); if (is === undefined) { const over = up.get(id); is = byId.get(id)!.callFrame.functionName === 'callFrame' || (over !== undefined && isIn(over)); inFrame.set(id, is) } return is }
+    const rests = (id: number): boolean => byId.get(id)!.callFrame.functionName === '(idle)'
+    /** The longest stretch of samples that are all so. */
+    const longest = (so: (id: number) => boolean): { readonly from: number; readonly to: number; readonly ms: number } => {
+      let best = { from: 0, to: 0, ms: 0 }, from = 0, ms = 0
+      ids.forEach((id, i) => { if (!so(id)) { from = i + 1; ms = 0 } else { ms += took[i]!; if (ms > best.ms) best = { from, to: i + 1, ms } } })
+      return best
+    }
+    const frame = longest(isIn), between = longest((id) => !isIn(id) && !rests(id))
     const told = (first: number, last: number): string => {
       const self = new Map<string, number>(), whole = new Map<string, number>()
       for (let i = first; i < last; i++) {
@@ -170,7 +180,7 @@ async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
       const top = (of: Map<string, number>, n: number): string => [...of].sort((x, y) => y[1] - x[1]).slice(0, n).map(([k, t]) => `      ${t.toFixed(0).padStart(6)} ms  ${k}`).join('\n')
       return `     their own\n${top(self, 20)}\n     with what they called\n${top(whole, 34)}`
     }
-    console.log(`   ${why}\n${told(0, ids.length)}\n   the longest stretch without a rest, ${best.ms.toFixed(0)} ms\n${told(best.from, best.to)}`)
+    console.log(`   ${why}\n${told(0, ids.length)}\n   the longest frame, ${frame.ms.toFixed(0)} ms\n${told(frame.from, frame.to)}\n   the longest work between two frames, ${between.ms.toFixed(0)} ms\n${told(between.from, between.to)}`)
     await cdp.send('Profiler.start')
   }
 }
@@ -364,7 +374,7 @@ async function playOne(asked: Asked): Promise<Row> {
         await fault(what)
       }
     }
-    for (const x of s.slow) { if (x.ms - x.card > STEP_MS) await fault(`${HOLDS} ${x.ms} ms, ${x.card} of them its card: ${x.what}`); else slowCard++ }
+    for (const x of s.slow) { if (x.ms - x.card > (x.unseen ? DARK_STEP_MS : STEP_MS)) await fault(`${HOLDS} ${x.ms} ms, ${x.card} of them its card: ${x.what}`); else slowCard++ }
   }
   const spent = args.includes('--profile') ? await profiled(page) : null, sounds = args.includes('--sounds') ? await sounding(page) : null
   const measures = async (): Promise<void> => { const h = await answer('what it holds', page.evaluate(() => window.Night.holds())); legs.push({ leg: now, minutes: 0, heap: h.heap, card: h.card, wall: Math.round(wall()) }); say(`${now}: heap ${h.heap} MB, ${h.card.textures} textures, ${h.card.buffers} buffers, ${h.card.programs} programs, ${h.card.surfaces} surfaces`) }

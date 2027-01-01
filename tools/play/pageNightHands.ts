@@ -180,7 +180,7 @@ function look(canvas: HTMLCanvasElement): Seen {
 }
 
 /** A step that took long: how long in all, and how long of that the page waited for its card. */
-interface Slow { readonly tick: number; readonly leg: string; readonly ms: number; readonly card: number; readonly what: string }
+interface Slow { readonly tick: number; readonly leg: string; readonly ms: number; readonly card: number; readonly what: string; /** The night stood while it was made, and it was dark: a piece of the next zone is built. */ readonly unseen: boolean }
 /** What the page has to say after some steps. */
 export interface Said {
   readonly act: string; readonly leg: string; readonly tick: number; readonly ticks: number; readonly at: readonly [number, number]; readonly hurts: number; readonly again: number
@@ -266,7 +266,8 @@ export async function play({ ticks, way, every, diesIn, longFrames, errands: see
     drawn++
     const card = page.__own.waits, now = dino.state().game
     if (!seen) longest = Math.max(longest, took - card)
-    if (took > 500) slow.push({ tick: b.tick, leg, ms: Math.round(took), card: Math.round(card), what: `${whereOf(b)}${seen ? ', a picture drawn' : ''}` })
+    const stoodStill = now.act === 'breach' && now.breach.tick === b.tick
+    if (took > 500) slow.push({ tick: b.tick, leg, ms: Math.round(took), card: Math.round(card), what: `${whereOf(b)}${stoodStill ? ', the next zone being built in the dark' : seen ? ', a picture drawn' : ''}`, unseen: stoodStill })
     if (now.act !== 'breach') return say()
     const then = now.breach
     if (then.hits.length > b.hits.length) hurts += then.hits.length - b.hits.length
