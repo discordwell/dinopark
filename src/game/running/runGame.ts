@@ -1348,6 +1348,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = pen
     },
     takes(species) { if (building()) takes({ type: 'pen', species, fence: 'wire' }) },
+    gondola(to) {
+      const spot = stationBy(run.park, Number(to))
+      if (!building() || !spot) return hudDoes.why(to)
+      inspecting = null
+      rides.lays()
+      leadsTo((squareCells(spot.post.corner, LINE.side) ?? []).map(cellCentre), WAY_VIEW)
+    },
     threat() {
       const t = threatView(run)
       if (!t || !building()) return

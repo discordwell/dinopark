@@ -9,6 +9,7 @@ import { PAYS_IN, tunnelsHide } from '../frontback/serves.ts'
 import { tryAct, type AreaAct } from './acts.ts'
 import { ownedOf } from './bred.ts'
 import { readWithout, type Holding } from './eachBrings.ts'
+import { idleLookouts } from './net.ts'
 import { takenUp } from './newPairs.ts'
 import { bestOf, type Place } from './places.ts'
 import { readIsle, type AreaReading } from './reading.ts'
@@ -37,6 +38,8 @@ export type LosesWhy =
   | 'rooms'
   /** A field nothing lives in, that no path reaches, or with little to see. */
   | 'bare' | 'path' | 'few'
+  /** A net's lookouts that nobody comes for. */
+  | 'idle'
 export interface Loses { readonly why: LosesWhy; /** Guests a month that are lost by it. */ readonly guests: number; /** Whom it costs them the most, where that is somebody. */ readonly whom?: Holding }
 
 const pairsOf = (a: AreaReading): number => a.brood?.pairs.filter((p) => p.lays).length ?? 0
@@ -73,6 +76,7 @@ export function lostBy(isle: Isle, thing: Holding): readonly Loses[] {
     else if (!held && why !== 'path' && why !== 'broken') add(why, guests)
   }
   if (thing.kind === 'resort' && !held) add('rooms', now.rooms - now.guests)
+  if (thing.kind === 'net' && at.sky && idleLookouts(at.sky).length > 0) add('idle', 1)
   const field = thing.kind === 'range' && !held ? at.ranges.find((x) => x.range.id === thing.id) : undefined
   if (field) add(!field.range.prey && !field.range.pack && !field.range.named?.length ? 'bare' : field.wanted <= 0 ? 'path' : 'few', 1)
   return [...all].map(([why, { guests, whom }]): Loses => ({ why, guests, ...(whom ? { whom } : {}) })).sort((p, q) => q.guests - p.guests)
@@ -116,6 +120,11 @@ export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps
   if (why === 'hungry' || (why === 'works' && ground && (screenKind(ground, thing.id) || tunnelsHide(ground, thing.id)))) return null
   const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing
   const done = (how: Helps['how'], act: AreaAct | null, least = LEAST): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= least ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
+  // A net goes piece by piece: what of it brings nobody, or one animal fewer. Island 7 had three lookouts of four that nobody came for, $1.05M a month, and its row said nothing (2027-01-01).
+  if (kind === 'net') {
+    const at = readIsle(isle).areas.find((a) => a.area.id === area)!.sky, last = areaOf(isle, area)!.sky?.flyers.at(-1)
+    return [...(at ? idleLookouts(at) : []).flatMap((l) => done('sell', { do: 'pullDown', area, resort: l.lookout.id }, 0)), ...(last ? done('sell', { do: 'sellFlyer', area, flyer: last.id }, 0) : [])].filter((h) => h.netM > 0).sort((p, q) => q.netM - p.netM)[0] ?? null
+  }
   const sold = done('sell', sale(thing), 0)[0] ?? null, all: Helps[] = [], pays = (h: Helps): boolean => h.netM >= Math.max(LEAST, sold?.netM ?? 0) && leaves(h) > 0
   yield
   if (readIsle(isle).heldBy === 'seats') all.push(...done('planes', { do: 'planes' }))

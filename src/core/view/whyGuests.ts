@@ -10,6 +10,7 @@ import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { hasKeepers, mindsWorks, type Lack, type ParkReading } from '../frontback/rules.ts'
 import { LINE as GONDOLA } from '../data/gondola.ts'
+import { stationBy } from '../frontback/lineAct.ts'
 import { mayLeave } from '../frontback/move.ts'
 import { WORTH } from '../running/advice.ts'
 import { asksKind } from '../running/further.ts'
@@ -20,7 +21,7 @@ import { cashOf, type Run } from '../running/state.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { goodSpot } from './goodSpot.ts'
+import { goodSpot, moveSpot } from './goodSpot.ts'
 import { purseOf, soonM } from './noWords.ts'
 import { fedSays, feedWay } from './fedSays.ts'
 import type { Way } from './penReason.ts'
@@ -146,6 +147,11 @@ function oneMore(run: Run): Loss<'kinds' | 'animals' | 'room'> | null {
   return kinds.some((s) => moreOf(park, s)) ? null : { why: 'room', guests: Math.max(...kinds.map((s) => mostOf(park, s))), ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 
+/** What spares his guests the walk to a pen: a gondola's station by it where one fits, else other ground for the pen; null: neither, and it is said and is no button (zoo 3, 2027-01-01). */
+export const farEnds = (park: FbPark, pen: number): 'station' | 'move' | null => (openTo(park) >= GONDOLA.round && stationBy(park, pen) ? 'station' : moveSpot(park, pen) ? 'move' : null)
+/** The same as where a press leads: a station comes into his hand over that ground. */
+export const farGoes = (by: ReturnType<typeof farEnds>, to: string): { readonly to?: string; readonly tray?: 'rides' } => (by === null ? {} : by === 'move' ? { to } : { to, tray: 'rides' })
+
 export function shortZoo(run: Run): readonly Short[] {
   const { park } = run, most = mostStars(park), all: Loss<keyof typeof WHY_FEW>[] = []
   for (const p of reading(park).pens) {
@@ -155,8 +161,8 @@ export function shortZoo(run: Run): readonly Short[] {
     if (!s) continue
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
-    const rides = openTo(park) >= GONDOLA.round
-    all.push({ why: 'far', guests: s.guests * (1 - wordShare(walk)), who: name, ...(rides ? { tray: 'rides' as const } : { to: penTo(id) }) })
+    const lost = s.guests * (1 - wordShare(walk))
+    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...farGoes(farEnds(park, id), penTo(id)) })
     if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
   }
   const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)

@@ -117,7 +117,7 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   }
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
-    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: l.why === 'far' ? zone : goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'far' ? { tray: 'rides' as const } : {}), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity) : null)) }) })
+    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'far' ? { tray: 'rides' as const } : {}), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity) : null)) }) })
     out.push(...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })
@@ -150,5 +150,5 @@ export function pensOn(isle: Isle): readonly PenLine[] {
 /** What takes points from the island's rating, over all its zones. */
 export const ratingIsle = (runs: ReadonlyMap<HeartId, { readonly run: Run }>): readonly RatingLoss[] => ratingLost([...runs].map(([area, { run }]) => ({ area, run, today: run.today, past: run.past })), ({ area, run }, id, why) => {
   const name = nameOrGone(run, id), to = (kind: 'pen' | 'zone'): string => goesTo({ area, kind, id })
-  return why === 'full' && roomHelps(run.park, id) ? { name, to: to(penById(run.park, id) ? 'pen' : 'zone') } : why === 'far' ? { name, to: to('zone'), tray: 'rides' } : { name }
+  return why === 'full' && roomHelps(run.park, id) ? { name, to: to(penById(run.park, id) ? 'pen' : 'zone') } : why === 'far' && penById(run.park, id) ? { name, to: to('pen'), tray: 'rides' } : { name }
 })

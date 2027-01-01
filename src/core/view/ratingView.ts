@@ -2,11 +2,9 @@
  * The park's rating, 0 to 100: of a hundred who came for one of its animals this month and the last, how many stood before it, and did not turn back from the walk,
  * the crowd or a shut gate. The zoo is one run, the island has one for each area. Null while nobody has come yet.
  */
-import { LINE } from '../data/gondola.ts'
-import { openTo } from '../frontback/park.ts'
 import type { GaveUp, PenDay, Run } from '../running/state.ts'
-import { moveSpot } from './goodSpot.ts'
 import { nameOrGone, roomHelps } from './runView.ts'
+import { farEnds, farGoes } from './whyGuests.ts'
 import { WHY_FEW } from './whyWords.ts'
 
 type Counted = Pick<Run, 'today' | 'past'>
@@ -47,5 +45,5 @@ export function ratingLost<R extends Counted>(runs: readonly R[], about: (run: R
 /** In the zoo: more room there, or a way that is not walked; nothing against a gate that was shut. */
 export const ratingZoo = (run: Run): readonly RatingLoss[] => ratingLost([run], (_, id, why) => {
   const name = nameOrGone(run, id), to = String(id)
-  return why === 'full' && roomHelps(run.park, id) ? { name, to } : why === 'far' && openTo(run.park) >= LINE.round ? { name, tray: 'rides' } : why === 'far' && moveSpot(run.park, id) ? { name, to } : { name }
+  return why === 'full' && roomHelps(run.park, id) ? { name, to } : why === 'far' ? { name, ...farGoes(farEnds(run.park, id), to) } : { name }
 })
