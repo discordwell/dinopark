@@ -10,7 +10,7 @@ import { usableOf } from '../breach/usable.ts'
 import { atan2, cos, sin } from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { openNear } from '../ground/ways.ts'
-import { groundAt } from '../ground/world.ts'
+import { floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { heightOn, inArea, surfacesOf } from '../../level/built.ts'
 import { breachView } from '../view/firstPersonView.ts'
 
@@ -20,8 +20,8 @@ export function lostRounds(act: BreachAct): string[] {
   const near = (r: LooseRounds): { readonly at: Vec2; readonly feet?: number }[] => {
     const round = Array.from({ length: 12 }, (_, k): Vec2 => ({ x: r.at.x + 0.9 * sin((k * Math.PI) / 6), z: r.at.z + 0.9 * cos((k * Math.PI) / 6) }))
     if (r.zone !== undefined) return round.filter((p) => clearBelow(level.rooms![r.zone!]!, p)).map((at) => ({ at }))
-    // What lies on something is taken from the floor that stands on.
-    const y = r.on === undefined ? liesAt(level, r) : liesAt(level, { ...r, on: undefined })
+    // What lies on something is taken from the floor that stands on, upstairs too (till 2027-01-01 he stood under it here, on the lowest, and took it through the ceiling, 3.8 m over his feet).
+    const y = r.on === undefined ? liesAt(level, r) : floorAt(worldOf(level), r.at, r.on)
     return round.flatMap((p) => { const s = openNear(level, 'person', { ...p, y }, 1); return s === null || Math.abs(s.y - y) > 0.35 || distance(s, r.at) < 0.2 ? [] : [{ at: { x: s.x, z: s.z }, feet: s.y }] })
   }
   return level.loose!.flatMap((r): string[] => {

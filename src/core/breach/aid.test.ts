@@ -186,7 +186,7 @@ describe('R333: the huts of the one night', () => {
   })
 
   // far-5: "I never knew how my bandage worked. It winds itself, at some huts, at some gates, and once on an open path" (R372).
-  it('leaves whoever has no dressing hurt, however quiet it is, and lets him press his arm', () => {
+  it('leaves whoever has no dressing hurt, however quiet it is: he feels in his coat for one, once, and his hand goes there again when he has one', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach
     let act: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
     const step = (use: boolean, seconds: number): void => { for (let i = 0; i < seconds * TICK_HZ; i++) {
@@ -197,15 +197,21 @@ describe('R333: the huts of the one night', () => {
     step(false, 75)
     expect(act.breach.hurt).toBeDefined()
     // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing ... nobody says which"): his hand has been in his coat for one, and came out empty.
-    // (What lies there he takes first.)
+    // (What lies there he takes first, with a press of its own.)
+    step(true, 0.2)
+    step(false, 3)
     step(true, 3)
     expect(breachView(act, []).hands!.took).toMatchObject({ what: 'nothing', own: true })
-    step(true, 7)
-    expect(act.breach.hurt).toBeDefined()
-    expect(breachView(act, []).hands!.reach).toMatchObject({ grip: 'arm', done: 1 })
+    step(false, 7)
+    step(true, 3)
+    expect([act.breach.hurt !== undefined, breachView(act, []).hands!.took, breachView(act, []).hands!.reach], 'he knows that he has none').toEqual([true, null, null])
+    act = { ...act, breach: { ...act.breach, hands: { ...act.breach.hands!, roll: true } } }
+    step(false, 1)
+    expect(breachView(act, []).hands!.reach, 'found since').toMatchObject({ grip: 'arm' })
     // And with something about, where his arm is no matter: he has asked all the same.
+    const { roll: _roll, ...none } = act.breach.hands!
+    act = { ...act, breach: { ...act.breach, hands: none, hurt: { ...act.breach.hurt!, mindedAt: act.breach.tick } } }
     step(false, 5)
-    act = { ...act, breach: { ...act.breach, hurt: { ...act.breach.hurt!, mindedAt: act.breach.tick } } }
     step(true, 1)
     expect(breachView(act, []).hands!.took).toMatchObject({ what: 'nothing' })
   })

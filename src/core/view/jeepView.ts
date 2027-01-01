@@ -15,7 +15,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { yourEye } from '../ground/sight.ts'
-import { topAt } from '../ground/world.ts'
+import { groundAt, topAt } from '../ground/world.ts'
 import { aloneAt, hasWiper, wiperAt } from '../journey/carScenes.ts'
 import { lampsOf, onJeep, seatedShare, shellsOn, signals, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -49,7 +49,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
       ...(n.took === true ? [] : [((p) => entity(`jeep:roll:${id}`, 'prop.rounds', v3(p.x, y + JEEP.roll.high, p.z), { facing: facingOf(n.yaw) + 0.5, variant: REVOLVER.chambers + 2 }))(onJeep(n, JEEP.roll))]),
       ...(!shellsOn(b, n) ? [] : [((p) => entity(`jeep:shells:${id}`, 'prop.rounds', v3(p.x, y + JEEP.shells.high, p.z), { facing: facingOf(n.yaw) + 1.1, variant: JEEP.shells.rounds }))(onJeep(n, JEEP.shells))]),
       // Whoever had the key goes on lying there without it.
-      ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
+      ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, wants.under === undefined ? topAt(level, wants.at) : groundAt(level, wants.at) + wants.under.high, wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: wants.under?.facing ?? along(wants.at) })] : []),
     ]
   })]
 }

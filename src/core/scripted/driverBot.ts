@@ -127,7 +127,7 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
   const since = mind.since ?? tick
   if (tick - since > DRIVER.tries * TICK_HZ) return sneaks(over)
   const want = wantOf(road, n, 0), spec = road.jeeps[0]!
-  const to = want !== null && b.part === undefined ? spec.wants!.at : want !== null && want !== 'key' ? onJeep(n, { ahead: JEEP.half.long + 0.9, right: 0 }) : onJeep(n, JEEP.door)
+  const to = want !== null && b.part === undefined ? (spec.wants!.under?.stand ?? spec.wants!.at) : want !== null && want !== 'key' ? onJeep(n, { ahead: JEEP.half.long + 0.9, right: 0 }) : onJeep(n, JEEP.door)
   const use = jeepUses(level, b)[0], can = use !== undefined && !(use.does === 'in' && want !== null && (b.part === undefined || want !== 'key'))
   if (can) {
     const off = wrapAngle(yawTo(b.player.at, use.at) - b.player.yaw)

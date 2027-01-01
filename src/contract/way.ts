@@ -262,7 +262,7 @@ export interface MapNightView {
    * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null). `hall`: a keepers' hall (R234, R445), marked where he can go down to it
    * (core/paper/hallMarks.ts): it stands at its stair, `way` the area's own, with a small mark at each other hatch, site cells.
    */
-  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number; readonly hall?: { readonly way?: WayIn; readonly hatches: readonly { readonly x: number; readonly y: number }[] } }[]
+  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number; readonly hall?: { readonly way?: WayIn; readonly hatches: readonly { readonly x: number; readonly y: number }[]; /** A way down that is used up: struck out. */ readonly spent?: { readonly x: number; readonly y: number; readonly way: WayIn } } }[]
   /**
    * The coordinating session's ruling R (2026-12-21, R211): every place the night will ring by name (WayLevel.signs: the
    * airfield, the town's gate, each sensor the gate waits for), its ring drawn yet or not, in the night's order: where it

@@ -83,7 +83,7 @@ export interface OwnHands {
   readonly palm: number
   /** Where fired cases have fallen from the cylinder, near enough to be seen, and how long ago: the floor under him then (the world's), the way he faced, and the chambers they stood in. Absent: none. */
   readonly cases?: readonly { readonly id: number; readonly at: Vec3; readonly yaw: number; readonly seconds: number; readonly from: readonly number[] }[]
-  /** The rifle's magazine drawn and turned to be looked at: `out` 0 seated to 1 held up beside the gun, its slot showing brass for `rounds` of `holds`. Null: not looking. */
+  /** The rifle's magazine: `out` 0 seated to 1 held up beside the gun to be looked at, its slot showing brass for `rounds` of `holds`, in the gun as well: none in an empty one. Null: no rifle in hand. */
   readonly magazine: { readonly out: number; readonly rounds: number; readonly holds: number } | null
   readonly reach: Reach | null
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
@@ -189,8 +189,10 @@ export interface HandsState {
   readonly tried?: readonly string[]
   /** R333: a dressing being wound round your arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
   readonly binding?: number
-  /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
+  /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, he feels in his coat for one (`felt`). Absent: not. */
   readonly arm?: number
+  /** Hurt, he has felt in his coat for a dressing and found none: he does not do it again till he has had one. Absent: he has not. */
+  readonly felt?: true
   /** 486, 624: let go of when only its last pull was left (BINDING.own.pullSeconds): it stays round his arm so (nights kept before 2026-12-27 have the ticks here). Absent: nothing is round his arm. */
   readonly nearly?: true
   /** R404: ticks the line that names the wound's key has stood before him, in the whole night; as many as BIND_ASKS and it never stands again. Absent: it has not. */

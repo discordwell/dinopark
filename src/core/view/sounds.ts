@@ -99,6 +99,7 @@ const HANDS_CUE: Readonly<Record<Extract<GameEvent, { kind: 'hands' }>['did'], r
   cock: ['revolver.cock', 'revolver.cock'],
   open: ['revolver.open', 'magazine.out'],
   shut: ['revolver.shut', 'magazine.in'],
+  eased: ['revolver.eased', 'magazine.eased'],
   cases: ['revolver.cases', 'revolver.cases'],
   round: ['revolver.round', 'revolver.round'],
   turn: ['revolver.turn', 'revolver.turn'],
@@ -172,6 +173,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('lever.stick', null, 0.45)]
     case 'climbs':
       return [cue('step.over')]
+    case 'turnedBack':
+      return event.by === 'rock' ? [cue('step.bump.wall')] : [cue('step.bump.water', null, 1.5), { ...cue('breath.gasp'), after: 0.3 }]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':
@@ -266,7 +269,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // says whether you wake armed, gameplay lane 2026-12-17).
     // Round three, R119: the waking at the red beat, one sound, the same every time (the engine holds it to the beat).
     case 'reloaded':
-      return [cue('player.wake'), ...(!event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')])]
+      // 2027-01-01: of hands of his own the gun that is in them, and none that is empty (three of four players took the magazine for a loaded gun: "a bite", and two dry clicks).
+      return [cue('player.wake'), ...(!event.armed || (hearing && !hearing.armed) || event.has?.live === false ? [] : [cue(event.has?.gun === 'pistol' ? 'revolver.shut' : 'rifle.reload')])]
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
       return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]

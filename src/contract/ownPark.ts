@@ -247,7 +247,7 @@ export interface CableStation {
   /** Where a cabin comes to rest beside it, metres along the cable: one at an end or on a ring, two on the way. */
   readonly stops: readonly number[]
   readonly stair: { readonly foot: Vec2; readonly head: Vec2 }
-  readonly ladder: { readonly foot: Vec2; readonly top: Vec2 }
+  readonly ladder: { readonly foot: Vec2; readonly top: Vec2; /** The chain across its opening in the rail, which nobody walks through: he climbs over it with his hands on the rungs. Absent: no ladder, no opening. */ readonly chain?: { readonly a: Vec2; readonly b: Vec2 } }
   /** Its lever's box and the way its front faces (as an entity's facing). */
   readonly lever: { readonly at: Vec2; readonly facing: number }
   readonly lamp: Spot

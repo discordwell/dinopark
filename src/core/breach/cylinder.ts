@@ -18,6 +18,8 @@ const HAIR = 1e-6
 export const liveIn = (chambers: readonly Chamber[]): number => chambers.filter((c) => c === 'live').length
 /** A chamber for a round and a round in the coat for it. */
 export const canLoad = (h: Pick<HandsState, 'chambers' | 'loose'>): boolean => h.loose > 0 && liveIn(h.chambers) < SIX
+/** Pressed open and let go of, it stays open so long by itself, seconds looked into: a look; or, with nothing to put in, till what is spent is out of it and he has seen that. */
+export const looksFor = (h: Pick<HandsState, 'chambers' | 'loose'>, gun: Gun): number => (gun === 'pistol' && canLoad(h) ? LOOK_IN.lookSeconds : LOOK_IN.none.lookSeconds)
 
 /** Seconds the round he is at takes him: the first a little longer, the last two of those he has room for hurried. */
 export function roundTakes(h: Pick<HandsState, 'put' | 'chambers' | 'loose'>): number {
@@ -28,7 +30,7 @@ export function roundTakes(h: Pick<HandsState, 'put' | 'chambers' | 'loose'>): n
 /** The rounds in his left palm at the open cylinder. It comes with them, unless it has fired cases to strike out first. */
 export function inPalm(h: HandsState): number {
   if (h.open === 0) return 0
-  const strikes = canLoad(h) && h.chambers.includes('spent')
+  const strikes = h.chambers.includes('spent')
   return h.palm ?? (strikes ? 0 : Math.min(SIX, h.loose))
 }
 
@@ -90,13 +92,14 @@ function goesOn(h: HandsState): HandsState {
 }
 
 /** One tick of the open cylinder or the magazine drawn, `wants` while it is to be open. */
-export function stepOpen(b: Pick<BreachState, 'tick' | 'player'>, was: HandsState, gun: Gun, wants: boolean, events: GameEvent[]): HandsState {
+export function stepOpen(b: Pick<BreachState, 'tick' | 'player'>, was: HandsState, gun: Gun, wants: boolean, events: GameEvent[], hurries = false): HandsState {
   if (!wants) {
-    const aTick = TICK_SECONDS / (was.snaps === true ? LOOK_IN.snapSeconds : LOOK_IN.shutSeconds), open = Math.max(0, was.open - aTick)
-    if (open === 0 && was.open > 0) events.push({ kind: 'hands', did: 'shut', gun })
+    // Nothing went in: he lets it slowly to, and it is not heard as a gun that was loaded.
+    const eased = was.put === undefined && was.snaps !== true && !hurries, aTick = TICK_SECONDS / (was.snaps === true ? LOOK_IN.snapSeconds : eased ? LOOK_IN.none.shutSeconds : LOOK_IN.shutSeconds), open = Math.max(0, was.open - aTick)
+    if (open === 0 && was.open > 0) events.push({ kind: 'hands', did: eased ? 'eased' : 'shut', gun })
     // A round still between the fingers goes back in the coat with the rest of the palm: they were never out of `loose`.
-    const { loading: _kept, pressed: _done, put: _in, palm, ...rest } = was
-    const now = { ...rest, open, looked: open === 0 ? 0 : -1, ...(open === 0 || palm === undefined ? {} : { palm }) }
+    const { loading: _kept, pressed: _done, put, palm, ...rest } = was
+    const now = { ...rest, open, looked: open === 0 ? 0 : -1, ...(open === 0 || palm === undefined ? {} : { palm }), ...(open === 0 || put === undefined ? {} : { put }) }
     return gun === 'pistol' ? towardLive(now, aTick, events) : now
   }
   if (was.open === 0) events.push({ kind: 'hands', did: 'open', gun })
@@ -106,7 +109,7 @@ export function stepOpen(b: Pick<BreachState, 'tick' | 'player'>, was: HandsStat
   if (h.turn !== undefined) return goesOn(turnedBy(h, h.turn < 0 ? Math.min(-h.turn, A_TICK_TURNS) : Math.min(1 - h.turn, A_TICK_TURNS), events))
   // ---- loading, for as long as it is open
   const { loading, ...idle } = h
-  if (loading?.of === 'cases' || (canLoad(h) && h.chambers.includes('spent'))) {
+  if (loading?.of === 'cases' || h.chambers.includes('spent')) {
     const before = loading?.of === 'cases' ? loading.seconds : 0, seconds = before + TICK_SECONDS
     const now = before < LOOK_IN.strikeAt && seconds >= LOOK_IN.strikeAt ? struck(b, idle, events) : idle
     return seconds < LOOK_IN.casesSeconds ? { ...now, loading: { of: 'cases', seconds } } : goesOn({ ...now, palm: Math.min(SIX, h.loose) })

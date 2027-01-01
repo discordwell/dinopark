@@ -43,6 +43,7 @@ import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame, gateParted } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { byAName } from './roomPlace.ts'
+import { cabinGone } from './chair.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
 import { handGunHolds } from './ownHands.ts'
@@ -636,7 +637,10 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   const drawn = drawnBearings(bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
   const lie = next.armedAt === undefined ? next : stepLie(level, way, b, next, pressedUse, events)
-  const heard = events.length, mapNight = strikesHarm(level, b, strikesOut(level, b, lie, events), events), out = { ...b, mapNight, map: { ...b.map, circle } }
+  const heard = events.length
+  // The station whose cabin has gone down he strikes out as it goes.
+  if (cabinGone(b) && !cabinGone(before)) events.push({ kind: 'rings', why: 'struck' })
+  const mapNight = strikesHarm(level, b, strikesOut(level, b, lie, events), events), out = { ...b, mapNight, map: { ...b.map, circle } }
   return events.length > heard ? penOut(out) : out
 }
 

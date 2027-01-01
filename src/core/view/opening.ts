@@ -133,6 +133,7 @@ export function openingScenery(level: BreachLevel): EntityView[] {
   return [
     entity('opening:tunnel', 'opening.tunnel', at(level, { u: 0, v: SET.tunnelMiddle }), { facing }),
     entity('opening:console', 'bunker.console', at(level, SET.console), { facing, clip: 'idle' }),
+    ...(level.opening.out === undefined ? [] : [entity('opening:porch', 'opening.porch', at(level, { u: 0, v: 0 }), { facing })]),
   ]
 }
 

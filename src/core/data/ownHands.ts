@@ -81,6 +81,11 @@ export const LOOK_IN = {
   turnSeconds: 0.16,
   shutSeconds: 0.35,
   snapSeconds: 0.2,
+  /**
+   * Nothing to put in and nothing put in (2027-01-01; three of four players took the clap of it for a reload, and died trusting it): what is spent falls out all the same, so that no brass is left
+   * but what is live; he looks so long, and lets it slowly to, unless he wants his hands or his legs.
+   */
+  none: { lookSeconds: 1.2, shutSeconds: 0.8 },
   /** The cylinder is back in its frame, and turns no more, from this share of open down. */
   closedAt: 0.3,
   /** So many of the lots of cases he has dropped still lie there, the oldest gone first. */
@@ -116,6 +121,8 @@ export const SWAP = { seconds: 0.8 } as const
 export const ARM = {
   metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9, locked: 1.7, aid: 2 },
   lookDegrees: 34,
+  /** Rounds come to hand so far under his feet and over them, metres: on a floor, a table, a tower's platform. */
+  rounds: { under: 0.6, over: 1.9 },
   heldDegrees: 75,
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
   roomDegrees: 48,

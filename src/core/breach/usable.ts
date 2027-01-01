@@ -24,7 +24,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
-import { groundAt } from '../ground/world.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { archAt, beforeDoor, casingAt, gateAt, gateOf, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
@@ -233,6 +233,9 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   return found
 }
 
+/** At the head of a ladder: he looks at its rungs or down the way it goes, whichever is nearer his look (2027-01-01: for who stood on its head and looked down it, it was behind him). */
+const downLadder = (at: Vec2, yaw: number, { top, foot }: { readonly top: Vec2; readonly foot: Vec2 }): number => Math.min(offLook(at, yaw, foot), gap(at, top) < 0.35 ? Infinity : offLook(at, yaw, top))
+
 /** What use works of his gondola from where he is, with how far off his look it is. */
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
 const ROPE_PITCH = -0.3
@@ -302,7 +305,7 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
           const bar = barOf(s.lever.at, s.lever.facing, at, pull)
           if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'cable', line, station, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
         }
-        if (gap(at, s.ladder.top) <= CLIMBS.reach) add({ kind: 'rungs', line, up: false, to: { ...s.ladder.foot, y: s.y }, mast: null, at: { x: s.ladder.top.x, y: s.deck + 0.9, z: s.ladder.top.z } })
+        if (gap(at, s.ladder.top) <= CLIMBS.reach) add({ kind: 'rungs', line, up: false, to: { ...s.ladder.foot, y: s.y }, mast: null, at: { x: s.ladder.top.x, y: s.deck + 0.9, z: s.ladder.top.z } }, downLadder(at, yaw, s.ladder))
       } else if (feet < s.y + 1 && gap(at, s.ladder.foot) <= CLIMBS.reach) add({ kind: 'rungs', line, up: true, to: { ...s.ladder.top, y: s.deck }, mast: null, at: { x: s.ladder.foot.x + (s.at.x - s.ladder.foot.x) * 0.1, y: s.y + 1.4, z: s.ladder.foot.z + (s.at.z - s.ladder.foot.z) * 0.1 } })
     })
     c.masts.forEach((m, mast) => {
@@ -314,12 +317,14 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
 }
 
 /**
- * Whether his own hand goes to his wounded arm now (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
+ * Whether his own hand goes to his wounded arm now, with a dressing in his coat (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
  * hits.ts `mend` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
- * R375: and with a dressing in his coat in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
+ * R375: and in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
+ * Without a dressing it is out of reach (2027-01-01; three of four players, hurt before a door that would have opened, took the empty hand for the door's answer): E does what it does for a whole man,
+ * and where there is nothing at all to do he feels in his coat, once (aid.ts `stepArm`).
  */
 export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld' | 'jeeps'>): boolean =>
-  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined &&
+  b.hurt !== undefined && b.hands?.roll === true && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || jeepWaits(b)) && b.rooms?.move === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
 /** Which thing it is, for whoever asks whether E is still held at the same one: a hall's door and the stair behind it are one. */
@@ -426,7 +431,19 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined) return best()
-  if (b.player.jeep === undefined) { const feet = b.player.feet ?? groundAt(level, at); for (const t of shutThings(level)) if (t.zone === undefined) shut(t, feet) }
+  if (b.player.jeep === undefined) for (const t of shutThings(level)) if (t.zone === undefined) shut(t, b.player.feet ?? groundAt(level, at))
+  // 2027-01-01: rounds first, wherever he stands: until then none came to his hand more than three metres up, not even those laid on a tower's platform for whoever climbs it (five presses 0.2 m from them).
+  const feet = feetOf(level, b.player)
+  if (b.player.jeep === undefined) for (const r of looseNow(level, b)) {
+    const y = liesAt(level, r)
+    if (r.zone !== undefined || b.hands.taken.includes(r.id) || y < feet - ARM.rounds.under || y > feet + ARM.rounds.over) continue
+    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: y + 0.05, z: r.at.z })); continue }
+    for (const p of [r.at, ...(r.his ?? [])]) {
+      const at3 = { x: p.x, y: y + (p === r.at ? 0.05 : 0.14), z: p.z }, far = gap(at, p), off = far < 0.35 ? 0 : offLook(at, yaw, p)
+      if (far > ARM.metres.rounds || off > radians(ARM.lookDegrees)) continue
+      found.push({ u: { kind: 'rounds', rounds: r, at: at3 }, off })
+    }
+  }
   if (offTheGround(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
@@ -470,10 +487,5 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
-  for (const r of looseNow(level, b)) {
-    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
-    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
-    for (const p of [r.at, ...(r.his ?? [])]) add({ kind: 'rounds', rounds: r, at: { x: p.x, y: liesAt(level, r) + (p === r.at ? 0.05 : 0.14), z: p.z } }, ARM.metres.rounds)
-  }
   return best()
 }

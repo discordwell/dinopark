@@ -17,7 +17,7 @@ import { compiled } from '../../gfx/compiled.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { AREA_SHAPE } from './areaSheet.ts'
-import { crossesOf, drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, type Guess } from './ink.ts'
+import { crossesOf, drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, marksKey, type Guess } from './ink.ts'
 import { overlap } from './labels.ts'
 import { sizesOf } from './print.ts'
 import type { MadeSheet } from './sheets.ts'
@@ -109,6 +109,11 @@ const FRAGMENT = `
     float laid = clamp((1. - mark.r) / .86, 0., 1.);
     return mix(under, mix(vec3(.10, .27, .93), under * vec3(.14, .34, 1.), .22), laid * .9);
   }
+  // And the lead he marks himself with: grey, on any print, and nothing of it blue.
+  vec3 leaded(vec3 under, vec3 mark) {
+    float laid = clamp((1. - mark.r) / .86, 0., 1.);
+    return mix(under, mix(vec3(.085, .09, .10), under * .2, .2), laid * .96);
+  }
   float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     vec2 uv = vec2(vAt.x / uSize.x, 1. - vAt.y / uSize.y);
@@ -116,7 +121,7 @@ const FRAGMENT = `
     colour = inked(colour, texture2D(uMarks, uv, -.5).rgb);
     vec2 g = (vAt - uGuessAt.xy) / uGuessAt.z;
     vec3 guess = texture2D(uGuess, vec2(g.x, -g.y) * .5 + .5).rgb;
-    colour = inked(colour, mix(vec3(1.), guess, uGuessAt.w * step(max(abs(g.x), abs(g.y)), .995)));
+    colour = leaded(colour, mix(vec3(1.), guess, uGuessAt.w * step(max(abs(g.x), abs(g.y)), .995)));
     vec3 water = texture2D(uWet, uv).rgb;
     colour *= water;
     float relief = dot(normalize(vNormal2), normalize(vec3(-.5, .42, .8))) / .776;
@@ -447,7 +452,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
     }
     const guess = guessOf(shape, map), printed = made.printed()
     const reach = guess === null ? 0 : guessReach(guess), spares = guess === null ? [] : crossesOf(shape, night2).map(([x, y]) => [x - guess.x, y - guess.y] as const).filter(([x, y]) => Math.hypot(x, y) < reach)
-    guessNow = guess && leaning({ ...guess, ...(spares.length === 0 ? {} : { spares }) }, printed.words.map((w) => w.box))
+    guessNow = guess && { ...guess, ...(spares.length === 0 ? {} : { spares }) }
     taught = night2.lesson ? (taught ?? guessNow) : null
     // Once its names are printed his own words keep clear of them.
     const key = `${marksKey(night2)}${taught === null ? '' : 'lesson'}${printed.words.length}`
@@ -467,7 +472,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   /** The pen's guess where it stands now, drawn again when its shape has changed; none. */
   const penned = (g: Guess | null): void => {
     if (g === null) { u.uGuessAt!.value = [0, 0, 1, 0]; return }
-    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.lean ?? 0},${g.says ?? ''},${(g.spares ?? []).map((p) => p.map((v) => v.toFixed(1))).join(' ')}`
+    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.says ?? ''},${(g.spares ?? []).map((p) => p.map((v) => v.toFixed(1))).join(' ')}`
     if (now !== guessed) {
       guessed = now
       drawGuess(guess, guess.canvas.width, g)
