@@ -576,3 +576,15 @@ After he had seen the keepers' tunnels as a round roof of glass that ran on thro
 An hour later, of the brief that was made of it:
 
 > We don't need a major. The thing is we should also have an option to place tunnels automatically because you need to have your dinosaur pens connected to somewhere where people can deliver food and shit. maybe instead of a skylight it's a grate.
+
+---
+
+## No hints for the testers' sake, 2026-12-31
+
+Of a line of the night's man, "There. A door. That is the way down.", which was to be said in every zone after four simulated players had long looked for the keepers' room, while the doors of that room in the tunnels were drawn behind the wall:
+
+> okay I don't think he needs to say "look! A door!" that is overfitting. Invisible door behind wall would do it.
+
+And a minute later:
+
+> we can make the door into the keeper's room a bit more obvious, like a sign that says "Keepers only beyond this point" and a light. Or just a subtle light over the door; that's what games usually do!
