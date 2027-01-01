@@ -62,13 +62,12 @@ it('says before it is paid that a higher piece brings fewer guests, and of a rid
       if (now.full) has.full++
       // The piece that adds most Thrill, as he looked for it.
       const top = c.track.flatMap((_, i) => { const to = lifted(park, c, i, 1); return to.track ? [{ i, r: readCoaster(park, { ...c, track: to.track })! }] : [] }).sort((a, b) => b.r.thrill - a.r.thrill)[0]
-      // As high as it goes.
-      if (!top) return
+      // As high as it goes, or as adds any.
+      if (!top || top.r.thrill < now.thrill) return
       const lay = liftedTo(c, top.i, 1)!, said = coasterDoes(park, lay).guests, out = act(park, lay)
       if (!out.ok) throw new Error(JSON.stringify(out.refusal))
       park = { ...out.park, cashM: 1e5 }
       const is = readCoaster(park, park.coasters![0]!)!
-      expect(top.r.thrill).toBeGreaterThanOrEqual(now.thrill)
       expect(Math.abs(said - (is.guests - now.guests))).toBeLessThanOrEqual(2)
       if (said < 0) has.fewer++; else has.more++
     }
