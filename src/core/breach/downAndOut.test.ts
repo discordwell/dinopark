@@ -51,7 +51,7 @@ describe('where his keepers go below', () => {
   const zones = firstWith(8, (n) => {
     const its = zonesOf(n, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
     return its.length > 3 && its.filter((a) => goneDownBy(a) !== undefined).length > 2 ? its : null
-  })
+  }, 24, 'four zones with tunnels, three of them with a pen one goes down by to the hall')
 
   it('every hall has a door, in the wall of his tunnel at a yard, and every pen its own', () => {
     expect(zones.length).toBeGreaterThan(3)
@@ -94,7 +94,7 @@ describe('where his keepers go below', () => {
   }, 600_000)
 
   // An empty pen whose fence stands had no small door, for one had been thought open; where it was the only one with a round door nobody came to the hall (6 of 96 scripted nights, 2026-12-30).
-  it('each hall below has a pen he can go into, and an empty one stands open', () => {
+  it('each hall below has a pen he can go into, or a way of its own above the ground, and an empty pen stands open', () => {
     const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
     // Its tunnels go from yard to yard and to no pen: there the hall has its door above the ground.
     all.push(firstWith(10, (seed) => {
@@ -109,7 +109,9 @@ describe('where his keepers go below', () => {
       // One of its doors at the least: on one island a hall has a second one, which no pen's tunnel comes to.
       for (const r of level.rooms ?? []) {
         const doors = r.ways.filter((x) => x.own === undefined && (beforeDoor(level, x) ?? 0) < -1)
-        if (doors.length) expect(doors.some((w) => pens.some((h) => (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)), `${act.journey!.seen.at(-1)}, zone ${r.zone}`).toBe(true)
+        // Where no pen has a round door but that of its own stall, he goes down by the way that stall is at: island 14's stables and its breeding zone, where tools/play/noWayOut.ts finds no place that holds him (2027-01-01).
+        const own = !r.pens.some((h) => h.comesUp === true) && r.ways.some((x) => x.own !== undefined && (beforeDoor(level, x) ?? 0) >= -1)
+        if (doors.length && !own) expect(doors.some((w) => pens.some((h) => (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)), `${act.journey!.seen.at(-1)}, zone ${r.zone}`).toBe(true)
       }
       for (const h of pens.filter((x) => x.hold === 'out' && x.fence === 'whole')) {
         empty++
