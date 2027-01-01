@@ -28,9 +28,11 @@ function rulesNow(): string {
   return rules
 }
 
+/** What was asked for, in words: two that are alike are so whether they come out of the store or were just played. */
+const inWords = (of: readonly unknown[]): string => JSON.stringify(of, (_, v: unknown) => (ArrayBuffer.isView(v) ? [v.constructor.name, ...(v as Uint8Array)] : v instanceof Map || v instanceof Set ? [v.constructor.name, ...v] : Object.is(v, -0) ? '-0' : v))
 const asked = new Set<string>()
 keepPlaysBy((what, of, play) => {
-  const name = `${what}-${createHash('sha1').update(serialize(of)).digest('hex').slice(0, 20)}`, file = join(KEPT, rulesNow(), name)
+  const name = `${what}-${createHash('sha1').update(inWords(of)).digest('hex').slice(0, 20)}`, file = join(KEPT, rulesNow(), name)
   if (!asked.has(name) && existsSync(file)) { asked.add(name); return deserialize(readFileSync(file)) as ReturnType<typeof play> }
   asked.add(name)
   const game = play(), part = `${file}.${process.pid}`
