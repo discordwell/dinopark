@@ -140,6 +140,21 @@ export const ROOM_LOOK = {
   lampColour: 0xf4f8ff,
 } as const
 
+/**
+ * 2027-01-01, the owner's (2026-12-31: "we can make the door into the keeper's room a bit more obvious, like a sign that says "Keepers only beyond this point" and a light. Or just a subtle light over the door; that's what games usually do!"): the one small lamp over every door that
+ * leads to a keepers' hall (breach/waysDown.ts), an ordinary one, in the colour of the tunnels'. Its light falls on the door and a little on the ground before it (looks/brochure/lights.ts `door`): one is to notice the door, and not the lamp. `hangs`: at each kind so far out from the
+ * middle of it and so high over its floor; over a hut's board, which hangs over its door, so that it lights both, and there its light goes as far as a tunnel lamp's (view/waysDownView.ts).
+ */
+export const DOWN_LAMP = {
+  power: 3.4, /** A hut's, which stands alone in the open: at 3.4 it was darker from ten metres than the lamp it took the place of (2027-01-01). */ hut: 7, /** Its lowest point so far under its bulb. */ foot: 0.08,
+  hangs: {
+    round: { out: 0.5, up: 2.95 }, bars: { out: 0.6, up: 2.3 }, door: { out: 0.95, up: 4.5 }, station: { out: 0.25, up: 2.45 },
+    feed: { out: 0.3, up: 3.2 }, nest: { out: 0.3, up: 3.2 }, nets: { out: 0.3, up: 3 }, tunnel: { out: 0.36, up: 2.02 },
+  },
+} as const
+/** keeper.down's variant for each, in the order of `hangs`. */
+export const DOWN_ART = { round: 0, bars: 1, door: 2, station: 3, feed: 4, nest: 5, nets: 6, tunnel: 7 } as const
+
 // ---------------------------------------------------------------- every zone's room (home/rooms, 2026-12-22, R234 to R236)
 
 /**
@@ -227,11 +242,10 @@ export const ARCH = { seconds: 3.4, reachMetres: 1.5 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
- * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
- * within `degrees` of its own of the middle of your look and nearer to it than any lit bed. `eye` (R348, the coordinating session's, 2026-12-24): after so many `misses` from the hip at an
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `eye` (R348, the coordinating session's, 2026-12-24): after so many `misses` from the hip at an
  * animal seen within `metres` and `degrees` of the look, and no later than `withinSeconds` after the last of them, once nothing hunts you. Undo: `misses` Infinity.
  */
-export const FIRST_TIMES = { /** 594: so long after his hand has closed on it he says what a bandage is; not of one taken longer ago than twice that and a half. */ rollSeconds: 0.7, degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
+export const FIRST_TIMES = { /** 594: so long after his hand has closed on it he says what a bandage is; not of one taken longer ago than twice that and a half. */ rollSeconds: 0.7, degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
 
 /** 342, 361: how one of his men is heard of before any has come for him (breach/menHeard.ts): so many seconds of his night after the roll call, or after the one before; with nothing after him for `calm` seconds, no hunter nearer than `clear` metres, and not so soon after he has woken. [guess] all. */
 export const MEN_HEARD = { after: [150, 420, 600, 720], calm: 15, clear: 30, woke: 25 } as const

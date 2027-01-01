@@ -8,6 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import { LAND, SIGNPOST } from '../data/land.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
+import { DOWN_LAMP } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
@@ -69,9 +70,9 @@ describe.each(nights)('on $name', ({ act }) => {
   // Outside look at 336, rows 12 and 14: a disc of light on the empty sky before a hall's door, and under every street lamp a glow a metre and a half below its lantern.
   it('a light burns where its lamp is drawn: over a hall’s door on its board, along the walks in the lantern', () => {
     for (const w of level.rooms!.flatMap((r) => r.ways)) if (w.own === undefined) {
-      const { lamps } = breachView(at({ x: w.door.at.x + 12, z: w.door.at.z + 9 }), []), light = lamps.find((l) => l.key.startsWith('lamp:door:') && distance(l.at, w.door.at) < 3)!
-      expect(distance(light.at, w.door.at), `way ${w.id}`).toBeLessThan(0.7)
-      expect(light.lightY! - groundAt(level, w.door.before), `way ${w.id}`).toBeGreaterThan(4)
+      const { lamps, entities } = breachView(at({ x: w.door.at.x + 12, z: w.door.at.z + 9 }), []), light = lamps.find((l) => l.key.startsWith('lamp:door:') && distance(l.at, w.door.at) < 3)!, hangs = entities.find((e) => e.asset === 'keeper.down' && distance(e.at, w.door.at) < 0.1)!
+      expect(distance(light.at, w.door.at), `way ${w.id}`).toBeCloseTo(DOWN_LAMP.hangs.door.out, 3)
+      expect(light.lightY! - hangs.at.y, `way ${w.id}`).toBeCloseTo(DOWN_LAMP.foot, 3)
     }
     const { lamps, entities } = breachView(at(land.lamps[0]!.at), []), posts = entities.filter((e) => e.asset === 'prop.lamp' && e.key.startsWith('lamp:land:'))
     expect(posts.length).toBeGreaterThan(0)

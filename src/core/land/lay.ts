@@ -23,7 +23,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt, type Ground } from './ground.ts'
-import { tunnelsBelow } from './place/below.ts'
+import { tunnelsBelow, withHalls } from './place/below.ts'
 import { LEVEL_HALF, dig, outOfCuts, penY, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
 import { escaped } from './place/escape.ts'
@@ -124,7 +124,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const bare: LandLevel = {
     bounds: site.bounds, sheet: site.bounds,
     rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    ...(below === undefined ? {} : { below: { ...below, doors: below.doors.map((d) => (level.rooms?.some((r) => r.pens.some((h) => h.pen === d.pen && (h.hold === 'out' || h.fence === 'broken'))) === true ? { ...d, open: true as const } : d)) } }),
+    ...(below === undefined ? {} : { below: { ...withHalls(below, (level.rooms ?? []).flatMap((r) => r.ways.map((w) => w.door))), doors: below.doors.map((d) => (level.rooms?.some((r) => r.pens.some((h) => h.pen === d.pen && (h.hold === 'out' || h.fence === 'broken'))) === true ? { ...d, open: true as const } : d)) } }),
     pits: [...cuts.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...gatesOnTheLevel(site), ...furniture.clearings], pads: [...site.pads, ...[...gatesOnTheLevel(site), ...(below?.doors ?? []).flatMap((d) => (d.y < 0 ? [] : [{ at: add(d.at, scale(d.out, 1.5)) }])), ...(below?.grates ?? []).filter((g) => g.top === 0), ...(below?.mouths ?? []).map((q) => ({ at: add(q.at, scale(q.out, q.long + 2.5)) }))].map(({ at }) => ({ box: { min: { x: at.x - LEVEL_HALF, z: at.z - LEVEL_HALF }, max: { x: at.x + LEVEL_HALF, z: at.z + LEVEL_HALF } }, round: 1 }))], level: cuts.level, mounds: furniture.mounds,
     ramps: [...cuts.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: furniture.beds, stakes: besideTheTrail(lines, cuts), runs: [], things: furniture.things, lamps: furniture.lamps, zones, haha: cuts.haha,
@@ -139,7 +139,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const off = (s: LandStand): boolean => level.way === undefined || (!onTheTownsRoad(level.way, s.at, s.radius) && !givesWay(level, s))
   const stood = [...flat.stands, ...planted.filter(off)], lies = harmed ? overWalks(site, { ...flat, stands: stood }, cuts, solids, gate, seed, down) : []
   const stands = [...stood.filter((s) => !lies.some((l) => l.felled === s.id)), ...lies.map((l) => l.stand)]
-  const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, below?.doors ?? [], flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
+  const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, new Map((level.rooms ?? []).flatMap((r) => r.pens.flatMap(({ pen, front: f }) => (f === undefined ? [] : [[pen, { at: f.at, out: scale(sub(f.outside, f.at), 1 / Math.max(1e-6, distance(f.outside, f.at))) }] as const])))), below?.doors ?? [], flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
   // A park made by hand has no escape to have left anything.
   if (park.laid === undefined) return grownLand
   return { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }

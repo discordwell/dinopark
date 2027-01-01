@@ -21,6 +21,7 @@ import { dueOut } from '../../../src/core/areas/escapes.ts'
 import { fieldOf } from '../../../src/core/areas/night.ts'
 import { ratingOf, readIsle } from '../../../src/core/areas/reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../../src/core/areas/run.ts'
+import { betterIsle, servedOn } from '../../../src/core/areas/servedOn.ts'
 import { areaOf, firstOf, type Happened, type Isle, type ZooLeft } from '../../../src/core/areas/state.ts'
 import { leftOf, zooLeft } from '../../../src/core/areas/zoo.ts'
 import { DAY_TICKS, ofDay } from '../../../src/core/running/clock.ts'
@@ -28,7 +29,7 @@ import { cashOf } from '../../../src/core/running/state.ts'
 import { nextArea, nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
 import { playWay, WAYS } from './zoo.ts'
 
-export interface IsleWay extends Habits { readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number; /** $M in hand there, whatever the zoo brought, and so many of its animals at the most. */ readonly lands?: { readonly cashM: number; readonly animals: number }; /** He stops the clock to build: his clicks cost him no time. */ readonly still?: boolean }
+export interface IsleWay extends Habits { readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number; /** $M in hand there, whatever the zoo brought, and so many of its animals at the most. */ readonly lands?: { readonly cashM: number; readonly animals: number }; /** He stops the clock to build: his clicks cost him no time. */ readonly still?: boolean; /** His keepers go under the ground, and once a month he goes over what stands for it, as core/areas/play.ts has it. */ readonly tunnels?: boolean }
 /** Every other way is the sensible player's but for one thing (his two rides and a coaster changed little: `wise`). */
 const WISE: IsleWay = {}
 export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
@@ -97,13 +98,15 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
   const zoo = zooOf(seed, w.zoo ?? 'wise'), left = w.lands ? { ...zoo, crates: zoo.crates.slice(0, w.lands.animals) } : zoo, landed = landIsle(seed, { ...left, cashM: Math.max(-20, left.cashM + (w.purse ?? 0)) }), r = startIsle(w.lands ? { ...landed, cashM: w.lands.cashM } : landed), desk = w.desk ?? 'good', S = RUN_CLOCK.ticksASecond
   const n: Record<string, number> = {}, spent: Record<string, number> = {}, happened: (Happened & { tick: number })[] = [], escapes: EscapeResult[] = [], rows: { day: number; cash: number; loan: number; guests: number; wanted: number; rooms: number; net: number; pens: number; areas: number; held: string; clicks: number; idle: number; safe: number }[] = []
   const bought: Record<string, number> = {}
-  let guards = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
+  let served = -1, guards = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
   const choices = ['egg', 'young', 'send', 'sellCrate', 'want', 'ask', 'breed', 'pair', 'write', 'nudge', 'loan']
   // --still: he stops the clock for what a person stops it for, his eggs and his letters (zoo-5: "I stopped the clock for every building bout"), so that they cost him money and no time.
   const still = process.argv.includes('--still') ? [...choices, 'swap', 'nursery', 'crate'] : []
   while (r.tick < days * DAY_TICKS) {
     if (r.tick >= free && r.tick % S === 0) {
-      const a = nextClick(r.isle, w.player ?? 'sensible', w.breeds ?? 'none', w), out = a && actOn(r, a)
+      const over = w.tunnels === true && r.isle.day !== served
+      if (over) served = r.isle.day
+      const wants = (over ? betterIsle(r.isle) : null) ?? nextClick(r.isle, w.player ?? 'sensible', w.breeds ?? 'none', w), a = wants && w.tunnels === true ? servedOn(r.isle, wants) : wants, out = a && actOn(r, a)
       if (a && out?.ok) {
         const k = kindOf(a); n[k] = (n[k] ?? 0) + 1; spent[k] = (spent[k] ?? 0) + out.priceM; clicks++; longest = Math.max(longest, r.tick - since); since = r.tick
         if (a.do === 'zone') bought[areaKind(r.isle.areas.at(-1)!.id)] ??= r.isle.day + 1

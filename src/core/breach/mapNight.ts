@@ -744,8 +744,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
     changed()
   }
-  // Told at the airfield what holds the gates, he had nothing said to him at the gate itself, and stood a hundred seconds at it (playtest day-3, 2026-12-26).
-  if (n.lockdown !== undefined && n.lockdown.tick !== tick && n.gateOpens === undefined && n.gateUnlocked === undefined && b.rooms !== undefined && atTheGate(way, b.player.at)
+  // Told at the airfield what holds the gates, he had nothing said to him at the gate itself, and stood a hundred seconds at it (playtest day-3, 2026-12-26). At the gate, and not in the tunnel two metres and a half under it (2026-12-31).
+  if (n.lockdown !== undefined && n.lockdown.tick !== tick && n.gateOpens === undefined && n.gateUnlocked === undefined && b.rooms !== undefined && atTheGate(way, b.player.at) && !underGround(level, b.player)
     && tick - Math.max(n.gateToldAt ?? -Infinity, n.lockdown.at === 'town' ? n.lockdown.tick : -Infinity) >= ticksOf(MAP_LIE.gateStillSeconds)) {
     events.push({ kind: 'gateStill', at: way.town.gate.at })
     n = { ...n, gateToldAt: tick }

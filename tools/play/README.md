@@ -222,6 +222,17 @@ A whole night across an island on the built page, from the control room on, whos
 in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
 where he was lost: `read DIR 130 154` sets the two side by side, and `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
 
+## The doors to the keepers' rooms
+
+```sh
+ISLES=/tmp/isles node tools/play/tunnelDoors.ts --islands=1-6 --builders=sensible,rich --rows   # every hall's door in a tunnel: a wall drawn through it or not, whether his hand goes to it, from how far it is seen
+ISLES=/tmp/isles node tools/play/waysDownShots.ts OUT --of=round,bars,tunnel --metres=10,30     # pictures of each kind of door that leads there from so many metres, and its sign from four (pnpm vite build first)
+ISLES=/tmp/isles tools/play/waysDownSheet.sh ../before before-after.jpg                         # the same places in two checkouts on one sheet
+ISLES=/tmp/isles node tools/play/zoneNight.ts OUT.json --isle=sensible:10 --zone=stables        # a night from that zone's gate on, for newcomer.ts: open DIR PORT 'state=look-states/OUT.json', play ... --until=wires --minutes=8
+```
+
+Twelve islands take two and a half minutes on seven cores once they are played; playing those of `rich` takes some minutes more, once.
+
 ## The held map's circle and fan
 
 ```sh

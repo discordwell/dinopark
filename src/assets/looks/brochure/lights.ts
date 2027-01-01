@@ -47,6 +47,8 @@ export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'r
   | 'brood' | 'sky' | 'tube' | 'beam'
   // R447: a terminal's green tube, near; and what spits blue where its wires give.
   | 'glass' | 'spit'
+  // 2027-01-01: the small lamp over a door to the keepers' room (core/data/room.ts DOWN_LAMP).
+  | 'door'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
@@ -67,6 +69,7 @@ function shapeOf([, y,, power, mark, pool]: Light): [number, number, number, num
   if (pool === 'hall') return [11, 1.75, .026, .8]
   // 2026-12-23: the battery lamp by steps up out of a cut; a heat lamp over a bed, under which what lies there is seen from the fence and nothing else is lit.
   if (pool === 'exit') return [9.2, 1.95, .03, 1.2]
+  if (pool === 'door') return [5.6, .92, .065, .8]
   if (pool === 'ember') return [5, .8, .1, .8]
   if (pool === 'brood') return [5.4, 1.75, .085, .7]
   if (pool === 'sky') return [9, 1.5, .034, 1.5]

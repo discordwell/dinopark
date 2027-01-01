@@ -44,7 +44,6 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   // R266, likewise the session's: what you are there to do, said where it comes up (view/speech.ts, breach/firstTimes.ts).
   'you.out': { by: 'you', text: 'The airfield. The helicopters are at the airfield.' },
   'you.low': { by: 'you', text: "Get down. It hasn't seen me. Stay low." },
-  'you.hatch': { by: 'you', text: 'There. A door. That is the way down.' },
   // R447 (2026-12-27): what is to be done at a hall's terminal, and what holds the gates: its sensor.
   'you.room': { by: 'you', text: 'The sensor. The wires are round the back. Tear them out.' },
   // R447: his hand bitten behind the high land's terminal, what bit it: the rain comes down the shaft till its louvres are shut.
@@ -183,9 +182,9 @@ export const SPEECH_SOUND = {
   overtaken: {
     'you.hurt': ['shout.', 'lost.', 'player.mend', 'player.hurt'],
     // He has found the way in while it waited to be said.
-    'you.gates': ['you.room'], 'you.below': ['you.hatch', 'you.room'], 'you.pen': ['you.hatch', 'you.room'],
+    'you.gates': ['you.room'], 'you.below': ['you.room'], 'you.pen': ['you.room'],
   } as Readonly<Record<string, readonly string[]>>,
-  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.gates': 120, 'you.below': 120, 'you.pen': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.gates': 120, 'you.below': 120, 'you.pen': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

@@ -130,12 +130,12 @@ const hotel: Plan = {
 
 /**
  * The keepers' lanterns of the landing's own hotel, by the two doors at the back that lead to their hatch and over its half door (far-5, 441 to 494: he knelt
- * outside the wall it lies behind). A resort is the same house and has no hatch, and none of these.
+ * outside the wall it lies behind). A resort is the same house and has no hatch, and none of these. 2027-01-01: nor has the landing's any more, since the doors of its hall stand in his tunnels or a yard (2026-12-29), and its lanterns had led nowhere.
  */
 const hotelHatch: Plan = {
   day: 'the keepers\' lanterns in the hotel that comes with the landing',
-  parts: [dress('hatchSign', 17.6, B - 0.2, PI, 1.6), dress('hatchSign', L0 - 0.2, 18.2, -PI / 2, 1.6), dress('hatchSign', 11.6, 16.47, 0, 2.05)],
-  lamps: [signLight(17.6, B - 0.8), signLight(L0 - 0.8, 18.2), signLight(11.6, 17.1, 2.3)],
+  parts: [],
+  lamps: [],
 }
 
 /** The strip: paving as wide as a street of houses, and the plane that brought the first guests, its tail down. In its own frame x runs along it. */
