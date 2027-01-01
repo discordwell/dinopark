@@ -7,6 +7,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { FB_BUILDING, LAND, ROUNDS, SECTIONS, TOWER } from '../../core/data/frontBack.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
+import { pathsPaidM } from '../../core/running/rounds.ts'
 import { openTo, type FbPark } from '../../core/frontback/park.ts'
 import type { Run, RunEvent } from '../../core/running/state.ts'
 import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
@@ -38,7 +39,7 @@ export function zooLetters(run: Run): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by the end of ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by the end of ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says), ...(grantM > 0 ? { pays: PAYS(grantM, pathsPaidM(run.park, round)) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId

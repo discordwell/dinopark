@@ -25,7 +25,7 @@ import { fenceRows, rowOf, stormIn, threatRows, type GuardsAt } from '../../core
 import type { EndingCard } from '../control/ending.ts'
 import { isStorming } from '../../core/running/storm.ts'
 import { isGift } from '../../core/running/offers.ts'
-import { askOf } from '../../core/running/rounds.ts'
+import { askOf, pathsPaidM } from '../../core/running/rounds.ts'
 import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
@@ -1422,7 +1422,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'shed':
         break
       case 'party':
-        sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
+        sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m, pathsPaidM(run.park, e.round)))
         sound?.play('ui.cash')
         break
       case 'lanes':

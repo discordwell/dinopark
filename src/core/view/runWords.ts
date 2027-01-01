@@ -454,8 +454,10 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
   missed: (_month, _needs, paysM) => `You repay $${BRIDGE.loanM}M and get ${sum(paysM)}.`,
 }
 
+/** Behind a party's sum, in its letter and as it comes: what it is less by, for the first staff paths come out of it (2027-01-01: "$2.8M less, and no reason"). */
+const PATHS_PAID = (m: number): string => (m >= 0.05 ? `, staff paths −${sum(m)}` : '')
 /** On a letter: what its party pays, and when. */
-export const PAYS = (m: number): string => `+${sum(m)}`
+export const PAYS = (m: number, pathsM = 0): string => `+${sum(m)}${PATHS_PAID(pathsM)}`
 
 /** The lab clicked: where they come from, and what to do about it (day-2 hoped to hatch something there, and had a line of text). */
 export const LAB_CLICKED = 'Buy new animals under Animals.'
@@ -464,7 +466,7 @@ export const LAB_CLICKED = 'Buy new animals under Animals.'
 /** Nothing is sold: what was paid for land in the last days comes back, and the land stays (rounds.ts landBackM). "They sold my yellow strip behind my back, then 'that sale was not through yet'" (day-7, D332): said once, beside the money. */
 export const WITH_THE_POST = {
   land: (m: number) => ({ m: `+${sum(m)}`, for: 'land refund, the land stays yours' }),
-  party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}` }),
+  party: (from: string, m: number, pathsM = 0) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}${PATHS_PAID(pathsM)}` }),
 } as const
 
 /** What was just sold, and taken back (D68). */

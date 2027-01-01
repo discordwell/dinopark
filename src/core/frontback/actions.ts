@@ -22,7 +22,7 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { keepLookout, lookoutOf } from './inView.ts'
 import { laneOff, type Before, type Standing } from './laneOff.ts'
-import { STAR_ROUND, brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, seenCells, stepsSeen, towersWith } from './rules.ts'
+import { STAR_ROUND, brokenThing, fedFrom, hasKeepers, mendPriceM, mendTurns, readPark, seenCells, stepsSeen, stepsTo, towersWith } from './rules.ts'
 import { BESIDE, fieldOf, goesRound, isBelow, isDug, layRoute, ledBelow, mouthsOf, prune, roundWay, routeTo, stepsBelow, takeOut, tunnelTo, wayTo, type Field, type Mode, type Way } from './ways.ts'
 import { GIVEN, PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
@@ -1022,7 +1022,8 @@ export function withLanesToCome(park: FbPark): FbPark {
 /**
  * When Series A opens, keepers arrive (04 5): every pen standing gets its lane laid from the lane
  * that exists, at the lane's price, in the order the pens were placed. A pen whose back is blocked
- * keeps no lane; its sign shows the bowl and the advisor offers the move.
+ * keeps no lane, nor does one that is too far off to be fed over it: nobody pays for a way that feeds nobody
+ * (serves.ts; four newcomers of 2027-01-01 paid $0.8M to $2.9M for one). Its sign shows the bowl and its card what helps.
  */
 export function layLanesForStandingPens(park: FbPark): FbPark {
   const draft = draftOf(park)
@@ -1037,7 +1038,10 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     if (isSolid(k) || isLane(k)) continue
     const route = wayTo(draft, 'lane', back)
     if (!route) continue
-    const way = laneOff(draft, draft, back, route)
+    const way = laneOff(draft, draft, back, route), fed = draftOf(draft)
+    layRoute(fed, 'lane', way)
+    const steps = stepsTo(fedFrom(fed), pen)
+    if (steps < 0 || steps > FB_SPECIES[pen.species].reach) continue
     layRoute(draft, 'lane', way)
     draft.cashM -= way.priceM
   }
