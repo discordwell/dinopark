@@ -281,11 +281,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const on = asks.length ? null : pointer(), keeps = [...about, ...(on ? [{ left: on.x - 12, right: on.x + 16, top: on.y - 12, bottom: on.y + 22 }] : []), ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
       // Off the middle of the window as well: that is the ground he is looking at. Where he works at a track it is the track that counts.
       const eye = { left: innerWidth * MIDDLE.x, right: innerWidth * (1 - MIDDLE.x), top: innerHeight * MIDDLE.y0, bottom: innerHeight * MIDDLE.y1 }
-      const still = [...boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }
+      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), still = [...panels, ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }
       const beside = (all: readonly Rect[], within?: number): Spot | null => setApart([{ ...own, w, h, about: all, ...(within === undefined ? {} : { within }) }], still, room, [lay], signs.animals)[0] ?? null
       const anew = (): Spot => (works.length || asks.length ? null : beside([...keeps, eye], innerWidth)) ?? beside(keeps, innerWidth) ?? beside([])!
       // With a button on it he comes for it: "Build $29.5M" had gone on before the pointer, and the press was the land's (a newcomer, 2027-01-01).
-      const to = asks.length ? (asked_ = staysPut(asked_, w, h, [...keeps, ...still], room, anew)) : anew()
+      const to = asks.length ? (asked_ = staysPut(asked_, w, h, [...keeps, ...panels], room, anew)) : anew()
       if (!asks.length) asked_ = null
       lay = { x: to.x - own.x, y: to.y - own.y }
       handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
