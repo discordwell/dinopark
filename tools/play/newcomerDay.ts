@@ -6,6 +6,7 @@
  *   node tools/play/newcomerDay.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=150] [--effort=high]      helper after helper plays it, till a year of its calendar is over
  *   node tools/play/newcomerDay.ts move DIR PORT '{"do":"click","at":[65,698],"seconds":2}'      one move by one's own hand
  *   node tools/play/newcomerDay.ts read DIR 130 154                    his words beside what was true: month, money, guests, what his hand did, what it changed, and what he wrote of it
+ *   node tools/play/newcomerDay.ts spent DIR                           what his time went on, in seconds of the game, a line a month; and the longest stretches in which he decided nothing
  *   node tools/play/newcomerDay.ts from DIR N PORT                     the game as it was kept at picture N, opened on a page of its own, to look a fault up
  *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there
  *
@@ -36,7 +37,7 @@ const MONTHS = 12, ESCAPES = 3
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
 interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
 /** How the park stood. `month`: since the first, March of year 1, which is 0, through zoo and island; -1 where no date stands. */
-interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
+interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly window: boolean; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
 interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
 interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
 
@@ -80,17 +81,19 @@ const STANDS = String.raw`(had) => {
   const entries = z ? (z.log().entries ?? []) : [], short = (x) => { const s = JSON.stringify({ ...x, tick: undefined }); return x.tick + ' ' + (s.length > 260 ? s.slice(0, 260) + '…' : s) };
   // What is new since the last picture: in the zoo his own log, on the island what happened.
   const told = isle ? isle.events.slice(Math.max(0, isle.events.length - Math.max(0, isle.told - had.events))) : [];
+  // The island lists what he has pressed this month.
+  const isles = a ? a.acts() : [], pressed = isles.slice(isles.length >= had.acts ? had.acts : 0).map((action) => ({ tick: isle.tick, kind: 'act', action }));
   return {
     where: z ? 'zoo' : a ? 'island' : window.__dino ? 'night' : 'between', month, date, cash: text('.b-purse'), guests: text('.b-guests'), speed: document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? '', control: !!(z ?? a)?.control(),
     inbox: text('.b-key.post'), news: text('.b-news'), seat: [...document.querySelectorAll('.b-bar .b-key')].map((b) => b.dataset.tip).filter(Boolean),
-    did: [...entries.slice(had.entries), ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
+    acts: isles.length, rating: text('.b-rating'), window: !!document.querySelector('.b-win:not([hidden]) header, .b-letter.open'), did: [...entries.slice(had.entries), ...pressed, ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
   };
 }`
 
 /** One move, in the page's hand. Runs there: `e` and `page` are eye.ts's. */
 const MOVE = String.raw`
 const T = ${TICK_HZ}, FRESH = ${FRESH}, STANDS = ${STANDS};
-if (!e.day) { e.day = { at: [640, 360], errors: [], told: new Set(), entries: 0, events: 0 }; page.on('pageerror', (x) => e.day.errors.push('error: ' + (x.stack ?? x.message).slice(0, 600))); page.on('console', (c) => { if (c.type() === 'error') e.day.errors.push('console: ' + c.text().slice(0, 600)) }) }
+if (!e.day) { e.day = { at: [640, 360], errors: [], told: new Set(), entries: 0, events: 0, acts: 0 }; page.on('pageerror', (x) => e.day.errors.push('error: ' + (x.stack ?? x.message).slice(0, 600))); page.on('console', (c) => { if (c.type() === 'error') e.day.errors.push('console: ' + c.text().slice(0, 600)) }) }
 const d = e.day, ALARM = /breaks out|is out|escaped/;
 const frame = () => page.evaluate(() => window.__handClock.frame);
 /** So many frames, the last of them drawn if it is to be seen. */
@@ -139,8 +142,8 @@ await go(2, true);
 heard.push(...await take());
 const big = await shot();
 const said = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
-const truth = await page.evaluate('(' + STANDS + ')(' + JSON.stringify({ entries: d.entries, events: d.events }) + ')');
-d.entries = truth.entries; d.events = truth.events;
+const truth = await page.evaluate('(' + STANDS + ')(' + JSON.stringify({ entries: d.entries, events: d.events, acts: d.acts ?? 0 }) + ')');
+d.entries = truth.entries; d.events = truth.events; d.acts = truth.acts;
 // Kept as the page keeps it when it is left (src/game/front/gamesPage.ts does the same), without the photographs.
 const game = await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !/picture|keepsake|ownday|wall|left/.test(k)))) });
 const errors = d.errors.splice(0);
@@ -235,6 +238,35 @@ function read(from: number, to: number): void {
   }
 }
 
+/** What a move was for. `built`: his hand changed the park in it, or it stands in the game's own log as his; `read`: a window or a letter was open at its end; `waited`: he let it run with his hand still; `looked`: all else. */
+type For = 'built' | 'read' | 'looked' | 'waited' | 'escape'
+const FORS: readonly For[] = ['built', 'looked', 'read', 'waited', 'escape']
+const acts = (l: Row): readonly string[] => l.truth.did.filter((x) => x.includes('"kind":"act"') || x.includes('"kind":"stay"'))
+function wasFor(l: Row): For {
+  if (l.truth.control) return 'escape'
+  if (acts(l).length > 0) return 'built'
+  const still = (l.move.do ?? 'rest') === 'rest' && !l.move.hold?.length && !l.move.type
+  return still && l.took >= 5 ? 'waited' : l.truth.window ? 'read' : still && l.took >= 3 ? 'waited' : 'looked'
+}
+
+/** A line a month: money, guests, what he had, what he built, and the seconds of each kind; then the longest stretches between two decisions. */
+function spent(): void {
+  const all = rows(), months = new Map<string, Row[]>()
+  for (const l of all) months.set(l.truth.date || l.truth.where, [...(months.get(l.truth.date || l.truth.where) ?? []), l])
+  const total: Record<For, number> = { built: 0, looked: 0, read: 0, waited: 0, escape: 0 }
+  for (const [date, of] of months) {
+    const s: Record<For, number> = { built: 0, looked: 0, read: 0, waited: 0, escape: 0 }, last = of.at(-1)!.truth
+    for (const l of of) { s[wasFor(l)] += l.took; total[wasFor(l)] += l.took }
+    const did = of.flatMap((l) => acts(l)).map((x) => /"type":"([a-zA-Z]+)"(?:,"(?:species|kind)":"([a-zA-Z]+)")?/.exec(x)).map((m) => (m ? m[2] ?? m[1]! : '?')), n = new Map<string, number>()
+    for (const d of did) n.set(d, (n.get(d) ?? 0) + 1)
+    console.log(`${date}: ${last.cash}, ${last.guests} guests, rated ${last.rating ?? '?'}; ${Object.entries(last.counts).map(([k, v]) => `${v} ${k}`).join(', ')} | ${[...n].map(([k, v]) => (v > 1 ? `${k} x${v}` : k)).join(', ') || 'built nothing'} | ${FORS.filter((f) => s[f] >= 1).map((f) => `${f} ${Math.round(s[f])} s`).join(', ')} | pictures ${of[0]!.n}-${of.at(-1)!.n}`)
+  }
+  const sum = FORS.reduce((x, f) => x + total[f], 0)
+  console.log(`in all ${Math.round(sum)} s: ${FORS.map((f) => `${f} ${Math.round((100 * total[f]) / sum)} %`).join(', ')}`)
+  const at = all.filter((l) => wasFor(l) === 'built' || wasFor(l) === 'escape'), gaps = at.slice(1).map((l, i) => ({ from: at[i]!, to: l, s: l.second - l.took - at[i]!.second }))
+  for (const g of gaps.sort((a, b) => b.s - a.s).slice(0, 3)) console.log(`${Math.round(g.s)} s with no decision: pictures ${g.from.n} to ${g.to.n}, ${g.from.truth.date} to ${g.to.truth.date}, with ${g.from.truth.cash} to ${g.to.truth.cash}`)
+}
+
 /** The last picture of each quarter, in which he has the whole of his park drawn for him by the page's own photograph. */
 async function quarters(out: string): Promise<void> {
   const all = rows(), cells: string[] = []
@@ -312,7 +344,8 @@ if (mode === 'open') await open(rest ?? '')
 else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0); console.log(`${m.says}\npicture ${m.row.n}, second ${m.row.second}, ${m.row.truth.date} ${m.row.truth.cash} ${m.row.truth.guests}${m.row.broke ? `\nended by: ${m.row.broke}` : ''}${m.row.errors.length ? `\n${m.row.errors.join('\n')}` : ''}`) }
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
+else if (mode === 'spent') spent()
 else if (mode === 'quarters') await quarters(resolve(portArg!))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|from|quarters DIR ...')
+else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|from|quarters DIR ...')
