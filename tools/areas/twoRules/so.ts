@@ -129,7 +129,8 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
     const row_ = `.run-threatens .who:has(.name[data-key="${r.key}"]) button.pay`, win = await offersIn(asked, row_, '.run-threatens .rows'), what = `${r.why || 'its fence'}`
     const g = await groundOf(asked, isle), [area, pen] = r.key.includes(':') ? r.key.split(':') as [HeartId, string] : [null, r.key], id = Number(pen), park: FbPark = area ? lent(areaOf(g.isle!, area)!) : g.park(null)
     // What would end it, asked of every place there is.
-    const stirred = stirredBy(park, id) >= 0.4, rich = { ...park, cashM: 1e4 }, wire = penById(park, id)?.fence === 'wire'
+    // Not of one that a storm lets out: it goes from the calmest ground as well.
+    const inStorm = (isle ? comingOn(g.isle!, g.tick).find((x) => x.area === area && x.pen === id) : comingNow(g.run!).find((x) => x.pen === id))?.storm === true, stirred = !inStorm && stirredBy(park, id) >= 0.4, rich = { ...park, cashM: 1e4 }, wire = penById(park, id)?.fence === 'wire'
     if (stirred) {
       const ends = TURNS.flatMap((turn) => fitCorners(rich, { kind: 'moving', id, hand: true }, turn).flatMap((corner) => { const o = heldThere(rich, { kind: 'moving', id, hand: true }, corner, turn).preview, p = o.ok && stirredBy(o.after, id) < 0.4 ? o.reading.pens.find((x) => x.pen.id === id) : undefined; return o.ok && p?.kept ? [o.priceM] : [] })), least = Math.min(...ends), move = win.find((o) => o.kind === 'move'), fence = win.find((o) => o.kind === 'fence')
       row('threat, what is offered', 'a place that ends it', ends.length ? (move ? '' : 'mute') : move ? 'false' : '', `${r.name}: ${ends.length} places end it, from $${least.toFixed(1)}M; offered ${win.map((o) => o.says).join(' | ') || 'nothing'}`)
