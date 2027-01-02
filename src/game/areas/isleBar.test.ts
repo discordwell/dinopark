@@ -68,6 +68,8 @@ describe('what stands in the island’s inbox', () => {
   it('has the letter that counts guests, and nobody’s offer while there is none', () => {
     const ask = letterNow(isle), letters = isleLetters(isle, [['stone', null], ['asks', null], ['host', null]], [], null, null, none)
     expect(letters.filter((l) => l.key.startsWith('ask:')).map((l) => l.from)).toEqual(ask ? [LETTER_FROM[ask.id]] : [])
+    // A letter is a key: there is more of it, or it leads somewhere (the Tourist Board's did neither, 2027-01-02).
+    for (const l of letters) expect(l.goes === true || l.whole !== undefined || !!l.answers?.length || l.opens !== undefined || !!l.text?.length, l.says).toBe(true)
     expect(letters.filter((l) => ['stone', 'asks', 'host'].includes(l.key))).toEqual([])
   })
 

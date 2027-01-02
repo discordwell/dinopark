@@ -310,6 +310,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (list && !more[1]!.hidden) { const at = `${list.offsetLeft + list.offsetWidth - more[1]!.offsetWidth}px`; if (more[1]!.style.left !== at) more[1]!.style.left = at }
   }
 
+  /** There is more of it than stands on its row: a press on one that lies open folds that up, and one that leads somewhere and has no more leads there each time (tools/areas/asRead.ts, 2027-01-02). */
+  const folds = (l: Lying): boolean => l.whole !== undefined || !!l.text?.length || l.image !== undefined || !!l.answers?.length
   const letterHtml = (l: Lying): string =>
     `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}${l.goes ? ' goes' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
     `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}${a.guests ? bringsHtml(a.guests) : ''}</button>` }).join('')}</div>` : ''}</div>`
@@ -413,7 +415,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'leaf': book = of as Book; month = null; play('press'); break
       case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
       case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { openBook(null); host.leads(of) } else opensLetter(of); play('press'); break }
-      case 'letter': { const l = box.list().find((x) => x.key === of); if (l?.opens) { host.answers(of, l.opens.what); awaits = l.opens.then; play('press'); break } box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { openBook(null); host.leads(of) } break }
+      case 'letter': { const l = box.list().find((x) => x.key === of); if (l?.opens) { host.answers(of, l.opens.what); awaits = l.opens.then; play('press'); break } box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && (!l.open || !folds(l))) { openBook(null); host.leads(of) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
         if (!twice.pressed(what, b.dataset.sure !== undefined)) break

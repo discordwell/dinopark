@@ -39,7 +39,7 @@ const pictured = (url: string | null): string => (url ? `<img src="${esc(url)}" 
 /** Those who wait for a yes or a no, each under a key of its own (`offers`), and what the people who run a place would like. */
 export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null, portrait: (l: Lost) => string | null): Letter[] {
   const out: Letter[] = [], ask = letterNow(isle)
-  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by the end of ${monthNamed(isle.since + isle.letter.by)}: ${count(staying(isle))} of ${count(ask.ask)}`, mark: ask.id, pays: PAYS(ask.paysM) })
+  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by the end of ${monthNamed(isle.since + isle.letter.by)}: ${count(staying(isle))} of ${count(ask.ask)}`, mark: ask.id, pays: PAYS(ask.paysM), goes: true })
   for (const [key, v] of offers) {
     if (!v) continue
     out.push({

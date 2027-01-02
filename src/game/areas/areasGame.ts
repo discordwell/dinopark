@@ -1998,6 +1998,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (kind === 'lost') lostDoes(what, Number(of))
     },
     leads(letter) {
+      // So many guests by a day: to where they are counted. Pressed a second time the letter had done nothing (tools/areas/asRead.ts, 2027-01-02).
+      if (letter.startsWith('ask:')) return hud.toBook('guests')
       const [kind, of] = letter.split(':') as [string, string | undefined], his = kind === 'own' ? ownBy(letter, r.isle) : null
       if (his) { own.comes(his, clock); ownGoes() }
       else if (kind === 'eggs') { const at = eggsOf(r.isle, letter); if (at) toEggs(at) }
