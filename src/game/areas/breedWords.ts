@@ -146,14 +146,15 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: Named
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has some ${COPY_NAME[m.copy]}` : does(species, m.copy, 1)
-    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The lab' : 'A breeding zone’s lab'} can make one that ${is}.`
+    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `From an egg ${lab ? 'the lab' : 'a breeding zone’s lab'} can make one that ${is}.`
       : m.from === 'sent' ? `For sale next month: a ${kind} that ${is}.`
       : m.from === 'kind' ? `Let the dealer find a ${kind} that ${is}.` : `For ${copySays(species, m.copy, 2)}: ${lends(m, named)}`
   }
   const only = (now: string, wants = ''): ReturnType<typeof stepSays> => ({ wants, now, then: [] })
   switch (s.kind) {
     case 'here': return only(`${named(s.who)} matches your design.`)
-    case 'two': return only(`Needs a pair: buy a ${kind}.`)
+    // What the laboratory adds is said after it: it wants an egg of the two.
+    case 'two': return { ...only(s.have ? `${named(s.have)} needs a mate: buy a ${kind}.` : `Needs a pair: buy a ${kind}.`), then: s.besides ? [lacks(s.besides)] : [] }
     case 'missing': return only('', lacks(s.what))
     case 'pair': {
       // What has to be so first is said first (55 of the strangers' pictures, 2026-12-29).
@@ -203,6 +204,8 @@ export const SALE_SAYS = {
   step: (it = false): string => (it ? 'Matches your design' : 'Partly matches your design'),
 } as const
 
+/** Of a kind that lays only where there is land enough (hatchery.ts roomLacks). */
+export const BREEDS_IN = (plots: number): string => `breeding needs a zone of ${plots} plots`
 /** Under the next step, what it wants of him now: where the two stand to each other. */
 export const WAY_SAYS = {
   laying: (when: string): string => `Eggs ${when}.`,

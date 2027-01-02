@@ -2512,7 +2512,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (hand?.takes && !(place?.best && goldOf(tool!))) return null
     // Beside its mate it is to breed: neither that it could live in a field nor the guests it brings is asked there.
     if (mate && tool && place?.makes && area) return ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), place, null)
-    return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), onPlace ? { ...place, best: onPlace.at, makes: null } : place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === handOn ? null : inWords(areaName(r.isle, to.area))))(rangeFor(tool)), askedRoom(tool), ((w) => w && { name: w.pen.name, guards: tool.kind === 'building' && tool.what === 'station' })(whomOf(tool))) : null
+    return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), onPlace ? { ...place, best: onPlace.at, makes: null } : place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen) ? p.part.pen : null, ((to) => to && SAY.runsOn(to.area === handOn ? null : inWords(areaName(r.isle, to.area))))(rangeFor(tool)), askedRoom(tool), ((w) => w && { name: w.pen.name, guards: tool.kind === 'building' && tool.what === 'station' })(whomOf(tool))) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */
   const askedRoom = (t: Tool): Parameters<typeof ROOM_SAYS>[7] => {

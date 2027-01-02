@@ -22,6 +22,9 @@ import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
 import { isSolid, linesHere, type FbPen } from '../../core/frontback/park.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { roomLacks } from '../../core/areas/hatchery.ts'
+import { BREEDS_IN } from './breedWords.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
@@ -220,12 +223,14 @@ const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
 /** Less than is written as a tenth is said in thousands: "+$0.0M a month" would be no reason to sell anything. */
 export const LOSES = (netM: number): string => `: ${Math.abs(netM) < 0.05 ? `${netM < 0 ? '-' : '+'}${small(Math.abs(netM))}` : moneyDelta(netM)} a month`
+/** No ground for a second one that it would breed with: beside the hand, and where a design names two that nothing brings together. */
+export const NO_MATE = 'No room for a mate.'
 export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
- * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.
+ * `mates`: its kind, where he breeds that, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.
  */
-export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: { readonly name: string; /** What it is for: guards that are there sooner, and no food. */ readonly guards: boolean } | null = null): RoomSays => {
+export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates: SpeciesId | null = null, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: { readonly name: string; /** What it is for: guards that are there sooner, and no food. */ readonly guards: boolean } | null = null): RoomSays => {
   const nothing = asked && `No place here suits ${low(asked.from)}.`
   if (asked?.none) {
     if (f.both) return { text: `${capped(inWords(called(f.both)))} has room for both ${it} and ${asked.other}.`, button: null, good: false }
@@ -233,7 +238,7 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
     return { ...rest, text: rest.good ? nothing! : `${nothing} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && (needs !== null || whom !== null) && best.way.fed === 0, { netM = 0 } = best?.way.tried ?? {}, poor = netM <= -COSTS_M
-  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? 'No room for a mate.' : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
+  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? ((plots) => (plots === null ? NO_MATE : `${capped(BREEDS_IN(plots))}.`))(roomLacks(area, mates)) : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
   if (makes) {
     const m = money(makes.priceM), nobody = needs !== null && Math.round(makes.brings) < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.

@@ -24,7 +24,7 @@ import { HATCHES, cap } from './broodWords.ts'
 import { EGG } from './broodUi.ts'
 import { HOW_SAYS, dealer, howHtml, leading, recipe, type HowNow } from './howTo.ts'
 import { SAY_NURSE } from './nurseUi.ts'
-import { COPY_NAME, ONLY_SO, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, FIGURE_IS, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ONLY_SO, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WAY_SAYS, WHOM_SAYS, WISH_SAYS, askedSays, copySays, FIGURE_IS, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
@@ -194,7 +194,7 @@ const pairSays = (species: SpeciesId, t: Trait, p: Pair): string => {
 /** What a nudged clutch shows: fully where both parents have the copy to give, else a little. */
 const nudgeSays = (a: Owned, b: Owned, [t, c]: Asked): string => (t === 'coat' ? `some ${COPY_NAME[c]}` : copySays(a.species, c, [a, b].every((o) => copiesOf(o.genes, t).includes(c)) ? 2 : 1))
 /** Two animals side by side: who they are, and of each trait the four equal chances of an egg. */
-export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owned; readonly now: boolean }[], met: readonly Trait[], want: Want | null, picture: Picture, paired: boolean, lab: { readonly nudge: Asked | null; readonly may: readonly Asked[]; readonly priceM: number; readonly affordable: boolean } | null, rest = ''): string {
+export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owned; readonly now: boolean }[], met: readonly Trait[], want: Want | null, picture: Picture, paired: boolean, lab: { readonly nudge: Asked | null; readonly may: readonly Asked[]; readonly priceM: number; readonly affordable: boolean } | null, rest = '', no: string | null = null): string {
   // Its name leads to it, as in the family: from the list this page is one press, and the animal the next.
   const one = (o: Owned): string => `<div class="one">${img(picture(o.species, o.genes, o.coat ?? null))}<button data-b="fly" data-at='${JSON.stringify(o.at)}' title="Go to ${esc(o.name)}">${esc(o.name)}</button>${bornHtml(o.species, o.genes, met, want, null)}</div>`
   const rows = TRAITS.filter((t) => met.includes(t) && [...copiesOf(givesOf(a), t), ...copiesOf(givesOf(b), t)].some((c) => c !== null))
@@ -203,7 +203,7 @@ export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owne
     (mates.length > 1 ? `<div class="mates"><span class="dim" style="align-self:center;font-weight:600">${esc(a.name)} can pair with:</span>${mates.map((m) => `<button data-b="mate" data-id="${m.o.at.kind === 'pen' ? m.o.at.pen : ''}" class="${m.o === b ? 'on' : ''}">${esc(m.o.name)}${m.now ? ' &#9829;' : ''} ${nearHtml(towards(want, m.o.species, m.o.genes))}</button>`).join('')}</div>` : '') +
     `<div class="two">${one(a)}${one(b)}</div>` +
     `<table><tr><td style="border:0"></td><td class="dim" style="border:0">Each egg gets one at random</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${eggsMay(givesOf(a), givesOf(b), t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : unpaid(lab.priceM)} title="The lab does it once">${want?.species === a.species && copiesOf(want.genes, w[0]).includes(w[1]) ? '<b class="toward"><i class="f"></i></b> ' : ''}${esc(nextEggs(nudgeSays(a, b, w)))}: ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Nothing special to pass on.</td></tr>'}</table>` +
-    `<div class="go">${paired ? `<span class="good">Already a pair.</span>${rest}` : `<button class="on" data-b="pairUp">Pair them</button><span class="dim">Ends any other pairing.</span>`}</div>`
+    `<div class="go">${paired ? `<span class="good">Already a pair.</span>${rest}` : no !== null ? `<span class="bad">${esc(no)}</span>` : `<button class="on" data-b="pairUp">${WAY_SAYS.together}</button><span class="dim">Ends any other pairing.</span>`}</div>`
 }
 
 /** What is missing before anything else can be done, and is of its kind by nature: the dealer looks for one. */
@@ -216,8 +216,8 @@ const askButton = (species: SpeciesId, s: Step | null, cashM: number): string =>
 }
 /** Traits that have two lines under them: the color of the body and of the back, and what only the lab can add, which wants its sample first. */
 const TWO_LINES: ReadonlySet<Trait> = new Set(['coat', 'marking', 'crown'])
-/** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
-export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, now: HowNow, had: readonly HadBy[], days = '', nest = '', way = ''): string {
+/** The page of the animal he wants: click its traits and it is drawn as it would be. `may`: what one of the kind can have; `hall`: the laboratory is ours. */
+export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, may: (what: Asked) => boolean, now: HowNow, had: readonly HadBy[], days = '', nest = '', way = ''): string {
   const { species, genes } = d, lead = leading()
   /** What it is for, or once he has chosen it how it is had: in a room that is there before he chooses, so that nothing on the page moves when he does. Two of three clicks had missed (2026-12-29). */
   const under = (t: Trait): string => `<div class="under${TWO_LINES.has(t) ? ' two' : ''}">${howHtml(species, t, had, now) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')}</div>`
@@ -231,7 +231,7 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
       const tins = (side: 0 | 1): string => `<span class="dim" style="font-weight:600;font-size:12px;width:34px">${side ? 'back' : 'body'}</span><button class="tin no${p && p[side] === null ? ' on' : ''}" data-b="tin" data-side="${side}" data-v="" title="Natural color"></button>${COPIES.coat.map((c) => `<button class="tin${p?.[side] === c ? ' on' : ''}" data-b="tin" data-side="${side}" data-v="${c}" style="background:${coatInk[c as Coat]}" title="${COPY_NAME[c]}"></button>`).join('')}`
       return `<div class="row"><b>${TRAIT_NAME[t]}</b><div><div class="opts">${tins(0)}</div><div class="opts" style="margin-top:5px">${tins(1)}<button data-b="any" data-t="coat"${p ? '' : ' style="visibility:hidden"'}>any</button></div></div>${under(t)}</div>`
     }
-    const all = (COPIES[t] as readonly Copy[]).filter((c) => lab || ofItsKind(species, t).includes(c))
+    const all = (COPIES[t] as readonly Copy[]).filter((c) => may([t, c]) || copiesOf(genes, t).includes(c))
     if (!all.length) return ''
     return `<div class="row"><b>${t === 'crown' ? cap(COPY_NAME[OWN_CROWN[species]]) : TRAIT_NAME[t]}</b><div class="opts"><button class="${genes[t] ? '' : 'on'}" data-b="any" data-t="${t}">any</button>${all.map((c) => { const s = shown(genes, t).find((x) => x.copy === c); return button(t, c, s?.n ?? 0) }).join('')}</div>${under(t)}</div>`
   }

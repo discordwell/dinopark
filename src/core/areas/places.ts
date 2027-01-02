@@ -17,6 +17,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
+import { huntersOf, roomLacks } from './hatchery.ts'
 import { loudCells, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { WHOM, canLeave, savedBy, savedNear, worksOut } from './soonOn.ts'
@@ -137,14 +138,20 @@ const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => {
 const A_FAULT = 4
 /** Which of two there is less to say against, before it is asked what they are good for: below nothing for the first. */
 const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Number(b.way.idle === true) || (a.way.faults ?? 0) - (b.way.faults ?? 0)
-/** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
+/**
+ * Whether one that stands there with nobody of its kind in sight has room for one to breed with: a pen as large, fed, that the two see each other from and nothing that hunts sees: 1; 2 where it has its mate already, 0 where there is no such
+ * ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) And 0 where a hunter looks on or the zone is too small for its kind to lay in: "Room for a mate." stood over a
+ * zone of two plots, and a triceratops wants three (2027-01-02).
+ */
 function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
   const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
   if (!me || !pen || me.mate !== null || !('pen' in hand.part)) return 2
-  const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part
+  if (me.hunter !== null || roomLacks(after.area, hand.part.pen) !== null) return 0
+  const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part, hunters = huntersOf(after.area).filter((h) => h.species !== species)
   return Number(TURNS.some((turn) => fitCorners(after.area, hand.part, turn).some((corner) => {
     if (cheb(corner, pen.corner) > HATCHERY.sight + side) return false
-    return within(foodSteps(site, corner, side, turn, hand.way ?? 'back'), species) && sees(shut, cells, squareCells(corner, side)!)
+    const theirs = squareCells(corner, side)!
+    return within(foodSteps(site, corner, side, turn, hand.way ?? 'back'), species) && sees(shut, cells, theirs) && !hunters.some((h) => sees(shut, h.cells, theirs))
   })))
 }
 /** Whether a place will do: for an animal, that it is fed there; for a yard he builds for somebody, that this one is. */

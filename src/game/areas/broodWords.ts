@@ -3,6 +3,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
 import { USE } from '../../core/data/squares.ts'
+import { BREEDS_IN } from './breedWords.ts'
 import { isHunter, roomLacks, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Clutch } from '../../core/areas/state.ts'
@@ -36,7 +37,7 @@ const SAVED = (first: SpeciesId): string => `The last incubator is kept for a ${
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
 const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
 /** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
-const SMALL = (a: AreaReading, species: SpeciesId): string => `they need a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} plots`
+const SMALL = (a: AreaReading, species: SpeciesId): string => BREEDS_IN(roomLacks(a.area, species) ?? USE.hatchery.least)
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
 /** Of one that hunts, where the babies see it; and of a pair one that hunts sees. */
