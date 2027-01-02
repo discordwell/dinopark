@@ -86,6 +86,8 @@ async function ask(game: string, file: string | null, part: string, n: number): 
       // Where the view goes there first, the card opens as it has come.
       for (let i = 0; i < 4 && (deed = await judge()) !== ''; i++) { await page.waitForTimeout(120); await step(0.4) }
       if (said.key.includes('action=co-home') && !deed) deed = await finished(was)
+      // The handbook is fetched as it is first asked for, and would come up over the next way.
+      if (said.key.includes('article=')) await page.waitForTimeout(400)
       if (deed) row('deed', deed)
       else if (said.where === 'sign' && there === null && !/Build here|Best place/i.test(said.words)) row('moved', astray)
       lap(); await clear(); lap(); await set(); lap()
