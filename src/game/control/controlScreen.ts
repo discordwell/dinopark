@@ -404,7 +404,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     answered = null
     if (rising() && ev.button === 0) {
       const button = buttons.find((el) => may.some((q) => isOn(el, q)))
-      if (button) { answered = button; presses(button); return }
+      // The page cannot say yet that the pointer is on it (`onMove`), and its first step there is no coming back to it.
+      if (button) { clearRing.over(button === bar.clear); answered = button; presses(button); return }
     }
     const card = rising() ? cardAt(p) : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {

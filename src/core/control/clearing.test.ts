@@ -4,6 +4,7 @@ import { ticks } from '../data/control.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { caseOf } from './cases.ts'
+import { copyOf } from './ahead.ts'
 import { asCaught, clearNow } from './clearing.ts'
 import { ringOf } from './crowd.ts'
 import { giveOrder, startEscape, stepEscape, takes } from './escape.ts'
@@ -55,4 +56,31 @@ describe('the button that clears', () => {
     expect(caught).toBeGreaterThan(50)
     expect(left).toBeGreaterThan(50)
   }, 60_000)
+
+  // One that had had somebody since his last order, and a second one the guards went for by themselves, were never as good as caught: what is said was worked out at the order, and it was held against then (2027-01-02).
+  it('says so whenever it is asked, and not only as it was worked out at his last order', () => {
+    let since = 0, second = 0
+    for (const park of PARKS) for (const kind of ['hunter', 'pair'] as const) for (const seed of [1, 2, 3]) {
+      const c = caseOf(park, kind, seed)
+      if (!c) continue
+      const e = startEscape(park, c)
+      for (let i = 0; i < ticks(8); i++) stepEscape(e)
+      const u = e.units.find((x) => x.kind === 'team')!
+      giveOrder(e, { kind: 'send', unit: u.id, aim: { beast: 0 } })
+      const had = e.beasts.map((b) => b.had)
+      for (; !e.over; stepEscape(e)) {
+        if (e.tick % 5 !== 0) continue
+        const fresh = copyOf(e)
+        for (const b of e.beasts.filter(loose)) {
+          if (!e.units.some((x) => x.aim !== null && 'beast' in x.aim && x.aim.beast === b.id)) continue
+          const is = asCaught(fresh, fresh.beasts[b.id]!)
+          expect(asCaught(e, b), `${kind} ${seed}, ${b.name} at ${e.tick}`).toBe(is)
+          if (is && b.had > had[b.id]!) since++
+          if (is && b.id > 0) second++
+        }
+      }
+    }
+    expect(since).toBeGreaterThan(5)
+    expect(second).toBeGreaterThan(5)
+  }, 90_000)
 })
