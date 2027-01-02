@@ -204,11 +204,25 @@ low, ran only as she came or shot at her was at the gate in 21 to 86 seconds, al
 node tools/play/nights.ts play before.txt --islands=1-96 --keepers=tunnel --jobs=8      # `sneak` on each, a row a night; any other flag goes to ways.ts (--arch=open)
 node tools/play/nights.ts compare before.txt after.txt                                   # night by night: out, hurts, minutes, and where and by whom the hurts fell
 node tools/play/nights.ts play shoots.txt --islands=1-12 --keepers=tunnel --way=shoot     # another of the seven ways; `unloaded`: minutes with no live round in either gun, `leftLying`: loose rounds he went by
+node tools/play/nights.ts play both.txt --islands=1263-1274 --builders=sensible,rich --way=sneak,clever,shoot,turns   # each island as both builders have it, by four players
+node tools/play/nights.ts zones before.txt after.txt                                     # by the zones in the order he comes to them: shots, bites, men, deaths, minutes, rounds left, and in how many nothing came near him
 node tools/play/tunnelNight.ts out.json --seed=4 [--from=mouth --mouth=0]                    # a night with many tunnels to play by hand, from its beginning or from an arch
 ```
 
 What a change does to the hurts and the minutes: the same islands before it and after it. The same number is always the same island, so rows of two checkouts can be compared. Eight nights take four minutes on eight cores, 96 some 45. The error
 of 96 is 0.2 to 0.25 hurts of some 3 a night: a tenth more shows only just.
+
+## What is written for the night and never comes
+
+```sh
+ISLES=/tmp/isles node tools/play/neverComes.ts --islands=1263-1265                     # three nights from the control room to the morning, three lists; some minutes
+ISLES=/tmp/isles node tools/play/neverComes.ts --islands=1263-1274 --keep=rows.txt      # twelve, and kept; `--read=rows.txt --all` says them again, with how often each thing came
+node tools/play/writtenFor.ts event                                                     # one of the lists, name by name
+```
+
+His men were in no night for six days, and no test said so: the tests put them in by hand. This plays whole nights by the real rules and counts everything they can tell, sound, say, do and show as it comes. The lists are read out of the
+contracts and the data (`writtenFor.ts`), so nobody has to put a new thing on them. What never came stands under its reason (`neverWhy.ts`): it waits for something rare, it is another night's, or nobody has said why. The last is the one to
+look at. It goes with a release as advice: three islands say what has gone altogether, twelve what is seldom. What a laid night must have on each leg is asked by a test as well (`src/core/journey/laidInANight.test.ts`).
 
 ## The night by somebody who has never seen it
 

@@ -2009,6 +2009,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (kind === 'party') uiDoes.act('party', {} as DOMStringMap)
     },
     busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || threatens.isOpen() || ending.isOpen() || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
+    asks: () => own.asked(clock),
     clears() {
       landAside()
       inspect = asked = null

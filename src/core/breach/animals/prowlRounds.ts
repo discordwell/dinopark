@@ -12,12 +12,13 @@ import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import type { GivenRound, Habit, PairMind, ProwlLevel, ProwlPlace, ProwlRound } from '../../../contract/prowl.ts'
 import type { ParkState } from '../../../contract/park.ts'
 import { HEIGHTS } from '../../data/ground.ts'
+import { LEG_GATE } from '../../data/journey.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { PEN_WAYS } from '../../data/room.ts'
 import { SITE } from '../../data/scale.ts'
 import { cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { shapeBounds } from '../../geom/shapes.ts'
-import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait, type Way } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
@@ -443,7 +444,9 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   }
   // R369: where one pair walks a place it is empty for a minute at a time, and where none fits its doors, all night (a player of dilophosaurs alone: his barns and his
   // nest houses). Such a round is walked outside the walls it was laid in, by the nearest pair that has none, which looks in where the others would have stood.
-  const start: Spot = { ...door, y: groundAt(level, door) }
+  // In an area he comes to by road that is a few steps inside its gate, and not the middle of the square that has the gate: that lay behind the wall the gate stands in as often as not, and 81 of 517 pairs on 24 islands ate and slept in the
+  // walled yard, where neither he nor they got to the other (newcomers B and C, 2027-01-02; from 2026-12-27, when the gate had its wall).
+  const gate = level.byRoad === true ? level.way?.town.gate : undefined, comesIn = gate === undefined ? door : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), start: Spot = { ...comesIn, y: groundAt(level, comesIn) }
   // What each size gets to from there, the big one's only where there is a big one: a flood of the whole site.
   const floods = new Map<'small' | 'big', Uint8Array>()
   const from = (fit: 'small' | 'big'): Uint8Array => {

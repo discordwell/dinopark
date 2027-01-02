@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Rect } from '../builder/boxPlace.ts'
 import { BAR_CSS, BAR_HIGH, NARROW, NEWS_HIGH, WINDOW } from './style.ts'
-import { STANDS_OUT, WINDOW_CSS, besideIt, createHold } from './window.ts'
+import { createOwnMoment } from '../areas/hisOwn.ts'
+import { STANDS_OUT, WINDOW_CSS, besideIt, createHeldBack, createHold } from './window.ts'
 
 // The alarm lay over an animal's Move and Sell in a small window: the rule for it stood in the sheet that comes first, and lost to the plain one (2026-12-29).
 it('keeps a window\'s foot clear of the news where that lies on the bar: the last word on it, in the order the sheets are laid', () => {
@@ -32,6 +33,26 @@ it('keeps the head of a window that stands on the bar where it is while the poin
   // It never reaches over the bar, however much it says then.
   expect(hold.at({ x: 780, y: 350 }, high(460, 340), FOOT)).toBe(280)
   expect(hold.at({ x: 100, y: 100 }, high(220, 340), FOOT)).toBeNull()
+})
+
+// Newcomers B, C and D of 2027-01-02: the morning is quiet for ten seconds, and a press on the letters in them was a dark button and no window.
+it('holds a window back while the morning is quiet, and not from whoever presses for it: with his press the quiet is over', () => {
+  const own = createOwnMoment(), held = createHeldBack()
+  own.quiet(10)
+  held.page(own.hushes(0.3))
+  expect([held.holds(), own.hushes(0.3)]).toEqual([true, true])
+  held.asks()
+  own.asked(0.3)
+  expect([held.holds(), own.hushes(0.3)]).toEqual([false, false])
+  // While something of his own has the page, what stood open waits; what he presses for then does not; and the next time it waits again.
+  for (const _ of [1, 2]) {
+    held.page(false)
+    held.page(true)
+    expect(held.holds()).toBe(true)
+    held.asks()
+    held.page(true)
+    expect(held.holds()).toBe(false)
+  }
 })
 
 describe('where a window opens', () => {

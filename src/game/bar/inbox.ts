@@ -56,8 +56,10 @@ export interface Inbox {
   post(p: Plain, opened?: () => void): void
   /** Opened, or shut again. */
   press(key: string): void
-  /** The window is open or not: what is seen in it is no longer new once it is shut again. */
+  /** The window is open or not: what was before his eyes in it (`sees`) is no longer new once it is shut again. */
   looks(on: boolean): void
+  /** These lie before his eyes now. */
+  sees(keys: readonly string[]): void
   unread(): number
   /** The unread first, then the newest; in the order it had as the window was opened, for as long as he looks: a letter pressed stays under his hand, and what comes meanwhile lies on top. What is agreed is always the last. */
   list(): readonly Lying[]
@@ -93,6 +95,8 @@ export function createInbox(kept: string | null = null, keep: (text: string) => 
   interface Row { letter: Letter; readonly stands: boolean; readonly nth: number; fresh: boolean; readMonth: number | null; opened: (() => void) | undefined }
   const rows = new Map<string, Row>(), was = openKept(kept), seenThen = new Set(was?.seen)
   let nth = 0, now = 0, news = 0, open: string | null = null, first = true, looked: readonly string[] | null = null
+  /** What has lain before his eyes since the window was opened. Three newcomers of 2027-01-02 pressed the letters while the morning held the window back, pressed again, and all of them counted as read. */
+  const before = new Set<string>()
   const sorted = (): Row[] => [...rows.values()].sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.nth - a.nth)
   const seen = (r: Row): void => { if (r.fresh) { r.fresh = false; r.readMonth = now } }
   const written = (images: boolean): string => JSON.stringify({
@@ -136,13 +140,14 @@ export function createInbox(kept: string | null = null, keep: (text: string) => 
       keeps()
     },
     looks(on) {
-      if (on) { looked = sorted().map((r) => r.letter.key); return }
+      if (on) { looked = sorted().map((r) => r.letter.key); before.clear(); return }
       looked = null
       open = null
       // One that has more to it than its line stays new until it is opened.
-      for (const r of rows.values()) if (r.stands || (!r.letter.text?.length && !r.letter.image)) seen(r)
+      for (const r of rows.values()) if (before.has(r.letter.key) && (r.stands || (!r.letter.text?.length && !r.letter.image))) seen(r)
       keeps()
     },
+    sees(these) { for (const key of these) before.add(key) },
     unread: () => [...rows.values()].filter((r) => r.fresh).length,
     list: () => (looked ? sorted().sort((a, b) => looked!.indexOf(a.letter.key) - looked!.indexOf(b.letter.key)) : sorted()).sort((a, b) => Number(a.letter.agreed === true) - Number(b.letter.agreed === true)).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
     came() { const n = news; news = 0; return n },

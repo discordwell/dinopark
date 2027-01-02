@@ -34,6 +34,8 @@ export const HAPPENS = {
   first: 27,
   every: 58,
   end: 12,
+  /** In his own tunnels (breach/hisWays.ts): the first so far before him as he comes into a straight stretch, for none appears where he looks; what of it hangs on a wall or stands by one. */
+  his: { first: 24, walls: ['steam', 'speaker', 'phone', 'knock'] as readonly Happens[] },
   /** How near he has to come for it, along the tunnel, and how long it goes on. */
   near: { stands: 5, over: 6, paces: 3, scurry: 3, dark: 4, knock: 6, steam: 7, speaker: 9, cart: 19, phone: 22, goes: 4 },
   over: { over: 7, paces: 14, scurry: 9, dark: 7.4, knock: 9, steam: 9, speaker: 6.5, cart: 3.6, phone: 60, goes: 17.5 },

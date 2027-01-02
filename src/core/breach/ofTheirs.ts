@@ -74,7 +74,7 @@ function seen(level: BreachLevel, b: BreachState, l: LovedPen, metres: number, d
 function calling(level: BreachLevel, b: BreachState, events: readonly GameEvent[], near: number | undefined): readonly Pick<LovedPen, 'species' | 'carer'>[] {
   const kept = level.kept ?? [], pens = pensOfPacks(level), called = new Map<PenId, boolean>()
   for (const e of events) {
-    if ((e.kind === 'bigOneCalls' || e.kind === 'headlineCall') && level.bigOne !== undefined && distance(e.from, b.player.at) <= T.calls) called.set(level.bigOne.pen, true)
+    if (e.kind === 'bigOneCalls' && level.bigOne !== undefined && distance(e.from, b.player.at) <= T.calls) called.set(level.bigOne.pen, true)
     if (e.kind !== 'prowl' || (e.what !== 'givesUp' && e.what !== 'calls' && e.what !== 'contact')) continue
     const pen = pens.get(e.pack), far = distance(e.at, b.player.at)
     if (pen != null && far <= (e.what === 'contact' ? T.touch : T.calls)) called.set(pen, called.get(pen) === true || e.what !== 'contact')

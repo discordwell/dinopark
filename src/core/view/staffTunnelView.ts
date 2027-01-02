@@ -12,17 +12,18 @@ import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
 import { v3 } from './parkPlan.ts'
 import { holesIn } from '../breach/holes.ts'
 import { lampLight } from './holeView.ts'
+import { hisLampOut } from './belowView.ts'
 
 /** Whether he is in one: under a roof, and where no rain falls. */
 export const inTunnel = (level: BreachLevel, b: Pick<BreachState, 'player'>): boolean => inATunnel(level, b.player)
 
 /** So many burn about him, the nearest: from inside those of the next squares, from above what shines out at an arch or up through a grate. */
 const LIT = { inside: 6, above: 3, metres: 80 } as const
-export function tunnelLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
+export function tunnelLamps(level: BreachLevel, b: BreachState): LampView[] {
   const dug = level.land?.below
   if (dug === undefined || b.player.underground !== null) return []
   const inside = inTunnel(level, b), you = b.player.at, burns = lampLight(level, b)
-  const at = lampsBelow(dug).map(({ cell, at: p, y, joint }, id) => ({ id, cell, joint, x: p.x, z: p.z, y: y - 0.2 })).filter((p) => distance(p, you) < LIT.metres && burns(p.id) > 0 && (inside || (p.joint !== true && (dug.mouths.some((m) => m.cell === p.cell) || dug.grates.some((g) => g.cell === p.cell)))))
+  const at = lampsBelow(dug).map(({ cell, at: p, y, joint }, id) => ({ id, cell, joint, x: p.x, z: p.z, y: y - 0.2 })).filter((p) => distance(p, you) < LIT.metres && burns(p.id) > 0 && !(inside && hisLampOut(level, b, p)) && (inside || (p.joint !== true && (dug.mouths.some((m) => m.cell === p.cell) || dug.grates.some((g) => g.cell === p.cell)))))
   return at.sort((p, q) => distance(p, you) - distance(q, you) || p.id - q.id).slice(0, inside ? LIT.inside : LIT.above)
     .map((p) => ({ key: `lamp:below:${p.id}`, at: v3(p.x, 0, p.z), lightY: p.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower * burns(p.id) }, cut: true as const }))
 }

@@ -5,6 +5,7 @@
  * prowling is never a pulse. An animal that is growling, coming in your frame, following at its distance or stunned has
  * its own sound, and does not prowl.
  */
+import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { EARS, PROWL } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { between } from './synth.ts'
@@ -23,6 +24,10 @@ export function prowling(a: HeardAnimal, player: Vec2, growling: ReadonlySet<str
   if (a.coming !== undefined || a.following || a.stunned !== undefined || a.fleeing || growling.has(a.key)) return false
   return Math.hypot(a.at.x - player.x, a.at.z - player.z) <= EARS.nearMetres
 }
+
+const TEETH: ReadonlySet<string> = new Set(HUNTER_SIGHT.hunters)
+/** As what one that prowls is heard: a hunter's low rasp and a claw, or what eats plants, blowing through its nose. */
+export const prowlsAs = (kind: HeardAnimal['kind']): 'animal.prowl' | 'animal.snort' => (TEETH.has(kind) ? 'animal.prowl' : 'animal.snort')
 
 export function createProwl(rng: () => number): Prowl {
   const last = new Map<string, number>()
@@ -44,7 +49,7 @@ export function createProwl(rng: () => number): Prowl {
         while (t < until) {
           if (t >= now) out.push({ animal: a, t })
           last.set(key, t)
-          t += between(rng, PROWL.everySeconds)
+          t += between(rng, prowlsAs(a.kind) === 'animal.prowl' ? PROWL.everySeconds : PROWL.blows.everySeconds)
         }
         next.set(key, t)
       }

@@ -260,7 +260,12 @@ function breathOut(s: Strike, v: { readonly breathHz: readonly [number, number];
   swell(oe.gain, s.t, v.throat, seconds * inShare, seconds, seconds * 0.4)
   o.connect(filter(s.ctx, 'lowpass', v.throatHz * 4)).connect(tremolo(s, 21, 0.8, seconds)).connect(oe).connect(s.out)
 }
-const sleeping = (s: Strike): void => breathOut(s, C.sleep, C.sleep.seconds, 0.45)
+/** A young one's (a cue's `cents`) is as much higher as it is smaller, and shorter: under the coat lay a grown one by the ear (newcomer B, 2027-01-02). */
+const sleeping = (s: Strike): void => {
+  // Its throat is bent by the strike itself, as every voice is.
+  const up = 2 ** ((s.cents ?? 0) / 1200), [from, to] = C.sleep.breathHz
+  breathOut(s, { ...C.sleep, breathHz: [from * up, to * up] }, C.sleep.seconds / up, 0.45)
+}
 const sigh = (s: Strike): void => {
   breathOut(s, C.sigh, C.sigh.seconds, 0.15)
   burst(later(s, C.sigh.shiftAt), C.sigh.shiftHz, 1.5, 0.35, C.sigh.shift, 0.05)

@@ -375,6 +375,8 @@ export interface RoomsNight {
   readonly plates?: readonly number[]
   /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
+  /** The same of his own tunnels (breach/hisWays.ts), `way` being one of their straight stretches: those he has come into. Absent: he was in none yet; what he has met is in `below`. */
+  readonly his?: { readonly things: readonly TunnelThing[]; readonly been: readonly number[] }
   /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */
   readonly trolleys?: readonly TrolleyNight[]
   /** R435: her dinner. Absent: he has not touched it. */

@@ -128,7 +128,7 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
     events.push({ kind: 'eaten', member: out.man, at: out.mark })
     if (out.man !== null && b.grabSeen === undefined) grabSeen = { grabSeen: inTheFrame(level, player, out.mark) }
   }
-  const asks = crossed(was.has + O.sniffs) ? detailAtDoor(level, b.waiting).withYou[0] : undefined
+  const asks = crossed(was.has + O.sniffs) ? detailAtDoor(level, b).withYou[0] : undefined
   if (asks !== undefined && out.man !== null) events.push({ kind: 'deskAsks', member: out.man, asks, at: out.mark })
 
   // ---- over: the guard post

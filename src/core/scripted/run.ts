@@ -149,16 +149,12 @@ function describe(state: GameState, event: GameEvent): string | null {
       return `keepers caught pen ${event.pen}`
     case 'rollCall':
       return `roll call: ${event.lines.join(' / ')}`
-    case 'relayOn':
-      return `relay ${event.relay} on${where()}`
     case 'hit':
       return `hit by ${event.by} (${event.hit.cause.kind}) taken by ${event.hit.takenBy}${event.hit.died ? ', died' : ', lived'}${where()}`
     case 'reloaded':
       return `reloaded at ${event.at === 'door' ? 'the door' : `(${cellX(event.at)}, ${cellY(event.at)})`}`
     case 'memberJoined':
       return `member ${event.member} joined at (${cellX(event.station)}, ${cellY(event.station)})`
-    case 'headlineCall':
-      return `the call${where()}`
     case 'strikeStart':
       return `strike${where()}`
     case 'strikeEnd':
@@ -302,7 +298,7 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     // R89: the longest walk with nothing alive seen or heard, and the walks of over a minute.
     if (state.act === 'breach' && state.breach.opening === null && state.breach.phase === 'crossing') {
       const b = state.breach
-      const heard = next.events.some((e) => e.kind === 'headlineCall' || e.kind === 'strikeStart' || (e.kind === 'attention' && e.state !== 'ignoring'))
+      const heard = next.events.some((e) => e.kind === 'strikeStart' || (e.kind === 'attention' && e.state !== 'ignoring'))
       if (heard || (b.tick % TICK_HZ === 0 && seesSomething(state))) {
         if (quiet > (counts.emptyLongestTick ?? 0)) counts.emptyLongestTick = quiet
         quiet = 0

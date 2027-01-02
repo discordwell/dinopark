@@ -51,6 +51,7 @@ import { keptIn, nearFirst } from './kept.ts'
 import { lovedIn } from './loved.ts'
 import { withUnasked } from '../breach/unaskedAt.ts'
 import { withHallPipe } from '../breach/knocker.ts'
+import { detailAtDoor } from '../breach/party.ts'
 import { withTreats } from '../breach/treats.ts'
 import { withWaySigns } from './waySigns.ts'
 import { yardIn } from './yard.ts'
@@ -147,6 +148,8 @@ export function layLeg(isle: Cuttable, j: Journey, bare = false): BreachAct {
   wayOutWhole(act.level)
   return act
 }
+/** Whom the night's cut took or left at home, as every later leg has it: the card at the end tells the truth of them (far-4: "The card says Okafor is alive. I had seen him gone in the first seconds"), and who is neither is with him or fell for him. */
+const takenBefore = ({ detail: { injured, culled, inRoom } }: BreachLevel): BreachLevel['detail'] => ({ injured, culled, inRoom, scattered: [] })
 /** An area cut for a night: whoever somebody rode away on is not at home in it (R434), and is not its headline. */
 const cutFor = (isle: Cuttable, id: HeartId, { rode }: Pick<Journey, 'rode'>): ReturnType<typeof cutArea> => cutArea(isle, id, false, rode?.area === id ? rode.pen : undefined)
 const withoutHis = (isle: Cuttable, id: HeartId): Cuttable => ({ ...isle, areas: isle.areas.map((a) => (a.id !== id ? a : { ...a, site: { ...withoutRides(a.site), decor: [] } })) })
@@ -162,7 +165,7 @@ function laid(whole: Cuttable, j: Journey, bare: boolean): BreachAct {
   if (cut === null) throw new Error(`the night has no ${leg.area}`)
   // Nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
-  const act: BreachAct = { ...cut.act, seed: first.act.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
+  const act: BreachAct = { ...cut.act, seed: first.act.seed, level: { ...level, detail: takenBefore(first.act.level), stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
   return { ...withOneNight({ ...act, level: thinned(worsened(riddenOff(awayFrom(act), j), act.park, how.late), how.late) }, { built: cut.park, how }), journey: j }
 }
 
@@ -287,9 +290,9 @@ export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
 
 /** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */
 export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
-  const { culled, injured } = night.level.detail, { breach: b } = night
-  // Whoever answers at the guard post is with him from there.
-  const withYou = b.withYou.length > 0 ? b.withYou : night.park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !b.dead.includes(m))
+  const { breach: b } = night
+  // Whoever answers at the guard post is with him from there: who the laying brings there, and nobody put in by hand.
+  const withYou = b.withYou.length > 0 ? b.withYou : detailAtDoor(night.level, b).withYou
   let act: BreachAct = { ...night, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', withYou } }
   for (let i = 0; i < n; i++) {
     const j = withHad(act, act.journey!), { leg } = j, at = act.breach.tick

@@ -52,6 +52,18 @@ export function createHold(): { at(pointer: Spot, box: Rect, foot: number): numb
     letGo() { had = null },
   }
 }
+/**
+ * Whether the page holds the bar's window back: while something else has it (his own animal, a ride of his own, the first seconds of the morning), what stood open is not drawn. But whoever presses for a window gets it at once
+ * (three newcomers' first press in the morning after was a dark button and nothing, 2027-01-02).
+ */
+export function createHeldBack(): { /** Each frame: something else has the page. */ page(taken: boolean): void; /** He has pressed for one himself. */ asks(): void; holds(): boolean } {
+  let taken = false, asked = false
+  return {
+    page(yes) { if (!yes) asked = false; taken = yes },
+    asks() { asked = true },
+    holds: () => taken && !asked,
+  }
+}
 export interface WindowPlace {
   /**
    * Each frame it is open. `key`: what it is about; another key is another window. `of`: the thing's box on the page, or null where only the click that opened it says where

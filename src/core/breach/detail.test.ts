@@ -62,7 +62,7 @@ describe('R108: you do not see the detail', () => {
       expect(r.act.breach.companion).toMatchObject({ seconds: 0, stage: 'quiet', breaks: 0 })
       expect(r.act.breach.withYou).toEqual([memberId(0)])
       expect(r.act.breach.attention.every((x) => x.by !== 'companion')).toBe(true)
-      expect(r.events.some((e) => e.kind === 'steppedIn' || e.kind === 'hit')).toBe(false)
+      expect(r.events.some((e) => e.kind === 'hit')).toBe(false)
     }
     // Twelve seconds once broke the clock and turned every animal within six cells.
     expect(stood.act.breach.attention.every((x) => x.state === 'ignoring')).toBe(true)
@@ -88,7 +88,6 @@ describe('R108: you do not see the detail', () => {
     const door = { x: corridorPoint(10, 10).x - 14, z: corridorPoint(10, 10).z }
     const at = closeAct({ actors: [], attention: [], player: { ...closeAct().breach.player, at: door } })
     const r = play(at, 0.5, () => ({ ...IDLE_INPUT, use: true }))
-    expect(r.events.some((e) => e.kind === 'memberWaits')).toBe(false)
     expect(r.act.breach.withYou).toEqual([memberId(0)])
   })
 
@@ -127,7 +126,6 @@ describe('05 rule 3: a man for a raptor', () => {
     expect(state.breach.player.inside).toBe(cell(10, 10))
     expect(events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
     expect(state.breach.withYou).toContain(memberId(2))
-    expect(events.some((e) => e.kind === 'saved')).toBe(false)
     expect(state.breach.save.at).toBe('door')
   })
 

@@ -11,9 +11,14 @@ import { PLAYER } from '../data/breach.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { KNOCKER } from '../data/unasked.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
+import { inATunnel } from './aloft.ts'
 import { hasDinner, leftAt } from './dinnerAt.ts'
+import { floorBelow } from '../land/place/below.ts'
+import { LAND } from '../data/land.ts'
+import { hisWays, wallBeside } from './hisWays.ts'
 import { fromDoor } from './roomDoors.ts'
 import { hallKind, wayOf, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
@@ -56,8 +61,61 @@ function decks(level: BreachLevel, room: ZoneRoom, { met, stood }: MetBelow, lai
   return { own: here || (own === 'over' ? planOf(room) === undefined : met.includes(own)) ? null : own, happens, stands }
 }
 
+/** Which of his own tunnels' straight stretches he is in, and how far along; null: none that is long enough. */
+function inHis(level: BreachLevel, b: Pick<BreachState, 'player'>): { readonly way: number; readonly metres: number } | null {
+  if (!inATunnel(level, b.player)) return null
+  let best: { way: number; metres: number; off: number } | null = null
+  hisWays(level).forEach((h, way) => { const [[a, c]] = tunnelLegs(h) as [readonly [Vec2, Vec2]], on = nearestOnSegment(b.player.at, a, c), off = distance(on, b.player.at); if (off < LAND.tunnel.half && (best === null || off < best.off - 1e-6)) best = { way, metres: distance(a, on), off } })
+  return best
+}
+/** What he comes to there: as in a hall's passage, but for what takes room in it (the barrow, what the keepers left along the way); and over these walks what is truly up there, so nothing else does. */
+function stepHis(level: BreachLevel, b: BreachState, areas: number, events: GameEvent[]): BreachState {
+  const rooms = b.rooms, room = level.rooms?.[0], here = inHis(level, b)
+  if (rooms === undefined || room?.hall === undefined || here === null) return b
+  const met0 = rooms.below ?? { met: [], stood: [], things: [] }, was = rooms.his ?? { things: [], been: [] }, h = hisWays(level)[here.way]!, H = HAPPENS.his
+  let { things } = was, { met } = met0
+  if (!was.been.includes(here.way)) {
+    const long = tunnelMetres(h), on = here.metres < long / 2, dealt = decks(level, room, met0, [...met0.things, ...things]), happens = dealt.happens.filter((w) => w !== 'cart'), more: TunnelThing[] = []
+    const last = room.silence === 'nobody' && rooms.zones[0]?.thrownAt !== undefined, far = (on ? long - here.metres : here.metres), at = (m: number): number => here.metres + (on ? m : -m)
+    if (last) { if (!met.includes('goes') && !things.some((t) => t.what === 'goes') && far >= HAPPENS.goes.least) more.push({ way: here.way, what: 'goes', metres: at(Math.max(HAPPENS.goes.from, far * HAPPENS.goes.share)), out: on }) }
+    else {
+      const mine: Happens[] = [...(dealt.own === null || dealt.own === 'over' ? [] : [dealt.own]), ...happens.slice(0, Math.max(0, Math.ceil((happens.length + things.length) / Math.max(1, areas)) - things.length))]
+      for (let m: number = H.first; m <= far - HAPPENS.end && mine.length > 0; m += HAPPENS.every) {
+        const what = mine[0]!, out = on
+        // What hangs on a wall, or stands by one, has a whole one there: to the side it is drawn on.
+        const place = !H.walls.includes(what) ? m : [0, 2, -2, 4, -4, 6, -6].map((d) => m + d).find((x) => x >= H.first - 4 && x <= far - HAPPENS.end && ((): boolean => { const q = alongTunnel(h, at(what === 'knock' ? x - KNOCKER.behind : x)), side = scale({ x: -q.dir.z, z: q.dir.x }, out ? 1 : -1); return wallBeside(level.land!.below!, q.at, what === 'knock' ? { x: -q.dir.z, z: q.dir.x } : scale(side, -1)) })())
+        if (place === undefined) continue
+        mine.shift()
+        more.push({ way: here.way, what, metres: at(place), out })
+      }
+    }
+    things = [...things, ...more]
+  }
+  things = things.map((t): TunnelThing => {
+    if (t.way !== here.way) return t
+    if (t.since === undefined) {
+      if (Math.abs(t.metres - here.metres) > HAPPENS.near[t.what]) return t
+      if (t.what !== 'stands') { events.push({ kind: 'tunnel', what: t.what, at: alongTunnel(h, t.metres).at }); if (!met.includes(t.what)) met = [...met, t.what] }
+      return { ...t, since: b.tick }
+    }
+    return t.what === 'phone' && t.over === undefined && Math.abs(t.metres - here.metres) > HAPPENS.answers && (b.tick - t.since) / TICK_HZ > HAPPENS.over.phone ? { ...t, over: b.tick } : t
+  })
+  const same = was.been.includes(here.way) && things.every((t, i) => t === was.things[i])
+  return same ? b : { ...b, rooms: { ...rooms, below: { ...met0, met }, his: { things, been: was.been.includes(here.way) ? was.been : [...was.been, here.way] } } }
+}
+
+/** A tunnel he is in, a hall's passage or a stretch of his own, what happens in it, and the height of its floor: undefined in a passage, which has its hall's. */
+export interface TunnelHere { readonly h: HallWay; readonly things: readonly (TunnelThing & { readonly for: number | null })[]; readonly metres: number; readonly floor: number | undefined }
+export function hisTunnelHere(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): TunnelHere | null {
+  if (b.player.underground !== null || b.rooms?.his === undefined) return null
+  const here = inHis(level, b)
+  if (here === null) return null
+  return { h: hisWays(level)[here.way]!, things: withSeconds(b, b.rooms.his.things, here.way), metres: here.metres, floor: floorBelow(level.land?.below, b.player.at.x, b.player.at.z) }
+}
+
 /** One tick of it, after he has moved. `areas`: how many of the night's areas are still to come, this one among them: what is new is dealt out over all of them. */
 export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, events: GameEvent[]): BreachState {
+  if (b.player.underground === null) return stepHis(level, b, areas, events)
   const rooms = b.rooms, z = b.player.underground === null ? undefined : wayOf(level, b.player.underground)?.zone
   const room = z === undefined ? undefined : level.rooms![z]!
   if (rooms === undefined || room === undefined || room.hall === undefined) return b
@@ -113,12 +171,13 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
 }
 
 /** What is going on in the tunnel he is in, or stands in it: with the seconds since he came to it, null while he has not. */
-export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, way: number): readonly (TunnelThing & { readonly for: number | null })[] =>
-  (b.rooms?.below?.things ?? []).filter((t) => t.way === way).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
+export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, way: number): readonly (TunnelThing & { readonly for: number | null })[] => withSeconds(b, b.rooms?.below?.things ?? [], way)
+const withSeconds = (b: Pick<BreachState, 'tick'>, things: readonly TunnelThing[], way: number): readonly (TunnelThing & { readonly for: number | null })[] =>
+  things.filter((t) => t.way === way).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
 
 /** R377: seconds since they began to go over the tunnel he is in, or null. */
 export function goesOver(b: Pick<BreachState, 'rooms' | 'tick'>): number | null {
-  const at = b.rooms?.below?.at, t = at === undefined ? undefined : thingsIn(b, at).find((x) => x.what === 'goes')
+  const at = b.rooms?.below?.at, his = b.rooms?.his?.things.find((x) => x.what === 'goes' && x.since !== undefined), t = his !== undefined ? { for: (b.tick - his.since!) / TICK_HZ } : at === undefined ? undefined : thingsIn(b, at).find((x) => x.what === 'goes')
   return t === undefined || t.for === null || t.for > HAPPENS.over.goes ? null : t.for
 }
 

@@ -17,7 +17,7 @@ const KINDS = ['compy', 'gallimimus', 'velociraptor', 'dilophosaurus', 'stegosau
 export const MEANING: readonly string[] = [
   'part.night', 'part.night_floor', 'part.night_wind', 'part.night_insects', 'part.night_calls',
   'part.day', 'part.day_tune', 'part.day_crowd', 'part.day_birds', 'part.day_breeze', 'part.day_calls', 'part.day_events', 'part.day_shore',
-  'animal.hiss_velociraptor', 'animal.hiss_right-30m', 'relay.on_at-8m', 'player.die', 'door.open', 'door.barred', 'station.save', 'sting.strike',
+  'animal.hiss_velociraptor', 'animal.hiss_right-30m', 'relay.on_at-8m', 'player.die', 'door.open', 'door.barred', 'sting.strike',
   'step.walk_paving', 'step.sprint_paving', 'step.walk_grass', 'animal.charge_triceratops',
   ...['animal.call', 'animal.step', 'animal.hurt', 'animal.die'].flatMap((cue) => KINDS.map((k) => `${cue}_${k}`)),
 ]

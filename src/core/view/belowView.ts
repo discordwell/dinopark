@@ -1,16 +1,20 @@
 /** R354: what happens in the keepers' tunnels (src/core/breach/tunnelHappens.ts), as it is seen and heard: what stands on the wall from the first, and what goes on once he has come to it. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { HallWay, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, TunnelThing, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
-import { alongTunnel, cartAt, goesOver, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
+import { alongTunnel, cartAt, goesOver, hisTunnelHere, inTunnel, thingsIn, type TunnelHere } from '../breach/tunnelHappens.ts'
+import { nearestOnSegment, tunnelLegs } from '../breach/roomPlace.ts'
 import { overOf } from '../breach/hallAt.ts'
 import type { HallOver } from '../data/halls.ts'
+import { LAND } from '../data/land.ts'
 import { ROOM } from '../data/room.ts'
+import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import * as exact from '../geom/exactMath.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { floorBelow } from '../land/place/below.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { freeBay } from './roomPieces.ts'
 
@@ -21,9 +25,16 @@ const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 /** What stands in the tunnel he is in or looks down, `floor` its floor. */
 export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick' | 'call'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
   const hatch = b.rooms?.below?.at
-  if (hatch === undefined) return []
-  const h = room.ways[hatch]!
-  return thingsIn(b, hatch).flatMap((t, i): EntityView[] => {
+  return hatch === undefined ? [] : thingsAlong(level, b, room.ways[hatch]!, thingsIn(b, hatch), key, hatch, () => floor)
+}
+/** The same in a straight stretch of his own (breach/hisWays.ts), which is lower than a passage: what hangs on its wall hangs so much lower. */
+export function hisTunnelThings(level: BreachLevel, b: BreachState): EntityView[] {
+  const here = hisTunnelHere(level, b), lower = ROOM_ART.tunnel.high - LAND.tunnel.high
+  return here === null ? [] : thingsAlong(level, b, here.h, here.things, 'his', here.h.id, (p, what) => (floorBelow(level.land?.below, p.x, p.z) ?? here.floor!) - (what === 'phone' ? 0 : lower))
+}
+function thingsAlong(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick' | 'call'>, h: HallWay, things: TunnelHere['things'], key: string, hatch: number, floorAt: (p: Vec2, what: TunnelThing['what']) => number): EntityView[] {
+  return things.flatMap((t, i): EntityView[] => {
+    const floor = floorAt(alongTunnel(h, t.metres).at, t.what)
     if (t.what === 'cart') {
       const { at, way } = cartAt(h, t)
       return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor + 0.05, at.z), { facing: spanAlong(way), variant: 3, clip: 'on', clipTime: t.for ?? 0 })]
@@ -38,11 +49,23 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
   })
 }
 
+/** The same of a lamp of his own tunnels. */
+export function hisLampOut(level: BreachLevel, b: BreachState, lamp: Vec2): boolean {
+  const here = hisTunnelHere(level, b)
+  if (here === null) return false
+  const [[a, c]] = tunnelLegs(here.h) as [readonly [Vec2, Vec2]], on = nearestOnSegment(lamp, a, c)
+  return distance(on, lamp) < LAND.tunnel.half && outAt(b, here.things, distance(a, on), LAMPS_APART, here.metres)
+}
+/** From one lamp to the next in his own tunnels, about, metres. */
+const LAMPS_APART = 12
 /** Whether a tunnel's lamp `metres` along it from its door is out now, for the dark that comes down it. */
 export function lampOut(b: Pick<BreachState, 'rooms' | 'tick' | 'player'>, way: number, metres: number, every: number, his = 0): boolean {
+  return outAt(b, thingsIn(b, way), metres, every, his)
+}
+function outAt(b: Pick<BreachState, 'rooms' | 'tick' | 'player'>, things: TunnelHere['things'], metres: number, every: number, his: number): boolean {
   const over = goesOver(b)
   if (over !== null && Math.abs(metres - his) < HAPPENS.goes.lampMetres && HAPPENS.goes.lamps.some(([from, to]) => over >= from && over < to)) return true
-  const t = thingsIn(b, way).find((x) => x.what === 'dark')
+  const t = things.find((x) => x.what === 'dark')
   if (t === undefined || t.for === null) return false
   const D = HAPPENS.dark, ahead = (metres - t.metres) * (t.out ? 1 : -1)
   if (ahead > D.ahead) return t.for < D.back + 1.4
@@ -57,9 +80,15 @@ export const overSound = (over: HallOver): SoundCue['sound'] => OVER[over]
 /** What of them is heard now, each sound once (OpeningMoment). */
 export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, floor: number, still = false): OpeningMoment[] {
   const here = inTunnel(room, b.player.at)
-  if (here === null) return []
-  const h: HallWay = room.ways[here.way]!, out: OpeningMoment[] = [], p = b.player.at
-  thingsIn(b, here.way).forEach((t, i) => {
+  return here === null ? [] : momentsAlong(level, b, room, { h: room.ways[here.way]!, things: thingsIn(b, here.way), metres: here.metres, floor: undefined }, here.way, floor, still)
+}
+export function hisTunnelMoments(level: BreachLevel, b: BreachState, still = false): OpeningMoment[] {
+  const here = hisTunnelHere(level, b)
+  return here === null ? [] : momentsAlong(level, b, level.rooms![0]!, here, here.h.id, here.floor!, still)
+}
+function momentsAlong(level: BreachLevel, b: BreachState, room: ZoneRoom, here: TunnelHere, way: number, floor: number, still: boolean): OpeningMoment[] {
+  const { h } = here, out: OpeningMoment[] = [], p = b.player.at
+  here.things.forEach((t, i) => {
     if (t.for === null || (still && t.what !== 'goes' && t.what !== 'phone')) return
     const sign = t.out ? 1 : -1, since = t.for
     const place = (metres: number): Vec2 => alongTunnel(h, metres).at
@@ -67,7 +96,7 @@ export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom
     const once = (when: number, sound: SoundCue['sound'], metres: number, volume: number, high = 1.4, over?: number): void => {
       if (since < when || since >= when + 0.5) return
       const at = place(metres)
-      out.push({ key: `tunnel:${here.way}:${i}:${sound}:${when}`, cue: { sound, at: v3(at.x, over === undefined ? floor + high : 0, at.z), volume, ...(over === undefined ? {} : { over }) } })
+      out.push({ key: `tunnel:${way}:${i}:${sound}:${when}`, cue: { sound, at: v3(at.x, over === undefined ? floor + high : 0, at.z), volume, ...(over === undefined ? {} : { over }) } })
     }
     switch (t.what) {
       case 'over': {

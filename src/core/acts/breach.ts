@@ -763,7 +763,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {
     ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
-    ...detailAtDoor(level, b.waiting),
+    ...detailAtDoor(level, b),
     // R413: from here on his men know their own animals by night.
     ...beginsTheirs(level, b.tick),
     // R219: on the map's night the opening's animal is seen and heard walking off from its bite, not gone.
