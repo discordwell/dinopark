@@ -16,13 +16,12 @@ import { isRide } from '../frontback/rides.ts'
 import type { Run } from '../running/state.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
-import { SOUGHT, bestOf, does } from './places.ts'
+import { SOUGHT, bestOf, does, type InHand } from './places.ts'
 import { LENT_M, lent } from './site.ts'
 import { wordShare } from '../running/sights.ts'
 import { bestRound, byStars, crowdOf, endsLack, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
 import { fedSays, feedWay } from '../view/fedSays.ts'
 import { roundOffer, takesOf, type RoundOffer } from '../view/wayPlates.ts'
-import { FB_BUILDING } from '../data/frontBack.ts'
 import { resortPriceM } from './acts.ts'
 import { readIsle, type AreaReading, type IsleReading, type PenRow } from './reading.ts'
 import { areaOf, inWords, nameOf, type Area, type Isle } from './state.ts'
@@ -56,18 +55,23 @@ function moreOf(isle: Isle, { area, species }: Would, looks = LOOKS): Brings | n
   const steps = bestOf({ ...isle, cashM: LENT_M }, area.id, hand, looks, null, looks > LOOKS)
   for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM, fed: does(hand, s.value) } }
 }
-const hotels = new WeakMap<Isle['areas'], Map<HeartId, Pick<Brings, 'brings' | 'priceM'> | null>>()
-/** What one hotel more in a zone brings where the hand is led to with it, and its price there; null where it has no ground or brings nobody. */
-function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | null {
-  let of = hotels.get(isle.areas)
-  if (!of) hotels.set(isle.areas, (of = new Map()))
-  let out = of.get(id)
+const HOUSE: Readonly<Record<'resort' | 'station', InHand>> = {
+  resort: { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) },
+  station: { part: { building: true }, ignore: -1, kind: 'station', act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'building', kind: 'station', corner, turn } }) },
+}
+const houses = new WeakMap<Isle['areas'], Map<string, Pick<Brings, 'brings' | 'priceM'> | null>>()
+/** What one hotel or security station more in a zone brings where the hand is led to with it, and its price there; null where it has no ground or brings nobody. */
+function houseIn(isle: Isle, id: HeartId, what: keyof typeof HOUSE): Pick<Brings, 'brings' | 'priceM'> | null {
+  let of = houses.get(isle.areas)
+  if (!of) houses.set(isle.areas, (of = new Map()))
+  const key = `${what}:${id}`
+  let out = of.get(key)
   if (out === undefined) {
-    const steps = bestOf({ ...isle, cashM: LENT_M }, id, { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) }, SOUGHT, null, true)
+    const rich: Isle = { ...isle, cashM: LENT_M }, steps = bestOf(rich, id, handServed(rich, HOUSE[what]), SOUGHT, null, true)
     let s = steps.next()
     while (!s.done) s = steps.next()
     const t = s.value?.way.tried
-    of.set(id, (out = t && t.wanted > 0 ? { brings: t.wanted, priceM: t.priceM } : null))
+    of.set(key, (out = t && t.wanted > 0 ? { brings: t.wanted, priceM: t.priceM } : null))
   }
   return out
 }
@@ -134,14 +138,19 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
     out.push({ why: 'beds', guests: roomy - (empty?.rooms ?? 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
     return out
   }
+  const risky: { readonly loss: Loss<IsleWhy>; readonly station: ReturnType<typeof houseIn> }[] = []
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
     a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity, lent(a.area), pen.id) : null)) }) })
-    out.push(...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
+    if (a.rating < LIKED[0]) risky.push({ loss: { why: 'danger', guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, tray: 'houses' }, station: houseIn(isle, id, 'station') })
+    else if (a.rating > LIKED[1] && !hurt) out.push({ why: 'dull', guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone })
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })
+  // "2 zones are too dangerous, from $8.0M" had led to one in which no station stands (2027-01-02): a press puts it into his hand where it brings somebody, and where no zone has the ground for it he comes to the list, whose tile says what makes room.
+  const safer = risky.some((x) => x.station)
+  for (const { loss: { to, tray, ...loss }, station } of risky) out.push(station ? { ...loss, guests: station.brings, to: to!, tray: tray!, house: 'station', priceM: station.priceM } : safer ? loss : { ...loss, to: to!, tray: tray! })
   // Of the zones that are far from hotels the one it costs most, by what one hotel on its best place there brings: it had said +10 for three zones, and the one in the hand brought 6 (tools/areas/threeRules.ts numbers).
-  const [far] = [...r.areas].filter((a) => a.wanted * (1 / a.road - 1) >= 1).sort((a, b) => b.wanted / b.road - b.wanted - (a.wanted / a.road - a.wanted)), hotel = far ? hotelIn(isle, far.area.id) : null
+  const [far] = [...r.areas].filter((a) => a.wanted * (1 / a.road - 1) >= 1).sort((a, b) => b.wanted / b.road - b.wanted - (a.wanted / a.road - a.wanted)), hotel = far ? houseIn(isle, far.area.id, 'resort') : null
   if (far && hotel) out.push({ why: 'road', guests: hotel.brings, who: inWords(nameOf(far.area)), to: goesTo({ area: far.area.id, kind: 'zone', id: 0 }), tray: 'houses', house: 'resort', priceM: hotel.priceM })
   const more = oneMore(isle, r)
   if (more) out.push(more)
