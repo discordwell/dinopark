@@ -52,9 +52,13 @@ describe('what is read is so', () => {
     level.rooms![zone]!.pens.filter((h) => h.vacant !== true).forEach((h, i) => { if (said[i] === 'IN' && h.stall === undefined && h.keeps === undefined) expect(stands(h), `pen ${h.pen} is IN`).toBe(true) })
   }, 120_000)
 
-  it('a board of an area’s own way stands as high as the ground before it from which it is read', () => {
+  // The fault was a board in a sunken pen, into which whoever went up to it fell. A slope he walks up is none: one stood 1.3 m up a bank of half a metre to the metre.
+  it('before a board of an area’s own way there is no drop on the last six metres to it', () => {
     const { act } = zoneWith(1264, (a) => (a.level.waySigns?.length && a.level.rooms!.some((r) => r.ways.some((w) => w.own === 'nest')) ? true : null)), { level } = act
-    for (const s of level.waySigns!) for (const m of [3, 6]) expect(Math.abs(groundAt(level, s.at) - groundAt(level, { x: s.at.x + Math.sin(s.facing) * m, z: s.at.z + Math.cos(s.facing) * m })), `the board at ${s.at.x.toFixed(0)}, ${s.at.z.toFixed(0)}, ${m} m before it`).toBeLessThan(1)
+    for (const s of level.waySigns!) for (let m = 0; m < 6; m += 0.5) {
+      const high = (off: number): number => groundAt(level, { x: s.at.x + Math.sin(s.facing) * off, z: s.at.z + Math.cos(s.facing) * off })
+      expect(Math.abs(high(m) - high(m + 0.5)), `the board at ${s.at.x.toFixed(0)}, ${s.at.z.toFixed(0)}, ${m} m before it`).toBeLessThan(0.5)
+    }
   }, 120_000)
 
   it('and a pointer at the foot of a tall thing points at it', () => {
