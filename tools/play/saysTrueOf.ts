@@ -179,8 +179,11 @@ export function saysTrue(act: BreachAct): { readonly lies: readonly Lie[]; reado
       // One for a tall thing (above) is not one of these, nor one for a road that leaves here and is shut, though another goes there as well.
       if ((arm < 0 && !back) || (road!.stubs ?? []).some((q) => gateName(q.to, road!.spec.names) === b.text && turned(Math.atan2(q.out.x, q.out.z), b.to) < SAYS.aside)) continue
       asked++
-      const line = road!.lines[Math.max(0, arm)]!, { along } = offLine(line, post.at), on = [14, 24, 34, 50].map((m) => pointAlong(line, Math.max(0, Math.min(metresOf(line), along + (arm < 0 ? -m : m)))).at), off = Math.min(...on.map((p) => turned(facing(post.at, p), b.to)))
-      if (off > SAYS.aside) gathered('board', 'points', 'a signpost, away from the road it names', [{ at: post.at, to: on[1]!, by: off }])
+      // Back: along whichever of them it stands by.
+      const ways = (arm < 0 ? road!.lines.filter((l) => offLine(l, post.at).d < 20) : [road!.lines[arm]!]).flatMap((line) => { const { along } = offLine(line, post.at); return [14, 24, 34, 50].map((m) => pointAlong(line, Math.max(0, Math.min(metresOf(line), along + (arm < 0 ? -m : m)))).at) })
+      if (ways.length === 0) continue
+      const on = ways[1]!, off = Math.min(...ways.map((p) => turned(facing(post.at, p), b.to)))
+      if (off > SAYS.aside) gathered('board', 'points', 'a signpost, away from the road it names', [{ at: post.at, to: on, by: off }])
     }
   }
 
