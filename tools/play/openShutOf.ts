@@ -17,7 +17,7 @@ import { Cut } from '../../src/assets/looks/brochure/index.ts'
 import { tile as ink } from '../../src/assets/looks/brochure/ink.ts'
 import { lookStock } from '../../src/assets/looks/brochure/index.ts'
 import { movePlayer } from '../../src/core/breach/player.ts'
-import { bearsHim, getsOver } from '../../src/core/breach/pastThings.ts'
+import { bearsHim, getsOver, lowTop } from '../../src/core/breach/pastThings.ts'
 import { barredUnder } from '../../src/core/breach/rooms.ts'
 import { clearBelow, onFoot, pensIn, tunnelLegs, waysIn } from '../../src/core/breach/roomPlace.ts'
 import { openingPoint } from '../../src/core/breach/opening.ts'
@@ -518,8 +518,9 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       }
     }
     // ---- a floor that is drawn over his feet
-    const over = patch.ray({ ...p, y: y + 0.95 }, { ...p, y: y + LOOK.sunk }, 0, (k) => patch.cls[k] !== 1 && patch.lies(k))
-    if (over.k !== -1) marks.push({ list: 'open', how: 'floor', what: `he stands in ${patch.name(over.k)}`, at: p, to: { x: p.x + 0.5, z: p.z, y: y + 0.95 - over.metres } })
+    const stands = Math.max(y, lowTop(w, p, y)), overFeet = [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].map(([dx, dz]) => { const q = { x: p.x + dx!, z: p.z + dz! }; return patch.ray({ ...q, y: stands + 0.95 }, { ...q, y: stands + LOOK.sunk }, 0, (k) => patch.cls[k] !== 1 && patch.lies(k)) }), over = overFeet.find((h) => h.k !== -1)
+    // Under all of his feet, and no lip of a wall beside him.
+    if (over !== undefined && overFeet.filter((h) => h.k !== -1).length >= 4) marks.push({ list: 'open', how: 'floor', what: `he stands in ${patch.name(over.k)}`, at: p, to: { x: p.x + 0.5, z: p.z, y: stands + 0.95 - over.metres } })
     if (Math.round(p.x / LOOK.apart - 0.5) % 2 === 0) shootsAndReaches(p, patch, night, things)
   }
   /** Whether what is drawn in a tunnel is none of its own. */

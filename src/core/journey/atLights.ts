@@ -87,7 +87,8 @@ export function labelsOf(lies: Lies, land: LandLevel, taken: readonly Vec2[]): r
     const text = s.kind === 'mark' ? MARK_NAMES[(s.look?.of ?? s.of) as LampedMark] : undefined
     if (text === undefined) return []
     const o = lies.lines.map((l) => ({ l, o: offLine(l, s.at) })).sort((a, b) => a.o.d - b.o.d)[0]!, road = pointAlong(o.l, o.o.along), to = unit(sub(road.at, s.at)), base = exact.atan2(to.x, to.z)
-    for (const off of MARK_BOARD.off) for (const turn of [0.8, -0.8, 1.2, -1.2, 0.3, -0.3, 1.7, -1.7]) {
+    // From the side of the road first: so its face is to whoever comes along that.
+    for (const off of MARK_BOARD.off) for (const turn of [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
       const at = add(s.at, scale({ x: exact.sin(base + turn), z: exact.cos(base + turn) }, s.radius + off))
       if (lies.lines.some((l) => offLine(l, at).d < ROAD_LIES.half + MARK_BOARD.room) || taken.some((p) => distance(p, at) < 2.6) || land.stands.some((q) => q !== s && distance(q.at, at) < q.radius + (q.half ?? 0) + MARK_BOARD.room) || land.lamps.some((l) => distance(l.at, at) < 1.5)) continue
       // It is drawn as a pointer, and points at its thing: along the road half of them pointed away from it, and he never learnt that the tower beside the board was the blind (2027-01-02).
