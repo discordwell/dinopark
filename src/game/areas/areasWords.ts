@@ -328,6 +328,8 @@ export const SAY = {
   /** On the tiles of the build tab, before anything teaches it the hard way. */
   stationDoes: `Guards catch escaped animals. ${HAND_SAYS.monthly(HOLD.station, null)}.`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
+  /** How many hunters he keeps in a field: over the two small buttons, and with the number on the one that sets what its herd feeds. */
+  keepMost: 'Keep at most',
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
   /** Safety, where a predator in the hand takes from it. */

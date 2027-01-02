@@ -156,23 +156,38 @@ export function fillsTo(r: Pick<Range, 'prey' | 'pack' | 'named'>, land: RangeLa
   return !r.prey || r.pack || r.prey.n > heads || guestsIn(r).some((g) => huntsIn(g.species, r.prey)) ? null : heads
 }
 
-/**
- * How long the hunters would be fed if nobody touched the range but for its keep: the nights until one first starves,
- * within twelve; null when none does (R161's "too soon", which a red head alone cannot say).
- */
-export function starvesIn(range: Pick<Range, 'prey' | 'pack' | 'keep' | 'named'>, land: RangeLand): number | null {
+type Herds = Pick<Range, 'prey' | 'pack' | 'keep' | 'hunted' | 'named'>
+/** How many of so many hunters are left when a month is over: who is over the keep is sold, all of them at once, or shot where there is hunting, so many a month; with no keep set nobody is sold. */
+function keptOf(r: Herds, land: RangeLand, n: number): number {
+  if (r.hunted) return n - Math.min(RANGE.huntersMost, Math.max(0, n - Math.max(namedIn(r).pack, r.keep ?? suggestedKeep(land, r.prey?.kind))))
+  return r.keep === null ? n : Math.min(n, Math.max(namedIn(r).pack, r.keep))
+}
+/** The months of the next twelve in which one starves if nobody touches the range but for its keep. */
+function* starving(range: Herds, land: RangeLand): Generator<number, void> {
   const named = namedIn(range), left = landLeft(range, land)
   let prey = range.prey, pack = range.pack
-  if (!pack) return null
-  const keep = range.keep ?? suggestedKeep(land, prey?.kind)
-  for (let m = 0; m < 12; m++) {
-    const next = herdNight(prey, pack, left, named)
-    if (next.starved > 0) return m
+  for (let m = 0; m < 12 && pack; m++) {
+    const next = herdNight(prey, pack, left, named), n = keptOf(range, land, next.hunters)
+    if (next.starved > 0) yield m
     prey = prey && next.prey > 0 ? { kind: prey.kind, n: next.prey } : null
-    pack = { kind: pack.kind, n: Math.max(named.pack, Math.min(keep, next.hunters)) }
-    if (pack.n <= 0) return null
+    pack = n > 0 ? { kind: pack.kind, n } : null
   }
-  return null
+}
+/**
+ * How long the hunters would be fed if nobody touched the range but for its keep: the nights until one first starves,
+ * within twelve; null when none does (R161's "too soon", which a red head alone cannot say). With no keep set it had reckoned with the one that the card names: "in 6 months", and one starved after two (2027-01-02).
+ */
+export const starvesIn = (range: Herds, land: RangeLand): number | null => starving(range, land).next().value ?? null
+/**
+ * How many hunters the herd that is there feeds, for good: with that many from now on none starves within the year, nor after this month where there are more now. It was what a full field would feed: "can feed 5", and with the
+ * twelve gallimimus that are sold at a time five starve and four do not (2027-01-02).
+ */
+export function packFed(range: Herds, land: RangeLand): number {
+  const { pack } = range
+  if (!pack) return 0
+  const lasts = (keep: number, n: number): boolean => ![...starving({ ...range, hunted: false, keep, pack: { kind: pack.kind, n } }, land)].some((m) => m > 0 || n === keep)
+  for (let keep = Math.max(pack.n, 2 * suggestedKeep(land, range.prey?.kind)); keep > 0; keep--) if (lasts(keep, keep) && (pack.n <= keep || lasts(keep, pack.n))) return keep
+  return 0
 }
 
 /** The fence every range stands behind, as the night reads it. */
