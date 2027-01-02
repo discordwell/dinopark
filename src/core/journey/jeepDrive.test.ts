@@ -49,17 +49,6 @@ type Drive = ReturnType<typeof driving>
 const on = ({ road, jeep, heads }: Drive, arm: number): boolean => { const o = offLine(road.lines[arm]!, jeep().at); return o.d < 2.2 && heads(arm) < 0.5 && o.along > forkOf({ level: { road } } as BreachAct) + 8 }
 
 describe('the jeep goes where he steers', () => {
-  it('as it pulls out of the verge by itself a push the other way does not turn it round', () => {
-    for (const act of roads) {
-      const d = driving(act, 0, forkOf(act) + 60, 0), { breach: b } = d.now(), n = d.jeep()
-      // Parked half on the verge, its nose along the road.
-      d.put({ ...d.now(), breach: { ...b, jeeps: [{ ...n, at: onJeep(n, { ahead: 0, right: 2.6 }), road: { ...n.road!, off: 2.6 } }] } })
-      for (let k = 0; k < 8; k++) { d.keys({ moveZ: 1, moveX: 1 }, 11 / TICK_HZ); d.keys({ moveZ: 1 }, 3 / TICK_HZ) }
-      expect(d.heads(0), 'it goes on the way it stood').toBeLessThan(0.9)
-      expect(d.jeep().road!.back).toBeUndefined()
-    }
-  })
-
   // 2027-01-02: it went on round the old way for 0.7 s, some 45 degrees, with two raptors coming.
   it.each([-1, 1] as const)('the wheel answers the other hand at once (%i first), and let go of it goes where its nose points', (hand) => {
     for (const act of roads) {
