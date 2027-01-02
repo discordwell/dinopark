@@ -17,7 +17,7 @@ import { TEAM } from '../data/control.ts'
 import { buildingsOf, doorOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, heldWith, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Done, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, heldWith, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, saidOf, steppedOn, stirsOf, weaker, type Done, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { crossingsOn } from './crossings.ts'
 import { withDeeds } from './deeds.ts'
@@ -111,8 +111,9 @@ function comesOn(isle: Isle, tick: number): Comes {
   const late = moment(isle.seed, isle.outs), since = isle.outs > 0 ? tick - isle.lastOver : null, now_ = firstOf(herds), then = now_ && reckoned(now_, late, since, tick)
   // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
   const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!) }))) ?? now_), months: now_.months, near: now_.near }
-  const storm = stormOn(isle), going = herds.flatMap(({ area, herd }) => goingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest)
+  const storm = stormOn(isle)
   const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, late, since, (_, n): NextOut => ({ ...n, area: storm!.area }))
+  const going = herds.flatMap(({ area, herd }) => goingOf(herd).map((g): GoesOut => ({ ...saidOf(g, next && next.area !== area ? { pens: [] } : next), area }))).sort(soonest)
   const all = withStorm(going.filter(named).map(rested), storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area }))
   const now: Comes = { tick, next, ticks, all, later: going.filter((g) => !all.some((a) => a.area === g.area && a.pen === g.pen)), owed: herds.some(({ herd }) => herd.owed !== null) }
   comes.set(isle, now)
