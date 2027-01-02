@@ -22,7 +22,6 @@ import type { Isle } from '../../src/core/areas/state.ts'
 import { cameBy } from '../../src/core/breach/field.ts'
 import { moonNow } from '../../src/core/breach/moon.ts'
 import { inTheRoom } from '../../src/core/breach/roomPlace.ts'
-import { spotOf } from '../../src/core/ground/world.ts'
 import { nightDeeds } from '../../src/core/journey/deeds.ts'
 import { closedLeg } from '../../src/core/journey/gates.ts'
 import { nextLeg } from '../../src/core/journey/legs.ts'
@@ -87,8 +86,8 @@ export function played(built: Isle, way: Way, seed: number): Omit<Row, 'island' 
           const h = engine.cue(cue, scene, listener, t)
           if (h && h.gain >= HEARING.leastGain) comes('sound', cue.sound)
         }
-        const you = spotOf(act.level, b.player)
-        for (const e of v.entities) if (Math.abs(e.at.y - you.y) < 5 && distance(e.at, you) < SEES) goes('thing', e.asset)
+        // By his own eyes' height: in a hall the rules have him on the ground over it.
+        for (const e of v.entities) if (Math.abs(e.at.y - v.camera.at.y) < 5 && distance(e.at, v.camera.at) < SEES) goes('thing', e.asset)
       }
       for (const a of b.actors) if (a.mode !== 'dead' && distance(a.at, b.player.at) < SEES) { goes('act', `mode ${a.mode}`); if (a.penned !== undefined) goes('act', `penned ${a.penned}`); if (a.prowl !== undefined) goes('act', `does ${a.prowl.does}`) }
       for (const m of b.prowl ?? []) { goes('act', `knows ${m.knows}`); if (m.ends !== undefined) goes('act', `ends ${m.ends.how}`); if (m.gun?.plan !== undefined) goes('act', `plan ${m.gun.plan}`) }

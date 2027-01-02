@@ -30,6 +30,8 @@ export function thereOn({ level, journey }: BreachAct): readonly string[] {
     if (hisWays(level).length > 0 || room.ways.some((w) => w.own === undefined && tunnelMetres(w) >= 39)) out.push('event tunnel')
     if (dinnerHatch(level) !== null) out.push('event dinner')
   }
+  // The airfield of the landing, with its radio and its wrecks.
+  if (level.byRoad !== true && level.way !== undefined && level.road === undefined) out.push('event radio', 'event wrecksFound', 'event lockdown at=airfield', 'line you.wreck', 'line you.roads', 'line you.gates')
   if (level.hallPipe !== undefined) out.push('event pipeKnocked')
   if (lines.length > 0) out.push('event cable')
   if ((level.own?.coasters?.length ?? 0) > 0) out.push('event coaster')

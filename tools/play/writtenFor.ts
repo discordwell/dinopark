@@ -113,10 +113,11 @@ export const lineName = (key: string): string => key.replace(/\.\d+(\.\d+)?$/, '
 const LISTS = /^src\/(contract\/|core\/data\/(heardWords|speechSeconds)|game\/sound\/\w*[vV]oices|assets\/)/
 const DAY = /^src\/(game\/(areas|builder|running|bar|front|app)\/|core\/(areas|running|frontback|acts\/build|ratings|visit|convert|squares|gondola|garden)|core\/view\/(day|run|builder|console|fb|advisor|park|line|own(Day|View)|staff|handbook|brochure|crew|guests)|soundpage|lookpage|lookspage|testing|core\/testing|core\/scripted)/
 const nightFiles = (): string[] => [...filesIn('src/core'), ...filesIn('src/game'), ...filesIn('src/level')].filter((f) => !LISTS.test(f) && !DAY.test(f))
-let text: string | undefined
-/** Of these names those the night's own code speaks of. */
-export function spokenOfByNight(names: readonly string[]): string[] {
-  text ??= nightFiles().map((f) => bare(readFileSync(join(ROOT, f), 'utf8'))).join('\n')
+const texts = new Map<boolean, string>()
+/** Of these names those the night's own code speaks of; `rules`: its rules and its view alone, and not the page, which draws his hands, the ground and the fences by themselves. */
+export function spokenOfByNight(names: readonly string[], rules = false): string[] {
+  const text = texts.get(rules) ?? nightFiles().filter((f) => !rules || f.startsWith('src/core/')).map((f) => bare(readFileSync(join(ROOT, f), 'utf8'))).join('\n')
+  texts.set(rules, text)
   // A name may be put together there: `still.${kind}`.
   const words = new Set([...text.matchAll(/['"`]([a-z][\w.]*)['"`]/gi)].map((m) => m[1]!)), begins = [...new Set([...text.matchAll(/`([a-z]\w*\.[\w.]*)\$\{/gi)].map((m) => m[1]!))]
   return names.filter((n) => words.has(n) || begins.some((b) => n.startsWith(b)))
@@ -135,7 +136,7 @@ export const WRITTEN = {
   hall: (): string[] => [...HALL_IDS, ...LATER_IDS, 'landing'],
   tide: (): string[] => ['they are gone', 'one stands before the gate', 'he sees it', 'it goes', 'wire lies by the gate', 'the moon is out'],
   /** What of the night's is on a picture: the assets its own code draws. */
-  thing: (): string[] => spokenOfByNight(ASSETS.map((a) => a.name)).sort(),
+  thing: (): string[] => spokenOfByNight(ASSETS.map((a) => a.name), true).sort(),
   morning: (): string[] => [...each('card', ['survived', 'died', 'culled', 'injured', 'says who lives', 'says who died']), ...each('deed', ['lamp', 'held', 'way', 'fell', 'home', 'led', 'rode', 'bottle', 'dinner', 'train']), ...each('lost', ['room', 'first', 'fell']), ...each('memorial', ['stone', 'wreath']), ...each('litter', ['helicopter', 'jeep', 'tree']), ...each('told of', ['led', 'dined', 'fed', 'rode', 'train']), 'greeted'],
 } as const
 export type List = keyof typeof WRITTEN
