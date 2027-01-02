@@ -505,6 +505,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let heldAt: HeldOver | null = null
   /** The zone on whose ground the pointer has come to rest last, or pressed; and that it goes over another one's now, which has not been asked yet. */
   let restsOn: HeartId = active, crosses = false
+  /** The zone its card and its signs are written for: that in which he held it in the open last. */
+  let written: HeartId = active
   /**
    * What is in his hand stands on the place marked for it, since he asked for that place: till he sets it down there, points elsewhere (onPlace.ts `letGo`), or clicks elsewhere.
    * "Best place $2.0M" went there and left him to find out that he was to click the ground (2026-12-29).
@@ -2249,14 +2251,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     handOut = rideOut = null
     crosses = false
     heldAt = heldOver(heldAt, held, mouse, pointer !== null, held ? itsCard() : [], clock)
-    if (looking || !held) { handOn = restsOn = active; return }
+    if (looking || !held) { handOn = restsOn = written = active; return }
     if (onPlace && ((heldAt?.going && !pressed) || !leftIt())) return
     const begun = tool ? from !== null || (tool.kind === 'loop' && line.length > 1) : ride ? !lines.hand().goes() : press?.button === 0 && garden.hand.draws()
     const stays = tool ? keptIn(r.isle, tool, active, handOn, begun) : begun ? handOn : piece && garden.bound() ? active : null
-    const g = pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, rested = zoneRested(restsOn, handOn, g && areaUnder(r.isle, g)?.id, heldAt, pressed)
+    const g = pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, rested = zoneRested(restsOn, handOn, g && areaUnder(r.isle, g)?.id, heldAt, pressed, written)
     restsOn = rested.restsOn
     crosses = stays === null && rested.crosses
-    const { on, out } = handZone(r.isle, crosses ? null : g, handOn, stays)
+    const { on, out } = handZone(r.isle, crosses ? null : g, pointer === null && heldAt?.going ? restsOn : handOn, stays)
     // Of a row of hedges and of a field that is drawn what lies over the line is left out (range.ts `reshaped`), as long as the pointer is in the frame; and a ride he has begun says it itself.
     if (out && (tool ? from === null || cellAt(pointer, on) === null : !begun)) handOut = SAY.inside(areaName(r.isle, on))
     else if (out && ride) rideOut = SAY.inside(areaName(r.isle, on))
@@ -2441,7 +2443,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return `${'moving' in t && t.moving !== undefined ? 'the' : 'a'} ${t.kind === 'nursery' ? 'nursery' : 'hotel'}`
   }
   /** Signs over the ground for it: the best place, or what goes where first and where it stands then. */
+  let signsHeld: { readonly of: Tool; readonly key: string; readonly signs: UiModel['signs'] } | null = null
   const signsNow = (): UiModel['signs'] => {
+    const key = [wanted, turned ? turn : '', active, view.half > WHOLE_FROM].join()
+    // As the card: on his way to them they are what they were as he set out.
+    if (tool && signsHeld?.of === tool && signsHeld.key === key && heldAt?.going) return signsHeld.signs
+    const signs = signsOf()
+    signsHeld = tool && { of: tool, key, signs }
+    return signs
+  }
+  const signsOf = (): UiModel['signs'] => {
     if (left) return []
     const his = tool ? null : boughtNow()
     if (his) return [newLandSign(r.isle, areaOf(r.isle, his.id)!)]
@@ -2808,7 +2819,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       waysAt_ = platesHeld(waysAt_, '', [handOn, wanted, area.site.kind, area.site.pens], here && { on: handOn, corner: here.corner, turn }, (at) => (at.on !== handOn ? [] : at.corner === here?.corner ? here.plates : platesAt(actOf(tool!, at.corner, at.turn)!).plates), () => its && { on: handOn, corner: its.corner, turn: its.turn })
       ways = waysAt_?.plates ?? []
     }
-    if (hover === null) waysOver(null)
+    // On the way to the two they say what they said at the place he had it over last, till he presses one.
+    const stand = heldAt?.going === true && waysAt_ !== null && waysAt_.seen[1] === wanted
+    if (hover === null && !stand) waysOver(null)
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
     // On the marked ground it stands as it was marked.
     const onGold = gold && goldCells.includes(hover) ? gold : null
@@ -2824,8 +2837,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     // All the way round or at the back, as he chose or as is usual there (core/frontback/serves.ts).
     const stands = actOf(tool, corner)!, { way, plates } = platesAt(stands), act = way ? servedSo(stands, servedBy(way))! : stands
-    // On the way to the two they say what they said at the place he had it over last.
-    waysOver(heldAt?.going ? null : { corner, plates })
+    if (!stand) waysOver({ corner, plates })
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
     const t = short ? tryAct({ ...r.isle, cashM: LENT_M }, act) : asked
@@ -3643,6 +3655,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.look(view)
     if (left && !left.out && !elseOpen()) comesBack()
     points()
+    if (!heldAt?.going) written = handOn
     updateHand()
     // Over an area for sale the hand is empty: what it holds is laid in the metres of one of ours.
     // On the way down to the town from the whole island he looks at it already: no ground of an area tells so on arrival.

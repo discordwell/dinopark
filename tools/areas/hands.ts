@@ -58,7 +58,6 @@ import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
 import { SURE_MS } from '../../src/game/running/twice.ts'
-import { STANDS } from '../../src/core/view/heldOver.ts'
 import { build } from 'vite'
 import { driveBuild, root, stillPage } from '../drive.ts'
 import { openList, type List } from '../onBar.ts'
@@ -722,8 +721,7 @@ await driveBuild(6000, async (page, url) => {
             for (const m of [-60, -24, -7, -1, 1, 7, 24, 60]) {
               const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
               // Before a click till the best place is found, onto which the plan jumps: it is looked for a few thousandths of a second a picture (placeSeek.ts), and on a busy machine it came between the price read and the press ($21.8M said, $21.7M paid).
-              // And as long as he stands who means that ground, also where it lies towards the card: what he only crosses on the way there is not asked (core/view/heldOver.ts, 2027-01-02).
-              await page.mouse.move(p.x, p.y); await step(Math.abs(m) === 1 ? 1.5 : STANDS + 0.2)
+              await page.mouse.move(p.x, p.y); await step(Math.abs(m) === 1 ? 1.5 : 0.4)
               const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
               // What it says costs is what the click takes: the price stands in the first of its lines, behind the thing's name.
               const says_ = /\$([\d.]+)M/.exec(said.split(' / ')[0]!), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)

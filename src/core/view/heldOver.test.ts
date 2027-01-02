@@ -9,14 +9,14 @@ const along = (was: HeldOver | null, way: readonly Spot[], from = was ? was.sinc
 const line = (a: Spot, b: Spot, bend = 0, n = 40): Spot[] => Array.from({ length: n }, (_, i) => { const u = (i + 1) / n, s = bend * 4 * u * (1 - u) * Math.hypot(b.x - a.x, b.y - a.y), l = Math.hypot(b.x - a.x, b.y - a.y); return { x: a.x + (b.x - a.x) * u - ((b.y - a.y) / l) * s, y: a.y + (b.y - a.y) * u + ((b.x - a.x) / l) * s } })
 const stands = (p: Spot, seconds: number): Spot[] => Array.from({ length: Math.ceil(seconds / FRAME) }, () => p)
 
-it('is held where it has come to rest, and nowhere on a straight or slightly bent way from there to its card, with a rest on the way', () => {
+it('its card stands on a straight or slightly bent way to it from where the thing was held, with a rest on the way', () => {
   for (const from of [{ x: 700, y: 200 }, { x: 300, y: 120 }, { x: 1200, y: 600 }, { x: 420, y: 700 }, { x: 260, y: 500 }]) for (const bend of [-0.1, 0, 0.1]) for (const to of [{ x: 20, y: 450 }, { x: 78, y: 470 }, { x: 220, y: 550 }]) {
     const open = along(null, stands(from, 1)).at(-1)!
     expect(open).toMatchObject({ rests: true, going: false })
     const way = line(from, to, bend), half = way.length >> 1, t = 1
     const went = along(open, [...way.slice(0, half), ...stands(way[half - 1]!, STANDS * 0.7), ...way.slice(half)], t)
     // The first pictures may not have left the place yet.
-    expect(went.slice(3).filter((h) => !h.going || h.rests || h.from.x !== from.x || h.from.y !== from.y).map((h) => h.at), JSON.stringify([from, bend, to])).toEqual([])
+    expect(went.slice(3).filter((h) => !h.going || h.from.x !== from.x || h.from.y !== from.y).map((h) => h.at), JSON.stringify([from, bend, to])).toEqual([])
   }
 })
 it('goes with the pointer to any other ground, and is held there as soon as it stands', () => {
@@ -30,7 +30,8 @@ it('goes with the pointer to any other ground, and is held there as soon as it s
 it('is held on ground that lies towards its card once he has stood there for as long as nobody stands on his way', () => {
   const from = { x: 700, y: 200 }, to = { x: 400, y: 330 }, open = along(null, stands(from, 1)).at(-1)!
   const went = along(open, [...line(from, to), ...stands(to, STANDS + 0.1)], 1)
-  expect(went.at(-10)).toMatchObject({ going: true })
+  // It is for that ground as soon as he rests there; the card waits till he means it.
+  expect(went.at(-10)).toMatchObject({ going: true, rests: true })
   expect(went.at(-1)).toMatchObject({ going: false, rests: true })
 })
 it('begins anew at the tile it is taken from, and with another thing', () => {

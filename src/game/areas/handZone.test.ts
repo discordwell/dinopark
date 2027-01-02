@@ -53,26 +53,30 @@ describe('the zone of what he holds, on the way to its card', () => {
   /** The page with the land drawn four dots to a metre of it and his own square in its middle: the card lies to the left, behind the zone next door. */
   const MIDDLE: Spot = { x: 900, y: 360 }, ground = (p: Spot): { x: number; z: number } => ({ x: x + (p.x - MIDDLE.x) / 2, z: z + (p.y - MIDDLE.y) / 2 }), CARD: Box = { left: 8, top: 300, right: 234, bottom: 420 }, onCard = (p: Spot): boolean => p.x <= CARD.right && p.y >= CARD.top && p.y <= CARD.bottom
   /** The pointer along a way, a picture at each place: the zone it is for after each, by the rule of the page and by the one it had. */
-  const along = (way: readonly Spot[]): { readonly now: HeartId[]; readonly old: HeartId[] } => {
-    let held: HeldOver | null = null, restsOn = own, on = own, was = own
-    const now: HeartId[] = [], old: HeartId[] = []
+  const along = (way: readonly Spot[]): { readonly now: HeartId[]; readonly old: HeartId[]; /** What its card is written for. */ readonly cards: HeartId[] } => {
+    let held: HeldOver | null = null, restsOn = own, on = own, written = own, was = own
+    const now: HeartId[] = [], old: HeartId[] = [], cards: HeartId[] = []
     way.forEach((p, i) => {
       const at = onCard(p) ? null : ground(p)
       held = heldOver(held, 'a hotel', p, at !== null, [CARD], i / 60)
-      const rested = zoneRested(restsOn, on, at && areaUnder(isle, at)?.id, held, false)
+      const rested = zoneRested(restsOn, on, at && areaUnder(isle, at)?.id, held, false, written)
       restsOn = rested.restsOn
-      on = handZone(isle, rested.crosses ? null : at, on, null).on
+      on = handZone(isle, rested.crosses ? null : at, at === null ? restsOn : on, null).on
+      if (!held!.going) written = on
+      cards.push(written)
       was = handZone(isle, at, was, null).on
       now.push(on); old.push(was)
     })
-    return { now, old }
+    return { now, old, cards }
   }
   const rest = (p: Spot, n: number): Spot[] => Array.from({ length: n }, () => p), line = (a: Spot, b: Spot, bend: number, n = 45): Spot[] => Array.from({ length: n }, (_, i) => { const u = (i + 1) / n, s = bend * 4 * u * (1 - u) * (b.x - a.x); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u + s } })
-  it('stays the one he held it over, straight or bent and with a rest over the zone next door', () => {
+  it('stays for its card the one he held it over, straight or bent and with a rest over the zone next door, and on the card it is for that one', () => {
     let crossed = 0
     for (const bend of [-0.08, 0, 0.08]) for (const to of [{ x: 40, y: 320 }, { x: 120, y: 360 }, { x: 220, y: 410 }]) {
-      const way = line(MIDDLE, to, bend), { now, old } = along([...rest(MIDDLE, 30), ...way.slice(0, 22), ...rest(way[21]!, 25), ...way.slice(22)])
-      expect(new Set(now), `bend ${bend} to ${to.x},${to.y}`).toEqual(new Set([own]))
+      const way = line(MIDDLE, to, bend), { now, old, cards } = along([...rest(MIDDLE, 30), ...way.slice(0, 22), ...rest(way[21]!, 25), ...way.slice(22)])
+      expect([new Set(cards), now.at(-1)], `bend ${bend} to ${to.x},${to.y}`).toEqual([new Set([own]), own])
+      // Where he rested it was for the zone under it.
+      expect(now[74]).toBe(areaUnder(isle, ground(way[21]!))?.id)
       if (old.includes(next)) crossed++
     }
     expect(crossed).toBe(9)

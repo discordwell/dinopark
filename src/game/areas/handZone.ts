@@ -25,11 +25,11 @@ export function handZone(isle: Pick<Isle, 'areas'>, at: { readonly x: number; re
 }
 
 /**
- * It goes over into another zone of his where the pointer comes to rest on that one's ground, or presses there; what he only goes over, on the way to its card or elsewhere, is not asked (core/view/heldOver.ts). `restsOn`: the zone he rested over last;
- * `on`: the one it is for; `under`: the one under the pointer. `crosses`: he goes over another than he has rested on.
+ * It goes over into another zone of his where the pointer comes to rest on that one's ground, or presses there; what he only goes over is not asked (core/view/heldOver.ts). `restsOn`: the zone he rested over last; `on`: the one it is for; `under`: the
+ * one under the pointer. `crosses`: he goes over another than he has rested on. Its card and its signs are `written` for the zone it was held over in the open, and with the pointer on them it is for that one, whatever he rested over on the way.
  */
-export function zoneRested(restsOn: HeartId, on: HeartId, under: HeartId | null | undefined, held: Pick<HeldOver, 'rests'> | null, pressed: boolean): { readonly restsOn: HeartId; readonly crosses: boolean } {
-  const now = under && (under === on || pressed || held?.rests) ? under : restsOn
+export function zoneRested(restsOn: HeartId, on: HeartId, under: HeartId | null | undefined, held: Pick<HeldOver, 'rests' | 'going'> | null, pressed: boolean, written: HeartId = on): { readonly restsOn: HeartId; readonly crosses: boolean } {
+  const now = under && (under === on || pressed || held?.rests) ? under : !under && held?.going ? written : restsOn
   return { restsOn: now, crosses: !!under && under !== now }
 }
 
