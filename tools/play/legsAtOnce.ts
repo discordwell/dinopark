@@ -38,15 +38,15 @@ export function serve<R>(asks: (act: BreachAct) => R): void {
   process.send!('ready')
 }
 
-/** All of them that are wanted, by so many processes of `main` at once (which calls `serve` with `--work`); how many there were. The landings first: they are the largest, and the last to end is waited for. */
-export async function eachLeg<R>(main: string, isles: readonly string[], wanted: (leg: string) => boolean, jobs: number, done: (d: Done<R>, nth: number, of: number) => void): Promise<number> {
+/** All of them that are wanted, by so many processes of `main` at once (which calls `serve` with `--work`, and is given `flags` beside it); how many there were. The landings first: they are the largest, and the last to end is waited for. */
+export async function eachLeg<R>(main: string, isles: readonly string[], wanted: (leg: string) => boolean, jobs: number, done: (d: Done<R>, nth: number, of: number) => void, flags: readonly string[] = []): Promise<number> {
   const { keptIsle } = await import('./tunnelDoors.ts'), { legsOfIsle } = await import('./islandLegs.ts'), tasks: Task[] = []
   for (const isle of isles) { const [who, seed] = isle.split(':') as [string, string]; let n = 0; for (const [leg] of legsOfIsle(await keptIsle(Number(seed), who))) { if (wanted(leg)) tasks.push({ isle, n, leg }); n++ } }
   tasks.sort((a, b) => Number(b.leg === 'landing') - Number(a.leg === 'landing'))
   const left = [...tasks]
   let nth = 0
   await Promise.all(Array.from({ length: Math.min(jobs, tasks.length) }, () => new Promise<void>((end, fail) => {
-    const child: ChildProcess = fork(main, ['--work'], { execArgv: ['--max-old-space-size=4096'] })
+    const child: ChildProcess = fork(main, ['--work', ...flags], { execArgv: ['--max-old-space-size=4096'] })
     const next = (): void => { const t = left.shift(); if (t === undefined) { child.kill(); end() } else child.send(t) }
     child.on('message', (m: 'ready' | Done<R>) => { if (m !== 'ready') done(m, ++nth, tasks.length); next() })
     child.on('exit', (code) => { if (code !== null && code !== 0) fail(new Error(`a worker ended with ${code}`)) })

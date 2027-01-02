@@ -2,13 +2,13 @@
  * At night, what looks open is open, and what looks shut is shut: where the picture and the ground say two things (the four nights of 2027-01-01: a round door he looked out by and could not go, a walkway and steps that stopped him, turf across a tunnel, a stair that ended at slats, a wall he
  * stood inside of). No night is played: each zone is laid, he is stood every half metre wherever he gets to, above and below, and what is drawn before him is held against what the rules let him do there (openShutOf.ts). Advice, run with each release; it stops nothing.
  *
- *   node tools/play/openShut.ts [--islands=sensible:6,sensible:9,rich:1241-1243] [--jobs=5] [--legs=landing,road] [--json=FILE] [--top=40]
+ *   node tools/play/openShut.ts [--islands=sensible:6,sensible:9,rich:1241-1243] [--jobs=5] [--legs=landing,road] [--json=FILE] [--top=40] [--hands]     `--hands`: his hand alone (`dead`), on the roads as well, some seconds a leg
  *   node tools/play/openShut.ts --night=FILE.json[.gz] [--r=14] [--lay]         one kept night (`?state=`'s), so far round where he stands (`--r=all`: all of it); `--lay`: its zone laid again by today's rules, for a kept night holds its ground as it was
  *   node tools/play/openShut.ts compare BEFORE.json AFTER.json                   two such counts side by side, by what it is
  *   node tools/play/openShut.ts draw OUT FILE.json [--what=REGEX] [--n=12]       pictures of its longest finds on the page, each from where he stands (wants `pnpm vite build`)
  *
  * Two lists, each find with its place, what is drawn there or what stops him, and how many metres of it there are:
- * - seen open, and he is stopped: `walk` nothing is drawn from his knees to his eyes where something holds him; `round` a round ends in the air; `stair` a stair at whose end he cannot go on; `narrow` a doorway some hands' breadths too narrow for a body; `floor` planks nobody gets on to, or a floor drawn over his feet; `sinks` a wall he begins to climb and sinks back from;
+ * - seen open, and he is stopped: `walk` nothing is drawn from his knees to his eyes where something holds him; `round` a round ends in the air; `stair` a stair at whose end he cannot go on; `narrow` a doorway some hands' breadths too narrow for a body; `floor` planks nobody gets on to, or a floor drawn over his feet; `dead` what he stands at and looks at, and E is for something else or for nothing (handOf.ts); `sinks` a wall he begins to climb and sinks back from;
  * - seen solid, and he goes through: `walk` his body, `behind` and there he is in a blind place; `hand` his hand takes hold of something behind it; `hangs` what comes down into his tunnel; `body` an animal's body stands out through the wall of its stall.
  * `*`: only with what opens standing open. What the game means to be so is left out by kind, each with its reason: openShutOf.ts `MEANT`.
  *
@@ -45,7 +45,7 @@ const total = (rows: readonly Row[], list: Find['list']): string => { const its 
 
 if (process.argv.includes('--work')) {
   const { openShut } = await tool()
-  serve((act): Found => { const said: string[] = []; return { ...openShut(act, { say: (l) => said.push(l) }), said } })
+  serve((act): Found => { const said: string[] = []; return { ...openShut(act, { say: (l) => said.push(l), hands: has('hands') }), said } })
 } else if (process.argv[2] === 'compare') {
   const [a, b] = [3, 4].map((i) => JSON.parse(readFileSync(process.argv[i]!, 'utf8')) as Row[]) as [Row[], Row[]], [was, is] = [summed(a), summed(b)]
   console.log(`seen open, and stopped:       before ${total(a, 'open')}; after ${total(b, 'open')}\nseen solid, and he goes through: before ${total(a, 'shut')}; after ${total(b, 'shut')}`)
@@ -71,11 +71,11 @@ if (process.argv.includes('--work')) {
 } else if (process.argv[1] === import.meta.filename) {
   const isles = islesAsked(arg('islands', 'sensible:6,sensible:9,sensible:10')), wants = arg('legs', '').split(',').filter(Boolean), rows: Row[] = [], from = performance.now()
   let stood = 0
-  const legs = await eachLeg<Found>(import.meta.filename, isles, (leg) => (wants.length === 0 ? !leg.startsWith('road') : wants.some((q) => leg.startsWith(q))), Number(arg('jobs', '5')), ({ task, result: r, seconds }, nth, of) => {
+  const legs = await eachLeg<Found>(import.meta.filename, isles, (leg) => (wants.length === 0 ? has('hands') || !leg.startsWith('road') : wants.some((q) => leg.startsWith(q))), Number(arg('jobs', '5')), ({ task, result: r, seconds }, nth, of) => {
     rows.push(...r.finds.map((f) => ({ ...f, isle: task.isle, leg: task.leg })))
     stood += r.stood
     if (has('say')) console.log(`${nth}/${of} ${task.isle} ${task.leg}: ${r.finds.length} finds, ${seconds.toFixed(0)} s (${r.said.join(', ')})`)
-  })
+  }, has('hands') ? ['--hands'] : [])
   rows.sort((a, b) => a.isle.localeCompare(b.isle) || a.leg.localeCompare(b.leg) || b.metres - a.metres)
   if (arg('json', '') !== '') writeFileSync(arg('json', ''), JSON.stringify(rows))
   if (has('rows')) for (const r of rows) console.log(`${r.isle} ${r.leg}: ${line(r)}`)

@@ -45,6 +45,7 @@ import { drawCoasters } from '../../src/game/scene/coasterNight.ts'
 import { drawTunnels } from '../../src/game/scene/tunnelNight.ts'
 import { placed as ownPlace, planOf, surfacesOf } from '../../src/level/built.ts'
 import { allClear, gatesOut, stoodAt } from './getsOff.ts'
+import { deadHands } from './handOf.ts'
 import { depthUnder } from '../../src/core/breach/roomPlace.ts'
 import { drawnStills, GROUND, landAt, LEAVES, placed, SOFT, solidOf, soupOf, type Soup } from './wallsOf.ts'
 
@@ -76,10 +77,10 @@ export const LOOK = {
 export type List = 'open' | 'shut'
 /**
  * `open`: seen open, and he is stopped (`walk`, `stair`, `sinks`) or a round is (`round`); a doorway that is drawn open and lets no body through, for it is some hands' breadths too narrow (`narrow`); planks drawn as the way on that nobody gets up
- * on, or a floor that is drawn over his feet (`floor`). `shut`: seen solid, and he walks through (`walk`), and behind it he sees nothing (`behind`); something hangs in his tunnel (`hangs`), his hand reaches through (`hand`), an animal's
+ * on, or a floor that is drawn over his feet (`floor`); what he stands at and looks at, and his hand is not for it (`dead`, handOf.ts). `shut`: seen solid, and he walks through (`walk`), and behind it he sees nothing (`behind`); something hangs in his tunnel (`hangs`), his hand reaches through (`hand`), an animal's
  * body stands out through it (`body`).
  */
-export type How = 'walk' | 'stair' | 'sinks' | 'round' | 'narrow' | 'floor' | 'behind' | 'hangs' | 'hand' | 'body'
+export type How = 'walk' | 'stair' | 'sinks' | 'round' | 'narrow' | 'floor' | 'dead' | 'behind' | 'hangs' | 'hand' | 'body'
 export interface Find { readonly list: List; readonly how: How; /** What is drawn there, or what stops him. */ readonly what: string; readonly at: Spot; /** Where he looks from there. */ readonly to: Spot; readonly metres: number; /** Of that find's places, how many. */ readonly places: number; /** It was so only with what opens standing open. */ readonly opened?: true }
 /** What his hand works, where it lies; `before`: where one stands at it, for what has one side alone. */
 interface Thing extends Spot { readonly before?: Vec2 }
@@ -398,15 +399,16 @@ const viewAt = (act: BreachAct, at: Spot): readonly Piece[] =>
   })
 const DIRS: readonly Vec2[] = Array.from({ length: 8 }, (_, k) => ({ x: Math.round(Math.cos((k * Math.PI) / 4) * 1e6) / 1e6, z: Math.round(Math.sin((k * Math.PI) / 4) * 1e6) / 1e6 }))
 
-export interface Asked { /** Only round a place. */ readonly only?: { readonly x: number; readonly z: number; readonly r: number }; readonly say?: (line: string) => void }
+export interface Asked { /** Only round a place. */ readonly only?: { readonly x: number; readonly z: number; readonly r: number }; readonly say?: (line: string) => void; /** His hand alone. */ readonly hands?: boolean }
 
-export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): { readonly finds: readonly Find[]; readonly stood: number } {
+export function openShut(act: BreachAct, { only, say = () => {}, hands = false }: Asked = {}): { readonly finds: readonly Find[]; readonly stood: number } {
+  const near = (p: Vec2): boolean => only === undefined || Math.hypot(p.x - only.x, p.z - only.z) <= only.r, his = (): Mark[] => deadHands(act, near).map((d): Mark => ({ list: 'open', how: 'dead', what: d.what, at: d.at, to: d.to }))
+  if (hands) return { finds: gathered(his()), stood: 0 }
   let clock = performance.now()
   const took = (what: string): void => { const n = performance.now(); say(`${what} ${((n - clock) / 1000).toFixed(1)} s`); clock = n }
   const { level } = act, w = worldOf(level), { land } = level, net = netOf(level)
   const pic = pictureOf(act)
   took('picture')
-  const near = (p: Vec2): boolean => only === undefined || Math.hypot(p.x - only.x, p.z - only.z) <= only.r
   // ---- where he gets to: over the ground from where he comes in, in at each pen's gate, and everywhere in his tunnels
   const on = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
   const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(onFoot(h).outside), on(h.gate.inside)] as const))
@@ -454,6 +456,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   stairs()
   doorways()
   bridges()
+  marks.push(...his())
   const had = new Set(marks.map((m) => `${m.list}|${m.how}|${m.what}|${Math.round(m.at.x)},${Math.round(m.at.z)}`)), first = marks.length
   // What opens, standing open: a yard's bars wound up, and up so far that they are out of his sight; the great gates.
   const mouths = land?.below?.mouths ?? [], ways = gatesOut(level).map((g) => g.at)
