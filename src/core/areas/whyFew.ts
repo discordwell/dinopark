@@ -11,6 +11,7 @@ import { soonM, type Purse } from '../view/noWords.ts'
 import { ratingLost, type RatingLoss } from '../view/ratingView.ts'
 import { nameOrGone, roomHelps } from '../view/runView.ts'
 import { penById } from '../frontback/park.ts'
+import { isRide } from '../frontback/rides.ts'
 import type { Run } from '../running/state.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
@@ -29,7 +30,7 @@ import { drawsStill, shownIn } from './variety.ts'
 export type IsleWhy = PenLoss | 'kinds' | 'animals' | 'room' | 'far' | 'loud' | 'beds' | 'empty' | 'seats' | 'road' | 'danger' | 'dull' | 'crossed'
 
 /** What a press leads to, as one word: a pen, a house, the trail or the ground of a zone (areasGame.ts). */
-export type IsleGoes = { readonly area: HeartId; readonly kind: 'pen' | 'resort' | 'loop' | 'zone'; readonly id: number }
+export type IsleGoes = { readonly area: HeartId; readonly kind: 'pen' | 'ride' | 'resort' | 'loop' | 'zone'; readonly id: number }
 export const goesTo = (g: IsleGoes): string => `${g.kind}|${g.id}|${g.area}`
 export function goesFrom(text: string): IsleGoes { const [kind, id, area] = text.split('|') as [IsleGoes['kind'], string, HeartId]; return { area, kind, id: Number(id) } }
 
@@ -149,6 +150,6 @@ export function pensOn(isle: Isle): readonly PenLine[] {
 
 /** What takes points from the island's rating, over all its zones. */
 export const ratingIsle = (runs: ReadonlyMap<HeartId, { readonly run: Run }>): readonly RatingLoss[] => ratingLost([...runs].map(([area, { run }]) => ({ area, run, today: run.today, past: run.past })), ({ area, run }, id, why) => {
-  const name = nameOrGone(run, id), to = (kind: 'pen' | 'zone'): string => goesTo({ area, kind, id })
-  return why === 'full' && roomHelps(run.park, id) ? { name, to: to(penById(run.park, id) ? 'pen' : 'zone') } : why === 'far' && penById(run.park, id) ? { name, to: to('pen') } : { name }
+  const it = { name: nameOrGone(run, id), ride: isRide(run.park, id) }, to = (kind: 'pen' | 'ride'): string => goesTo({ area, kind, id })
+  return why === 'full' && roomHelps(run.park, id) ? { ...it, to: to(it.ride ? 'ride' : 'pen') } : why === 'far' && penById(run.park, id) ? { ...it, to: to('pen') } : it
 })

@@ -246,9 +246,9 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
-  /** Of a reason that is about several the first is gone to, and at each press after that the next: by the one he was at last, for those he has mended are in the list no more. */
-  const been = new Map<string, string>()
-  const nextOf = (key: string, all: readonly string[]): string => { const to = all[(all.indexOf(been.get(key) ?? '') + 1) % all.length]!; been.set(key, to); return to }
+  /** Of a reason that is about several the first, which is the worst, is gone to, and at each press after that the next; and from the first again in another month, and as soon as the list is another. It had gone on from a press of five months before, and led to the least crowded of three (2027-01-02). */
+  const been = new Map<string, { readonly of: string; readonly to: string }>()
+  const nextOf = (key: string, all: readonly string[]): string => { const of = `${view!.day}|${all.join()}`, had = been.get(key), to = all[had?.of === of ? (all.indexOf(had.to) + 1) % all.length : 0]!; been.set(key, { of, to }); return to }
   /** To it. What spares the walk to one that is too far is another thing for each of them, and is known where it is gone to. */
   const leads = (key: string, all: readonly string[]): void => { const to = nextOf(key, all); if (key === 'far') on!.gondola(to); else on!.why(to, key) }
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
