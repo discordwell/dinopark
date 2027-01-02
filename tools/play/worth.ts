@@ -5,7 +5,7 @@
  *   node tools/play/worth.ts make DIR [--part=1/4]                  the sixty (`PLAN`): a zoo or an island of a scripted builder as it stood, and who gets out in it. Every kind of animal; a third in a storm; a third with no station more
  *                                                                  than stood there, a third with one as near to the gate as there is ground for, a third with one as far off
  *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400]      every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
- *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=6,9,15]   the scripted hands again, on what has been played already, the searches as they were
+ *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=1.2,4,1.5]   the scripted hands again, on what has been played already, the searches as they were
  *   node tools/play/worth.ts late DIR [--part=1/4] [--tries=150]    the best for one who gives no order in the first 10 or 20 seconds, with lethal and without: DIR/<n>.late.json
  *   node tools/play/worth.ts decides DIR [--part=1/4]               how much of an escape there is something to decide in: DIR/<n>.decides.json
  *   node tools/play/worth.ts looks DIR                              whether it looks lost: of each, the first red number with the guards' beside it, before anything is ordered, and what the best makes of it
@@ -14,7 +14,7 @@
  * "Best" is by this order: fewest guests dead, then fewest animals dead or gone, fewest men hurt, least money, soonest over (`score`). The search changes, adds and drops orders of the best it has (so many `tries`), from all the
  * scripted hands on; it finds good orders and proves of none that there is no better, so "lost whatever he does" is "no orders were found".
  * Guests and money afterwards: the kept game is played on for two months with nobody building, once as if nothing had got out, and once for each different end.
- * The beginner is what six strangers did on the page (`BEGINNER`), newcomerDay.ts `escapes`.
+ * The beginner is what strangers did on the page (`BEGINNER`).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -210,11 +210,15 @@ function gateFirst(park: FbPark, c: Case, at: number): number | null {
   for (const [t, { at: p }] of track.entries()) { if (t < at + ticks(3)) continue; const g = e.gates.findIndex((x) => x.line.includes(squareAt(p))); if (g >= 0) return g }
   return null
 }
-/** What six strangers did on the page, in the middle: seconds to the first click on the animal, to CLEAR, to another click (boat-out/report.md of 2027-01-02). */
-const BEGINNER = flag('beginner', '6,9,15').split(',').map(Number) as [number, number, number]
+/** What nine strangers did on the page, in the middle (2027-01-02, newcomerDay.ts `escapes`): guards at the animal 1.2 s after the screen was up, at no plant-eater; where there are two animals and two teams the other team at 4 s; CLEAR at 1.5 s, and again each time it was lit. Time stood still for them while they read: `reads` is the same by one who takes 8 s to read first. */
+const BEGINNER = flag('beginner', '1.2,4,1.5').split(',').map(Number) as [number, number, number], READS = ticks(8)
 const LATER = ticks(10)
-const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'by the numbers'] as const
+const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'beginner, reads 8 s first', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'by the numbers'] as const
 type Hand = (typeof HANDS)[number]
+function stranger(park: FbPark, c: Case, late: number): readonly Do[] {
+  const e = startEscape(park, c), [first, second, clears] = BEGINNER.map((s) => ticks(s) + late) as [number, number, number], calm = e.beasts.every((b) => b.wild.nature === 'grazer')
+  return [...(calm ? [] : [click(first)]), ...(e.beasts.length > 1 && e.units.filter((u) => u.kind === 'team').length > 1 ? [click(second)] : []), ...Array.from({ length: 29 }, (_, i) => clear(clears + i * 60))]
+}
 function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
   const lethal = (at: number): Do[] => [order(at, { kind: 'arms', arms: 'lethal' }), click(at)]
   // The button is pressed each time it is lit: one press after the other waits for that.
@@ -231,7 +235,8 @@ function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
     case 'click late': return [click(LATER)]
     case 'click, CLEAR late': return [click(LATER), clear(LATER)]
     case 'lethal late': return lethal(LATER)
-    case 'beginner': { const [a, b, d] = BEGINNER.map(ticks) as [number, number, number]; return [click(a), clear(b), click(d)] }
+    case 'beginner': return stranger(park, c, 0)
+    case 'beginner, reads 8 s first': return stranger(park, c, READS)
   }
 }
 
