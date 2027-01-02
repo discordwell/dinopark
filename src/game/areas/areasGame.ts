@@ -45,7 +45,7 @@ import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
 import { crossingsCost, holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
-import { enterIsle, isleRuns, monthsOf, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
+import { enterIsle, isleRuns, monthsOf, restood, screenComes, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
@@ -1042,7 +1042,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (had.threat) threatens.toggle()
     if (had.table !== null) ui.account(true, had.table)
   }
-  /** He has pressed on one that is out: the control screen comes at once, on the great evening as on any other. There his press had waited for the daylight to go, so that nobody should notice another alarm, and each of four who pressed did (2027-01-02). */
+  /** He has pressed on one that is out. */
   let hurried = false
   /** The great one's escape, in the seconds before it. */
   let great: { readonly areas: Isle['areas']; readonly area: HeartId; readonly case: Case | null } | null = null
@@ -1052,7 +1052,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const comes_ = r.escape ?? (goesAt.who ? nextOut(r.isle, r.tick) : great)
     if (comes_?.case && !control && !start.headless) readyControl(stage, fieldOf(areaOf(r.isle, comes_.area)!), comes_.case)
     if (!r.escape) hurried = false
-    if (control || over || (isleRuns(r) && !hurried)) return
+    if (control || over || !screenComes(r, hurried)) return
     // The big one comes the same way, and does not turn back.
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
