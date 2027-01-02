@@ -30,7 +30,7 @@ import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
 import { startCoasters } from './train.ts'
 import { glassPens, startGlass, tunnelTops, withTunnels } from './tunnels.ts'
-import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { feedsOnLevel, spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { landOpened, NOTHING_OPENED, toOpen, type Opened } from './opened.ts'
 import { withHeights } from './heights.ts'
@@ -185,7 +185,7 @@ export function withOneNight(cut: BreachAct, { built, heart: given, how }: { rea
   // 354: only an area's gate on the journey has its lit name.
   const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? [], by)), by) }, tall = how?.rounds === 'beside' ? set(laid) : roundsOverGrates(set(laid))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
-  const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
+  const walked: BreachLevel = withHerds(withRoamers(feedsOnLevel({ ...tall, ...prowlLevelOf(tall, act.park) }), act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }

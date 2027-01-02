@@ -1054,11 +1054,7 @@ export type BreachEvent =
   /** R54: a loud act this tick, where it was and how far it carries. */
   | { readonly kind: 'noise'; readonly noise: Noise }
   /** R72: a small one (a compy or gallimimus) that heard a loud act runs from it: who, where it stood, where the act was and what it was. One event an animal. */
-  /** R77: at the first break a member steps in front of you, `at`, and takes the leap of `by`. */
-  | { readonly kind: 'steppedIn'; readonly member: MemberId; readonly at: Vec2; readonly by: ActorId }
   | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
-  /** R62: a member you left waiting at a station's door. */
-  | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   /**
    * R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. R129 (1)
    * (2026-12-18): `lost`, the member the death cost for good (his portrait crosses out as the view comes
@@ -1069,13 +1065,9 @@ export type BreachEvent =
   | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
-  /** No longer sent (05 step 4: no saves); kept while the view's sounds and captions name it. */
-  | { readonly kind: 'saved'; readonly at: SiteCell }
   /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
   | { readonly kind: 'refilled'; readonly rounds: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
-  /** No longer sent (05 step 5: `jobPulled` in its place); kept while the view's sounds and markers name it. */
-  | { readonly kind: 'relayOn'; readonly relay: RelayId; readonly horn: boolean }
   /**
    * 05 rule 6 (asked by sound, 20:00Z; look draws the sockets from `done` and `needed`): the tick a job's pull
    * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
@@ -1105,10 +1097,9 @@ export type BreachEvent =
   /** R151: the opening is over and the dead man's rifle is in your hands with `rounds`, the map with it; no key was asked. */
   | { readonly kind: 'armed'; readonly rounds: number }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
-  | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   /**
    * 05 rule 8: the big one heard a horn (from the second socket on) or the siren and calls as it comes, from `from`;
-   * how loud says how far (BIG_CALL). Sound's ask of 20:00Z. `headlineCall` goes with it until sound maps this.
+   * how loud says how far (BIG_CALL). Sound's ask of 20:00Z.
    */
   | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
   /**

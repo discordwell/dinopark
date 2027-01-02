@@ -21,7 +21,7 @@ import { AT_WINDOW, ON_BONNET, SCENE_BEATS as B, SCENE_SECONDS, SHUT_CAR as S, t
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { PASSES } from '../data/stirs.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, scale, sub, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { fitOf, openNear } from '../ground/ways.ts'
 import { groundAt, spotOf, topAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
@@ -87,7 +87,7 @@ const inOrder = (who: readonly ActorId[], to: readonly (Spot | null)[]): readonl
 const minds = (b: BreachState, pack: AtGlass['pack'], to: (m: PairMind) => PairMind): BreachState => ({ ...b, prowl: b.prowl!.map((m) => (m.pack === pack ? to(m) : m)) })
 
 /** They have him from now on; of one that still has some way to his window, from when it can be there. */
-const hasHim = (b: BreachState, n: JeepNight, a: Actor | undefined): Tick => { const far = a === undefined ? 0 : distance(a.at, onCar(n, STRIKES[0]!)) - 1.5; return tickOf((b.tick as number) + Math.max(0, Math.round((far / S.pace.hops) * TICK_HZ))) }
+const hasHim = (b: BreachState, n: JeepNight, a: Actor | undefined): Tick => { const far = a === undefined ? 0 : metresRound(n, a.at, onCar(n, STRIKES[0]!)) - 1.5; return tickOf((b.tick as number) + Math.max(0, Math.round((far / S.pace.hops) * TICK_HZ))) }
 
 /** Who comes to the car now, if anybody does: the nearest that has reason to. */
 function comes(level: BreachLevel, b: BreachState, n: JeepNight): { readonly m: PairMind; readonly pair: readonly Actor[]; readonly sees: boolean } | null {
@@ -121,13 +121,42 @@ function begins(level: BreachLevel, b: BreachState, n: JeepNight, id: number, ev
   return minds({ ...b, prowl: rest, jeeps: b.jeeps!.map((x, i) => (i === id ? { ...x, looks } : x)) }, m.pack, (x) => ({ ...calmed(x), knows: 'atGlass', since: b.tick, glass: { to, pace: S.pace.trots } }))
 }
 
+/** A place in the car's own frame. */
+const byCar = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: number; readonly right: number } => { const f = forwardOf(n.yaw), d = sub(p, n.at); return { ahead: dot(d, f), right: dot(d, { x: -f.z, z: f.x }) } }
+/**
+ * The turns of its way from one place beside the car to another, each in the car's frame: round the car and not through it. (Newcomer C, 2027-01-02: found on his right, it ran straight through the shut jeep he sat in, to the window on the other side.)
+ */
+function roundCar(n: Pick<JeepNight, 'at' | 'yaw'>, from: Vec2, to: Vec2): readonly Vec2[] {
+  const long = JEEP.half.long + S.round, wide = JEEP.half.wide + S.round, [a, b] = [byCar(n, from), byCar(n, to)], inside = (p: typeof a): boolean => Math.abs(p.ahead) < long && Math.abs(p.right) < wide
+  // One that is up on it, or stands nearer to it than that already, goes as it goes.
+  if (inside(a) || inside(b)) return [to]
+  const through = (p: typeof a, q: typeof a): boolean => {
+    let [from_, till] = [0, 1]
+    for (const [u, d, half] of [[p.ahead, q.ahead - p.ahead, long], [p.right, q.right - p.right, wide]] as const) {
+      if (Math.abs(d) < 1e-9) { if (Math.abs(u) >= half) return false; continue }
+      const [s, t] = [(-half - u) / d, (half - u) / d]
+      from_ = Math.max(from_, Math.min(s, t)); till = Math.min(till, Math.max(s, t))
+    }
+    return till - from_ > 1e-6
+  }
+  if (!through(a, b)) return [to]
+  const off = (p: typeof a, q: typeof a): number => exact.hypot2(p.ahead - q.ahead, p.right - q.right), corners = [1, -1].flatMap((e) => [1, -1].map((r) => ({ ahead: e * long, right: r * wide })))
+  const ways = corners.flatMap((c) => (through(a, c) ? [] : [...(through(c, b) ? [] : [[c, b]]), ...corners.filter((d) => d !== c && !through(c, d) && !through(d, b)).map((d) => [c, d, b])]))
+  const metres = (way: readonly (typeof a)[]): number => way.reduce((m, p, i) => m + off(i === 0 ? a : way[i - 1]!, p), 0)
+  const way = ways.sort((p, q) => metres(p) - metres(q))[0]
+  return way === undefined ? [to] : way.map((p) => onCar(n, p))
+}
+/** How far it has to go to a place beside the car. */
+const metresRound = (n: Pick<JeepNight, 'at' | 'yaw'>, from: Vec2, to: Vec2): number => roundCar(n, from, to).reduce((m, p, i, way) => m + distance(i === 0 ? from : way[i - 1]!, p), 0)
+
 /** A tick of one of them at the car: toward where it has to be, no faster than it can go. */
 function moved(level: BreachLevel, b: BreachState, n: JeepNight, a: Actor, p: GlassPose, fast: boolean): Actor {
-  const to = onCar(n, p), gap = distance(a.at, to), hops = p.up > 0 && p.up < 1
+  // What has some way to go yet looks where it goes.
+  const way = p.up > 0 ? [onCar(n, p)] : roundCar(n, a.at, onCar(n, p)), to = way[0]!, gap = distance(a.at, to), hops = p.up > 0 && p.up < 1, far = way.length > 1 || (p.up === 0 && gap > S.faces)
   const step = Math.min(gap, (fast || hops ? S.pace.hops : S.pace.steps) * TICK_SECONDS), at = gap < 1e-6 ? a.at : add(a.at, scale({ x: to.x - a.at.x, z: to.z - a.at.z }, step / gap))
   // Up on the bonnet it stands on that; on its way there and down again it is in the air.
-  const feet = p.up > 0 ? topAt(level, n.at) + S.bonnet * p.up + 1.4 * p.up * (1 - p.up) : groundAt(level, at), facing = turned(a.facing, n.yaw + p.yaw, fast ? 420 : 150)
-  const does: Does = p.moves ? 'walks' : p.eye === undefined ? 'listens' : 'sniffs', { standoff: _s, sensedAt: _a, shown: _w, struck: _t, ...rest } = a
+  const feet = p.up > 0 ? topAt(level, n.at) + S.bonnet * p.up + 1.4 * p.up * (1 - p.up) : groundAt(level, at), facing = turned(a.facing, far ? yawOf(a.at, to) : n.yaw + p.yaw, fast ? 420 : 150)
+  const does: Does = far && fast ? 'runs' : p.moves || far ? 'walks' : p.eye === undefined ? 'listens' : 'sniffs', { standoff: _s, sensedAt: _a, shown: _w, struck: _t, ...rest } = a
   return { ...rest, at, feet, facing, lies: facing, mode: 'prowl', timer: 0, prowl: { does, since: a.prowl?.does === does ? a.prowl.since : b.tick } }
 }
 

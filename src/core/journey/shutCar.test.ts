@@ -7,9 +7,11 @@ import type { FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { JeepEvent } from '../../contract/journey.ts'
 import { SHUT_CAR as S } from '../data/shutCar.ts'
+import { JEEP } from '../data/journey.ts'
+import { onJeep } from './jeep.ts'
 import { doorShare } from './shutCar.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, sub } from '../geom/vec2.ts'
 import { usableOf } from '../breach/usable.ts'
 import { atItsWheel, deadCarOf, inDeadCar, sitting, type DeadCar } from '../testing/deadCar.ts'
 
@@ -58,6 +60,24 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     const r = till(end, 130, () => ({}), (a) => { came ||= atGlass(a) >= 0; return false })
     expect([came, bitten(r.events), r.ended, deadCarOf(r.act).broken]).toEqual([true, 0, false, undefined])
   }, 240_000)
+
+  // Newcomer C, 2027-01-02: one on his right, and less than a second later it was at the window on his left: straight through the shut car he sat in.
+  it.each(['velociraptor', 'dilophosaurus'] as const)('one that has found him goes round the car to his window and not through it: %s', (hunters) => {
+    let worst = Infinity
+    for (const [ahead, right] of [[0, 5], [-1, 4], [1.5, 6]] as const) {
+      const from = inDeadCar({ seed: 1, hunters, door: 'shut', pair: { knows: 'coming', metres: 9 } }), n = deadCarOf(from), pack = from.breach.prowl!.find((m) => m.knows === 'coming')!.pack
+      const beside: BreachAct = { ...from, breach: { ...from.breach, actors: from.breach.actors.map((a, i) => (a.pack === pack && a.mode !== 'dead' ? { ...a, at: onJeep(n, { ahead: ahead + (i % 2) * 1.5, right }) } : a)) } }
+      // His gun comes up as they look: they have him.
+      let found = false
+      till(beside, 6, (_, a) => (deadCarOf(a).looks === undefined ? {} : { aim: true, fire: true }), ({ breach: b }) => {
+        found ||= b.jeeps![0]!.looks?.found !== undefined
+        for (const a of b.actors) if (a.pack === pack && a.mode !== 'dead' && (a.feet ?? 0) < (from.breach.player.feet ?? 0) + 0.5) { const d = sub(a.at, n.at), f = { x: -Math.sin(n.yaw), z: -Math.cos(n.yaw) }; worst = Math.min(worst, Math.max(Math.abs(d.x * f.x + d.z * f.z) - JEEP.half.long, Math.abs(d.z * f.x - d.x * f.z) - JEEP.half.wide)) }
+        return false
+      })
+      expect(found, 'they have him').toBe(true)
+    }
+    expect(worst, 'metres off its steel').toBeGreaterThan(-0.1)
+  }, 60_000)
 
   it('the large one that is after him means him behind an open door, and not behind a shut one', () => {
     const tells = (door: 'open' | 'shut'): readonly number[] => { const r = sitting(inDeadCar({ seed: 1, large: 9, door }), 25 * TICK_HZ, () => ({})); return [r.events.filter((e) => e.kind === 'tell').length, bitten(r.events)] }

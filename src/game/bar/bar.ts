@@ -38,7 +38,7 @@ import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
 import { ASIDE, BAR_CSS, BAR_HIGH, NARROW, NEWS_ACT, NEWS_WIDE, TRAY_HIGH, newsText } from './style.ts'
-import { createHold } from './window.ts'
+import { createHeldBack, createHold } from './window.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -213,7 +213,8 @@ function createPage(overlay: HTMLElement): BarPage {
   // ---------------------------------------------------------------- the tray and the window
 
   let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
-  let sign: Sign | null = null, page = '', book: Book | null = null, waits = false, carded = false
+  let sign: Sign | null = null, page = '', book: Book | null = null, carded = false
+  const held = createHeldBack()
   /** The tray was opened, or turned to another page, and its list has not been drawn since: each time it opens at its beginning. It had stood where it was left, and a press meant for "Remove" took a statue (2026-12-29). */
   let atStart = false
   /** The month pressed in a book, and the reading its window stands over: a leaf turned leaves it where it is. */
@@ -339,14 +340,20 @@ function createPage(overlay: HTMLElement): BarPage {
     const by = Math.min(at.bottom - (all.bottom - foot), at.top - all.top)
     if (by > 1) page.scrollTop += by / words()
   }
+  /** Of the letters that are new those are seen that lie in the window's own view, and not what is below its edge. */
+  const seesLetters = (): void => {
+    const all = win.querySelector<HTMLElement>('.in')?.getBoundingClientRect(), foot = win.querySelector<HTMLElement>('.in>.foot')?.getBoundingClientRect().height ?? 0
+    if (all) box.sees([...win.querySelectorAll<HTMLElement>('.b-letter.new')].filter((l) => { const { top } = l.getBoundingClientRect(); return top >= all.top - 1 && top + 20 <= all.bottom - foot }).map((l) => l.querySelector<HTMLElement>('[data-b]')!.dataset.b!.slice('letter:'.length)))
+  }
   const drawBook = (): void => {
     // Nothing hidden can be scrolled, and what is written anew meanwhile stands at its top: where he was is kept till it is seen again.
-    if (waits && !win.hidden && backTo === null) backTo = ((page) => page && placeOf(page))(win.querySelector<HTMLElement>('.in'))
-    win.hidden = book === null || view === null || waits
+    if (held.holds() && !win.hidden && backTo === null) backTo = ((page) => page && placeOf(page))(win.querySelector<HTMLElement>('.in'))
+    win.hidden = book === null || view === null || held.holds()
     if (!book || !view) return
     rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div>${host && LEAVES.has(book) ? askMark(host.articles[book as BookPage]) : ''}<button class="b-key" data-b="book:" aria-label="Close">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
     if (backTo !== null && !win.hidden) { const page = win.querySelector<HTMLElement>('.in'); if (page) putAt(page, backTo); backTo = null }
     if (time < bringsUp) bringUp()
+    if (book === 'inbox' && !win.hidden) seesLetters()
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
@@ -438,6 +445,8 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'rated': { const l = view.rated().find((x) => x.why === of); openBook(null); if (l?.to) leads(l.why, l.to); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
+    // What he has pressed for he gets, whatever else has the page just then.
+    if (book !== null) { held.asks(); host.asks?.() }
   }
   root.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-b]')
@@ -590,7 +599,7 @@ function createPage(overlay: HTMLElement): BarPage {
       if (tipOf && (opened(tipOf) || !tipOf.isConnected)) tip.hidden = true
     },
     post: (letter, shown) => box.post(letter, shown),
-    waits(yes) { waits = yes },
+    waits: held.page,
     reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
     toBook(page) { openBook(page) },

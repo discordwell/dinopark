@@ -1810,18 +1810,6 @@ const reload: Voice = (s) => {
   slide.connect(filter(s.ctx, 'bandpass', v.slideHz, 2)).connect(se).connect(s.out)
 }
 
-const save: Voice = (s) => {
-  const v = VOICES.save
-  for (const at of v.bolts) tick(later(s, at), v.boltHz, 0.03, 1.2, 4)
-  const t = s.t + v.bolts[v.bolts.length - 1]! + 0.06
-  for (const hz of v.humHz) {
-    const o = osc(s, 'sawtooth', hz, t, v.humSeconds)
-    const e = envelope(s.ctx)
-    swell(e.gain, t, 0.35, 0.3, v.humSeconds, 0.8)
-    o.connect(filter(s.ctx, 'lowpass', v.humLowpassHz, 0.7)).connect(e).connect(s.out)
-  }
-}
-
 function radioVoice(s: Strike, seconds: number): void {
   const v = VOICES.radio
   tick(s, v.squelchHz, v.squelchSeconds, 0.6, 0.5)
@@ -2102,7 +2090,6 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'station.dead': (s) => dead(into(s, VOICES.dead.level), null),
   'rack.empty': (s) => rack(into(s, VOICES.rack.level), null),
   'rack.full': (s) => rackFull(into(s, VOICES.rackFull.level), null),
-  'station.save': (s) => save(into(s, VOICES.save.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.
   'step.walk': (s) => stepOn(s, 'grass', 'walk'),
   'step.sprint': (s) => stepOn(s, 'grass', 'sprint'),

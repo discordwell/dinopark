@@ -11,7 +11,8 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, forward, scale } from '../../src/core/geom/vec2.ts'
-import { cutJourney, layingOf, onToLeg } from '../../src/core/journey/legs.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { cutJourney, layingOf, layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { encodeIsle } from '../../src/core/keep/isleKeep.ts'
 import { encodeNight } from '../../src/core/keep/nightKeep.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
@@ -33,11 +34,12 @@ export function eveningOf(isle: Isle): IsleRun {
 /** A kept game as the browser has it (gameSave.ts): the island `run`, or the `night` on it that it was cut to. `where`: what the title says of it. */
 export const keptGame = (run: IsleRun, where: string, night?: string): string => { const isle = encodeIsle({ run }, Date.now()); return encodeGame(night === undefined ? { at: 'island', isle } : { at: 'night', isle, night }, Date.now(), { where }) }
 
-/** The night across that island from the guard's post on, its first scene over; `scene`: from its first moment, in the control room. */
+/** The night across that island from the guard's post on, its first scene over; `scene`: from its first moment, in the control room, laid as the game lays it (isleDay.ts), with all that stands on the landing for pleasure or to be found. */
 export function landed(isle: Isle, scene = false): BreachAct {
+  if (scene) return layLeg(isle, startJourney(isle))
   const cut = cutJourney(isle)
   if (cut === null) throw new Error('no night goes over this island')
-  return { ...withOneNight(scene ? cut.act : atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  return { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
 }
 /** `act` played on by `hands` till `there`. */
 function playedTo(act: BreachAct, minutes: number, hands: (act: BreachAct, stands: number) => FirstPersonInput, there: (act: BreachAct) => boolean): BreachAct {

@@ -16,13 +16,15 @@ import type { MemberId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
+import { LAND } from '../data/land.ts'
+import { ROOM_ART } from '../data/roomArt.ts'
 import { KNOCKER as K } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { rayHit } from '../geom/shapes.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { furnitureBoxes, furnitureOf, rightOf, sidesOf } from './roomFurniture.ts'
 import { clearBelow, hallBoxes, hallPoint, wayOf, inTheRoom, panelBox, tunnelLegs } from './roomPlace.ts'
-import { alongTunnel, thingsIn } from './tunnelHappens.ts'
+import { alongTunnel, hisTunnelHere, thingsIn } from './tunnelHappens.ts'
 
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
 export interface PipePlace { readonly at: Vec2; readonly front: Vec2 }
@@ -67,8 +69,13 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
 }
 
 /** Where the pipe stands that he is with, its back to the wall, and the way its front looks (a step); seconds since the first knock, null: not yet; whether it is a hall's. Null: there is none here. */
-export function pipeIn(level: BreachLevel, b: Below): (PipePlace & { readonly since: number | null; readonly hall: boolean }) | null {
-  const h = wayOf(level, b.player.underground), hatch = b.rooms?.below?.at
+export function pipeIn(level: BreachLevel, b: Below): (PipePlace & { readonly since: number | null; readonly hall: boolean; /** The height of the floor of his own tunnel. Absent: it is a hall's or its passage's. */ readonly floor?: number | undefined }) | null {
+  const h = wayOf(level, b.player.underground), hatch = b.rooms?.below?.at, his = hisTunnelHere(level, b), knocked = his?.things.find((x) => x.what === 'knock')
+  // In a tunnel of his own it stands behind him by its wall, as in a hall's passage.
+  if (his !== null && knocked !== undefined) {
+    const on = alongTunnel(his.h, knocked.metres - (knocked.out ? 1 : -1) * K.behind), side = { x: -on.dir.z, z: on.dir.x }
+    return { at: add(on.at, scale(side, K.off - (ROOM_ART.tunnel.wide / 2 - LAND.tunnel.half))), front: scale(side, -1), since: knocked.for, hall: false, floor: his.floor }
+  }
   if (h === null) return null
   const room = level.rooms![h.zone]!, tunnel = hatch === undefined ? undefined : room.ways[hatch], t = tunnel === undefined ? undefined : thingsIn(b, hatch!).find((x) => x.what === 'knock')
   // Once he has been answered elsewhere nobody knocks in a hall any more.
@@ -88,7 +95,7 @@ export function pipeAt(level: BreachLevel, b: Below): Vec3 | null {
   const pipe = pipeIn(level, b)
   if (pipe === null || pipe.since === null || pipe.since < (pipe.hall ? K.hall.heard : K.after) || b.pipe !== undefined || distance(pipe.at, b.player.at) > K.looks) return null
   const p = add(pipe.at, scale(pipe.front, 0.24))
-  return { x: p.x, y: K.high, z: p.z }
+  return { x: p.x, y: K.high + (pipe.floor ?? 0), z: p.z }
 }
 
 /** He knocks: three times, with what he has in his hand. `near`: who of his men is; undefined: none. */

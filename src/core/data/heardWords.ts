@@ -163,7 +163,6 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'gate.under': 'your boots on hollow steel, and rain drumming on iron over your head',
   'gate.hit': 'something huge hitting the steel',
   'gate.claws': 'bodies and claws against the steel',
-  'station.save': 'a door hissing and a beep',
   'station.dead': 'a dead click',
   // People.
   'member.shout': 'a man shouting',

@@ -25,7 +25,7 @@ import { createFollow, type Follow } from './follow.ts'
 import { heardAs, tuningOf } from './hush.ts'
 import { createGait, type Gait } from './gait.ts'
 import { behindOf, headPanner, type EarsMode } from './out.ts'
-import { createProwl, prowling } from './prowl.ts'
+import { createProwl, prowling, prowlsAs } from './prowl.ts'
 import { createBelow } from './below.ts'
 import { roomHumOf } from './protoVoices.ts'
 import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
@@ -717,10 +717,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             const keys = new Set(growling.keys())
             for (const h of started) if (h.who && h.key !== 'animal.prowl') prowl.heard(h.who, h.at ?? now)
             for (const { animal: a, t } of prowl.update(heardNow, scene.player, keys, now, until)) {
-              const { node, heard } = place({ sound: 'animal.prowl', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, cues, PROWL.law, a.walled === true)
-              VOICE['animal.prowl'](animalStrike({ ctx, out: node, t, rng }, a), a.kind)
-              holdFor('animal.prowl', t, heard.metres, now)
-              started.push({ ...heldAt('animal.prowl', heard), at: t, ...(a.key ? { who: a.key } : {}) })
+              const as = prowlsAs(a.kind), { node, heard } = place({ sound: as, at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, cues, PROWL.law, a.walled === true)
+              VOICE[as](animalStrike({ ctx, out: node, t, rng }, a), a.kind)
+              holdFor(as, t, heard.metres, now)
+              started.push({ ...heldAt(as, heard), at: t, ...(a.key ? { who: a.key } : {}) })
             }
             const W = tuning.worst
             const within = (a: HeardAnimal, metres: number): boolean => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= metres

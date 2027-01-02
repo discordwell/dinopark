@@ -31,6 +31,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { isReached, openNear, PERSON, reached } from '../ground/ways.ts'
+import { nearFirst } from '../journey/kept.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { keepNegativeZero, restoreNegativeZero } from '../save.ts'
@@ -262,20 +263,35 @@ function letOut(level: BreachLevel, was: BreachState): BreachState {
   return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at) } }
 }
 
-/** A night kept past its first area before 2026-12-26 has the dead among those with him, or waiting at a hut to join him (legs.ts `stepInto`): they are not. */
-function noneBack(was: BreachState): BreachState {
-  const only = <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead'>>(s: T): T => {
-    // Each man once: whoever was with him already had joined him again as well (day-4's night: Abara twice, Marsh twice).
-    const seen = new Set<MemberId>([...was.dead, ...s.dead])
-    const lives = (m: MemberId): boolean => !seen.has(m) && seen.add(m) !== undefined
-    return { ...s, withYou: s.withYou.filter(lives), waiting: s.waiting.map((w) => ({ ...w, members: w.members.filter(lives) })) }
-  }
+/** The night with `of` done to it, and to every earlier moment of it that it may begin again from. */
+function everyMoment(was: BreachState, of: <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead' | 'armed'>>(s: T) => T): BreachState {
   const last = was.rooms?.last
   return {
-    ...only(was), save: { ...was.save, snapshot: only(was.save.snapshot) },
-    ...(was.arrived ? { arrived: { ...was.arrived, snapshot: only(was.arrived.snapshot) } } : {}),
-    ...(last ? { rooms: { ...was.rooms!, last: { ...last, snapshot: only(last.snapshot) } } } : {}),
+    ...of(was), save: { ...was.save, snapshot: of(was.save.snapshot) },
+    ...(was.arrived ? { arrived: { ...was.arrived, snapshot: of(was.arrived.snapshot) } } : {}),
+    ...(last ? { rooms: { ...was.rooms!, last: { ...last, snapshot: of(last.snapshot) } } } : {}),
   }
+}
+/** A night kept past its first area before 2026-12-26 has the dead among those with him, or waiting at a hut to join him (legs.ts `stepInto`): they are not. */
+const noneBack = (was: BreachState): BreachState => everyMoment(was, (s) => {
+  // Each man once: whoever was with him already had joined him again as well (day-4's night: Abara twice, Marsh twice).
+  const seen = new Set<MemberId>([...was.dead, ...s.dead])
+  const lives = (m: MemberId): boolean => !seen.has(m) && seen.add(m) !== undefined
+  return { ...s, withYou: s.withYou.filter(lives), waiting: s.waiting.map((w) => ({ ...w, members: w.members.filter(lives) })) }
+})
+/**
+ * A night across the island begun between 2026-12-27 and 2027-01-02 from a landing without a station of his has none of his men, though the card called them alive: whom the cut did not take and who has not fallen for him since is with
+ * him (level `detail.center`).
+ */
+function menBack(was: BreachState, { level: { detail: { culled, injured }, kept }, park, journey }: BreachAct): BreachState {
+  if (journey === undefined || was.opening !== null) return was
+  const lives = park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !was.dead.includes(m))
+  return everyMoment(was, (s) => {
+    // Before the guard post nobody is with him yet.
+    if (!s.armed) return s
+    const missing = lives.filter((m) => !s.withYou.includes(m) && !s.waiting.some((w) => w.members.includes(m)))
+    return missing.length === 0 ? s : { ...s, withYou: nearFirst([...s.withYou, ...missing], kept) }
+  })
 }
 
 /** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
@@ -285,7 +301,7 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     // One from before nights were written so held the whole act.
     const read = file.night === undefined ? file.state?.breach : file.breach
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
-    const was = noneBack(asOfToday(read, laid.breach))
+    const was = menBack(noneBack(asOfToday(read, laid.breach)), laid)
     if (was.opening === null) wayOutWhole(laid.level)
     // One from before the high land's cable went down to its hall (R402) has other cables than hang there now.
     const cables = (b: Pick<BreachState, 'cables'>): string => (b.cables ?? []).map((n) => (n.chair === undefined ? 'line' : 'lift')).join()

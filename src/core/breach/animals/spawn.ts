@@ -13,6 +13,8 @@ import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
 import { grazesAt } from './herd.ts'
 import { deepIn, edgeAcross } from './longBody.ts'
 import { prowlStart, roundOf } from './prowlRounds.ts'
+import { openNear } from '../../ground/ways.ts'
+import { groundAt } from '../../ground/world.ts'
 
 /** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343) or ran loose on a range (R425). */
 const walksHere = (level: BreachLevel, a: BreachLevel['animals'][number]): boolean =>
@@ -36,7 +38,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
     actors.push({
       id: nextId(),
       kind: animal.species,
-      at: keptAt(level, animal.pen) ?? (animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen)),
+      at: keptAt(level, animal.pen) ?? (animal.state === 'held' ? heldHome(level, animal.pen) : clearOf(level, penCentre(level, animal.pen))),
       facing: 0,
       // Round twenty (07 rule 17): a den's animal lies dead in its pen, the pair that broke in feeding over it.
       mode: animal.night === 'den' ? 'dead' : animal.state === 'held' ? 'home' : 'wander',
@@ -70,6 +72,12 @@ export function spawnActors(level: BreachLevel): Actor[] {
   return actors
 }
 
+/** That place, or where a rock or a tree stands on it the nearest beside that: the land puts them where it likes, and one of a flock stood in a rock all night (island 6, 2027-01-02). */
+function clearOf(level: BreachLevel, at: Vec2): Vec2 {
+  const open = level.heights === undefined ? null : openNear(level, 'small', { ...at, y: groundAt(level, at) }, 12)
+  return open === null || distance(open, at) < 1 ? at : { x: open.x, z: open.z }
+}
+
 /** home/rooms: where a large animal of a zone's pen spends the start of its night: on its round, or lying at its bed. Null for any other. */
 function keptAt(level: BreachLevel, pen: PenId): Vec2 | null {
   const kept = keptPenOf(level, { pack: null, pen })
@@ -100,6 +108,30 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
   const k = Math.max(0, sharing.indexOf(pack))
   const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length) + ringTurn(level, sharing, c)
   return { x: c.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: c.z + exact.sin(angle) * FODDER.feedSpreadMetres }
+}
+
+/**
+ * The level with every party of small ones at its food on level ground, as near as there is any: the night is dug after their places are chosen, and where a hall's own ramp was dug one of them ate down on it and two on the turf over
+ * it (newcomer B, 2027-01-02: chewing at full loudness two metres off, and nothing to see). Those that share a place still share it.
+ */
+export function feedsOnLevel(level: BreachLevel): BreachLevel {
+  if (level.heights === undefined) return level
+  const F = FODDER.level, places = new Map<SiteCell, Vec2>()
+  const flat = (c: Vec2): boolean => {
+    const all = Array.from({ length: 12 }, (_, k) => ({ x: c.x + exact.cos((k * Math.PI) / 6) * FODDER.feedSpreadMetres, z: c.z + exact.sin((k * Math.PI) / 6) * FODDER.feedSpreadMetres })), y = [c, ...all].map((p) => groundAt(level, p))
+    return Math.max(...y) - Math.min(...y) <= F.most && all.every((p, k) => openNear(level, 'small', { ...p, y: y[k + 1]! }, F.room) !== null)
+  }
+  const near = (c: Vec2): Vec2 => {
+    if (flat(c)) return c
+    for (let r: number = F.step; r <= F.farthest; r += F.step) for (let k = 0; k < 12; k++) { const p = { x: c.x + exact.cos((k * Math.PI) / 6) * r, z: c.z + exact.sin((k * Math.PI) / 6) * r }; if (flat(p)) return p }
+    return c
+  }
+  return { ...level, packs: level.packs.map((p) => {
+    if (p.species !== 'compy' || p.den !== undefined) return p
+    const was = p.at ?? cellCentreWorld(p.cell, level.cellWorldMetres), at = places.get(p.cell) ?? near(was)
+    places.set(p.cell, at)
+    return at === was ? p : { ...p, at }
+  }) }
 }
 
 const turned = new WeakMap<BreachLevel, Map<number, number>>()

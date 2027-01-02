@@ -45,3 +45,9 @@ export function edgeAcross(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'f
   const hit = across(level, a, facing, way, true)
   return hit !== null && hit.by.startsWith('edge:') ? hit.past : 0
 }
+
+/** What is drawn `half` its length to either side of its middle: whether all of it is this side of the wire and the walls about it as it stands `facing`. */
+export function allInside(level: BreachLevel, a: Pick<Actor, 'at' | 'feet'>, facing: number, half: number): boolean {
+  const feet = a.feet ?? groundAt(level, a.at), { set } = worldOf(level)
+  return [1, -1].every((way) => raycast(set, a.at, { x: -exact.sin(facing) * way, z: -exact.cos(facing) * way }, half, (c) => c.blocksMove && c.lets === undefined && !isEdge(c) && (c.band === undefined || (c.band.from < feet + 2 && c.band.to > feet + 1))) === null)
+}

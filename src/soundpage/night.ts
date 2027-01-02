@@ -88,7 +88,7 @@ const cueRows: readonly Row[] = [
   { id: 'pack.chitter:leap', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6), kind: 'velociraptor', tells: 'It is in the air', event: 'leap', reach: 'at you', deserves: 2 },
   ...(['triceratops', 'tyrannosaurus'] as const).flatMap((kind) => NIGHT_PROOF.bigSeconds.map((secs): Row => ({
     id: `big.call:${kind}:${secs}s`, sound: 'big.call', cue: ahead('big.call', 1, secs * BIG_CALL.metresPerSecond), kind, seconds: 5,
-    tells: secs <= 10 ? 'The big one is close' : 'The big one is out, far off', event: 'headlineCall (05: the big one calls)', reach: `${secs} s off at ${BIG_CALL.metresPerSecond} m a second: ${Math.round(secs * BIG_CALL.metresPerSecond)} m (05 rule 8: hears horns ${NIGHT_PROOF.bigHearsMetres} m off)`, deserves: secs <= 10 ? 1 : 2,
+    tells: secs <= 10 ? 'The big one is close' : 'The big one is out, far off', event: 'bigOneCalls (05: the big one calls)', reach: `${secs} s off at ${BIG_CALL.metresPerSecond} m a second: ${Math.round(secs * BIG_CALL.metresPerSecond)} m (05 rule 8: hears horns ${NIGHT_PROOF.bigHearsMetres} m off)`, deserves: secs <= 10 ? 1 : 2,
   }))),
   { id: 'animal.near:velociraptor', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(3, 3), volume: 1 }, kind: 'velociraptor', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.near:tyrannosaurus', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(-4, 3), volume: 1 }, kind: 'tyrannosaurus', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
@@ -115,13 +115,11 @@ const cueRows: readonly Row[] = [
   { id: 'job.done', sound: 'job.done', cue: { ...ahead('job.done', 1, LEVER_METRES), count: 1 }, tells: 'A job done; the door counted it', event: 'jobPulled', reach: 'at the lever; the bolt at the shelter', deserves: 3 },
   { id: 'night.siren', sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.sirenMetres), seconds: 14, tells: 'The last one. Go home, and it is waiting', event: 'lastSocket', reach: 'everywhere: it wakes the packs on your way home (05 rule 11)', deserves: 2 },
   { id: `night.siren:${NIGHT_PROOF.bigHearsMetres}m`, sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.bigHearsMetres), seconds: 14, tells: 'The last one, from far off: go home, that way', event: 'lastSocket', reach: 'everywhere (VOICES.siren.law)', deserves: 2 },
-  { id: 'relay.breaker', sound: 'relay.breaker', cue: ahead('relay.breaker', 1), tells: 'The power is on now', event: 'relayOn', reach: 'at the box', deserves: 3 },
+  { id: 'relay.breaker', sound: 'relay.breaker', cue: ahead('relay.breaker', 1), tells: 'The power is on now', event: 'jobPulled', reach: 'at the box', deserves: 3 },
   { id: 'relay.already', sound: 'relay.already', cue: ahead('relay.already', 1), tells: 'This one is already on', event: 'relayAlreadyOn', reach: 'at the box', deserves: 4 },
   { id: 'station.dead', sound: 'station.dead', cue: ahead('station.dead', 1), tells: 'No power here', event: 'stationDead', reach: 'at the station', deserves: 4 },
   { id: 'rack.empty', sound: 'rack.empty', cue: ahead('rack.empty', 1), tells: 'Nothing left to take here', event: 'rackEmpty', reach: 'at the station', deserves: 4 },
   { id: 'rack.full', sound: 'rack.full', cue: ahead('rack.full', 1), tells: 'Rounds here, but my rifle is full', event: 'rifleFull', reach: 'at the station', deserves: 4 },
-  { id: 'door.open@0.5', sound: 'door.open', cue: ahead('door.open', 0.5), tells: 'A door opens', event: 'saved (with station.save)', reach: 'at the station', deserves: 4 },
-  { id: 'station.save', sound: 'station.save', cue: ahead('station.save', 1), tells: 'Safe here; you will wake here', event: 'saved', reach: 'at the station', deserves: 4 },
   { id: 'door.barred', sound: 'door.barred', cue: mine('door.barred'), tells: 'Locked. Not yet', event: 'doorBarred', reach: 'at your hand', deserves: 4 },
   // R222: the town's gate shutting behind you, 6.5 m off, and what was after you against it.
   { id: 'gate.bell', sound: 'gate.bell', cue: ahead('gate.bell', 1, 6), tells: 'The great gate is about to move', event: 'gateWarns (the map\'s night)', reach: 'at the gate', deserves: 3 },
@@ -161,7 +159,7 @@ const cueRows: readonly Row[] = [
   { id: 'player.die', sound: 'player.die', cue: mine('player.die'), tells: 'You are dead', event: 'hit (you)', reach: 'you', deserves: 1 },
   { id: 'player.thrown', sound: 'player.thrown', cue: mine('player.thrown'), seconds: 2, tells: 'You are on your back and cannot breathe', event: 'hit (you), the blow', reach: 'you', deserves: 1 },
   { id: 'player.wake', sound: 'player.wake', cue: mine('player.wake'), tells: 'You are back', event: 'reloaded', reach: 'you', deserves: 3 },
-  { id: 'member.step', sound: 'member.step', cue: ahead('member.step', 1, 3), tells: 'A man steps in front of you', event: 'steppedIn', reach: 'beside you', deserves: 2 },
+  { id: 'member.step', sound: 'member.step', cue: ahead('member.step', 1, 3), tells: 'A man steps in front of you', event: 'guardSaves', reach: 'beside you', deserves: 2 },
   { id: 'member.hit', sound: 'member.hit', cue: mine('member.hit'), tells: 'He took it for you', event: 'hit (a member)', reach: 'beside you', deserves: 1 },
   { id: 'member.die', sound: 'member.die', cue: mine('member.die'), tells: 'He is dead', event: 'hit (a member, died), after member.hit', reach: 'beside you', deserves: 3 },
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending, a man's scene's parts, a large animal stunned.

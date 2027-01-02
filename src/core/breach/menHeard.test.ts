@@ -12,6 +12,7 @@ import { MEN_HEARD } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { spoken } from '../view/speech.ts'
+import { detailAtDoor } from './party.ts'
 import { stepMenHeard } from './menHeard.ts'
 
 const act = oneNight('compact')
@@ -60,7 +61,7 @@ it('the time goes on over a whole night of legs, and on the roads they are heard
   let a: BreachAct = layLeg(isle, j), night = 0, legs = 0
   for (; legs < 5; legs++) {
     const b0 = a.breach
-    a = { ...a, breach: { ...b0, opening: null, phase: 'crossing', actors: b0.actors.filter((x) => x.pack === null), headline: { ...b0.headline, at: { x: 4000, z: 4000 } }, withYou: b0.withYou.length > 0 ? b0.withYou : ([1, 2, 3, 4] as unknown as BreachState['withYou']) } }
+    a = { ...a, breach: { ...b0, opening: null, phase: 'crossing', actors: b0.actors.filter((x) => x.pack === null), headline: { ...b0.headline, at: { x: 4000, z: 4000 } }, withYou: b0.withYou.length > 0 ? b0.withYou : detailAtDoor(a.level, b0).withYou } }
     for (let s = 0; s < SECONDS; s++, night++) {
       const events: GameEvent[] = [], b = stepMenHeard(a.level, { ...a.breach, tick: ((a.breach.tick as number) + TICK_HZ) as Tick }, a.level.seed, events)
       a = { ...a, breach: b }

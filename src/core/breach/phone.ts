@@ -10,10 +10,11 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { CALL as C } from '../data/unasked.ts'
+import { LAND } from '../data/land.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { wayOf } from './roomPlace.ts'
-import { alongTunnel, thingsIn } from './tunnelHappens.ts'
+import { alongTunnel, hisTunnelHere, thingsIn } from './tunnelHappens.ts'
 
 type Hearing = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'call'>
 
@@ -22,14 +23,13 @@ export function phoneAt(level: BreachLevel, b: Hearing): { readonly at: Vec3; re
   const { player } = b
   if (player.jeep !== undefined || player.up !== undefined || b.rooms?.move !== undefined || b.rooms?.ride !== undefined) return null
   // 570 (far-11, 2026-12-27): the one by a road hangs off its hook and purrs: nobody rings there, and he hangs it up (journey/byHand.ts).
-  if (player.underground === null) return null
-  const h = wayOf(level, player.underground), hatch = b.rooms?.below?.at
-  if (h === null || hatch === undefined) return null
-  const t = thingsIn(b, hatch).find((x) => x.what === 'phone' && x.for !== null && x.over === undefined), tunnel = level.rooms![h.zone]!.ways[hatch]
+  const his = hisTunnelHere(level, b), h = wayOf(level, player.underground), hatch = b.rooms?.below?.at
+  if (his === null && (h === null || hatch === undefined)) return null
+  const t = (his?.things ?? thingsIn(b, hatch!)).find((x) => x.what === 'phone' && x.for !== null && x.over === undefined), tunnel = his?.h ?? level.rooms![h!.zone]!.ways[hatch!]
   if (t === undefined || tunnel === undefined) return null
   // On the wall to one side, as it is drawn (view/belowView.ts).
-  const on = alongTunnel(tunnel, t.metres), side = scale({ x: -on.dir.z, z: on.dir.x }, t.out ? 1 : -1), p = add(on.at, scale(side, -(ROOM_ART.tunnel.wide / 2 - 0.35)))
-  return distance(p, player.at) > C.reach ? null : { at: { x: p.x, y: 1.5, z: p.z }, find: -1 }
+  const on = alongTunnel(tunnel, t.metres), side = scale({ x: -on.dir.z, z: on.dir.x }, t.out ? 1 : -1), p = add(on.at, scale(side, -((his === null ? ROOM_ART.tunnel.wide / 2 : LAND.tunnel.half) - 0.35)))
+  return distance(p, player.at) > C.reach ? null : { at: { x: p.x, y: 1.5 + (his?.floor ?? 0), z: p.z }, find: -1 }
 }
 
 /** He takes it off its hook. Who has rung is settled as he does. */
@@ -39,5 +39,7 @@ export function lifts(level: BreachLevel, b: BreachState, events: GameEvent[]): 
   const who = b.withYou.find((m) => b.men?.heard.includes(m as number) !== true), below = b.rooms?.below, place: Vec2 = { x: p.at.x, z: p.at.z }
   events.push({ kind: 'phoneLifted', at: place })
   const call = { at: b.tick, place, find: p.find, who: who === undefined ? null : (who as number) }
+  const his = b.rooms?.his
+  if (b.player.underground === null && his !== undefined) return { ...b, call, rooms: { ...b.rooms!, his: { ...his, things: his.things.map((t) => (t.what === 'phone' ? { ...t, over: b.tick } : t)) } } }
   return { ...b, call, ...(p.find >= 0 || below === undefined ? {} : { rooms: { ...b.rooms!, below: { ...below, things: below.things.map((t) => (t.way === below.at && t.what === 'phone' ? { ...t, over: b.tick } : t)) } } }) }
 }

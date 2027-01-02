@@ -36,6 +36,8 @@ export const FODDER = {
   leapSpeed: 12,
   /** [contract J] How far from the pack's cell centre its animals feed, world metres. */
   feedSpreadMetres: 2,
+  /** The ground they eat on: no higher at one place of it than at another by more than this; each with so much room for itself; and looked for so far off, by such steps. Metres. */
+  level: { most: 0.5, room: 0.6, farthest: 20, step: 2 },
   /**
    * Round nine (the brief, 2026-12-18): "a stalker that cannot reach its prey for a minute goes for
    * something else" (an unarmed player in a dark refuge's doorway, a raptor outside for an hour). After
@@ -169,7 +171,7 @@ export const LARGE = {
 } as const
 
 /** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
-export const FLOCK = { /** The least open ground it runs for, metres (a night with heights). */ runsMetres: 5,
+export const FLOCK = { /** The least open ground it runs for, metres (a night with heights). */ runsMetres: 5, /** So far round from face on to him, radians, it still has an eye on him. */ eye: 1.8,
   fleeCells: 2,
 } as const
 

@@ -9,7 +9,7 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
-import { heldFor } from '../breach/silences.ts'
+import { heldFor, nothingAtAll } from '../breach/silences.ts'
 import { STIRS } from '../data/silences.ts'
 import { grateDown } from './liftView.ts'
 import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
@@ -18,6 +18,8 @@ import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
+import { inATunnel } from '../breach/aloft.ts'
+import { floorBelow } from '../land/place/below.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { FLOOR_Y } from './roomPieces.ts'
 
@@ -48,20 +50,22 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
 
 /** Where his hand goes on the pipe, in the world. */
 export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, floorUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
+/** The floor a pipe stands on: of his own tunnel, or of the hall he is in or its passage. */
+const floorOfPipe = (level: BreachLevel, b: BreachState, p: NonNullable<ReturnType<typeof pipeIn>>): number => p.floor ?? floorUnder(level, zoneBelow(level, b.player)!)
 /** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
 export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const p = pipeIn(level, b), man = b.pipe === undefined ? manNear(level, b) : b.pipe.away === true ? undefined : (b.pipe.by ?? undefined)
   // His lamp is by it from the last of the knocks on in a tunnel, where he was behind him; in a hall, from the first.
   const lamp = p !== null && man !== undefined && (p.hall || (p.since !== null && p.since >= K.lamp))
-  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: lamp ? 5 : 4, clip: 'hold', clipTime: 0 })]
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorOfPipe(level, b, p), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: lamp ? 5 : 4, clip: 'hold', clipTime: 0 })]
 }
 export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const k = b.pipe, p = pipeIn(level, b)
   if (p === null) return []
   // A hall's: the three knocks themselves.
-  if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), volume: 1 } }] : []))
+  if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorOfPipe(level, b, p) + K.high, p.at.z), volume: 1 } }] : []))
   if (k.away === true || distance(p.at, b.player.at) > 20) return []
-  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
+  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorOfPipe(level, b, p) + K.high, p.at.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume } }) }
   once('he', 0.05, 'way.knock', 0.8)
   // 646: nobody of his is left to say who it is, and one knock comes back, late, and no more.
@@ -74,7 +78,7 @@ export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
 export function callMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const c = b.call
   if (c === undefined || distance(c.place, b.player.at) > C.away) return []
-  const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
+  const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? (inATunnel(level, b.player) ? floorBelow(level.land?.below, c.place.x, c.place.z) : undefined) ?? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, from: SoundCue['at'] = at): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at: from, volume } }) }
   once('lifted', 0, 'lamp.on', 0.8)
   if (c.who !== null) {
@@ -207,7 +211,7 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     for (const [i, s] of [3.3, 4.1, 4.9, 5.7].entries()) once(`foot:${i}`, s, 'animal.step', it, 0.35, young)
     once('there', S.there, 'animal.snort', it, 0.8, young)
     if (t < S.lies) every('breath', S.there + 4, 6.5, 'animal.breath', it, 0.5, young)
-    else every('sleeps', S.lain, 5, 'animal.sleep', it, 0.5)
+    else every('sleeps', S.lain, 5, 'animal.sleep', it, 0.5, young)
     return out
   }
   if (u.what === 'hollow') {
@@ -222,6 +226,8 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     const it = n.small === undefined ? hand : v3(n.small.at.x, foot + 0.4, n.small.at.z)
     once('peeps', U.hollow.looks + 0.3, 'hall.peep', it, 0.7)
     // Left behind, or at the foot of the ladder he goes up, it calls for him.
+    // In the silence after the wires it is silent as everything is.
+    if (nothingAtAll(level, b)) return out
     if (n.small !== undefined && (distance(n.small.at, b.player.at) > U.chick.lost || b.rooms?.move?.kind === 'up')) every('calls', U.hollow.goes, U.chick.calls, 'hall.peep', it, 1)
     else every('talks', U.hollow.goes + 2, 9, 'hall.peep', it, 0.35)
   }
@@ -230,10 +236,10 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     const C = U.coat, low = v3(hand.x, foot + 0.3, hand.z), young = { by: 'stegosaurus', cents: 800 } as const, up = wakened(b, u)
     if (up !== null && up < 0.4) say('wakes', 'animal.snort', low, 0.7, young)
     if (up !== null && up > STIRS.down[0] - STIRS.up[0] && up < STIRS.down[0] - STIRS.up[0] + 0.4) say('sinks', 'animal.breath', low, 0.6, young)
-    if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'hall.give', hand, 0.35); return out }
+    if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'aid.wind', hand, 0.35); return out }
     once('sighs', C.still, 'animal.breath', low, 0.8, young)
     once('looks', C.looks + 0.6, 'animal.snort', low, 0.45, young)
-    every('sleeps', C.down + 2, 5.5, 'animal.sleep', low, 0.45)
+    every('sleeps', C.down + 2, 5.5, 'animal.sleep', low, 0.45, young)
   }
   if (u.what === 'grate') {
     const G = U.grate, front = ahead(u.facing), mid = add(u.at, scale(front, -G.hand.out)), head = v3(mid.x, foot + 1.3, mid.z), over = v3(mid.x, foot + 7.4, mid.z), big = { by: 'diplodocus' } as const

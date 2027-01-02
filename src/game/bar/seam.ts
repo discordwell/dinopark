@@ -64,6 +64,8 @@ export interface BarHandlers {
   busy(): boolean
   /** A window of the bar's opens: whatever card of the game's is open goes. */
   clears(): void
+  /** He has pressed for one himself: nothing is kept from him any more. */
+  asks?(): void
   /** Pages of the game's own that are opened from the inbox, with how many wait there. */
   books?(): readonly { readonly id: string; readonly name: string; readonly n: number }[]
   book?(id: string): void
