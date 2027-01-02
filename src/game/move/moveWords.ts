@@ -5,20 +5,20 @@
 import type { MoveLineId } from '../../core/data/theMove.ts'
 
 export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
-  // (the owner, 2026-12-19) "The good news is that we're now the top-rated dinosaur park in the world!"
+  // Owner's wording, 2026-12-19, and stays as it is; core's line goes on from it.
   goodNews: 'The good news is that',
-  // (the owner, 2026-12-19) "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!"
+  // Owner's wording, 2026-12-19, and stays as it is; core's line goes on from it.
   badNews: 'The bad news is that this is because',
 }
 
 /**
- * What the screen shows in place of his note about the regulatory clock (R156; core's MOVE_LINES.clock, show
- * 'note'): the notice on its card, ours and not his, in as few words as its picture allows. The assistant who "says he's
- * looking for options" stands under it with the owner's own line for that (said.ts). The calendar on screen is the timer.
+ * What the screen shows in place of his note about the year's limit (R156; core's MOVE_LINES.clock, show
+ * 'note'): the notice on its card, ours and not his, in as few words as its picture allows. The assistant, who seeks
+ * another way out, stands under it with the owner's own line for that (said.ts). The calendar on screen is the timer.
  */
 export const MOVE_NOTE = {
   notice: 'Your zoo must shut down within a year.',
-  /** Whose word is under it, and who writes of the lease and of the resorts: "I've convinced Tuvalu" stood in a letter from the Ministry (2026-12-28). */
+  /** Whose word is under it, and who writes of the lease and of the resorts: the news of the lease stood in a letter from the Ministry (2026-12-28). */
   by: 'Your advisor',
 } as const
 

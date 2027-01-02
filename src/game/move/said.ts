@@ -15,7 +15,7 @@ export interface MoveCard {
 
 /**
  * A picture in the assistant's chat: one of art/zoo's prints, or 'confirmed', the lobbyists' print going to the
- * closure notice and the Ministry's seal pressed on it: what "no dice; they're confirmed" answers, without a word.
+ * closure notice and the Ministry's seal pressed on it: what `noDice` answers, without a word.
  */
 export type ChatPrint = MovePrint | 'confirmed'
 

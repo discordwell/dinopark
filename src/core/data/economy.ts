@@ -134,7 +134,7 @@ export const FUNDING = {
   /**
    * R75: Series B, the first half's third round. After day `afterDay` of the opening days (R93: two of four) the board pays
    * `profitYears` times what the park earns a year as it stands (r33), so a better park gets more
-   * ("If your build is great you get more so it's a virtuous cycle"), and the player builds once
+   * (good building pays for more building), and the player builds once
    * more before the remaining days and the bell.
    */
   seriesB: { afterDay: 2, profitYears: 1 },

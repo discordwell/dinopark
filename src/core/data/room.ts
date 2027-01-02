@@ -141,7 +141,7 @@ export const ROOM_LOOK = {
 } as const
 
 /**
- * 2027-01-01, the owner's (2026-12-31: "we can make the door into the keeper's room a bit more obvious, like a sign that says "Keepers only beyond this point" and a light. Or just a subtle light over the door; that's what games usually do!"): the one small lamp over every door that
+ * 2027-01-01, the owner's (2026-12-31: the door to the keepers' room is to be easier to notice, by a board with words (KEEPERS_ONLY) and a lamp, or by no more than a faint lamp above it, as is usual in games): the one small lamp over every door that
  * leads to a keepers' hall (breach/waysDown.ts), an ordinary one, in the colour of the tunnels'. Its light falls on the door and a little on the ground before it (looks/brochure/lights.ts `door`): one is to notice the door, and not the lamp. `hangs`: at each kind so far out from the
  * middle of it and so high over its floor; over a hut's board, which hangs over its door, so that it lights both, and there its light goes as far as a tunnel lamp's (view/waysDownView.ts).
  */

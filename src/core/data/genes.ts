@@ -266,7 +266,7 @@ function metShare(want: Pair, a: Genes, b: Genes, t: Trait): number {
 const LITTLE = 0.3
 /**
  * What two copies of each do to an animal, of the usual one's 1; one copy does half, but for the guests it draws (LITTLE).
- * His: "slightly different stats". [tuned: tools/areas/breeding.ts]
+ * All of it small (the owner). [tuned: tools/areas/breeding.ts]
  */
 export const TRAIT_DOES = {
   size: { big: { guests: 0.2, food: 0.25, out: 0.1 }, small: { guests: -0.1, food: -0.15 } },

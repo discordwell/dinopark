@@ -1,9 +1,8 @@
 /**
  * Every word the night coined and every picture on it that stands for a rule, with the moment that introduces it
- * (Addendum 16 (5); R144 (3)). The owner, 2026-12-19:
- * "it's easy to overcomplicate text and write a bunch of slop everywhere; it's also easy to invent terms
- * that are never explained." 06 3a: "No word the game coined is shown before the advisor has said what it
- * is. Where a plain word exists, the screen uses the plain word."
+ * (Addendum 16 (5); R144 (3)). The owner, 2026-12-19: text on the screen is short and plain, and no new word goes
+ * unexplained. 06 3a: "No word the game coined is shown before the advisor has said what it is. Where a plain word
+ * exists, the screen uses the plain word."
  *
  * The words check (tools/words.test.ts) plays the test door's parks to their ending with a scripted
  * night player and reads each frame with the night's eye (tools/nightEye.ts). A word or a picture on the night's
@@ -298,7 +297,7 @@ export const WORDS_JUDGED: readonly string[] = `
 /**
  * The map's night (the test door's `&way=map`; notes/design/words.md, "The map's night's words"): the words it shows that
  * WORDS_JUDGED lacks, judged plain, read off the night by tools/nightEye.ts as src/game/fp writes them. His lesson line
- * and its key line ("Press M to bring up the map."), word for word; the margin's "I'm somewhere in here" and "facing about so"; his
+ * and its key line, word for word; the margin's "I'm somewhere in here" and "facing about so"; his
  * two radio lines; who says a said line ("Radio:", "You:"); the names the paper prints and the places carry
  * ("Airstrip", "Town gate", and from the lockdown "Sensor", R202: the character's own word); the coordinating session's DRAFT of the character's lockdown line (R197, not his words); the
  * morning's card ("You got out through the town's gate."). tools/words.test.ts reads it with WORDS_JUDGED.

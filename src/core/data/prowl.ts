@@ -173,7 +173,7 @@ export const PROWLERS = {
     bodyMetres: 14, bodyNearMetres: 24,
   },
   /**
-   * R372, 2026-12-25 (animals/learned.ts; the owner: "too goofy and not horror enough", "the enemies should be intelligent"; far-5: "from about 26:00 I was more a hunter than
+   * R372, 2026-12-25 (animals/learned.ts; the owner: the animals are clever and to be feared, never silly; far-5: "from about 26:00 I was more a hunter than
    * a hunted man", 25 dead by 31 rounds, for each walked up to him): once so many of theirs lie by his gun tonight, whatever the area, all of them know what the bang and the
    * light mean. Who hides teaches them nothing, and who goes back to it is forgotten: three within a few minutes, and each counts for half as much after so many more. (Three in the
    * whole night, as first thought, had them know one who hid and shot nine in an hour, each of them in his own defence: he was bitten as often as one who shot at everything.)
@@ -204,8 +204,8 @@ export const PROWLERS = {
     back: { seconds: [18, 45], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
   },
   /**
-   * R372: from the third area of the night on they waste no breath: the "huh" is shorter, and one bark in so many is the only one. (the owner, 2026-12-21: "know the gameplay rule before
-   * breaking the gameplay rule": by then he has heard both a good many times.)
+   * R372: from the third area of the night on they waste no breath: the "huh" is shorter, and one bark in so many is the only one. (the owner, 2026-12-21: a rule of play is learned
+   * first and broken only later: by then he has heard both a good many times.)
    */
   late: { fromArea: 3, once: 2 },
   /**
@@ -269,7 +269,7 @@ export const PROWLERS = {
  * again (its head comes up once in `listen`). How far off its body still reads is NIGHT_BODY's and FAR_SHAPES' (look.ts).
  */
 export const PROWL_LOOK = {
-  /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
+  /** The owner, 2026-12-22: it has to frighten, not amuse: what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
   clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', lies: 'guardHatch', runs: 'run', screams: 'warn' } as const,
   /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
   listensToSeconds: 0.17,

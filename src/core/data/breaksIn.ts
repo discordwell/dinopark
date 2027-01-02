@@ -1,6 +1,6 @@
 import type { SpeciesId, PackSpecies } from '../../contract/park.ts'
 /**
- * 2026-12-31: a heavy one breaks in through an iron grate over one of his keepers' tunnels (breach/breaksIn.ts). The owner, 2026-12-29: "Maybe if we want them only partially safe they are covered tunnels but thinly covered".
+ * 2026-12-31: a heavy one breaks in through an iron grate over one of his keepers' tunnels (breach/breaksIn.ts). The owner, 2026-12-29: a tunnel may be safe only in part, with a weak roof over it.
  * The iron is the thin place, and no other; there is no dice in it: a grate bears so much and no more, and shows what it has borne. [mine], every number.
  * - `tonnes`: what each weighs; `from`: whoever weighs less does nothing to it.
  * - `treads`: so many times one of just `from` tonnes steps on it, and it has borne all it can; `stands`: or so many seconds that one stands on it with him under it. A heavier one is sooner through, by the root of what it weighs more.

@@ -1,9 +1,9 @@
 /**
  * lane/no-screen, 2026-12-22: the numbers of the night with no screen (R237), its revolver (R238) and what is spoken
  * (R239). Read only where `BreachState.hands` is (the test door's `&night=one` on the map's night). The owner, 2026-12-22:
- * "You don't ever get a GUI when you're in 1st person mode as the park founder. Yes this means you have to count bullets.
- * I'm inclined to say that your pistol is a dirty harry magnum revolver." The gun, its six and its .44 are his; every number
- * is the coordinating session's branch's [guess] unless it says it was measured, and reversible.
+ * on foot the founder sees no interface at all, so the player counts his rounds; the pistol is a heavy revolver.
+ * The gun, its six and its .44 are the owner's; every number is the coordinating session's branch's [guess] unless it
+ * says it was measured, and reversible.
  */
 
 /**
@@ -11,7 +11,7 @@
  * is there, so every table that asks which gun is in hand goes on asking.
  */
 export const REVOLVER = {
-  /** The owner's "count bullets", a revolver's six. All six loaded as it is taken from the guard post. */
+  /** You count them (the owner): a revolver's six. All six loaded as it is taken from the guard post. */
   chambers: 6,
   /** Seconds a double-action pull takes from the finger to the fall of the hammer: the trigger lifts the hammer and turns the cylinder. */
   pullSeconds: 0.17,
@@ -64,7 +64,7 @@ export const AIM = {
  * loading begins by itself, as long as the key is held, there is a round in the coat and a chamber for it. Let go at any time and it
  * shuts in `shutSeconds` with what is in it. Both hands: no run, no use meanwhile. The rifle's magazine is drawn and looked at the same way, and never loads (a rack does).
  *
- * The owner, 2026-12-27: "loading bullets into the revolver being off ... the FPS needs to be a polished game that works as a standalone". It is done as a man does it with a
+ * The owner, 2026-12-27: the rounds did not go into the revolver right, and the night on foot has to stand as a finished game of its own. Loading goes as a man does it with a
  * swing-out magnum. Fired cases in it: the muzzle goes up, his palm strikes the rod once at `strikeAt`, those that are spent fall out, the muzzle comes down and his hand is back
  * from the coat with a palm of rounds, `casesSeconds` in all. Then a round every so many seconds (`round`), always into the one chamber before his thumb, heard to slide `slideSeconds` before
  * it is home, and the cylinder is turned on by one, a click, in `turnSeconds`. A shot wanted shuts it in `snapSeconds`, whatever he is at. A whole reload is seven seconds, as it was:

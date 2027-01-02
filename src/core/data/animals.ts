@@ -197,7 +197,7 @@ export const HEADLINE = {
 } as const
 
 /**
- * R139 (2026-12-19, the owner): "Whatever kills the player is on screen for at least a second first." A hit on you
+ * R139 (2026-12-19, the owner): what kills you has been in your view for a second or more. A hit on you
  * or a man lands only if its striker stood in your frame (half `NIGHT_PRINT.fovDegrees` of your line of look,
  * nothing between) for `framedSeconds` of the last `windowSeconds`, or told where it is (`tell`) `tellSeconds`
  * before. The frame clock runs up in the frame and down at `framedSeconds / (windowSeconds - framedSeconds)` out of it.
@@ -394,7 +394,7 @@ export const TRUCE = {
  * R87 (2026-12-17): a relay is loud when it comes on, not while you hold it. The packs that hear it (of
  * the hunters within `TRUCE.noise.relay.cells`: every pack feeding at the relay, and the nearest other
  * group, R73) go to `warning` and come to the relay, to the noise and not to you (mode `search`): they
- * walk there and search round it `circleMetres` out for "about twenty seconds" (`seconds`; the timer
+ * walk there and search round it `circleMetres` out for about `seconds` (the timer
  * also gives the walk there `travelSlack` times its straight line), then go back to their food. One
  * that sees you finds you by its own sight clock (R59), its warning first (R81).
  */
@@ -449,8 +449,8 @@ export const HUNTER_SIGHT = {
 } as const
 
 /**
- * R72 (2026-12-17): the small ones never hunt you for noise. "even the tiny ones that would normally
- * ignore you": compies and gallimimus are never made hostile by a shot, a sprint or a relay.
+ * R72 (2026-12-17): the small ones never hunt you for noise, and as a rule take no notice of you:
+ * compies and gallimimus are never made hostile by a shot, a sprint or a relay.
  * Every small one within a loud act's reach that is not already hostile scatters from it: it runs
  * straight away from where the act was for `scatterSeconds`, then goes back to its food. They turn on
  * you only when the truce breaks through the companion (R55, R62).
@@ -462,9 +462,9 @@ export const SMALL = {
 
 
 /**
- * lane/pack, 2026-12-19: the second fight (notes/design/round-6/pack.md; 07 rule 18 and section 12; the owner's "Wounding them
- * and not killing is a strat, and not just because you're short on ammo.", "They'll retreat quickly.", "they're not eager to
- * get into a fight and would prefer easy prey"). Chosen only at the test door (BreachState.fight). Every number a [guess].
+ * lane/pack, 2026-12-19: the second fight (notes/design/round-6/pack.md; 07 rule 18 and section 12; the owner: to wound
+ * is a way to play in its own right, not only for want of rounds: a wounded hunter soon draws back; hunters shun a fight
+ * and choose the weak). Chosen only at the test door (BreachState.fight). Every number a [guess].
  * A round that meets a raptor or dilophosaurus pair's animal before its leap wounds it (Actor.damaged); in the leap, or on
  * one already wounded, it kills. Either way its pair runs `runSeconds`, and with it every pair awake to you within
  * `witnessMetres` (`witnessesTurn`); then each keeps `keepMetres` from you (the wounded `keepHurtMetres`), `keepDegrees`

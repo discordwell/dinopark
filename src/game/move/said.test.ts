@@ -14,15 +14,15 @@ describe('what is said of the move (R148 step 4, R150)', () => {
     expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
   })
 
-  // 2026-12-28: a month after the notice, and alone, nobody knew what "other options" there were for what.
-  it('never shows his note about the regulatory clock: the notice on its card, and under it the assistant looking into other options, once (R156)', () => {
+  // 2026-12-28: a month after the notice, and alone, nobody knew what the assistant's line was about.
+  it('never shows the note about the year\'s limit: the notice on its card, and under it the assistant\'s line on another way out, once (R156)', () => {
     const said = saidInOrder(['clock'])
-    expect(JSON.stringify(said)).not.toMatch(/regulatory clock|the game/)
+    expect(JSON.stringify(said)).not.toContain(MOVE_LINES.clock.text)
     expect(said).toEqual([{ card: { id: 'clock', head: null, text: MOVE_NOTE.notice, print: 'notice', beside: MOVE_LINES.nothingGreat.text } }])
     expect(saidInOrder(['nothingGreat'])).toEqual([])
   })
 
-  it('answers "no dice; they\'re confirmed" with the notice confirmed in its picture, not in words', () => {
+  it('answers the lobbyists\' failure with the notice confirmed in its picture, not in words', () => {
     expect(saidInOrder(['noDice'])).toEqual([{ chat: { id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' } }])
   })
 

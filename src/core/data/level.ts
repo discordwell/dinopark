@@ -18,8 +18,8 @@ export const LEVEL = {
 } as const
 
 /**
- * R99 (2026-12-18): "they should experience as much of the park as possible; they took the time to
- * build it after all." A thing the player built is seen from the route when part of its ground is
+ * R99 (the owner; 2026-12-18): the night leads the player past as much of his park as it can,
+ * since he spent time on it. A thing the player built is seen from the route when part of its ground is
  * within `metres` in a clear line of sight; the route is sampled every `sampleMetres`, and the point
  * looked at is moved `nudgeMetres` toward the walker, off the thing's own wall.
  */

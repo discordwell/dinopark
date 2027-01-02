@@ -1,8 +1,7 @@
 /**
- * How the one night begins (R446). The owner, 2026-12-27: "I get that the guy being eaten in front of you is kind of iconic horror moment but in lore the command
- * center has blast shutters. So the dinosaur has to tear its way through it, really ripping the metal, giving you the player some time to get your bearings and head for
- * the door. There are going to be a couple other people in the command center; they run off ahead of you through the exit into the night and you won't see them again. When
- * you get out let's have a scripted encounter where one of your bigger dinosaurs eats a dude."
+ * How the one night begins (R446). The owner, 2026-12-27: nobody is eaten before your eyes in the command center, for it has blast shutters. The animal
+ * tears through the metal, which gives the player time to look about him and get out. Two others are in the room; they leave before him and are never met again.
+ * Outside, a staged scene: one of the park's large animals eats a man.
  *
  * The room, its tunnel and its door are the opening's plan (data/opening.ts): `u` metres to the right of a person walking in, `v` metres in from the door. Seconds are
  * play. The rules are breach/shutters.ts and breach/outThere.ts, the pictures view/shuttersView.ts and view/outThereView.ts. Every number is the lane's own, reversible.
@@ -67,7 +66,7 @@ export const TOOLS: Readonly<Record<SpeciesId, 'talons' | 'horns' | 'spikes' | '
 }
 
 /**
- * The two others in the room (the owner, 2026-12-27: "they run off ahead of you through the exit into the night and you won't see them again"). They have no names, and
+ * The two others in the room (the owner, 2026-12-27: they are out of the door before the player and never met again). They have no names, and
  * nobody speaks of them. `sits`: at their screens; `backs`: where the first blow has them stand, their faces to the window; `looks`: as the shutter gives, at each other,
  * so long; `drops`: what one of them had in the hand falls. They are gone sooner where he makes for the tunnel, and run as fast as keeps them before him.
  */
@@ -92,7 +91,7 @@ export const THE_TWO = {
 export const PORCH = { half: 0.62, out: 3.25, high: 2.5, thick: 0.1, hand: 1.34 } as const
 
 /**
- * Outside (the owner: "a scripted encounter where one of your bigger dinosaurs eats a dude"). Seconds are the scene's own, from the moment his look begins to turn from the
+ * Outside (the owner: a staged scene, a large animal of the park eats a man). Seconds are the scene's own, from the moment his look begins to turn from the
  * door; `has` is when it has the man, and all that follows counts from there.
  */
 export const OUT_THERE = {

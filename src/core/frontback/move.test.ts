@@ -38,7 +38,7 @@ describe('the move: his lines', () => {
     for (const [id, line] of Object.entries(MOVE_LINES)) if (line.show !== 'note') expect(createHash('sha256').update(line.text).digest('hex').slice(0, 12), id).toBe(PRINTS[id as MoveLineId])
   })
 
-  it('keeps his sentence about the regulatory clock as his note to us, never shown (R156)', () => {
+  it('keeps the sentence about the regulatory clock as a note to us, never shown (R156)', () => {
     expect(MOVE_LINES.clock.show).toBe('note')
     expect(Object.entries(MOVE_LINES).filter(([, l]) => l.show === 'note').map(([id]) => id)).toEqual(['clock'])
   })

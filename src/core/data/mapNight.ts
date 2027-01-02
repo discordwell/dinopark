@@ -149,9 +149,9 @@ export const CHECKPOINT = {
 } as const
 
 /**
- * 08 section 3.3, R175 (2): the pistol, and the rifle found. The owner, 2026-12-19 23:10Z: "I think that you have to find
- * a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the
- * cutscene you pick both of them up." On today's parks a weapon station is a station with a rack (R175 (2)); the rifle
+ * 08 section 3.3, R175 (2): the pistol, and the rifle found. The owner, 2026-12-19 23:10Z: the rifle is found
+ * at a weapon station; pistol and map come from the small guard post outside, in the scene. On today's parks a weapon
+ * station is a station with a rack (R175 (2)); the rifle
  * beside a man who died for the player (R175 (2), 08's first default) went with his answer.
  */
 export const PISTOL = {
@@ -581,7 +581,7 @@ export const OVERHEAD = {
  * night, the second. The island of areas has an aviary once the cliffs are ours (R275); every other night is a storm night.
  */
 export const RADIO = {
-  // The owner, 2026-12-19 22:45Z (notes/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
+  // The owner, 2026-12-19 22:45Z (notes/owner-notes.md, on the way out; R178 (1)): his two lines, kept as he wrote them.
   aviary: 'Oh we had to turn back',
   storm: 'The storm is just too nasty.',
   /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
@@ -603,7 +603,7 @@ export const LOCKDOWN = {
   draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
   /**
    * home/rooms, 2026-12-22 (R236), and R447 of 2026-12-27: on the one night what holds the gate is each zone's sensor, whose wires are in the keepers' room under its pens, so the draft names that and the
-   * way to it. DRAFT likewise, the builder's; the owner's words behind it: "reach behind a terminal and rip out some wiring, disconnecting the sensor" and "you pretty much have to go through a pen".
+   * way to it. DRAFT likewise, the builder's; the owner's ruling behind it: a hand behind a terminal tears out the wires of the sensor, and the way there is all but always through a pen.
    */
   draftRooms: "The town gate, then. It stays shut as long as the sensors say something is loose. They are in the keepers' rooms, under the pens. I have to go in through a pen.",
   /** The same, found out at the town's own gate. */
@@ -619,10 +619,10 @@ export const lockdownLine = (rooms = false, at: 'town' | 'airfield' = 'airfield'
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.
  */
 export const LESSON = {
-  // The owner, 2026-12-19 (notes/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
+  // The owner, 2026-12-19 (notes/owner-notes.md, on the map; R175 (1): shown once, word
   // for word): his line, kept as he wrote it.
   line: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.",
-  // R186 (1), Addendum 31 (the owner, 2026-12-20: "Map tutorial should say to press M to bring up the map."): on its own
+  // R186 (1), Addendum 31 (the owner, 2026-12-20: the lesson on the map names its key): on its own
   // line under his, this wording, his side's (08 section 2.5); the instruction to say it is his. M raises and lowers the
   // map (src/game/tech/input.ts MAP_KEYS); Tab stays a second key that no screen names.
   key: 'Press M to bring up the map.',

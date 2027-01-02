@@ -25,7 +25,7 @@ export const FB_VIEW = {
   guestSpeed: 7,
   /** Seconds the advisor's reaction to a star earned stays. */
   reactSeconds: 4,
-  /** Seconds after the first large predator arrives before the owner's "Underwhelmed?" (R118 (5): "a beat after"). */
+  /** Seconds after the first large predator arrives before the owner's line `underwhelmed` (R118 (5)). */
   ownerBeatSeconds: 2,
   /** Seconds a lack's first line stands before the owner's line that came with it (the words lane's item 3: the eye named first; the owner's line then follows, not lost). */
   introBeatSeconds: 5,
