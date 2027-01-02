@@ -6,6 +6,7 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import { areaName, areaUnder, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
+import type { HeldOver } from '../../core/view/heldOver.ts'
 import { SAY } from './areasWords.ts'
 import { hasHouseFor, sameTool, type Tool } from './areasUi.ts'
 
@@ -21,6 +22,15 @@ export interface HandZone {
 export function handZone(isle: Pick<Isle, 'areas'>, at: { readonly x: number; readonly z: number } | null, was: HeartId, stays: HeartId | null): HandZone {
   const under = at && areaUnder(isle, at)?.id
   return stays !== null ? { on: stays, out: !!under && under !== stays } : { on: under || was, out: false }
+}
+
+/**
+ * It goes over into another zone of his where the pointer comes to rest on that one's ground, or presses there; what he only goes over, on the way to its card or elsewhere, is not asked (core/view/heldOver.ts). `restsOn`: the zone he rested over last;
+ * `on`: the one it is for; `under`: the one under the pointer. `crosses`: he goes over another than he has rested on.
+ */
+export function zoneRested(restsOn: HeartId, on: HeartId, under: HeartId | null | undefined, held: Pick<HeldOver, 'rests'> | null, pressed: boolean): { readonly restsOn: HeartId; readonly crosses: boolean } {
+  const now = under && (under === on || pressed || held?.rests) ? under : restsOn
+  return { restsOn: now, crosses: !!under && under !== now }
 }
 
 /** The zone whose least price stands on a tile of the tray: that of the zone in view, and for what is in his hand of the one it is for. (Over the breeding zone the safari's tray said "Keeper yard from $6.9M", and the hand asked $6.1M: island 5, 330.) */

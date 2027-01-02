@@ -9,6 +9,7 @@ import { firstWith } from '../../core/testing/isleWith.ts'
 import { LANES_LAID } from '../../core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { PARTY_ENDS } from '../../core/view/partyWords.ts'
+import { givenComes } from '../../core/view/givenWords.ts'
 import { THREAT_ALOUD } from '../../core/view/runWords.ts'
 import { SAY, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
 import { SAY_BREED, SAY_LAB, SAY_ORDER, WAY_SAYS } from './breedWords.ts'
@@ -59,4 +60,11 @@ it('leads nowhere where nothing of his is named', () => {
   for (const text of [LAND.variety, CARRY_SAYS.sold('Nobody', '$4.0M'), SAY.town, SAY_BROOD.full]) expect(lineGoes(isle, text), text).toBeNull()
   const { name } = isle.areas[0]!.site.pens[0]!
   expect(lineGoes(isle, `${name}ina and Mc${name} are here.`)).toBeNull()
+})
+
+// "New in Garden: a gold statue of Oscar from the museum." opened Oscar (a newcomer, 2027-01-02): the statue waits in the Garden's tray.
+it('leads to the Garden for what has come into it, whomever it is of', () => {
+  const { name } = isle.areas.flatMap((a) => a.site.pens)[0]!, says = givenComes({ kind: 'museum', nth: 0 } as Parameters<typeof givenComes>[0], name)!
+  expect(says).toContain(name)
+  expect(lineGoes(isle, says)).toEqual({ to: 'tab', tab: 'garden' })
 })

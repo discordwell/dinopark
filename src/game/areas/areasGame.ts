@@ -103,7 +103,7 @@ import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
 import { NO_WHY } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo } from './isleNo.ts'
-import { handZone, keptIn, noneThere, pricedIn } from './handZone.ts'
+import { handZone, keptIn, noneThere, pricedIn, zoneRested } from './handZone.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks, meansIt } from '../running/dullClicks.ts'
@@ -2251,10 +2251,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (onPlace && ((heldAt?.going && !pressed) || !leftIt())) return
     const begun = tool ? from !== null || (tool.kind === 'loop' && line.length > 1) : ride ? !lines.hand().goes() : press?.button === 0 && garden.hand.draws()
     const stays = tool ? keptIn(r.isle, tool, active, handOn, begun) : begun ? handOn : piece && garden.bound() ? active : null
-    // It goes over into another zone of his where the pointer comes to rest on that one's ground, or presses there; what he only goes over on his way is not asked.
-    const g = pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, under = g && areaUnder(r.isle, g)?.id
-    if (under && (under === handOn || pressed || heldAt?.rests)) restsOn = under
-    crosses = stays === null && !!under && under !== restsOn
+    const g = pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, rested = zoneRested(restsOn, handOn, g && areaUnder(r.isle, g)?.id, heldAt, pressed)
+    restsOn = rested.restsOn
+    crosses = stays === null && rested.crosses
     const { on, out } = handZone(r.isle, crosses ? null : g, handOn, stays)
     // Of a row of hedges and of a field that is drawn what lies over the line is left out (range.ts `reshaped`), as long as the pointer is in the frame; and a ride he has begun says it itself.
     if (out && (tool ? from === null || cellAt(pointer, on) === null : !begun)) handOut = SAY.inside(areaName(r.isle, on))

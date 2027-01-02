@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { areaAct, tryAct, type AreaAct } from '../../core/areas/acts.ts'
 import { readIsle } from '../../core/areas/reading.ts'
-import { areaName, areaOf, withArea, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, areaUnder, withArea, type Isle } from '../../core/areas/state.ts'
 import { lastStep, takenBack } from '../../core/areas/undo.ts'
 import { areaSpec, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
@@ -11,7 +11,9 @@ import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { SH, SW } from '../../core/frontback/pieces.ts'
 import { AT, LAND, ZONES } from '../../core/testing/zonesThere.ts'
 import type { Tool } from './areasUi.ts'
-import { handZone, keptIn, noneThere, pricedIn } from './handZone.ts'
+import { heldOver, type Box, type HeldOver, type Spot } from '../../core/view/heldOver.ts'
+import { isleWith } from '../../core/testing/isleWith.ts'
+import { handZone, keptIn, noneThere, pricedIn, zoneRested } from './handZone.ts'
 import { createLeastSeek } from './leastSeek.ts'
 
 const middle = (q: number): { readonly x: number; readonly z: number } => ({ x: (colOf(q) + 0.5) * SQUARE_M, z: (rowOf(q) + 0.5) * SQUARE_M })
@@ -41,6 +43,43 @@ describe('the zone he points at', () => {
     expect(handZone(LAND, middle(b!.squares[0]!), a!.id, a!.id)).toEqual({ on: a!.id, out: true })
     expect(handZone(LAND, middle(a!.squares[0]!), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
     expect(handZone(LAND, middle(wild), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
+  })
+})
+
+// "Build here $22.2M" for a hotel in the safari was pressed, and the security station of the zone beside it was moved for $2.8M: the pointer had gone over that one on its way from the tile to the button (a newcomer, 2027-01-02).
+describe('the zone of what he holds, on the way to its card', () => {
+  const beside = (isle: Isle): readonly [HeartId, HeartId, number, number][] => isle.areas.flatMap((a) => (a.site.squares ?? []).flatMap((q) => isle.areas.flatMap((b) => { const s = areaSpec(a.id), x = s.x + ((q % 3) + 0.5) * SQUARE_M, z = s.z + (Math.floor(q / 3) + 0.5) * SQUARE_M; return b.id !== a.id && areaUnder(isle, { x: x - SQUARE_M, z })?.id === b.id ? [[a.id, b.id, x, z] as [HeartId, HeartId, number, number]] : [] })))
+  const isle = isleWith((i) => beside(i).length > 0, 14, 5), [[own, next, x, z]] = beside(isle) as [[HeartId, HeartId, number, number]]
+  /** The page with the land drawn four dots to a metre of it and his own square in its middle: the card lies to the left, behind the zone next door. */
+  const MIDDLE: Spot = { x: 900, y: 360 }, ground = (p: Spot): { x: number; z: number } => ({ x: x + (p.x - MIDDLE.x) / 2, z: z + (p.y - MIDDLE.y) / 2 }), CARD: Box = { left: 8, top: 300, right: 234, bottom: 420 }, onCard = (p: Spot): boolean => p.x <= CARD.right && p.y >= CARD.top && p.y <= CARD.bottom
+  /** The pointer along a way, a picture at each place: the zone it is for after each, by the rule of the page and by the one it had. */
+  const along = (way: readonly Spot[]): { readonly now: HeartId[]; readonly old: HeartId[] } => {
+    let held: HeldOver | null = null, restsOn = own, on = own, was = own
+    const now: HeartId[] = [], old: HeartId[] = []
+    way.forEach((p, i) => {
+      const at = onCard(p) ? null : ground(p)
+      held = heldOver(held, 'a hotel', p, at !== null, [CARD], i / 60)
+      const rested = zoneRested(restsOn, on, at && areaUnder(isle, at)?.id, held, false)
+      restsOn = rested.restsOn
+      on = handZone(isle, rested.crosses ? null : at, on, null).on
+      was = handZone(isle, at, was, null).on
+      now.push(on); old.push(was)
+    })
+    return { now, old }
+  }
+  const rest = (p: Spot, n: number): Spot[] => Array.from({ length: n }, () => p), line = (a: Spot, b: Spot, bend: number, n = 45): Spot[] => Array.from({ length: n }, (_, i) => { const u = (i + 1) / n, s = bend * 4 * u * (1 - u) * (b.x - a.x); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u + s } })
+  it('stays the one he held it over, straight or bent and with a rest over the zone next door', () => {
+    let crossed = 0
+    for (const bend of [-0.08, 0, 0.08]) for (const to of [{ x: 40, y: 320 }, { x: 120, y: 360 }, { x: 220, y: 410 }]) {
+      const way = line(MIDDLE, to, bend), { now, old } = along([...rest(MIDDLE, 30), ...way.slice(0, 22), ...rest(way[21]!, 25), ...way.slice(22)])
+      expect(new Set(now), `bend ${bend} to ${to.x},${to.y}`).toEqual(new Set([own]))
+      if (old.includes(next)) crossed++
+    }
+    expect(crossed).toBe(9)
+  })
+  it('becomes that one where the pointer comes to rest on its ground', () => {
+    const there = { x: MIDDLE.x - SQUARE_M * 2, y: MIDDLE.y - 20 }, up = { x: MIDDLE.x - 60, y: 120 }
+    expect(along([...rest(MIDDLE, 30), ...line(MIDDLE, up, 0), ...line(up, there, 0), ...rest(there, 60)]).now.at(-1)).toBe(next)
   })
 })
 
