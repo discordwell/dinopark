@@ -40,7 +40,8 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
         last = i
       }
     }
-    expect(met.length).toBeGreaterThanOrEqual(6)
+    // 6 till 2027-01-02: what is left of a torn fence holds him no longer by what is not drawn, and his blind walk on compact goes another way.
+    expect(met.length).toBeGreaterThanOrEqual(5)
     // STIRS.longestSeconds, and some seconds more where nothing at all is by on this blind walk. It was 45 till 2026-12-27: he climbs what he walks into since then in the time it takes (494), so that he comes other ways, on exposed past 50 s of it.
     expect(longest / TICK_HZ).toBeLessThan(60)
     const used = act.breach.stirs!.used

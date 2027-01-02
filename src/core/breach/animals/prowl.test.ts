@@ -213,7 +213,9 @@ describe('R232: what it knows', () => {
     expect(longest / TICK_HZ).toBeLessThan(1)
   })
   it('one who is gone from where it had him is looked for there; then it leaves off, in one way or another (ends.test.ts), and goes back to its round', () => {
-    const { act, pack, spot } = watched('compact', 14)
+    // At a place it can walk to: where he stands behind a pen's fence it comes as far as that and no farther, and as soon as its round begins elsewhere the first such place may be one (2027-01-02).
+    const comes = (first: Actor, _second: Actor, act: BreachAct, spot: Vec2): boolean => { const way = wayBetween(act.level, HUNTER(first.kind), spotOf(act.level, first), { x: spot.x, z: spot.z, y: groundAt(act.level, spot) }); return way !== null && way.there && way.metres < 40 }
+    const { act, pack, spot } = watched('compact', 14, comes)
     let a = put(act, spot, false)
     while (mindOf(a, pack).knows !== 'coming') a = step(a).act
     // Out of its sight and far off, quiet.

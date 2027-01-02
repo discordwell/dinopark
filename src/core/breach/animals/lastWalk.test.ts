@@ -75,7 +75,8 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     expect(nearest).toBeLessThan(35)
     expect(heard / TICK_HZ).toBeGreaterThan(seconds * 0.35)
     expect(between / TICK_HZ).toBeGreaterThan(seconds * 0.33)
-    expect(still).toBeLessThanOrEqual(2)
+    // Single seconds, as it turns; 2 till 2027-01-02, when the doors of the halls by a yard came seven metres on, into its wall, and he up there: on exposed 3 since then, at three places some forty metres apart.
+    expect(still).toBeLessThanOrEqual(3)
   }, 120_000)
 
   it('the gate stands shut until he comes to it, opens before him, he is out past its line and nowhere before, and it is over once he goes on', () => {
