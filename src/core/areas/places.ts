@@ -41,6 +41,8 @@ export interface InHand {
   /** Only there would it be as somebody wants it who has written about it (partyAsks.ts), in an area as that then is; and whether, with it standing there, the other animal the letter names has a place beside it. */
   readonly asks?: (isle: Isle, area: Area) => readonly { readonly corner: number; readonly turn: Turn }[]
   readonly both?: (after: Isle, area: Area) => boolean
+  /** The same hand over the island as it is once something else has been done for so much: how a pen is served there is another thing by then (servedOn.ts). */
+  readonly then?: (isle: Isle, spentM: number) => InHand
   /** It is set down to breed (newPairs.ts): what makes room for it takes no pair apart that lays. */
   readonly lays?: true
 }
@@ -223,7 +225,7 @@ function movables(isle: Isle, area: Area, hand: InHand): (InHand & { readonly si
 }
 
 /** The one click that would make room, the cheapest that does; null where none of them would. `leaves`: somebody would go into a crate for it, and nothing else is tried. */
-function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
+function* oneClick(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
   const area = areaOf(isle, id)!, side = partSide(hand.part), isPen = 'pen' in hand.part
   const fed = (i: Isle): Set<number> => { const site = lent(areaOf(i, id)!, i.day); return new Set(site.pens.filter((p) => within(carriedTo(site, p), p.species)).map((p) => p.id)) }
   const was = fed(isle)
@@ -279,6 +281,13 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
 }
 /** More or fewer who want to come; or, where that is the less, who stay: a hotel that is moved for it may have fewer rooms that anybody takes. */
 const changes = (was: IsleReading, is: IsleReading): number => { const wants = is.wanted - was.wanted, stays = is.guests - was.guests; return stays <= -0.5 ? Math.min(wants, stays) : wants }
+/** That click, with the place as the hand will look for it once it is done, and what both bring by that: of six places the best had cost seven guests, and of all there are four (2027-01-02). */
+function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
+  const makes = yield* oneClick(isle, id, hand, leaves), out = makes && areaAct(isle, makes.act)
+  if (!makes || !out?.ok) return null
+  const then = yield* bestOf(out.isle, id, hand.then?.(out.isle, out.priceM) ?? hand, hand.kind === 'station' ? LOOKS.station : LOOKS.best, null, true)
+  return does(hand, then) ? { ...makes, then, brings: changes(readIsle(isle), then.way.tried.after) } : makes
+}
 const cheap = (m: Makes): number => m.priceM - Math.min(MOVE.priceM, MOVE_IN.crateM)
 
 /** The best place in an area for what is in hand, and, where that is none or one no keeper reaches, what would make one. The money there is is not asked. */

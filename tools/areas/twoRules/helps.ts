@@ -44,8 +44,8 @@ import { LACK_FIRST, LANES_LAID, SEES_STAFF, animalName } from '../../../src/cor
 import { HEDGE_FIRST } from '../../../src/core/view/gardenWords.ts'
 
 /** The ground as it is, whichever of the two games it is of. */
-interface Ground { readonly isle: Isle | null; readonly tick: number; readonly run: Run | null; readonly park: (area: HeartId | null) => FbPark }
-async function groundOf({ page }: Asked, isle: boolean): Promise<Ground> {
+export interface Ground { readonly isle: Isle | null; readonly tick: number; readonly run: Run | null; readonly park: (area: HeartId | null) => FbPark }
+export async function groundOf({ page }: Asked, isle: boolean): Promise<Ground> {
   if (isle) { const i = await isleOf(page), tick = await page.evaluate(() => (window as Hooked).__areas!.run().tick); return { isle: i, tick, run: null, park: (area) => areaOf(i, area!)!.site } }
   const park = await parkOf(page), rest = JSON.parse(await page.evaluate(() => { const { park: _, parties: __, ...r } = (window as Hooked).__run!.run() as unknown as Record<string, unknown>; return JSON.stringify(r, (_k, v) => (v instanceof Map ? { $map: [...(v as Map<unknown, unknown>)] } : v instanceof Set ? { $set: [...(v as Set<unknown>)] } : ArrayBuffer.isView(v) ? { $: 1 } : v)) }), (_k, v) => ((x) => (x?.$map ? new Map(x.$map) : x?.$set ? new Set(x.$set) : v))(v as { $map?: [unknown, unknown][]; $set?: unknown[] } | null)) as object
   const run = { ...rest, park, parties: [] } as unknown as Run

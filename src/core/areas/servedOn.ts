@@ -42,7 +42,7 @@ export function servedOn(isle: Isle, a: AreaAct, plain = false, said?: 'first' |
 /** What is in the hand while tunnels are offered, looked for a place as it goes down there from this purse: all round, from below, or over a staff path. So its price is that of the click. */
 export const handServed = (isle: Isle, hand: InHand, said?: 'first' | 'back'): InHand => {
   if (!TUNNELS.offered || !('pen' in hand.part || hand.kind)) return hand
-  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn), true, said) }
+  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn), true, said), then: (next, spentM) => handServed({ ...next, cashM: isle.cashM - spentM }, hand, said) }
 }
 /** All of the staff path on a square put underground: the acts for it, what they cost together and what they bring; null where that cannot be (serves.ts laneDug). */
 export function laneDugOn(isle: Isle, area: HeartId, cell: number): { readonly acts: readonly AreaAct[]; readonly priceM: number; readonly guests: number } | null {

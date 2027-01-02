@@ -10,6 +10,7 @@ import type { AreasHooks } from '../../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../../src/game/running/runGame.ts'
 import { keepPointerInPage } from '../../proof/pagePointer.ts'
 import { noCard } from '../noCard.ts'
+import { keptGame, keptNames, type KeptGame } from '../keptGames.ts'
 
 export type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks; __blind?: boolean; __kept?: unknown }
 /** One place asked: which kind of place, which of them, and what is wrong there; '' for nothing. */
@@ -40,9 +41,14 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
   const [rule = Object.keys(rules)[0]!, where = 'isles', range = '1-12'] = args.filter((a) => !a.startsWith('--')) as [string?, ('isles' | 'zoos')?, string?], asks = rules[rule]!
   const dist = resolve(flag('dist', join(import.meta.dirname, '../../../dist'))), only = flag('only', ''), kept = flag('kept', '') && resolve(flag('kept', ''))
   const [from, to = from] = range.split('-').map(Number) as [number, number?]
+  // `games C236,B247` (or `games all`): games that players have kept, each asked as the zoo or the island it is (keptGames.ts); --games=DIR says where they lie.
+  const gamesAt = resolve(flag('games', 'boat-in/games')), games = where === ('games' as string)
+  // What a scripted player leaves out of himself, and people do not: a coaster and gondolas in his zoo, and animals bred toward one he has drawn.
+  const more = args.includes('--rides') ? (where === 'zoos' ? '&lines=good&coasters=good' : '&coasters=good&breeds=goal') : ''
 
-  /** One seed on a page of its own. */
-  async function ask(seed: number): Promise<Row[]> {
+  /** One seed, or one kept game, on a page of its own. */
+  async function ask(seed: number, game: KeptGame | null): Promise<Row[]> {
+    const where = game ? game.where : (args.filter((a) => !a.startsWith('--'))[1] ?? 'isles') as 'isles' | 'zoos'
     const { url, close } = await serveDist(dist)
     const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), rows: Row[] = []
     try {
@@ -58,11 +64,12 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
         ;(window as Hooked).__blind = true
       })
       page.on('pageerror', (e) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says: e.message }))
-      const age = Number(flag('days', '')) || (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
+      const age = Number(flag('days', '')) || (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = game ? null : PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
       // `--kept=DIR`: a game that lies there is opened as it is, and one that does not is played, and put there: its months took two thirds of all the time (2026-12-31).
-      const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file)
+      const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = !game && kept ? join(kept, `${where}-${seed}-${age}${more ? '-rides' : ''}.json`) : '', lies = file !== '' && existsSync(file)
+      if (game) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [game.store, game.text] as const)
       if (lies) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [store, readFileSync(file, 'utf8')] as const)
-      await page.goto(`${url}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${kept ? '&kept=1' : ''}`)
+      await page.goto(`${url}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${more}${kept || game ? '&kept=1' : ''}`)
       await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
       if (file && !lies) { mkdirSync(kept, { recursive: true }); const text = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await text.jsonValue())!) }
       const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
@@ -84,13 +91,13 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
   }
 
   if (args.includes('--one')) {
-    const rows = await ask(from)
+    const game = games ? keptGame(gamesAt, range) : null, rows = await ask(game ? Number(game.name.replace(/\D/g, '')) : from, game)
     process.stdout.write(`\n@@${JSON.stringify(rows)}\n`, () => process.exit(0))
   } else {
-    const seeds = Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number })[] = [], broke: string[] = []
-    const parts = only ? [only] : asks.parts[where]
-    const one = ([seed, part]: readonly [number, string]): Promise<void> => new Promise((done) => {
-      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...(kept ? [`--kept=${kept}`] : []), ...args.filter((a) => a === '--no-card' || a === '--every' || a.startsWith('--days='))], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const seeds: readonly (number | string)[] = games ? (range === 'all' ? keptNames(gamesAt) : range.split(',')) : Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number | string })[] = [], broke: string[] = []
+    const parts = only ? [only] : games ? [''] : asks.parts[where]
+    const one = ([seed, part]: readonly [number | string, string]): Promise<void> => new Promise((done) => {
+      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...(kept ? [`--kept=${kept}`] : []), ...args.filter((a) => a === '--no-card' || a === '--every' || a === '--rides' || a.startsWith('--days=') || a.startsWith('--games='))], { stdio: ['ignore', 'pipe', 'pipe'] })
       let out = '', err = ''
       child.stdout.on('data', (d: Buffer) => (out += String(d)))
       child.stderr.on('data', (d: Buffer) => (err += String(d)))
