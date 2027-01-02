@@ -211,7 +211,8 @@ export function thingBodies(asset: keyof typeof LAND.things): readonly Piece[] {
   const S = NIGHT_BODIES.stall
   switch (asset) {
     case 'prop.ices': return hut(S.x0, S.x1, S.z0, S.z1, S.thickness)
-    case 'prop.parasol': return [{ shape: round(0, 0, 1.03) }, { shape: line(-1.48, 0, 1.48, 0, 0.41) }, { shape: line(0, -1.48, 0, 1.48, 0.41) }]
+    // Its stools as high as they are drawn, for they held him to the sky (2027-01-02); the table with the pole and the cloth over it does.
+    case 'prop.parasol': return [{ shape: round(0, 0, 1.03) }, { shape: line(-1.48, 0, 1.48, 0, 0.41), to: 0.54 }, { shape: line(0, -1.48, 0, 1.48, 0.41), to: 0.54 }]
     case 'prop.sign.pip': return [{ shape: round(0, 0, 0.16) }]
     case 'prop.jeep': return block(1.27, 2.2)
     case 'prop.flags': return [-1, 1].map((s) => ({ shape: round(s * NIGHT_BODIES.flags.x, 0, NIGHT_BODIES.flags.radius) }))

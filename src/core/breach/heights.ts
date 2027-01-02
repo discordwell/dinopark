@@ -89,7 +89,8 @@ function tornBay(e: EntityView): Collider[] {
   const at = ([x, z]: readonly [number, number]): Vec2 => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c })
   return TORN.walls.map((w, i) => ({
     id: `torn:${e.key}#${i}`, shape: { kind: 'wall', a: at(w.a), b: at(w.b), thickness: w.thickness },
-    blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.at.y - 0.5, to: e.at.y + TORN.tall },
+    // From its foot up: where it hangs over the brink of a sunken pen it held whoever stood down there by half a metre of nothing (2027-01-02).
+    blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.at.y, to: e.at.y + TORN.tall },
   }))
 }
 
