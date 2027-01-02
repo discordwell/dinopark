@@ -863,6 +863,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
+  /** Each of them, and where it is drawn on the page. */
+  const boardsOf = (of: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[] => {
+    const drawnBoards = scene.boards().filter((d) => d.asset === of)
+    return lastBoards.filter((e) => e.asset === of).flatMap((e) => {
+      const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
+      return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
+    })
+  }
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
     const on = m.phase.kind === 'build' && m.held === null && !m.running.garden
@@ -1455,7 +1463,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
-      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign, pointer: mouse, now: clock, box: (pen) => { const b = boardsOf('prop.sign.gate').find((s) => s.pen === pen); return b ? { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height } : null } }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
       drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
@@ -1517,13 +1525,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
     },
-    signs(of = 'prop.sign.gate') {
-      const drawnBoards = scene.boards().filter((d) => d.asset === of)
-      return lastBoards.filter((e) => e.asset === of).flatMap((e) => {
-        const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
-        return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
-      })
-    },
+    signs: (of = 'prop.sign.gate') => boardsOf(of),
     lostOpen: () => !lostCard.el.hidden,
     react(text, secs) {
       advisor.react(text, secs)
