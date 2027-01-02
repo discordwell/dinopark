@@ -264,7 +264,7 @@ function letOut(level: BreachLevel, was: BreachState): BreachState {
 }
 
 /** The night with `of` done to it, and to every earlier moment of it that it may begin again from. */
-function everyMoment(was: BreachState, of: <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead'>>(s: T) => T): BreachState {
+function everyMoment(was: BreachState, of: <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead' | 'armed'>>(s: T) => T): BreachState {
   const last = was.rooms?.last
   return {
     ...of(was), save: { ...was.save, snapshot: of(was.save.snapshot) },
@@ -287,6 +287,8 @@ function menBack(was: BreachState, { level: { detail: { culled, injured }, kept 
   if (journey === undefined || was.opening !== null) return was
   const lives = park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !was.dead.includes(m))
   return everyMoment(was, (s) => {
+    // Before the guard post nobody is with him yet.
+    if (!s.armed) return s
     const missing = lives.filter((m) => !s.withYou.includes(m) && !s.waiting.some((w) => w.members.includes(m)))
     return missing.length === 0 ? s : { ...s, withYou: nearFirst([...s.withYou, ...missing], kept) }
   })

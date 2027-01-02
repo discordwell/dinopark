@@ -11,6 +11,7 @@ import type { HeartId } from '../data/areas.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { detailAtDoor } from '../breach/party.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
 import { gateFrame } from '../breach/gateWay.ts'
 import { inTheRoom, tunnelLegs } from '../breach/roomPlace.ts'
@@ -88,8 +89,8 @@ describe('the night across the island', () => {
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
     // Of his men one whom the opening has not taken: by the number 2 it was one it had, on the version before R468, and the card said so (2027-01-01).
     fell = laid.park.detail.map((m) => m.id).find((id) => ![...laid.level.detail.culled, ...laid.level.detail.injured].includes(id))!
-    // Past the guard post, hurt, two rounds fired, one man gone.
-    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [fell], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: fell, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
+    // Past the guard post with his men, hurt, two rounds fired, one man gone.
+    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, ...detailAtDoor(laid.level, { waiting: laid.breach.waiting, dead: [fell] }), dead: [fell], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: fell, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
     // He took two rounds, and turned the wheel, long before he goes out by the gate.
     landing = { ...landing, breach: { ...landing.breach, hands: { ...landing.breach.hands!, took: { tick: landing.breach.tick, what: 'rounds', rounds: 2 }, shotAt: landing.breach.tick } } }
     road = nextLeg(isle, goneOut(landing))
