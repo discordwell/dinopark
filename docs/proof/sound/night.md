@@ -90,6 +90,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.rise:triceratops` | It is getting up | the scene: a stunned animal, its last GUARD_SCENE.riseSeconds | where it lies | 1 | 4.95 | -0.5 | -16.9 | -15.2 | -10.2 | -12.2 | 250 | 180 | 1102 | `stun:triceratops@25m` 0.9 + 7.8 | [png](night/animal.rise_triceratops.png) |
 | `radio.rollCall` | Three of yours answering | rollCall | your radio | 4 | 2.80 | -14.3 | -30.6 | -26.4 | -24.3 | -24.3 | 500 | 737 | 636 | `breath.spent` 1.9 + 13.0 | [png](night/radio.rollCall.png) |
 | `radio.rollCall:0` | One of yours not answering | rollCall (a man taken or not answering) | your radio | 4 | 2.23 | -20.9 | -36.8 | -33.9 | -27.0 | -27.1 | 2000 | 1674 | 5 | `field.cage` 2.3 + 7.8 | [png](night/radio.rollCall_0.png) |
+| `contain.failed` | The contain has failed | containFailed | you | 2 | 3.02 | -11.7 | -26.2 | -23.4 | -20.3 | -20.4 | 250 | 362 | 296 | `gate.leans` 2.4 + 4.4 | [png](night/contain.failed.png) |
 | `sting.ending` | It is over | ended | you | 3 | 2.72 | -12.7 | -27.6 | -23.2 | -20.0 | -20.4 | 250 | 293 | 291 | `field.doves` 2.9 + 4.1 | [png](night/sting.ending.png) |
 | `gate.clack` | A gate, through it | keeperGate | at your hand | 4 | 1.32 | -12.4 | -34.2 | -28.1 | -26.1 | -29.0 | 63 | 289 | 241 | `gate.claws` 2.1 + 8.8 | [png](night/gate.clack.png) |
 | `hatch.handle:0` | The handle comes up out of its lid | wheel (one grain; the engine lets one in each ROOM_SOUND.handle.everySeconds) | at your hand | 4 | 1.25 | -10.1 | -27.7 | -24.9 | -21.7 | -29.8 | 125 | 116 | 15 | `lift.lands` 3.1 + 2.8 | [png](night/hatch.handle_0.png) |
@@ -481,6 +482,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `member.boot` and `lift.lets`: colour 3.9 dB, shape 2.9 dB apart
 - `bottle.butts` and `train.still`: colour 3.3 dB, shape 3.5 dB apart
 - `hatch.handle:0` and `cable.clunk`: colour 2.9 dB, shape 3.9 dB apart
+- `contain.failed` and `gate.leans`: colour 2.4 dB, shape 4.4 dB apart
 - `animal.step:triceratops` and `jeep.struck`: colour 3.0 dB, shape 3.8 dB apart
 - `lift.lands` and `animal.overhead:triceratops`: colour 3.6 dB, shape 3.3 dB apart
 - `train.wind` and `job:letGo`: colour 2.6 dB, shape 4.3 dB apart
@@ -657,6 +659,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.fall:triceratops` is 12.9 LU over `way.straw` (and 2 more)
 - `radio.rollCall` is 22.2 LU over `field.balloon` (and 32 more)
 - `radio.rollCall:0` is 19.5 LU over `field.balloon` (and 24 more)
+- `contain.failed` is 8.2 LU over `way.straw` (and 0 more)
 - `sting.ending` is 23.8 LU over `field.skiff` (and 25 more)
 - `gate.clack` is 20.4 LU over `field.balloon` (and 24 more)
 - `hatch.handle:0` is 24.8 LU over `field.balloon` (and 57 more)

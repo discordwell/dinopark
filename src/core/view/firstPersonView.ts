@@ -30,7 +30,7 @@ import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { dealt } from '../journey/dealt.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
-import { AMMO, COMPANION, HELI_BOARD, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
+import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
@@ -1268,6 +1268,10 @@ function holdLength({ breach: b, level }: BreachAct): number {
 export function promptOf(act: BreachAct): Prompt | null {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
+  const near = (cell: SiteCell) => {
+    const c = centreOf(cell, m)
+    return exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
+  }
   // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter); R222: nor leaving by the town's gate.
   if (b.boarding !== undefined || b.leaving !== undefined) return null
   if (b.phase === 'atStrongpoint') {

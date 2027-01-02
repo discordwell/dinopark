@@ -25,6 +25,7 @@ import { yourEye } from '../ground/sight.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { createRng } from '../rng.ts'
+import { penCells } from '../park/footprint.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { sinceOver } from '../breach/outThere.ts'
@@ -534,7 +535,7 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
  * One tick of the breach, and what the bot remembers for the next. Pure: the same state, profile
  * and mind give the same input (aim error and misses are drawn from the level's seed and the
  * tick). `skill` (0.3 to 0.7) sets aim and caution: a careful player refills sooner.
- * The `skilled`
+ * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
  * profile remembers only which tunnel end it went down at.
  */
 /**
