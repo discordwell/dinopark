@@ -50,7 +50,7 @@ function one(seed: number): void {
 }
 
 async function play(out: string): Promise<void> {
-  const rows: string[] = [], ways = flag('way', 'sneak').split(','), builders = flag('builders', '').split(','), todo = seedsOf(flag('islands', '1-96')).flatMap((seed) => builders.flatMap((builder) => ways.map((way) => ({ seed, builder, way }))))
+  const rows: string[] = [], ways = flag('way', 'sneak').split(','), builders = flag('builders', '').split(','), todo = ways.flatMap((way) => seedsOf(flag('islands', '1-96')).flatMap((seed) => builders.map((builder) => ({ seed, builder, way }))))
   await Promise.all(Array.from({ length: Number(flag('jobs', '6')) }, async () => {
     for (let task = todo.shift(); task !== undefined; task = todo.shift()) {
       const { seed, builder, way } = task, rest_ = flags.filter((a) => !/^--(way|builders)=/.test(a))

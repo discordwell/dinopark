@@ -17,13 +17,14 @@ import { createRng } from '../rng.ts'
 import { packOf } from '../breach/animals/spawn.ts'
 import { fillsWith, gunRounds } from '../breach/ownHands.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
+import { youSee } from '../ground/sight.ts'
 import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
-import { drivesInto, inTheWay, standsBefore } from './inTheRoad.ts'
+import { drivesInto, goesOnFrom, inTheWay, standsBefore } from './inTheRoad.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
 import { doorShare, goesNoMore, hidesHim, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
@@ -344,21 +345,23 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const { draws: _d, ...kept } = n
   let next: JeepNight = { ...kept, ...(draws === undefined ? {} : { draws }), turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: now_ }
 
+  /** Who has just gone across before it. */
+  let crossed: ActorId | null = null
   // ---- what stands in its way, or goes along it before him: as he comes up to it at a walk
   if (n.before === undefined && inWay !== null && Math.abs(now_.pace) < J.inTheWay.slow && (inWay.stop - along) * (was.back === true ? -1 : 1) < J.inTheWay.at) { next = { ...next, before: standsBefore(b, road, arm, inWay.actor) }; say(id, 'held') }
   // ---- what stands across the road
-  if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
-  else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
+  if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(level, b) } }; say(id, 'held') }
+  else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) { next = { ...next, met: { ...met, gone: true } }; crossed = met.actor }
   // ---- the end of its road
   if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, door: { shut: 1 }, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
-  const moved = now()
+  const moved = crossed === null ? now() : goesOnFrom(now(), crossed)
   const seat = onJeep(next, J.seat)
   return { ...moved, player: { ...moved.player, at: seat, feet: topAt(level, seat), yaw: wrapAngle(moved.player.yaw + turn) } }
 }
-/** Who steps out before it: a large one that is alive and out of his sight, one of his own first; nobody, where the road has none left. */
-function whoCrosses(b: BreachState): { readonly actor: ActorId | null; readonly hand: 1 | -1 } {
-  const all = b.actors.filter((a) => packOf(a) === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'charge' && distance(a.at, b.player.at) > 28)
+/** Who steps out before it: a large one that is alive and out of his sight, for it is taken from where it stands; one of his own first; nobody, where the road has none left. */
+function whoCrosses(level: BreachLevel, b: BreachState): { readonly actor: ActorId | null; readonly hand: 1 | -1 } {
+  const all = b.actors.filter((a) => packOf(a) === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'charge' && distance(a.at, b.player.at) > 28 && !(Math.abs(wrapAngle(yawAlong(sub(a.at, b.player.at)) - b.player.yaw)) < J.across.looksAt && youSee(level, b.player, a)))
   const a = all.sort((x, y) => (x.pen as number) - (y.pen as number) || x.id - y.id)[0]
   return { actor: a?.id ?? null, hand: ((b.tick as number) & 1) === 0 ? 1 : -1 }
 }

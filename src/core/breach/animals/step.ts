@@ -1140,6 +1140,9 @@ function stepLarge(t: Tick, a: Actor): Actor {
       t.events.push({ kind: 'backedOff', actor: a.id, at: a.at })
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
+    // It has let a jeep by and goes on away from the road (journey/inTheRoad.ts). Till 2027-01-02 no large one knew how, and it ran on the spot for the rest of the night.
+    case 'flee':
+      return fleeing(t, a, 'wander')
     case 'rest': {
       const left = a.timer - t.input.walkedCells
       const moved = walkTo(t, a, home, LARGE.wanderSpeed)
@@ -1206,22 +1209,23 @@ function stepFlock(t: Tick, a: Actor): Actor {
   const away = { x: a.at.x + ((a.at.x - t.player.at.x) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres, z: a.at.z + ((a.at.z - t.player.at.z) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres }
   if (t.level.heights !== undefined) {
     const open = openAway(t, a.at)
-    return open === null ? { ...a, mode: 'flee', facing: yawTo(a.at, away) } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
+    // In a corner it stands with its eye on him. (Newcomer C of 2027-01-02 had one 2 m before him that ran on the spot with its head out through the fence, and did not know it for an animal.)
+    return open === null ? { ...STANDS_THERE({ ...a, facing: yawTo(a.at, t.player.at) }), mode: 'wander' } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
   }
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
 }
 
 /**
  * 2026-12-23 (scripted nights: a gallimimus in its pen's corner turned about every tick for as long as he stood by it): away from you over ground it can run
- * straight across, as near to straight away as there is any; null in a corner, where it stands.
+ * straight across and has room for the length of itself at the end of, as near to straight away as there is any; null in a corner, where it stands.
  */
 function openAway(t: Tick, at: Vec2): Vec2 | null {
   const out = scale(sub(at, t.player.at), 1 / distance(at, t.player.at))
-  const nav = levelNav(t.level)
+  const nav = levelNav(t.level), long = trunkOf('gallimimus')?.half ?? 0
   for (const degrees of [0, 25, -25, 50, -50, 75, -75, 95, -95]) {
     const [c, s] = [exact.cos((degrees * Math.PI) / 180), exact.sin((degrees * Math.PI) / 180)]
-    const to = add(at, scale({ x: out.x * c - out.z * s, z: out.x * s + out.z * c }, FLOCK.runsMetres))
-    if (clearLine(nav, at, to)) return to
+    const way = { x: out.x * c - out.z * s, z: out.x * s + out.z * c }
+    if (clearLine(nav, at, add(at, scale(way, FLOCK.runsMetres + long)))) return add(at, scale(way, FLOCK.runsMetres))
   }
   return null
 }

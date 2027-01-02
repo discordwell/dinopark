@@ -4,6 +4,7 @@
  * round one that leaves room for it need not wait. Pure.
  */
 import type { Actor, BreachState } from '../../contract/breach.ts'
+import type { ActorId } from '../../contract/ids.ts'
 import type { JeepNight, RoadLevel } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { packOf } from '../breach/animals/spawn.ts'
@@ -47,6 +48,9 @@ export function standsBefore(b: Pick<BreachState, 'tick'>, road: RoadLevel, arm:
   return { actor: actor.id, at: b.tick, from: actor.at, faced: actor.facing, hand: o.d < 0.3 ? (((b.tick as number) & 1) === 0 ? 1 : -1) : o.hand }
 }
 
+/** One that has let a jeep by goes on away from the road for a while, the way it was going. Newcomer B, 2027-01-02: the one that had crossed before his first jeep was back on the road twelve seconds later. */
+export const goesOnFrom = (b: BreachState, id: ActorId): BreachState => ({ ...b, actors: b.actors.map((a) => (a.id === id && a.mode !== 'dead' && a.mode !== 'charge' && a.mode !== 'stunned' ? { ...a, mode: 'flee' as const, timer: W.goesOn } : a)) })
+
 /** It looks into the lamps, its head to them, and then goes off the road to the side it is nearer to. */
 export function goesOffTheRoad(level: BreachLevel, b: BreachState): BreachState {
   const id = b.player.jeep?.id, n = id === undefined ? undefined : b.jeeps?.[id], { before } = n ?? {}, { road } = level
@@ -55,8 +59,8 @@ export function goesOffTheRoad(level: BreachLevel, b: BreachState): BreachState 
   const it = b.actors.find((a) => a.id === before.actor), t = (b.tick - before.at) / TICK_HZ - (before.horn === true ? J.horn.looks : X.looks), gone = it === undefined || it.mode === 'dead' || it.mode === 'charge' || t > X.goes || n.runs !== true
   if (gone) {
     // Out of the lamps it goes on away from him, and does not turn on a jeep it has just let by.
-    const off = it !== undefined && t > X.goes && it.mode !== 'dead' && it.mode !== 'charge' ? b.actors.map((a) => (a === it ? { ...a, mode: 'flee' as const, timer: W.goesOn } : a)) : b.actors
-    return { ...b, actors: off, jeeps: b.jeeps!.map((x) => { if (x !== n) return x; const { before: _b, ...rest } = x; return rest }) }
+    const on = it !== undefined && t > X.goes ? goesOnFrom(b, it.id) : b
+    return { ...on, jeeps: b.jeeps!.map((x) => { if (x !== n) return x; const { before: _b, ...rest } = x; return rest }) }
   }
   if (it.mode === 'stunned') return b
   const line = road.lines[n.road.arm]!, v = scale(right(pointAlong(line, offLine(line, before.from).along).along), before.hand), at = t <= 0 ? before.from : add(before.from, scale(v, (X.off * t) / X.goes))
