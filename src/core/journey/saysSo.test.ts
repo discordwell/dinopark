@@ -43,7 +43,7 @@ describe('what is read is so', () => {
 
   it('and as the last wires come out no pen that is whole and shut is empty, nor is anybody IN who is gone', () => {
     const shut = ({ level }: BreachAct): readonly PenNight[] => level.rooms?.flatMap((r) => r.pens).filter((h) => h.hold === 'kept' && h.fence === 'whole' && h.stall === undefined && h.vacant !== true) ?? []
-    const { act, it: zone } = zoneWith(1264, (a) => { const z = a.level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1; return a.level.tide !== undefined && z >= 0 && shut(a).length > 0 ? z : null }), { level, breach: b } = act
+    const { act, it: zone } = zoneWith(1266, (a) => { const z = a.level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1; return a.level.tide !== undefined && z >= 0 && shut(a).length > 0 ? z : null }), { level, breach: b } = act
     const after: BreachAct = { ...act, breach: goneAgain(level, { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((n, i) => (i === zone ? { ...n, thrownAt: b.tick } : n)) } }, undefined) }
     expect(after.breach.tide, 'the wires are out').toBeDefined()
     const stands = (h: PenNight): boolean => { const { min, max } = penGround(level, h); return after.breach.actors.some((a) => a.pen === h.pen && a.at.x > min.x && a.at.x < max.x && a.at.z > min.z && a.at.z < max.z) }
