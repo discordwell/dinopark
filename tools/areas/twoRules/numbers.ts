@@ -157,22 +157,32 @@ async function cards(asked: Asked, isle: boolean): Promise<void> {
 async function money(asked: Asked): Promise<void> {
   const { page, step, row } = asked
   await purse(asked, 900); await step(0.2); await keep(page)
-  const table = async (): Promise<void> => { await clear(asked); await press(asked, '.b-bar [data-b="book:money"]:not(.on)'); await step(0.3); await press(asked, '.b-win [data-do="acct"]'); await step(1) }
+  const table = async (): Promise<void> => { await clear(asked); await press(asked, '.b-bar [data-b="book:money"]:not(.on)'); await step(0.3); for (let k = 0; k < 6 && !(await text(page, '.ar .acct')); k++) { await press(asked, '.b-win [data-do="acct"]'); await step(1) } }
   await table()
+  // Why each loses money is worked out a few milliseconds a picture: till nothing more has come to the list for three seconds. On a machine with much to do it had been asked while it was empty.
+  const drawn = (): Promise<void> => page.evaluate(() => { const g = (window as Hooked).__areas!; for (let i = 0; i < 60; i++) g.step(0.017) })
+  const known = (): Promise<string> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .acct .thing.loses')].map((e) => e.dataset.tip ?? '').join('|'))
+  for (let k = 0, still = 0, had = await known(); k < 40 && still < 6; k++) { await drawn(); const now = await known(); still = now === had ? still + 1 : 0; had = now }
   const lose = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .acct .thing.loses[data-tip]')].slice(0, 5).map((e) => ({ id: `[data-area="${e.dataset.area}"][data-kind="${e.dataset.kind}"][data-id="${e.dataset.id}"]`, says: e.dataset.tip! })))
   for (const l of lose) {
     const said = /\+\$([\d.]+)M a month/.exec(l.says)
     if (!said) continue
     await table(); await press(asked, `.ar .acct .thing${l.id}`); await step(1.4)
+    // What helps it is worked out while the page draws.
+    for (let k = 0; k < 12 && !(await text(page, '.run-animal, .ar .card')).includes(said[0]); k++) await drawn()
     const isle = await isleOf(page), was = netOn(isle)
-    const line = await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.ar .card [data-a="viewHelp"]')].find((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0); b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' })
+    // The one with that very sum, if there is one: a card may have a better view for sale above what it says of its loss.
+    const line = await page.evaluate((sum) => { const all = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.ar .card [data-a="viewHelp"],.ar .card [data-a].helps')].filter((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0), b = all.find((e) => e.innerText.includes(sum)) ?? all[0]; b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' }, said[0])
     if (!line) { row('money table, on its card', l.says, 'unsaid', 'no button on the card says as much'); await again(page); continue }
     const onCard = /\+\$([\d.]+)M a month/.exec(line)
     row('money table, on its card', l.says, onCard && Math.abs(Number(onCard[1]) - Number(said[1])) < 0.06 ? '' : 'other', `the card: "${line.replace(/\s+/g, ' ')}"`)
     await press(asked, '[data-asked]'); await step(1.4)
-    const tip = await atBest(asked, true), there = /([+−-])\$([\d.]+)M a month/.exec(tip)
-    row('money table, in the hand', l.says, there && Math.abs(Number(there[2]) - Number(said[1])) < 0.11 ? '' : there ? 'other' : 'unsaid', `the hand: "${tip.slice(0, 110)}"`)
-    await setsDown(asked)
+    // Sold, or taken down, at that press: nothing is in the hand.
+    if (Math.abs(netOn(await isleOf(page)) - was) < 0.005) {
+      const tip = await atBest(asked, true), there = /([+−-])\$([\d.]+)M a month/.exec(tip)
+      row('money table, in the hand', l.says, there && Math.abs(Number(there[2]) - Number(said[1])) < 0.11 ? '' : there ? 'other' : 'unsaid', `the hand: "${tip.slice(0, 110)}"`)
+      await setsDown(asked)
+    }
     const came = netOn(await isleOf(page)) - was
     row('money table, what came', l.says, Math.abs(came - Number(said[1])) < 0.11 ? '' : 'other', `came $${came.toFixed(2)}M a month`)
     await clear(asked); await again(page); await step(0.2)
