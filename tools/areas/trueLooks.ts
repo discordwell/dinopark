@@ -22,4 +22,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     for (let i = 0; i < 160; i++) { await h.step(0.25); const says = (await h.text('.b-news')).match(/Bruno (breaks out|is out)[^.]*/)?.[0] ?? ''; if (says && !said.some((x) => x.startsWith(says.slice(0, 12)))) said.push(`${says} (after ${i / 4} s)`); if (says.includes('is out')) break }
     await h.page.evaluate((t) => { document.body.dataset.said = t; const e = document.createElement('p'); e.id = 'said'; e.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99;margin:0;padding:6px 10px;background:#fff;color:#123;font:14px sans-serif'; e.textContent = t; document.body.append(e) }, said.join(', then ') || 'nothing of Bruno for 40 s')
   }, reads: '#said', part: '.b-bar, #said' },
+  ...Object.fromEntries((['C743', 'C752'] as const).flatMap((game, i): [string, Look][] => [
+    [`8${'ad'[i]}`, { game, does: async (h) => { await h.stops(); await h.page.evaluate(() => (window as Hooked).__areas!.enter('landing' as never)); await h.step(2); await h.tray('garden'); await h.press('.ar .tools .gd button, .ar .tools button', /^Wall/); await h.page.mouse.move(600, 330); await h.step(1); await h.page.mouse.move(640, 360); await h.step(2) }, reads: '.ar .tip, .ar .tools' }],
+    [`8${'be'[i]}`, { game, does: async (h) => { await h.stops(); await h.page.evaluate(() => (window as Hooked).__areas!.enter('landing' as never)); await h.step(2); await h.tray('animals', 'young') }, reads: '.ar .tools .sub:first-of-type, .ar .tools .brood, .ar .tools [data-a="hide"]', part: '.ar .tools' }],
+  ])),
 }

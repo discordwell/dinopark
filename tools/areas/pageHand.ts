@@ -25,13 +25,18 @@ export interface Hand {
 export function pageHand(page: Page): Hand {
   const step = (s = 0.3): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.1) g.step(Math.min(0.1, left)) }, s)
   const press = async (selector: string, words?: string | RegExp): Promise<boolean> => {
-    const at = await page.evaluate(([q, w, re]) => {
+    // A tray that slides is not yet where it is pressed.
+    await page.evaluate(() => { if (document.getElementById('no-slides')) return; const s = document.createElement('style'); s.id = 'no-slides'; s.textContent = '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}'; document.head.append(s) })
+    const find = (): Promise<readonly [number, number] | null> => page.evaluate(([q, w, re]) => {
       const e = [...document.querySelectorAll<HTMLElement>(q!)].find((x) => x.getBoundingClientRect().width > 0 && (!w || (re ? new RegExp(w).test(x.innerText.replace(/\s+/g, ' ')) : x.innerText.replace(/\s+/g, ' ').includes(w))))
       if (!e) return null
-      e.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      e.scrollIntoView({ block: 'nearest', inline: 'center' })
       const r = e.getBoundingClientRect()
       return [r.left + r.width / 2, r.top + r.height / 2] as const
     }, [selector, words === undefined ? '' : typeof words === 'string' ? words : words.source, words instanceof RegExp ? '1' : ''] as const)
+    // What was brought into its list's window is shown once the page has drawn it there.
+    if (await find()) await step(0.2)
+    const at = await find()
     if (!at) return false
     await page.mouse.move(at[0] - 3, at[1] - 2); await page.mouse.move(at[0], at[1]); await step(0.1)
     await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.4)

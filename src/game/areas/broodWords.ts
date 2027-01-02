@@ -6,6 +6,7 @@ import { USE } from '../../core/data/squares.ts'
 import { BREEDS_IN } from './breedWords.ts'
 import { isHunter, roomLacks, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import { alwaysSeen, type Watched } from '../../core/areas/hideFrom.ts'
 import type { Area, Clutch } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
@@ -96,8 +97,10 @@ export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] =>
 /** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard; `noRow`: nothing one could lay there would shut it out and leave every two of a kind in sight of each other. */
 export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean, noRow: boolean): Line => {
   const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the predators in the field', whom = of === null ? 'the nursery' : name(of)
-  return !open ? good(`Hides ${whom} from ${name(hunter)}`) : noRow ? bad(`This cannot hide ${whom} from ${name(hunter)}: move one`) : bad(`${name(hunter)} can still see ${whom}`)
+  return !open ? good(`Hides ${whom} from ${name(hunter)}`) : noRow ? bad(`This cannot hide ${whom} from ${name(hunter)}`) : bad(`${name(hunter)} can still see ${whom}`)
 }
+/** Of two that nothing one could lay between frees: who it is that sees which of them, and what would. */
+export const ALWAYS_SEES = (a: AreaReading, w: Pick<Watched, 'hunter' | 'of'>): string => `${whoIs(a, w.hunter)} always sees ${w.of === null ? 'the nursery' : whoIs(a, w.of)}: too near, move one`
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'Build on the marked squares' }
 
@@ -107,7 +110,7 @@ export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.broo
 export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
-    : p.why === 'hunter' ? bad(NOT_BREEDING(whoIs(a, hunted!.hunter!), whoIs(a, hunted!.pen)))
+    : p.why === 'hunter' ? bad(((w) => (w ? ALWAYS_SEES(a, w) : NOT_BREEDING(whoIs(a, hunted!.hunter!), whoIs(a, hunted!.pen))))(alwaysSeen(a, p.pens)))
       : p.why === 'hungry' ? bad(`Not breeding: ${a.site.pens.filter((x) => p.pens.includes(x.pen.id) && !x.kept).map((x) => x.pen.name).join(' and ')} without food or path`) : p.why === 'lamps' ? bad('Waiting for an incubator') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('You stopped them breeding') : bad(`Not breeding: ${TAKEN(a.brood!)}`)
 }
 

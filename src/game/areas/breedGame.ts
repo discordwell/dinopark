@@ -21,14 +21,15 @@ import { NOTHING, callOf, calls, coupleOf, type LooksFor } from '../../core/area
 import { isWhom, keptBack, mayGo, forHis } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { freePair, type Brought, type Thing } from '../../core/areas/pace.ts'
-import { areaOf, type Clutch, type Happened, type Isle, type Jar, type Kin, type Order, type Want } from '../../core/areas/state.ts'
-import { penById, sideOf } from '../../core/frontback/park.ts'
+import { areaOf, type Area, type Clutch, type Happened, type Isle, type Jar, type Kin, type Order, type Want } from '../../core/areas/state.ts'
+import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { alwaysSeen } from '../../core/areas/hideFrom.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { NO_MATE, capped } from './areasWords.ts'
-import { SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
+import { ALWAYS_SEES, SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { BREEDS_IN, BREED_CALLED, COPY_NAME, DAYS_LEFT, stepSays, longerBy, type Longer, type Reckoned, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import { restButton, type Resting, type YoungUse } from './broodUi.ts'
@@ -458,6 +459,11 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return familyHtml([...cards(kin.filter((k) => shows.has(k.who)).slice(-42), true), ...cards(kin.filter((k) => k.species === kind && here.has(k.who) && !shows.has(k.who)), false)], b ? { names: b.who.map((o) => o.name), says: SAY_BREEDS.ready(b.who.map((o) => o.name)) } : null,
       bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture, kinds, kind, on.door() !== null)
   }
+  /** Of two that one which hunts looks on at: a hedge between, where one would do; else that nothing does but a move. */
+  const watchedSays = (area: Area, two: readonly FbPen[], hunter: number, whom: FbPen): string => {
+    const read = readingOf(area.id), pair = read?.brood?.pairs.find((x) => two.every((p) => x.pens.includes(p.id))), always = read && pair ? alwaysSeen(read, pair.pens) : null
+    return always ? `${ALWAYS_SEES(read!, always)}.` : WAY_SAYS.watched(penById(area.site, hunter)?.name ?? 'the predators in the field', whom.name)
+  }
   /** Under the next step on the strip: what the two it names want of him now, with the click that does it where one does. */
   const wayHtml = (s: Step): string => {
     if (s.kind !== 'pair') return ''
@@ -472,7 +478,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (!area || !p || !q || a.area !== b.area || !mayPair(area, p, q)) return beside
     if (!area.brood) return says(WAY_SAYS.house, 'bad')
     const seen = [p, q].map((x) => ({ x, by: watcherOf(area, x) })).find((x) => x.by !== null)
-    if (seen) return says(WAY_SAYS.watched(penById(area.site, seen.by!)?.name ?? 'the predators in the field', seen.x.name), 'bad')
+    if (seen) return says(watchedSays(area, [p, q], seen.by!, seen.x), 'bad')
     const pair = readingOf(a.area)?.brood?.pairs.find((r) => r.pens.includes(p.id) && r.pens.includes(q.id))
     const plots = pair ? null : roomLacks(area, s.a.species)
     if (plots !== null) return says(`${capped(BREEDS_IN(plots))}.`, 'bad')
@@ -696,7 +702,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (watched.some((w) => !w.by)) return false
       // Two that like each other, and a hunter looks on: nothing would come of a nursery, and she says so before one is paid for as well as after.
       const w = none || a.brood?.clutches.length === 0 ? watched[0] : undefined
-      if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, WAY_SAYS.watched(penById(a.site, w.by.hunter!)?.name ?? 'the predators in the field', w.by.p.name), 11, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
+      if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, watchedSays(a, w.pq, w.by.hunter!, w.by.p), 11, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
       const apart = a.brood?.clutches.length === 0 && !seers.length ? pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species).map((q) => [p, q] as const))[0] : undefined
       return apart !== undefined && ask(`apart:${apart[0].id}:${apart[1].id}`, WAY_SAYS.apart(apart[0].name, apart[1].name), 11, () => { const now = areaOf(isle(), a.id), [p, q] = apart.map((o) => now && penById(now.site, o.id)); return !now || !p || !q || mayPair(now, p, q) })
     },
