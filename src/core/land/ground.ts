@@ -352,6 +352,10 @@ function build(land: LandLevel): Ground {
   // A pen that stands level is level ground: guests look over its fence.
   land.pits.forEach((p) => { if (p.y === 0) over(p.box, 0, (k) => { out[k] = FAR; floor[k] = 0; pit[k] = -1; open[k] = 0 }) })
 
+  // A ramp up to a guests' bridge lies as it is laid, whatever goes by or across it on the level: a riders' trail had one down at the average of the two, and nobody got on to its planks (2027-01-02).
+  const ramp = new Uint8Array(n)
+  for (const w of land.ways) if (w.id.startsWith('walk:over:')) for (const s of stretchesOf(w.at)) if (s.ay > 0 || s.by > 0) for (let q = 0, end = along(s, w.half + 0.5); q < end; q++) ramp[near.k[q]!] = 1
+
   // ---- the top: level at each way, the spoil between them, the streams' beds
   for (const w of land.ways) {
     if (walled(w)) continue
@@ -364,8 +368,8 @@ function build(land: LandLevel): Ground {
       }
       continue
     }
-    const half = w.half + (w.verge ?? 0)
-    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - half), near.y[q]!)
+    const half = w.half + (w.verge ?? 0), its = w.id.startsWith('walk:over:')
+    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, half + REACH); q < end; q++) if (its || ramp[near.k[q]!] === 0) draws(near.k[q]!, max(0, near.d[q]! - half), near.y[q]!)
   }
   for (const p of land.pads) over(p.box, REACH, (k, x, z) => draws(k, max(0, outOfBox(p.box, p.round, x, z)), 0))
   for (const c of land.clearings) over({ min: c.at, max: c.at }, c.radius + REACH, (k, x, z) => {
@@ -387,7 +391,7 @@ function build(land: LandLevel): Ground {
   const { SQRT2 } = Math
   const under = (k: number, o: number, far: number): void => {
     const most = top[o]! + steepest[k]! * far
-    if (top[k]! > most) top[k] = most
+    if (top[k]! > most && ramp[k] === 0) top[k] = most
   }
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
     if (i > 0) under(k, k - 1, 1)

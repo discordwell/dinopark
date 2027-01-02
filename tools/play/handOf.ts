@@ -58,8 +58,8 @@ export function deadHands(act: BreachAct, near: (p: Vec2) => boolean = () => tru
     if (act.breach.hands?.taken.includes(r.id) || r.what === 'roll' || r.what === 'lamp') continue
     const y = r.on ?? groundAt(level, r.at)
     asks(r.zone === undefined ? 'cartridges' : 'cartridges in a hall', { ...r.at, y }, (u) => u.kind === 'rounds', r.zone)
-    // Over them he may look anywhere.
-    for (const d of r.zone === undefined ? [] : round(6)) { const at = add(r.at, { x: 0.15, z: 0.1 }), b = stood(at, { x: at.x + d.x * 3, z: at.z + d.z * 3, y }, r.zone).breach; if (stands(at, r.zone) && near(at) && usableOf(level, b)?.kind !== 'rounds') { out.push({ what: 'E over cartridges in a hall is for nothing', at: { ...at, y }, to: { ...r.at, y } }); break } }
+    // Over them he may look anywhere, and E is for them or for what he looks at.
+    for (const d of r.zone === undefined ? [] : round(6)) { const at = add(r.at, { x: 0.15, z: 0.1 }), b = stood(at, { x: at.x + d.x * 3, z: at.z + d.z * 3, y }, r.zone).breach; if (stands(at, r.zone) && near(at) && usableOf(level, b) === null) { out.push({ what: 'E over cartridges in a hall is for nothing', at: { ...at, y }, to: { ...r.at, y } }); break } }
   }
   for (const [zone] of (level.rooms ?? []).entries()) for (const use of chestUses(level, act.breach, zone)) {
     asks('the keepers’ cupboard', { ...use.at, y: use.high }, (u) => u.kind === 'chest', zone, 16)

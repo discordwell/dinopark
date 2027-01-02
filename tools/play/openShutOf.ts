@@ -103,6 +103,7 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'open', how: 'floor', what: /^he stands in built\.mover/, why: 'the same cases, which he shoves on' },
   { list: 'open', how: 'floor', what: /^he stands in prop\.stile/, why: 'under the flight of a stile: the net has a place there and nobody gets to it, for it is boarded up' },
   { list: 'shut', what: /^prop\.stile/, why: 'the same place' },
+  { list: 'open', how: 'walk', what: /^under:walk:over/, why: 'the planks of a guests’ bridge where the bank comes up to meet them: he sees them low before him and the ground under them, and goes up on to them by the ramp' },
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
