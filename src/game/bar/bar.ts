@@ -538,7 +538,8 @@ function createPage(overlay: HTMLElement): BarPage {
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     // The month's own sum and no arrow: beside a purse that had just paid for a pen a green one pointed up (2026-12-31).
     set(purse, `<span class="b-purse-is"><b class="${r.low ? 'low' : ''}">${r.money}</b>${r.moneyNow ? `<small class="${r.moneyWay}">${r.moneyNow}</small>` : ''}</span>`)
-    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
+    // "174 of 195" filled its box to both edges, and four figures would have gone over it: here it is 174/195.
+    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of.replace(' of ', '/')}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
     guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `Goal: ${r.goal.of} guests by the end of ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
     rating.classList.toggle('none', r.rating === null)
