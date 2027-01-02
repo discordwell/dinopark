@@ -4,6 +4,8 @@ import { areaAct, landIsle } from '../../core/areas/acts.ts'
 import { canHave, mayChoose, nextStep } from '../../core/areas/goal.ts'
 import { hasGround } from '../../core/areas/newPairs.ts'
 import { bestOf } from '../../core/areas/places.ts'
+import { playIsle } from '../../core/areas/play.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { thingsReady } from '../../core/areas/pace.ts'
 import { readIsle } from '../../core/areas/reading.ts'
@@ -56,7 +58,7 @@ describe('a wish says before the first million what it takes', () => {
   const white: Want = { species: 'triceratops', name: 'Ghost', genes: { coat: ['ash', 'ash'] } }, squares = [squareAt(3, 2), squareAt(4, 2), squareAt(5, 2)]
   const on = (n: number, seed = 2): Isle => { const bare: Isle = { ...landIsle(seed, { cashM: 0, crates: [{ species: 'triceratops', name: 'Bruno', genes: {} }] }), cashM: 900 }, out = areaAct(bare, { do: 'zone', use: 'hatchery', squares: squares.slice(0, n) }); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return { ...out.isle, cashM: 900 } }
   const seek = <T,>(steps: Generator<void, T>): T => { for (;;) { const s = steps.next(); if (s.done) return s.value } }
-  const holds = (isle: Isle, species: SpeciesId): number | undefined => { const { id } = isle.areas.at(-1)!; return seek(bestOf(isle, id, { part: { pen: species }, ignore: -1, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }, 20, null, true))?.way.mate }
+  const holds = (isle: Isle, species: SpeciesId, id = isle.areas.at(-1)!.id): number | undefined => { return seek(bestOf(isle, id, { part: { pen: species }, ignore: -1, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }, 20, null, true))?.way.mate }
 
   it('which two: a mate for the one he has comes before the egg that the lab adds to', () => {
     const step = nextStep(on(3), white)
@@ -72,6 +74,12 @@ describe('a wish says before the first million what it takes', () => {
     const who = two.crates[0]!.who ?? null
     expect([two, three].map((isle) => seek(hasGround(isle, 'triceratops', who)))).toEqual([false, true])
   })
+  it('nor where the nursery has as many pairs as it takes', () => {
+    const full = (isle: Isle) => readIsle(isle).areas.filter((a) => a.brood && a.brood.pairs.filter((p) => p.lays).length >= a.brood.holds.nests)
+    // Zoo 11 has ground beside them for two more, and had said that there is room.
+    const isle = firstWith(11, (n) => { const now = playIsle(n, landingZoo(n), 'squares', 8).isle; return full(now).length ? { ...now, cashM: 900 } : null }, 12, 'a nursery with as many pairs as it takes')
+    for (const a of full(isle)) expect(holds(isle, 'gallimimus', a.area.id)).toBe(0)
+  }, 60_000)
   it('and offers nothing that can never be had: a belly that glows comes to the lab from one order alone', () => {
     const isle = on(3), jar = { trait: 'glow', copy: 'pale', of: null } as const
     expect(canHave(isle, 'triceratops', ['glow', 'pale'])).toBe(false)
