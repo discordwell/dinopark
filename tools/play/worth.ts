@@ -8,6 +8,7 @@
  *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=6,9,15]   the scripted hands again, on what has been played already, the searches as they were
  *   node tools/play/worth.ts late DIR [--part=1/4] [--tries=150]    the best for one who gives no order in the first 10 or 20 seconds, with lethal and without: DIR/<n>.late.json
  *   node tools/play/worth.ts decides DIR [--part=1/4]               how much of an escape there is something to decide in: DIR/<n>.decides.json
+ *   node tools/play/worth.ts looks DIR                              whether it looks lost: of each, the first red number with the guards' beside it, before anything is ordered, and what the best makes of it
  *   node tools/play/worth.ts table DIR                              the tables
  *
  * "Best" is by this order: fewest guests dead, then fewest animals dead or gone, fewest men hurt, least money, soonest over (`score`). The search changes, adds and drops orders of the best it has (so many `tries`), from all the
@@ -30,6 +31,7 @@ import { leadsOut } from '../../src/core/control/cases.ts'
 import { clearsFirst } from '../../src/core/control/clearing.ts'
 import { commander } from '../../src/core/control/commanders.ts'
 import { giveOrder, startEscape, stepEscape, takes } from '../../src/core/control/escape.ts'
+import { dangerOf } from '../../src/core/control/forecast.ts'
 import { far, gateOf, squareAt, type Spot } from '../../src/core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../src/core/control/result.ts'
 import { about, armed, loose, type Case, type Escape, type Order } from '../../src/core/control/state.ts'
@@ -413,6 +415,25 @@ function decides(n: number): void {
   console.log(`${nameOf(n)}: ${base.result.seconds} s, ${rows.filter((r) => r.tells.length).length} of ${rows.length} moments in which an order changes what comes of it`)
 }
 
+/** What he sees before he has done anything: as the first of them threatens somebody, in how many seconds it has him, and in how many guards sent now could fire at it. */
+function looks(): void {
+  let before = 0, saved = 0, hunts = 0
+  console.log('| | who | it attacks in | guards in | dead with nobody there, one click, the best |\n| --- | --- | --- | --- | --- |')
+  for (let n = 0; n < ESCAPES; n++) {
+    const file = join(dir, `${nameOf(n)}.45.json`)
+    if (!existsSync(file)) continue
+    const k = keptAt(n), e = startEscape(fieldIn(k), k.case), red = (): { readonly b: Escape['beasts'][number]; readonly s: number } | undefined => e.beasts.flatMap((b) => { const d = dangerOf(e, b); return d && (d.kind === 'has' || d.kind === 'bolts') && d.guests.length ? [{ b, s: d.seconds }] : [] }).sort((p, q) => p.s - q.s)[0]
+    while (!red() && e.tick < ticks(20)) stepEscape(e)
+    const it = red(), o = JSON.parse(readFileSync(file, 'utf8')) as Of
+    if (!it) { console.log(`| ${nameOf(n)} | ${k.who.join(' + ')} | nobody in the first 20 s | | ${o.hands.nobody!.killed}, ${o.hands.click!.killed}, ${o.best.killed} |`); continue }
+    const guards = Math.min(...e.units.filter((u) => u.kind === 'team').map((u) => ifSent(e, u, it.b)))
+    hunts++
+    if (it.s < guards) { before++; if (o.best.killed === 0) saved++ }
+    console.log(`| ${nameOf(n)} | ${k.who.join(' + ')} | ${it.s.toFixed(0)} s | ${Number.isFinite(guards) ? `${guards.toFixed(0)} s` : 'never'} | ${o.hands.nobody!.killed}, ${o.hands.click!.killed}, ${o.best.killed} |`)
+  }
+  console.log(`\nIn ${before} of ${hunts} it has somebody before guards can fire; in ${saved} of those the best loses nobody.`)
+}
+
 // ---------------------------------------------------------------- the tables
 
 const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN), mid = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? NaN
@@ -472,6 +493,7 @@ else if (mode === 'play') { for (const runs of flag('runs', '45').split(',').map
 else if (mode === 'hands') { for (const n of mine()) again(n) }
 else if (mode === 'late') { for (const n of mine()) isLate(n, Number(flag('tries', '150'))) }
 else if (mode === 'decides') { for (const n of mine()) decides(n) }
+else if (mode === 'looks') looks()
 else if (mode === 'table') table()
-else throw new Error('worth.ts parks|make|play|hands|late|decides|table DIR')
+else throw new Error('worth.ts parks|make|play|hands|late|decides|looks|table DIR')
 void about

@@ -34,7 +34,9 @@ const dir = resolve(dirArg)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '150'))
 /** Longest he lets it run without looking, seconds. */
 const LONGEST = 60
-/** `--bare`: on an island no pictures from on the way, but on the control screen: each costs a machine without a graphics card some ten seconds, and a move was a minute and a half. */
+/** `--skips=12`: after so many moves with nothing out, the clock runs on to the next warning of an escape by itself: for whoever is here for the control screen, on an island, where building takes an hour and more between two. */
+const SKIPS = Number(flag('skips', '0'))
+/** `--bare`: no pictures from on the way, but on the control screen: on an island each costs a machine without a graphics card some ten seconds, and a move was a minute and a half. */
 const BARE = process.argv.includes('--bare')
 /** And while an animal is out: these players cannot be quick, so they look oftener. */
 const OUT = Number(flag('out', '5'))
@@ -51,8 +53,8 @@ interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, num
 /** The control screen as it truly stands, and the orders he has given on it since the last picture; `ended`: what the last one came to, in the picture after it. */
 interface Desk { readonly beat: string; readonly second: number; readonly kind: string; readonly rain: boolean; readonly killed: number; readonly menHurt: number; readonly beasts: readonly string[]; readonly units: readonly string[]; readonly orders: readonly string[] }
 interface Truth { readonly desk?: Desk | null; readonly ended?: unknown; readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
-interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
-interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
+interface Went { readonly stopped: string | null; /** Ticks the clock has run on by itself. */ readonly passed: number; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
+interface Row { readonly passed?: number; readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
 
 
 const KEYS: Readonly<Record<string, string>> = { space: ' ', escape: 'Escape', esc: 'Escape', enter: 'Enter', tab: 'Tab', backspace: 'Backspace', delete: 'Delete', shift: 'Shift', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown' }
@@ -141,7 +143,7 @@ if (M.do === 'wheel') for (let i = 0; i < Math.abs(M.wheel); i++) { await page.m
 if (M.type) { for (const c of M.type) { await page.keyboard.type(c); await go(2) } }
 if (M.key) { await page.keyboard.down(M.key); await go(3); await page.keyboard.up(M.key); await go(2) }
 for (const k of M.hold) await page.keyboard.down(k);
-const began = await frame(), ticks = Math.round(M.seconds * T), quarters = ticks >= 2 * T && !(${BARE} && await page.evaluate(() => !!window.__areas && !window.__control)) ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [], known = new Set();
+const began = await frame(), ticks = Math.round(M.seconds * T), quarters = ticks >= 2 * T && !(${BARE} && await page.evaluate(() => !window.__control)) ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [], known = new Set();
 let broke = null, letters = 0;
 const look = async () => page.evaluate('(' + FRESH + ')()');
 for (let done = 0; done < ticks;) {
@@ -161,6 +163,14 @@ for (let done = 0; done < ticks;) {
   if (!(await page.evaluate(() => window.__run || window.__areas))) await new Promise((r) => setTimeout(r, 200));
 }
 for (const k of M.hold) await page.keyboard.up(k);
+// The clock runs on, unseen, till one is about to break out.
+let passed = 0;
+if (M.skip) {
+  const warned = () => page.evaluate(() => { const n = document.querySelector('.b-news'); return !!(window.__run ?? window.__areas)?.control() || (!!n && (n.classList.contains('warns') || n.classList.contains('alarm')) && ALARM_IN(n.textContent ?? '')); }).catch(() => true);
+  await page.evaluate(() => { window.ALARM_IN = (t) => /breaks? out|(is|are) out/.test(t) });
+  while (passed < 6 * 1080 && !(await warned())) { await page.evaluate(() => (window.__run ?? window.__areas).skip(20)); passed += 20; await go(1) }
+  await go(10);
+}
 await go(2, true);
 heard.push(...await take());
 const big = await shot();
@@ -170,7 +180,7 @@ d.entries = truth.entries; d.events = truth.events; d.acts = truth.acts; d.desk 
 // Kept as the page keeps it when it is left (src/game/front/gamesPage.ts does the same), without the photographs.
 const game = await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !/picture|keepsake|ownday|wall|left/.test(k)))) });
 const errors = d.errors.splice(0);
-return JSON.stringify({ stopped: /^Error/.test(said) ? said : null, errors, from, to: await frame(), broke, heard, small, big, truth, game });
+return JSON.stringify({ stopped: /^Error/.test(said) ? said : null, passed, errors, from, to: await frame(), broke, heard, small, big, truth, game });
 `
 
 const rows = (): Row[] => linesOf<Row>(dir)
@@ -198,15 +208,15 @@ function strip(w: Went, n: number): Buffer | null {
   return readFileSync(out)
 }
 
-async function moved(raw: Move, helper: number): Promise<{ readonly says: string; readonly pictures: readonly Buffer[]; readonly row: Row }> {
-  const m = meant(raw), w = await pieceOf<Went>(Number(portArg), `const M = ${JSON.stringify(m)};\n${MOVE}`)
+async function moved(raw: Move, helper: number, skip = false): Promise<{ readonly says: string; readonly pictures: readonly Buffer[]; readonly row: Row }> {
+  const m = { ...meant(raw), skip }, w = await pieceOf<Went>(Number(portArg), `const M = ${JSON.stringify(m)};\n${MOVE}`)
   const n = pictures(dir) + 1, big = Buffer.from(w.big, 'base64'), small = strip(w, n), before = rows().at(-1)
   writeFileSync(join(dir, 'pictures', `${pad(n)}.jpg`), big)
   writeFileSync(join(dir, 'games', `${pad(n)}.json.gz`), gzipSync(w.game))
   if (w.stopped !== null) appendFileSync(join(dir, 'stopped.txt'), `picture ${n}: ${w.stopped}\n`)
-  const row: Row = { n, helper, second: Math.round(((w.to - begun().frame) / TICK_HZ) * 10) / 10, move: raw, took: Math.round(((w.to - w.from) / TICK_HZ) * 10) / 10, broke: w.broke, truth: w.truth, errors: w.errors, heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000]), escapes: (before?.escapes ?? 0) + (before?.truth.control === true && !w.truth.control ? 1 : 0) }
+  const row: Row = { n, helper, second: Math.round(((w.to - begun().frame) / TICK_HZ) * 10) / 10, move: raw, took: Math.round(((w.to - w.from) / TICK_HZ) * 10) / 10, broke: w.broke, truth: w.truth, errors: w.errors, ...(w.passed ? { passed: w.passed } : {}), heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000]), escapes: (before?.escapes ?? 0) + (before?.truth.control === true && !w.truth.control ? 1 : 0) }
   appendFileSync(join(dir, 'moves.jsonl'), `${JSON.stringify(row)}\n`)
-  const says = [`${w.broke === null ? `${row.took} seconds went by.` : `Something new came up: the move ended after ${row.took} seconds.`}`, heardSaid(w.heard.filter((h) => h.gain >= LEAST), (w.from * 1000) / TICK_HZ, 'You hear nothing in particular.', daySound)].join('\n')
+  const says = [...(w.passed ? [`After that you let the park run, for some ${(w.passed / 1080).toFixed(1)} months.`] : []), `${w.broke === null ? `${row.took} seconds went by.` : `Something new came up: the move ended after ${row.took} seconds.`}`, heardSaid(w.heard.filter((h) => h.gain >= LEAST), (w.from * 1000) / TICK_HZ, 'You hear nothing in particular.', daySound)].join('\n')
   return { says, pictures: small ? [big, small] : [big], row }
 }
 
@@ -364,7 +374,7 @@ const place = (what: string): object => ({ type: 'array', items: { type: 'number
 const TOOLS: readonly Tool[] = [
   {
     name: 'move',
-    description: `One move of your hand, and then some seconds of the game, up to ${LONGEST}. Back come the picture at the end of it (1280 wide, 720 high; a place in it is [across, down] from its upper left corner, and your pointer is the white arrow), under it three small ones from on the way if it was two seconds or longer, and in words what you heard. The pointer stays where it is till you take it elsewhere; to read what the game says of a thing under the pointer, rest on it for a second. If something new comes up on the page the move ends by itself, so a long one costs you nothing. Only when you let seconds go by does time pass: give a click a second or two to see what came of it, and where you want to wait, wait.`,
+    description: `One move of your hand, and then some seconds of the game, up to ${LONGEST}. Back come the picture at the end of it (1280 wide, 720 high; a place in it is [across, down] from its upper left corner, and your pointer is the white arrow), ${BARE ? 'while an animal is out also' : 'under it'} three small ones from on the way if it was two seconds or longer, and in words what you heard. The pointer stays where it is till you take it elsewhere; to read what the game says of a thing under the pointer, rest on it for a second. If something new comes up on the page the move ends by itself, so a long one costs you nothing. Only when you let seconds go by does time pass: give a click a second or two to see what came of it, and where you want to wait, wait.`,
     inputSchema: { type: 'object', properties: {
       do: { type: 'string', enum: [...DOES], description: 'What the mouse does at `at`: "rest" there, "click", "doubleclick", "rightclick", "drag" (button down at `at`, let go at `to`), "wheel" (turned there).' },
       at: place('The place in the picture your pointer goes to first, [across, down].'),
@@ -403,19 +413,20 @@ function hands(): void {
     if (overNow() !== null) return words('Your time with the game is over. Play no further: write what the park is like, and what you were about to do.')
     if (seen >= PICTURES) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
     const out = rows().at(-1)?.truth.control === true, asked = args as Move
-    const m = await moved(out ? { ...asked, seconds: Math.min(OUT, Number(asked.seconds ?? 1)) } : asked, helper), left = PICTURES - ++seen
+    const all = rows(), last = all.findLastIndex((l) => l.truth.control), idle = all.length - 1 - last
+    const m = await moved(out ? { ...asked, seconds: Math.min(OUT, Number(asked.seconds ?? 1)) } : asked, helper, !out && SKIPS > 0 && idle >= SKIPS && !all.slice(last + 1).some((l) => l.passed)), left = PICTURES - ++seen
     return [...m.pictures.map(jpeg), ...words(`${m.says}\n${m.row.truth.control ? `While this lasts no move of yours is longer than ${OUT} seconds.\n` : ''}(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
 }
 
 const play = (): Promise<void> => playOn({
   dir, told: flag('told', '') === '' ? TOLD : readFileSync(resolve(flag('told', '')), 'utf8').trim(), stopped, over: overNow,
-  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`, `--escapes=${SCREEN}`, `--out=${OUT}`, ...(BARE ? ['--bare'] : [])],
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`, `--escapes=${SCREEN}`, `--out=${OUT}`, ...(BARE ? ['--bare'] : []), `--skips=${SKIPS}`],
   where: () => { const l = rows().at(-1); return `picture ${l?.n}, second ${l?.second}, ${l?.truth.date}, ${l?.truth.cash}, ${l?.truth.guests} guests` },
 })
 
 if (mode === 'open') await open(rest ?? '')
-else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0); console.log(`${m.says}\npicture ${m.row.n}, second ${m.row.second}, ${m.row.truth.date} ${m.row.truth.cash} ${m.row.truth.guests}${m.row.broke ? `\nended by: ${m.row.broke}` : ''}${m.row.errors.length ? `\n${m.row.errors.join('\n')}` : ''}`) }
+else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Move, 0, process.argv.includes('--skip')); console.log(`${m.says}\npicture ${m.row.n}, second ${m.row.second}, ${m.row.truth.date} ${m.row.truth.cash} ${m.row.truth.guests}${m.row.broke ? `\nended by: ${m.row.broke}` : ''}${m.row.errors.length ? `\n${m.row.errors.join('\n')}` : ''}`) }
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
 else if (mode === 'spent') spent()
