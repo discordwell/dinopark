@@ -276,12 +276,17 @@ function thrice(): boolean {
   return fell.some((a) => fell.filter((b) => b.leg === a.leg && Math.hypot(a.truth.x! - b.truth.x!, a.truth.z! - b.truth.z!) < 30).length >= 3)
 }
 
+/** And whoever begins when the night is over. */
+const OUT = `You are out, and the night is over. Go on as you would at home with what comes after it, and look at ten pictures of it before you stop.`
 const play = (): Promise<void> => playOn({
-  dir, told: TOLD, stopped,
+  dir, stopped,
+  get told() { return lines().at(-1)?.over === true ? `${TOLD}\n\n${OUT}` : TOLD },
   hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--reads=${READS}`, ...(UNTIL_WIRES ? ['--until=wires'] : [])],
   over() {
-    const last = lines().at(-1), late = (last?.second ?? 0) >= MINUTES * 60
+    const last = lines().at(-1), late = (last?.second ?? 0) >= MINUTES * 60, after = lines().filter((l) => l.over)
     const out = UNTIL_WIRES && last?.truth.wires === true
+    // Whoever is out stops at the card, for that is all he was asked for (the first who came so far, 2027-01-01). At home one presses its button: others go on, and are told so (`OUT`).
+    if (last?.over === true && after.length < LOOKS_AFTER && new Set(after.map((l) => l.helper)).size < 5) return null
     return last?.over || out || late || thrice() ? `${last?.over ? 'over' : out ? 'the wires are out' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${last?.second}` : null
   },
   where: () => `picture ${lines().at(-1)?.n}, second ${lines().at(-1)?.second}, ${lines().at(-1)?.leg}`,
