@@ -263,7 +263,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Where on the page the button went down, and where the pointer is on it now; `point`: that on this screen's own picture. */
   let pressed: { readonly x: number; readonly y: number } | null = null, page = { x: 0, y: 0 }
   let point: { x: number; y: number } | null = null
-  let overBar = false
+  let overBar = false, overGun: Arms | null = null
   /** Where his last order was given: what the next one would do is drawn once the pointer has left it. */
   let ordered_: { readonly x: number; readonly y: number } | null = null
   let over: number | null = null
@@ -441,6 +441,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const at = document.elementFromPoint(ev.clientX, ev.clientY)
     overBar = inBar(at)
     clearRing.over(at !== null && bar.clear.contains(at))
+    overGun = bar.arms.stun.contains(at) ? 'stun' : bar.arms.lethal.contains(at) ? 'lethal' : null
     const card = at?.closest<HTMLElement>('.ctl-card')
     over = card ? Number(card.dataset.unit) : beat === 'fight' && !overBar ? unitNear(point) : null
   }
@@ -496,6 +497,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     // The ring that a press on the button would clear, or a click on those under the pointer.
     const button = clearRing.of(e, clearing()), under = p && id === null && beast === null && gate === null && over === null ? guestsAt(p) : null, ring: Ring | null = beat !== 'fight' ? null : button.hand ? button.ring : under && { at: under, metres: CLEAR.metres, left: 0, told: false }
     if (ring) return { unit: null, at: ring.at, beast: null, seconds: null, gate: null, clears: ring, over }
+    // How far the gun he rests on reaches: to the animal a press on it is for, from whoever would go or is after it.
+    const gun = overGun && beat === 'fight' ? guns().find((g) => g.arms === overGun) : undefined
+    if (gun) return { unit: id ?? (gun.sent ? mine.find((x) => armed(x) && x.aim && 'beast' in x.aim && x.aim.beast === gun.beast.id)?.id : soonest(gun.beast)) ?? null, at: gun.beast.at, beast: gun.beast.id, seconds: null, gate: null, clears: null, over, gun: gun.arms }
     const whom = id !== null && overBar && beat === 'fight' && armed(e.units[id]!) && e.units[id]!.aim === null ? nextFor(e, meant) : null
     if (whom) return { unit: id, at: whom.at, beast: whom.id, seconds: null, gate: null, clears: null, over, next: true }
     const unit = id ?? (beast !== null ? soonest(e.beasts[beast]!) : null)
