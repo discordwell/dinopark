@@ -38,7 +38,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
     actors.push({
       id: nextId(),
       kind: animal.species,
-      at: keptAt(level, animal.pen) ?? (animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen)),
+      at: keptAt(level, animal.pen) ?? (animal.state === 'held' ? heldHome(level, animal.pen) : clearOf(level, penCentre(level, animal.pen))),
       facing: 0,
       // Round twenty (07 rule 17): a den's animal lies dead in its pen, the pair that broke in feeding over it.
       mode: animal.night === 'den' ? 'dead' : animal.state === 'held' ? 'home' : 'wander',
@@ -70,6 +70,12 @@ export function spawnActors(level: BreachLevel): Actor[] {
   // The last of all, so that everybody else keeps his number.
   level.herds?.forEach((h, herd) => h.at.forEach(() => actors.push({ id: nextId(), kind: h.species, at: grazesAt(h, nextId(), 0), facing: actors.length * 2.4, mode: 'wander', timer: 0, rounds: UNSTOPPABLE, pack: null, pen: null, cause: { kind: 'ground', ground: h.ground }, herd, penned: 'eats' })))
   return actors
+}
+
+/** That place, or where a rock or a tree stands on it the nearest beside that: the land puts them where it likes, and one of a flock stood in a rock all night (island 6, 2027-01-02). */
+function clearOf(level: BreachLevel, at: Vec2): Vec2 {
+  const open = level.heights === undefined ? null : openNear(level, 'small', { ...at, y: groundAt(level, at) }, 12)
+  return open === null || distance(open, at) < 1 ? at : { x: open.x, z: open.z }
 }
 
 /** home/rooms: where a large animal of a zone's pen spends the start of its night: on its round, or lying at its bed. Null for any other. */
