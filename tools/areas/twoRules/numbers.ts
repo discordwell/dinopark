@@ -172,17 +172,20 @@ async function money(asked: Asked): Promise<void> {
     for (let k = 0; k < 12 && !(await text(page, '.run-animal, .ar .card')).includes(said[0]); k++) await drawn()
     const isle = await isleOf(page), was = netOn(isle)
     // The one with that very sum, if there is one: a card may have a better view for sale above what it says of its loss.
-    const line = await page.evaluate((sum) => { const all = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.run-animal .run-hides[data-action="sell"],.ar .card [data-a="viewHelp"],.ar .card [data-a].helps')].filter((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0), b = all.find((e) => e.innerText.includes(sum)) ?? all[0]; b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' }, said[0])
+    const line = await page.evaluate((sum) => { const all = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.run-animal .run-hides[data-action],.ar .card [data-a="viewHelp"],.ar .card [data-a].helps')].filter((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0), b = all.find((e) => e.innerText.includes(sum)) ?? all[0]; b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' }, said[0])
     if (!line) { row('money table, on its card', l.says, 'unsaid', 'no button on the card says as much'); await again(page); continue }
     const onCard = /\+\$([\d.]+)M a month/.exec(line)
     row('money table, on its card', l.says, onCard && Math.abs(Number(onCard[1]) - Number(said[1])) < 0.06 ? '' : 'other', `the card: "${line.replace(/\s+/g, ' ')}"`)
     await press(asked, '[data-asked]'); await step(1.4)
-    // One with a name asks first whether he is sure.
-    if (/^Sell |\. Sell /.test(l.says) && Math.abs(netOn(await isleOf(page)) - was) < 0.005) { await press(asked, '.run-animal [data-action="sell"]'); await step(1) }
+    const done = async (): Promise<boolean> => Math.abs(netOn(await isleOf(page)) - was) >= 0.005
+    // What goes for good asks first whether he is sure, and a tile that is bought where it lies has its price pressed.
+    if (!(await done()) && /Sell|Remove|planes/.test(l.says)) { await press(asked, '.ar .tools [data-asks].on, [data-asked], .run-animal [data-action="sell"], .ar .card [data-a="pullDown"]'); await step(1) }
     // Sold, or taken down, at that press: nothing is in the hand.
-    if (Math.abs(netOn(await isleOf(page)) - was) < 0.005) {
+    if (!(await done())) {
       const tip = await atBest(asked, true), there = /([+−-])\$([\d.]+)M a month/.exec(tip)
       row('money table, in the hand', l.says, there && Math.abs(Number(there[2]) - Number(said[1])) < 0.11 ? '' : there ? 'other' : 'unsaid', `the hand: "${tip.slice(0, 110)}"`)
+      // To another zone the map glides a while before the sign that sets it down stands there.
+      for (let k = 0; k < 6 && !(await text(page, '.ar [data-a="buildHere"], .ar .just [data-a="buildBest"]')); k++) await step(0.6)
       await setsDown(asked)
     }
     const came = netOn(await isleOf(page)) - was
