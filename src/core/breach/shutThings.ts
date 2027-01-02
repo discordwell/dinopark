@@ -37,6 +37,30 @@ export const TOWN_LEAVES = { id: 'way:gate', front: 0.45, half: 4.6 } as const
 /** A jeep of a house's plan, half its width and half its length. */
 const JEEP = { x: 1.1, z: 2.1 }
 
+/** A half door of a house's plan (`leaf`) as it hangs: its middle, its foot, and the way its line runs (a step). */
+export interface HalfDoor { readonly id: string; readonly at: Vec2; readonly y: number; readonly along: Vec2 }
+/**
+ * Those behind which there is no stall tonight. A stall's is a keepers' gate (rooms.ts), and its picture goes with that (view/builtView.ts); these are shut for good, and are seen to be: until 2027-01-02 they had a body and no picture, and the
+ * low opening in the cage of every hotel's baggage hall held him by nothing he could see.
+ */
+export function halfDoorsShut(level: BreachLevel): readonly HalfDoor[] {
+  let its = leaves.get(level)
+  if (its !== undefined) return its
+  const stalls = (level.rooms ?? []).flatMap((r) => r.pens).filter((w) => w.stall !== undefined)
+  its = (level.houses?.houses ?? []).flatMap((h) => planOf(h).parts.flatMap((p, i): HalfDoor[] => {
+    if (p.k !== 'wall') return []
+    const on = scale(sub(p.b, p.a), 1 / distance(p.a, p.b))
+    return (p.open ?? []).flatMap((o, k): HalfDoor[] => {
+      if (o.fill !== 'leaf') return []
+      const mid = add(p.a, scale(on, o.at)), at = placed(h, mid)
+      return stalls.some((w) => distance(w.gate.at, at) < 1) ? [] : [{ id: `${h.key}:${i}:${k}`, at, y: p.from + o.from, along: sub(placed(h, add(mid, on)), at) }]
+    })
+  }))
+  leaves.set(level, its)
+  return its
+}
+const leaves = new WeakMap<BreachLevel, readonly HalfDoor[]>()
+
 const known = new WeakMap<BreachLevel, readonly LockedThing[]>()
 
 export function shutThings(level: BreachLevel): readonly LockedThing[] {
@@ -72,7 +96,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     const { at: g, yaw } = level.way.town.gate, f = forward(yaw), at = add(g, scale(f, TOWN_LEAVES.front))
     put({ id: TOWN_LEAVES.id, what: 'gate', at, y: groundAt(level, at) + 1.4, along: { x: -f.z, z: f.x }, half: TOWN_LEAVES.half })
   }
-  const wickets = (level.rooms ?? []).flatMap((r) => r.pens)
+  const shut = halfDoorsShut(level)
   for (const h of level.houses?.houses ?? []) planOf(h).parts.forEach((p, i) => {
     const id = `${h.key}:${i}`
     const lay = (o: Vec2, along: Vec2, n = ''): { readonly id: string; readonly at: Vec2; readonly along: Vec2 } => { const at = placed(h, o); return { id: `${id}${n}`, at, along: sub(placed(h, add(o, along)), at) } }
@@ -81,8 +105,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
       p.open?.forEach((o, k) => {
         if (o.fill !== 'shut' && o.fill !== 'leaf') return
         const door = lay(add(p.a, scale(on, o.at)), on, `:${k}`)
-        // A stall's half door is a keepers' gate where a hatch lies behind it (rooms.ts), and shut where none does.
-        if (o.fill === 'leaf' && wickets.some((w) => w.stall !== undefined && distance(w.gate.at, door.at) < 1)) return
+        if (o.fill === 'leaf' && !shut.some((d) => d.id === door.id)) return
         put({ ...door, what: 'roomDoor', y: p.from + o.from + 1, half: o.width * 0.35 })
       })
     } else if (p.k === 'prop') {

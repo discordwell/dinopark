@@ -517,7 +517,7 @@ export interface Side {
 export function sidesOf(g: Shape, c: LandCrossing): readonly Side[] {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = sqrt(ux * ux + uz * uz)
-  const meets = g.land.crossings.filter((o) => o !== c)
+  const meets = g.land.crossings.flatMap((o) => (o === c ? [] : [less(o, 0.1)]))
   const B = LAND.boards
   const n = max(1, Math.round(l / 0.4))
   const out: Side[] = []
@@ -526,7 +526,8 @@ export function sidesOf(g: Shape, c: LandCrossing): readonly Side[] {
     let from = -1
     const kind = (i: number): 0 | 1 | 2 => {
       const p = at((i + 0.5) / n)
-      if (meets.some((o) => onCrossing({ ...o, half: o.half - 0.1 }, p.x, p.z) !== null)) return 0
+      // Well on it, and not at its very end: where two meet at a corner the outer side of the one runs along the end of the other, and stood open over the drop (2027-01-02).
+      if (meets.some((o) => onCrossing(o, p.x, p.z) !== null)) return 0
       const along = ((i + 0.5) / n) * l
       // Its ends lie on the banks, and are stepped on and off from any side; not where the bank has gone from beside them (two-2, 1329: off the rail's end into the lane).
       const beside = { x: p.x + (-uz / l) * 0.45 * s, z: p.z + (ux / l) * 0.45 * s }
@@ -756,6 +757,11 @@ export function surfaceAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'fl
   return s.out < 0 ? s.floor : s.top
 }
 
+/** A crossing without so much of it all round. */
+function less(c: LandCrossing, by: number): LandCrossing {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z], share = by / sqrt(ux * ux + uz * uz)
+  return { ...c, a: { x: c.a.x + ux * share, z: c.a.z + uz * share }, b: { x: c.b.x - ux * share, z: c.b.z - uz * share }, half: c.half - by }
+}
 /** Where a point lies on a crossing: its place along it (0 to 1) and across, or null off it. */
 export function onCrossing(c: LandCrossing, x: number, z: number): number | null {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
