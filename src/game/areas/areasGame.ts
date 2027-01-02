@@ -1520,7 +1520,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(); if (row) leadsTo(area, [row], 190); break }
         case 'photo': if (!photoDown()) carryPhoto(); break
         case 'wall': inspect = null; breed.open({ kind: 'book', tab: 'wall' }); sound('ui.card'); break
-        case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
+        case 'layRow': { const laid = garden.layRow(); if (laid) { sound('ui.place'); if (laid.next) leadsTo(handOn, [laid.next], 190); else tab = 'young' } break }
         // What stood on it as he pressed, whatever it would say now.
         case 'showRoom': case 'buildHere': case 'buildBest': case 'makeRoom': { const deed = deeds.find((q) => q.n === Number(d.deed)); cardHeld = null; if (deed && deed.of === tool) deed.does(); else sound('ui.refuse'); break }
         case 'borrow': borrow(Number(d.m)); break
