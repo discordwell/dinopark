@@ -31,7 +31,7 @@ export async function drawn(looks: readonly Look[], out: string, seconds = 50): 
       const you = l.act.breach.player, at = l.at ?? { x: you.at.x, z: you.at.z, y: you.feet ?? 0 }, eye = { x: at.x, z: at.z, y: at.y + eyeHeightOf(you) }
       const yaw = l.to === undefined ? you.yaw : Math.atan2(-(l.to.x - at.x), -(l.to.z - at.z)), pitch = l.to === undefined ? you.pitch : Math.max(-0.7, Math.min(0.7, Math.atan2(l.to.y - eye.y, Math.max(0.6, Math.hypot(l.to.x - at.x, l.to.z - at.z)))))
       const stood = l.at === undefined ? l.act : stoodAt(l.act, at, yaw, at.y), file = `open-shut-${process.pid}-${l.name}.json`
-      writeFileSync(join(served, file), JSON.stringify({ ...stood, breach: { ...stood.breach, ...(stood.breach.map === undefined ? {} : { map: { ...stood.breach.map, raisedSeconds: 0 } }), player: { ...stood.breach.player, yaw, pitch } } }))
+      writeFileSync(join(served, file), JSON.stringify({ ...stood, breach: { ...stood.breach, ...(stood.breach.map === null || stood.breach.map === undefined ? {} : { map: { ...stood.breach.map, raisedSeconds: 0 } }), player: { ...stood.breach.player, yaw, pitch } } }))
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })

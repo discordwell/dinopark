@@ -14,6 +14,7 @@ import { usableOf, type Usable } from '../../src/core/breach/usable.ts'
 import { JEEP } from '../../src/core/data/journey.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
+import { ARM } from '../../src/core/data/ownHands.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, type Spot, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { clear } from '../../src/core/ground/sight.ts'
@@ -48,6 +49,8 @@ export function deadHands(act: BreachAct, near: (p: Vec2) => boolean = () => tru
     for (const r of H.from) for (const d of round(sides)) {
       const at = { x: thing.x + d.x * r, z: thing.z + d.z * r }
       if (!stands(at, zone) || (zone === undefined && !clear(level, { ...at, y: groundAt(level, at) + PLAYER.eyeHeight }, { ...thing, y: thing.y + 0.15 }))) continue
+      // Farther under his feet, down a bank, his arm does not go: he takes a step.
+      if (zone === undefined && groundAt(level, at) - thing.y > ARM.rounds.under) continue
       const u = usableOf(level, stood(at, thing, zone).breach)
       if (u !== null && (its(u) || distance(u.at, at) <= r + H.beside)) continue
       out.push({ what: `E at ${what} is for ${u === null ? 'nothing' : `a ${u.kind} ${distance(u.at, at).toFixed(0)} m away`}`, at: { ...at, y: zone === undefined ? groundAt(level, at) : thing.y }, to: thing })
