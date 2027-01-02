@@ -112,7 +112,6 @@ Every event of the night that makes a sound, what a player who has read nothing 
 | `hit` taken by you | `player.die`, the same every time | You are dead | -15.9 / -19.2 |
 | `reloaded` (at the red beat, 1.1 s after) | `player.wake`, the same every time, and `rifle.reload` if armed | You are back. Again | -19.1 / -21.5 and -23.9 / -24.2 |
 | `hit` taken by a member (R108, R116) | `member.hit`, and `member.die` if it killed them | Someone paid for you | -17.0 / -21.1 and -19.1 / -19.2 |
-| `containFailed` (at the red beat) | `contain.failed` | The contain has failed | -20.3 / -20.4 |
 | `shot` | `rifle.shot` | You fired. Everything heard | -10.6 / -15.5 |
 | `dryFire` | `rifle.dry` | Empty. Reload or run | -26.6 / -27.1 |
 | `flareThrown` | `flare.throw` | You threw a flare | -24.0 / -24.2 |
