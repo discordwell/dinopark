@@ -521,9 +521,9 @@ export function openShut(act: BreachAct, { only, say = () => {}, hands = false }
       }
     }
     // ---- a floor that is drawn over his feet
-    const stands = Math.max(y, lowTop(w, p, y)), overFeet = [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].map(([dx, dz]) => { const q = { x: p.x + dx!, z: p.z + dz! }; return patch.ray({ ...q, y: stands + 0.95 }, { ...q, y: stands + LOOK.sunk }, 0, (k) => patch.cls[k] !== 1 && patch.lies(k)) }), over = overFeet.find((h) => h.k !== -1)
+    const stands = Math.max(y, lowTop(w, p, y)), overAt = (dx: number, dz: number): { readonly metres: number; readonly k: number } => { const q = { x: p.x + dx, z: p.z + dz }; return patch.ray({ ...q, y: stands + 0.95 }, { ...q, y: stands + LOOK.sunk }, 0, (k) => patch.cls[k] !== 1 && patch.lies(k)) }, over = overAt(0, 0)
     // Under all of his feet, and no lip of a wall beside him.
-    if (over !== undefined && overFeet.filter((h) => h.k !== -1).length >= 4) marks.push({ list: 'open', how: 'floor', what: `he stands in ${patch.name(over.k)}`, at: p, to: { x: p.x + 0.5, z: p.z, y: stands + 0.95 - over.metres } })
+    if (over.k !== -1 && ([[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]] as const).filter(([dx, dz]) => overAt(dx, dz).k !== -1).length >= 3) marks.push({ list: 'open', how: 'floor', what: `he stands in ${patch.name(over.k)}`, at: p, to: { x: p.x + 0.5, z: p.z, y: stands + 0.95 - over.metres } })
     if (Math.round(p.x / LOOK.apart - 0.5) % 2 === 0) shootsAndReaches(p, patch, night, things)
   }
   /** Whether what is drawn in a tunnel is none of its own. */
