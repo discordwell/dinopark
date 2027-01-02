@@ -121,7 +121,7 @@ describe('a road of the night and the printed map', () => {
   })
 
   it('the ring and the arrow go as the paper’s way goes, on the road and beside it', () => {
-    const on: number[] = [], beside: number[] = [], looks: number[] = [], ends: number[] = [], drawn = (lies: Lies, ways: readonly (readonly Vec2[])[]) => armsOnIsle(lies.lines, lies.fork, ways, lies.prints)
+    const on: number[] = [], beside: number[] = [], looks: number[] = [], ends: number[] = [], gates: number[] = [], drawn = (lies: Lies, ways: readonly (readonly Vec2[])[]) => armsOnIsle(lies.lines, lies.fork, ways, lies.prints)
     for (const { ways, lies } of laid.filter((_, i) => i % 3 === 0)) {
       const arms = drawn(lies, ways)
       lies.lines.forEach((line, i) => {
@@ -142,6 +142,9 @@ describe('a road of the night and the printed map', () => {
             const sees = pointAlong(line, Math.min(metresOf(line), s + 35)).at, far = distance(p, sees), arrow = looksOnIsle(arms, p, { x: (sees.x - p.x) / far, z: (sees.z - p.z) / far }), aside = Math.abs(turned(headed(placeOnIsle(arms, p).at, placeOnIsle(arms, sees).at), arrow))
             looks.push(aside)
             if (o === 0 && (s <= 20 || metresOf(line) - s < 90)) ends.push(aside)
+            // At the gate he goes to, from where its letters are large.
+            const gate = line.at(-1)!, to = distance(p, gate)
+            if (to > 20 && to < 75) gates.push(Math.abs(turned(headed(placeOnIsle(arms, p).at, placeOnIsle(arms, gate).at), looksOnIsle(arms, p, { x: (gate.x - p.x) / to, z: (gate.z - p.z) / to }))))
           }
         }
       })
@@ -153,7 +156,8 @@ describe('a road of the night and the printed map', () => {
     expect(over(beside, 60), 'of those thirty metres off it, by more than 60').toBeLessThan(0.04)
     // Until 2027-01-02 9 in a hundred of them, and 13 of those at the ends of a road; now 3 and 5.
     expect(over(looks, 35), 'of the places from which he looks along the road, the share from which his arrow points more than 35 degrees aside').toBeLessThan(0.05)
-    expect(over(ends, 35), 'of those by the gate he comes out of and before the one he goes to').toBeLessThan(0.07)
+    expect(over(ends, 35), 'of those by the gate he comes out of and before the one he goes to').toBeLessThan(0.05)
+    expect(over(gates, 20), 'of those from which he looks at the gate, the share from which his arrow points more than 20 degrees past it').toBeLessThan(0.05)
   }, 60_000)
 
   it.skipIf(!SHUT)('where the paper has a junction he cannot take tonight a road leaves to that hand, at the most two, those by the gates first', () => {

@@ -36,6 +36,8 @@ const PRINT = {
   soft: 55,
   /** His arrow goes by what lies so far before him, as far as he sees by night, asked all round in so many parts of the circle, from the half metre he stands on; and it turns with him by such a share at the least. */
   sees: 30, round: 16, stands: 0.5, turns: 0.15,
+  /** But toward a gate of the road no farther off than `near` (and less and less to `far`; nearer than `by` he is at it) it points at that, and by so much of the circle to either side less and less. */
+  gate: { by: 8, near: 80, far: 104, wide: 1.05 },
   /** Less of the sheet than this to a metre of the ground, and the way it goes there says nothing. */
   says: 0.3,
   /** Two arms the sheet prints as one road keep so far apart on it, metres of the sheet, each on its own side: less than his ring is wide. They part and meet over so much of the ground. */
@@ -192,10 +194,13 @@ const asked = new WeakMap<Laid, Looks>()
 function looksFrom(laid: Laid, p: Vec2): readonly number[] {
   const S = PRINT.stands, [x, z] = [Math.round(p.x / S) * S, Math.round(p.z / S) * S], had = asked.get(laid)
   if (had !== undefined && had.x === x && had.z === z) return had.turns
-  const n = PRINT.round, at = bentTo(laid, { x, z }), raw: number[] = []
+  const n = PRINT.round, at = bentTo(laid, { x, z }), raw: number[] = [], G = PRINT.gate
+  // The letters over a gate are what he sees from farther off than anything else, and where that lies on the sheet is known: between him and it the print may go round a corner the ground has no room for.
+  const gates = laid.arms.flatMap(({ line }) => [line[0]!, line.at(-1)!]).flatMap((g) => { const to = sub(g, { x, z }), d = exact.hypot2(to.x, to.z); return d < G.by || d > G.far ? [] : [{ lies: exact.atan2(to.z, to.x), to: unit(sub(bentTo(laid, g), at)), much: Math.min(1, (G.far - d) / (G.far - G.near)) }] })
   for (let k = 0; k < 3 * n; k++) {
     if (k >= n) { raw.push(raw[k - n]! + 2 * Math.PI); continue }
-    const a = (2 * Math.PI * k) / n, q = sub(bentTo(laid, { x: x + PRINT.sees * exact.cos(a), z: z + PRINT.sees * exact.sin(a) }), at), v = exact.atan2(q.z, q.x)
+    const a = (2 * Math.PI * k) / n, before = unit(sub(bentTo(laid, { x: x + PRINT.sees * exact.cos(a), z: z + PRINT.sees * exact.sin(a) }), at))
+    const q = gates.reduce((v, g) => { const w = g.much * Math.max(0, 1 - Math.abs(wrapped(a - g.lies)) / G.wide); return add(scale(v, 1 - w), scale(g.to, w)) }, before), v = exact.atan2(q.z, q.x)
     raw.push(k === 0 ? v : raw[k - 1]! + wrapped(v - raw[k - 1]!))
   }
   // Who turns right sees his arrow turn right, by a share of it at the least: where what lies all round him is bent so far on the paper that it would go back, it goes on that slowly, half way between the two.
@@ -210,7 +215,7 @@ function looksFrom(laid: Laid, p: Vec2): readonly number[] {
 /**
  * The way one who stands at `p` and looks along `look` (a unit step) looks on the sheet, radians from east to south: to where on it lies what he sees before him. Until 2027-01-02 it was how the land turns at the very spot, and by a road how the
  * printed one does there: that begins at each gate with a few metres across the way out of it, and turns corners the ground has no room for. So at the beginning of a road, and sixty metres before the town's gate, the arrow lay a right angle
- * off from what he walked toward.
+ * off from what he walked toward, and from the gate he looked at.
  */
 export function looksOnIsle(laid: Laid, p: Vec2, look: Vec2): number {
   const turns = looksFrom(laid, p), a = exact.atan2(look.z, look.x), part = ((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * PRINT.round, k = Math.min(PRINT.round - 1, Math.floor(part))
