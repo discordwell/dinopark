@@ -172,11 +172,13 @@ async function money(asked: Asked): Promise<void> {
     for (let k = 0; k < 12 && !(await text(page, '.run-animal, .ar .card')).includes(said[0]); k++) await drawn()
     const isle = await isleOf(page), was = netOn(isle)
     // The one with that very sum, if there is one: a card may have a better view for sale above what it says of its loss.
-    const line = await page.evaluate((sum) => { const all = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.ar .card [data-a="viewHelp"],.ar .card [data-a].helps')].filter((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0), b = all.find((e) => e.innerText.includes(sum)) ?? all[0]; b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' }, said[0])
+    const line = await page.evaluate((sum) => { const all = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="crate"],.run-animal [data-action="move"],.run-animal .run-hides[data-action="sell"],.ar .card [data-a="viewHelp"],.ar .card [data-a].helps')].filter((e) => /a month/.test(e.innerText) && e.getBoundingClientRect().width > 0), b = all.find((e) => e.innerText.includes(sum)) ?? all[0]; b?.setAttribute('data-asked', '1'); return b?.innerText ?? '' }, said[0])
     if (!line) { row('money table, on its card', l.says, 'unsaid', 'no button on the card says as much'); await again(page); continue }
     const onCard = /\+\$([\d.]+)M a month/.exec(line)
     row('money table, on its card', l.says, onCard && Math.abs(Number(onCard[1]) - Number(said[1])) < 0.06 ? '' : 'other', `the card: "${line.replace(/\s+/g, ' ')}"`)
     await press(asked, '[data-asked]'); await step(1.4)
+    // One with a name asks first whether he is sure.
+    if (/^Sell |\. Sell /.test(l.says) && Math.abs(netOn(await isleOf(page)) - was) < 0.005) { await press(asked, '.run-animal [data-action="sell"]'); await step(1) }
     // Sold, or taken down, at that press: nothing is in the hand.
     if (Math.abs(netOn(await isleOf(page)) - was) < 0.005) {
       const tip = await atBest(asked, true), there = /([+−-])\$([\d.]+)M a month/.exec(tip)
