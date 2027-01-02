@@ -1,5 +1,5 @@
 /**
- * Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): the rules lay a stunned
+ * Addendum 15 (the owner, 2026-12-19: a large animal outlives the save, stunned and hurt): the rules lay a stunned
  * animal where Astra's scene lays it (src/core/guardScene.ts stunDownAt, from GUARD_SCENE.stunDown), so it rises where it fell.
  */
 import { describe, expect, it } from 'vitest'
@@ -88,8 +88,8 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       // Its head, not only its feet, stands back off your eye.
       const settled = drawn(GUARD_SCENE.struck.backSeconds)
       expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
-      // Round twenty-one (Addendum 33 item 4; the owner's order: "a sudden gunshot and the guard runs in. The dinosaur turns and
-      // jumps on him"): until his shot its head is on you; turnSeconds after it, off you, toward him. (Round nineteen turned it
+      // Round twenty-one (Addendum 33 item 4; the owner's order: the guard's shot, his run, then the
+      // animal on him): until his shot its head is on you; turnSeconds after it, off you, toward him. (Round nineteen turned it
       // from the hit, before anyone had fired: "the raptor gone or turning on him, then his body".)
       const before = drawn(GUARD_SCENE.windUp - 0.05)
       expect(before.toYou).toBeGreaterThan(before.toHim)

@@ -1413,7 +1413,7 @@ const memberBoot: Voice = (s) => {
 }
 
 /**
- * Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow that hurts you. Claws
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: a hit while well costs no guard): the blow that hurts you. Claws
  * raked across you, your body knocked, a gasp dragged in and a groan through the teeth; nothing of your death in it.
  */
 const playerHurt: Voice = (s) => {

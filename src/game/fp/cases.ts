@@ -1,5 +1,5 @@
 /**
- * The owner, 2026-12-27: "loading bullets into the revolver being off". The fired cases struck out of the cylinder: each falls from the chamber it stood in, past his eyes, rings on the ground,
+ * The owner, 2026-12-27: the rounds did not go into the revolver right. The fired cases struck out of the cylinder: each falls from the chamber it stood in, past his eyes, rings on the ground,
  * springs up once and again, and lies there (`OwnHands.cases`, src/core/view/ownHands.ts). They are in the world and not on his eye: he can turn away as they fall, and walk back to them.
  */
 import { Euler, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'

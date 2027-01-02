@@ -762,17 +762,17 @@ export interface FirstPersonView {
   /** 2026-12-24: the rounds that flew in this frame's events, on the one night: from where to where and into what, for the screen to show there. Absent: none. */
   readonly flights?: readonly RoundEnds[]
   /**
-   * Lane/actors round fourteen (R150: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a
-   * lot"): the coat the player painted each animal by day (core's coat names, FB_PLAYERS.coats), by entity key, so it wears
-   * it at night. Absent: none painted.
+   * Lane/actors round fourteen (R150, the owner: an animal the player spent long on painting is met often by night): the
+   * coat the player painted each animal by day (core's coat names, FB_PLAYERS.coats), by entity key, so it wears it at
+   * night. Absent: none painted.
    */
   readonly coats?: { readonly [key: string]: string }
   /**
-   * Lane/actors round sixteen (the second fight behind `&fight=wound`, lane/pack's Actor.turned; the owner: "The problem with
-   * smart enemies is that if the player doesn't see it it doesn't matter."): each pack hunter whose pair has turned from you,
-   * by entity key: what it does (`phase`: runs, keeps its distance and follows, cries over its dead mate, rises, comes in)
-   * and for how many `seconds`, whether it is the `hurt` one, and for one crying or coming for its dead mate that body's key
-   * (`mourns`). Absent: none turned (today's fight).
+   * Lane/actors round sixteen (the second fight behind `&fight=wound`, lane/pack's Actor.turned; the owner: an animal's
+   * cleverness counts only where the player can see it): each pack hunter whose pair has turned from you, by entity
+   * key: what it does (`phase`: runs, keeps its distance and follows, cries over its dead mate, rises, comes in) and
+   * for how many `seconds`, whether it is the `hurt` one, and for one crying or coming for its dead mate that body's
+   * key (`mourns`). Absent: none turned (today's fight).
    */
   readonly turned?: { readonly [key: string]: TurnedView }
   /**
@@ -781,7 +781,7 @@ export interface FirstPersonView {
    */
   readonly prowls?: { readonly [key: string]: Does | 'comes' }
   /**
-   * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
+   * Look round nineteen (05 rule 3; the owner, 2026-12-19: a hit while well hurts only you): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
    */

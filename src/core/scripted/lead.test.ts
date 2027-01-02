@@ -30,7 +30,7 @@ function mapInHand(cut: BreachAct): BreachAct {
   return act
 }
 
-// 05 rule 1 (over R122; the owner, 2026-12-19: "Agreed with giving you the rifle early"): the hand that takes the
+// 05 rule 1 (over R122; the owner, 2026-12-19: the rifle comes early): the hand that takes the
 // map takes the rifle, so the screen's first lead is the first job's, never a station for a first rifle.
 function firstStops(cut: BreachAct): void {
   const act = mapInHand(cut)

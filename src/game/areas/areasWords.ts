@@ -116,7 +116,7 @@ const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game
 export const askerOf = (heart: Speaker, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[kindOf(heart)]
 /** What is said aloud as a wish comes: this one alone, for its words are the owner's. Every other stands in its row (WISH_SHORT), and is not said as well (R442). */
 export const WISH_SAYS: Readonly<Partial<Record<WishId, string>>> = {
-  // The owner's words, 2026-12-19: "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge."
+  // Owner's wording, 2026-12-19, and stays as it is.
   rexHead: "Man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge.",
 }
 /** Beside the purse as somebody pays (day-3, D82: "+$7.0M, and I could not find the money"). */

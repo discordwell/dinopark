@@ -1,4 +1,4 @@
-/** 2026-12-23: his line and "Press M to bring up the map." go after a while, his words as he wrote them, and come back once to one who stands lost with the map never raised. */
+/** 2026-12-23: his line and the one for the map's key go after a while, his words as he wrote them, and come back once to one who stands lost with the map never raised. */
 import { expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'

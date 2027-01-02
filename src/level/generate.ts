@@ -535,9 +535,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     return beyond[0]?.cell ?? c
   }
   // Core round nine's ask 6, ruled here (round fifteen): the lab's, the crowd's, the risk's and the incidents' compys are
-  // packs no park owns, so a night the park owns (its own ground of hunters) has none of them (the owner, 2026-12-19: "we
-  // need the hostile dinosaur pool to draw from the pool of dinosaurs in your park"; 06 section 4: the night never adds an
-  // animal). A park that owns no ground keeps them with 05's added raptors (core's `addedRaptors05`, temporary).
+  // packs no park owns, so a night the park owns (its own ground of hunters) has none of them (the owner, 2026-12-19:
+  // the night's animals are those of the player's own park; 06 section 4: the night never adds an animal). A park that
+  // owns no ground keeps them with 05's added raptors (core's `addedRaptors05`, temporary).
   const compy = (cell: SiteCell, cause: Cause, behaviour: LevelPack['behaviour'] = 'feeding'): void => {
     if (owned) return
     packs.push({ id: packId(packs.length), cell: awayFromDoor(cell), species: 'compy', behaviour, strength: clampStrength(PACKS.compy.strength), count: FODDER.packSize, cause })

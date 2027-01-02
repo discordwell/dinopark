@@ -1,6 +1,6 @@
 /**
  * Which areas the big night goes through (R339): the landing, where he sits, and up to three more, those he cared for most: what he
- * built, painted, named and bred there, and never what it earned. "We care about what you spent time on" (the owner, 2026-12-19). Pure:
+ * built, painted, named and bred there, and never what it earned. What he gave his time to comes back (the owner, 2026-12-19). Pure:
  * the same island gives the same night.
  */
 import type { Dear, FieldSpec, Goal, HisHunters, HisOut, HuntersOf, Journey, Leg, RoadSpec, ShutArea } from '../../contract/journey.ts'

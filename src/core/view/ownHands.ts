@@ -1,6 +1,6 @@
 /**
- * lane/no-screen, 2026-12-22 (R237): the frame of the night with no screen. The owner: "You don't ever get a GUI when you're in
- * 1st person mode as the park founder." `withoutScreen` takes the breach's frame and leaves only what is in the world: your own
+ * lane/no-screen, 2026-12-22 (R237): the frame of the night with no screen. The owner: on foot the founder sees no
+ * interface at all. `withoutScreen` takes the breach's frame and leaves only what is in the world: your own
  * hands and what they do (`OwnHandsView`, posed by src/assets/looks/brochure/ownHands.ts through src/game/fp/ownHands.ts), the loose
  * rounds on the ground, and the lines spoken (speech.ts). Everything that was drawn over it for reading goes: the key pictures, the folded
  * map's prompt, the first-aid mark over a station, a tracer. Its marks are gone; the facts stay in the frame's HUD for the tools

@@ -8,7 +8,7 @@ import { hold, inHand, opened, type Hold } from './hold.ts'
 import { chamberAt, CRANE, CYLINDER, OPENS, ROD } from './revolver.ts'
 
 /**
- * The owner, 2026-12-27: "loading bullets into the revolver being off ... the FPS needs to be a polished game that works as a standalone". The revolver loaded as a man does it with a swing-out
+ * The owner, 2026-12-27: the rounds did not go into the revolver right, and the night on foot has to stand as a finished game of its own. The revolver loaded as a man does it with a swing-out
  * magnum, posed from what the rules say (`OwnHands`, src/core/breach/cylinder.ts): the cylinder swung out to the left with the muzzle down and its chambers to the eye; the muzzle up, his palm on
  * the rod once, the fired cases out; the muzzle down again, and round after round held by its rim, let into the chamber before his thumb and pressed home with it, the cylinder turned on by one.
  * A round between his fingers is where his fingers are, and on the chamber's own line before it goes in: how his hand has it there was found on the drawn gun (hold.ts), and it is moved with the round.

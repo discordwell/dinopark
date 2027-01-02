@@ -1,6 +1,6 @@
 // Usage: node tools/wound-stays.ts [--who firstTimer,skilled] [--parks compact,sprawling,exposed] [--seeds 1-10]
 // lane/pack, 2026-12-20 (the coordinator's 04:47Z ask, after cold player B: "a wounded one limped and still circled me",
-// "a wounded one followed me instead of fleeing"; the owner: "They'll retreat quickly."): on the second fight's scripted
+// "a wounded one followed me instead of fleeing"; the owner: a hurt one soon backs off): on the second fight's scripted
 // nights, for every animal a round wounded, how long it stood within NIGHT_THIRDS.woundNearMetres of the player in the
 // NIGHT_THIRDS.woundWatchSeconds after the wound, and in which phase of the second fight (Actor.turned) it spent them.
 // One JSON row a night: the wounds, the ones near longer than NIGHT_THIRDS.woundNearSeconds, and the seconds by phase.

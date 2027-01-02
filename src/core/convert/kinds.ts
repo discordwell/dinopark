@@ -1,6 +1,6 @@
 /**
- * One script from the park he built to the horror level (R459; the owner, 2026-12-29: "why isn't there a single "convert day park to night park" script"; and 2026-12-27: "the map *must* match the park. Where it doesn't,
- * this is because of dinosaur activity"). In two steps, and this file is the shape of both.
+ * One script from the park he built to the horror level, and no second one beside it (the owner, 2026-12-29; R459). Map and park agree; where they differ the animals did it
+ * (the owner, 2026-12-27). In two steps, and this file is the shape of both.
  *
  * 1. CONVERT (table.ts): every thing of the day, by its own id, gives its night version. Where it is, how it is turned and what ground it covers is copied from the day by the one function that asks the table (`converted`);
  *    what a kind says of its night has no word for a place, so nothing is moved by mistake.
@@ -35,7 +35,7 @@ export interface Day {
   readonly unread: readonly string[]
 }
 
-/** A staff way, by the square: below, under a thin slab, or a back area on the level ground. A zone may have both (the owner, 2026-12-29: "you *can* build an ordinary back area but dinosaurs are expensive so it's financial sense"). */
+/** A staff way, by the square: below, under a thin slab, or a back area on the level ground. A zone may have both: the back area is allowed, but animals are dear, so it pays to show them (the owner, 2026-12-29). */
 export type StaffSquare = { readonly way: 'tunnel' } & Omit<TunnelSquare, 'cell'> | { readonly way: 'back'; /** A yard's door opens on it. */ readonly door?: true }
 /** A pen's keepers' door: a place of its own, in the pen or in the ground beside it. */
 export interface KeepersDoor extends Omit<PenDoor, 'at' | 'on'> { /** The staff way it opens on. */ readonly on: DayId<'staff'> | null }

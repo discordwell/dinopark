@@ -1,5 +1,5 @@
 /**
- * What a jeep's motor calls (R340: "the dinosaurs will certainly be attracted to it"): every free pair within a hundred metres goes with it, one on
+ * What a jeep's motor calls (R340: it is sure to draw the animals): every free pair within a hundred metres goes with it, one on
  * each side, running where it runs; and where it stands at last they come to it, strike it until its lamps are out, and look about for
  * whoever was in it. A pair's mind goes by it as by his gondola's hum (animals/follows.ts): `followMotor` turns the minds after they have
  * thought and before they move. While he is driven no blow of theirs lands. Pure.
@@ -68,7 +68,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   const free = (m: PairMind): boolean => !isLone(level, m.pack) && roundOf(level, m)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: topAt(level, p) })
   const goes = motor !== undefined && motor.dead === undefined
-  // "Hide fairly quickly once you get out": for so long after it stops it is the jeep they look at, its lamps in their eyes, and nobody who gets down from it unless he walks into them.
+  // Who gets down has to hide soon: for so long after it stops it is the jeep they look at, its lamps in their eyes, and nobody who gets down from it unless he walks into them.
   const dazzled = motor?.dead !== undefined && motor.dead < JEEP.smash.soonest
   const lets = (m: PairMind, knows: PairMind['knows']): PairMind => { const { follows: _f, until: _u, ...rest } = m; return { ...rest, knows, since: tick } }
   const next = minds.map((m): PairMind => {

@@ -91,7 +91,7 @@ function clearIn(p: FbPen, x: number, z: number): boolean {
 }
 const grated = new WeakMap<FbPark, readonly Grate[]>()
 /**
- * Where an iron grate lies over a tunnel, by day and by night (the owner, 2026-12-30: "maybe instead of a skylight it's a grate"): here and there on open ground, and in the pens, for those lie under the
+ * Where an iron grate lies over a tunnel, by day and by night (the owner, 2026-12-30: a grate, not a pane of glass): here and there on open ground, and in the pens, for those lie under the
  * sky as well and most tunnels run below them. None under a walk, a house, a ride or a bed of flowers. Where something is built it is gone, or lies at the next place that is free. Nobody pays for it and
  * it stops nothing. `under`: squares something goes over that the site does not know of, as a riding loop on the island.
  */

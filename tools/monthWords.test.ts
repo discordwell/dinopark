@@ -1,5 +1,5 @@
 /**
- * "It's like rollercoaster tycoon, they don't show you the individual day!" (the owner, 2026-12-27; R441). What he reads by day names a month and a year, and no day, hour or time of day.
+ * As in RollerCoaster Tycoon, what he reads by day names a month and a year, and no day, hour or time of day (the owner, 2026-12-27; R441).
  * Said all the same: the night the animals got out, what an evening he has called is called, and four lines of the page of before the clock ran, for which the zoo he plays has others (runWords.ts `RUN_NEED`).
  */
 import { join } from 'node:path'

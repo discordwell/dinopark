@@ -24,7 +24,7 @@ import { perceive, type Perceived } from './perceive.ts'
 
 /**
  * The tool's choice (2026-12-20): a person's reaction, game milliseconds from a look to the moment the act it answers
- * takes effect. The owner: "we should not force the agents to do reaction time". Set with --reaction-ms.
+ * takes effect. No agent has to be quick itself (the owner). Set with --reaction-ms.
  */
 export const REACTION_MS = 250
 

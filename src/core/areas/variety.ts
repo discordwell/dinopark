@@ -1,5 +1,5 @@
 /**
- * Visitors want variety (R449, the owner 2026-12-27: "you can create 20 individual zoo zones; the game will tell you that visitors want variety"): a kind of animal draws in full in the
+ * Many zoos may be built, but guests want variety and the game says so (R449; the owner, 2026-12-27): a kind of animal draws in full in the
  * first of his zones that shows it, and less in each after that (data/squares.ts SEEN_BEFORE). A breed of his own with a name counts as a kind. Pure.
  */
 import { SEEN_BEFORE } from '../data/squares.ts'

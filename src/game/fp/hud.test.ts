@@ -345,7 +345,7 @@ describe('the face of the man who saves you', () => {
   })
 })
 
-// Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): under the map's night no red is laid at the screen's
+// Look round twenty-nine (R177 (3), 08 section 10: red is for blood): under the map's night no red is laid at the screen's
 // edge for an animal out of the frame, neither the wash nor the claw; today's night keeps both while RED_WASH.today holds.
 describe('red is blood under the map night', () => {
   const raptor: EntityView = { ...headline(15, 0), key: 'actor:4', asset: 'animal.velociraptor' }

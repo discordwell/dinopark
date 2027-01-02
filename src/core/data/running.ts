@@ -23,7 +23,7 @@ export const RUN_CLOCK = {
   speeds: [1, 3, 6],
   /** While a letter is being read the game slows itself to this share of the first speed. It never stops for one. */
   letterSpeed: 0.35,
-  // (the owner, 2026-12-27) "the timeframe should measured in months it's like rollercoaster tycoon they don't show you the individual day!"
+  // Time is counted in months and single days are not shown (the owner, 2026-12-27).
   /** The month of the year the first zoo opens in, from 0: March. The date runs on from there to the island. */
   opensIn: 2,
 } as const
@@ -231,7 +231,7 @@ export const RUN_LETTERS = {
   post: 0.6,
   /**
    * R308: a letter lies unopened till the player opens it, and asks for nothing till then; so many months on it opens itself.
-   * The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
+   * Players like to think ahead in peace (the owner). [the session's; tools/play/pace.ts]
    */
   waits: 3,
   /**

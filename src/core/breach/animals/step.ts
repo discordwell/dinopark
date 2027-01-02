@@ -563,7 +563,7 @@ const spelled = (t: Tick, by: ActorId | 'headline', pack: PackId | null): boolea
   return s !== undefined && (s.by === by || (pack !== null && s.pack === pack))
 }
 
-/** 05 rule 3 ("Both die", the owner, 2026-12-19): on the man who stepped in, it stays on him and drops as his scene ends. */
+/** 05 rule 3 (both lost; the owner, 2026-12-19): on the man who stepped in, it stays on him and drops as his scene ends. */
 function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   const seconds = busy.seconds - TICK_SECONDS
   if (seconds > EPSILON) return { ...a, busy: { ...busy, seconds } }
@@ -1053,11 +1053,11 @@ function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
 
 // ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
 
-/** Its pace: its species', and a share of it once a man's shot has stunned it (05 rule 3, Addendum 15: "damaged"). */
+/** Its pace: its species', and a share of it once a man's shot has stunned it (05 rule 3, Addendum 15). */
 const paceOf = (a: Actor): number => speedOf(a.kind) * (a.damaged === true ? SAVE.damagedPace : 1)
 
 function stepLarge(t: Tick, a: Actor): Actor {
-  // 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): down where it met the
+  // 05 rule 3 (the owner, 2026-12-19: a large animal outlives the save, stunned and hurt): down where it met the
   // man until it has risen, then it walks home and rests, as after a hit.
   if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: t.input.rooms !== undefined && keptPenOf(t.level, a) !== null ? KEEPER_EARS.stunnedKeepsAwaySeconds : LARGE.restWalkCells }
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
@@ -1536,8 +1536,8 @@ function unframed(t: Tick, a: Actor): Actor {
 }
 
 /**
- * R139, the owner's since 2026-12-19 ("The problem with smart enemies is that if the player doesn't see it it doesn't
- * matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."): may its hit
+ * R139, the owner's since 2026-12-19 (an animal's cleverness counts only where the player can see
+ * it; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."): may its hit
  * land now? Only if it has stood in your frame for the whole of the last `framedSeconds`. A tell heard from out of the
  * frame no longer lets it land (round sixteen, the coordinator's (c)). R154 (2026-12-19, round seventeen): the striker
  * does not wait behind you for it; it comes round into your frame (`showSpot`, `aheadOfYou`, the opening's `aheadOf`).

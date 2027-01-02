@@ -27,7 +27,7 @@ export const SPECIES: Readonly<Record<SpeciesId, SpeciesSpec>> = {
     builder: { side: 4, diet: 'herb', awe: 6, menace: 3, priceM: 8, starter: false, meaning: 'The crowd-pleasing herbivore; makes predators near it hungry.' },
     breach: { strength: 2, role: { kind: 'large', attack: 'charge' }, getsOutOnTie: false, speedWorld: 8, meaning: 'Large; charges in a straight line.' },
   },
-  // R50 (the owner's lines, 2026-12-17: "a diplodocus that'll eat from their hands"): the gentle
+  // R50 (the owner's lines, 2026-12-17: guests feed it by hand): the gentle
   // crowd-pleaser. Awe above the triceratops, menace as low as the gallimimus; a large pen; from
   // Series A; any fence holds it but wire, where it takes a roll as the gallimimus does.
   diplodocus: {

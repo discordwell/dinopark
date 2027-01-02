@@ -113,7 +113,7 @@ export interface HerdNight {
 }
 
 /**
- * A night of a range's life (07 section 6, its month; its numbers in island.ts PREY and HUNTER; "Timelines are compressed", the owner): the plant-eaters breed toward
+ * A night of a range's life (07 section 6, its month; its numbers in island.ts PREY and HUNTER; young are grown in months, the owner): the plant-eaters breed toward
  * what the ground feeds; each hunter eats, never the ones that hide; the fed have young; half of the unfed die. `named`: those among them that have a
  * name (R425): nothing eats them, and they do not go hungry.
  */

@@ -551,7 +551,7 @@ export const VOICES = {
     jitter: 0.12,
   },
   /**
-   * "you are not a disembodied mind you are a monkey": your own breath through the mouth, as you run and as you get it back
+   * On foot you have a body (the owner): your own breath through the mouth, as you run and as you get it back
    * (winded.ts, on BREATH_LEFT's clock). R224 (2026-12-22): it follows the breath you have left, no longer the seconds you have held the
    * run key. `level` at its heaviest, `easyShare` of that at its easiest, not heard under `leastHeavy`. Under `lowpassHz` (`lowpasses` deep),
    * so a hiss (3.4 kHz), a chitter (2.6 kHz) and claws (3.8 kHz) stay clear of it. Short of breath, the breath in rasps (`rasp`: a
@@ -697,7 +697,7 @@ export const VOICES = {
 } as const
 
 /**
- * Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; his side's reading: two states
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: a hit while well only hurts you; his side's reading: two states
  * and no bar, well and hurt). What a stranger with eyes half on the dark must say by ear: "I am hurt".
  */
 export const HURT = {
@@ -760,8 +760,8 @@ export const HURT = {
 } as const
 
 /**
- * Sound seven, 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns
- * and jumps on him instead. Both die"; and "Larger threats are stunned and damaged but not killed."): a man's scene by
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: a guard fires, comes running, and the animal goes for him in your place; he
+ * and it are both lost; a large animal outlives it, stunned and hurt): a man's scene by
  * ear, on Astra's clock (docs/art/looks/brochure.md, "The guard who saves you" and the large animals' after it; actors'
  * src/assets/looks/brochure/save.ts `saveBeats`, `windUp`): every beat in seconds from his first shot, which comes
  * `windUp` after the hit (gameplay's `guardSaves`). "Sound the shot offscreen at the guard's muzzle, then the moving
@@ -1466,7 +1466,7 @@ export const DAY_VOICES = {
   /** A star lost: one soft bar note bending down, the air let out. */
   starLost: { level: 0.16, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
   /**
-   * Sound eight (R148, the owner: "you'll get the option to upgrade if I can get, say, 5-of-a-kind"): a platform made a
+   * Sound eight (R148, the owner: about five alike, and the player may upgrade them): a platform made a
    * themed tower: a crank's ratchet as it goes up (`ratchets`), then a bell for each animal of its mark, rising (`bells`
    * up the major scale, three for the first tier and five for the second), and its pennant shaken out.
    */
@@ -1601,8 +1601,8 @@ export const DAY_BED_PARK = {
 } as const
 
 /**
- * Sound fourteen: the island's day by ear (the owner's "Zoo, then island", 2026-12-19: the first half a "happy fun place to
- * live in"; 07 sections 2 and 15). Its own bed, not the zoo's (beds.ts createIslandBed): the sea all round, louder as the
+ * Sound fourteen: the island's day by ear (the owner, 2026-12-19: the first half is cheerful, and one would like to
+ * live there; 07 sections 2 and 15). Its own bed, not the zoo's (beds.ts createIslandBed): the sea all round, louder as the
  * view comes to the coast and never under `sea.nearest` of it; wind in the palms, its fronds clattering in a gust; the
  * town far off where it stands (a murmur and, now and then, a steel band's phrase drifting over, the island's own drum),
  * fainter as the view is farther from it; tropical birds (a dove's coo, a trill, a parrot now and then). The penned
@@ -1694,7 +1694,7 @@ export const GROWL = {
 } as const
 
 /**
- * Sound fifteen, step 2 (R177 (1): "you can hear directionally where they're prowling around"; the research's rules 4 and
+ * Sound fifteen, step 2 (R177 (1), the owner: by ear you can tell on which side one prowls; the research's rules 4 and
  * 6): an animal awake to you (warning or hostile, scene.ts `stirred`) that hunts, within EARS.nearMetres and not growling,
  * is heard prowling where it is: a low rasping breath through its teeth (`breath`, two formants) and a claw set down
  * (`claw`), each time `quietSeconds` have gone without any sound of its own (a hiss, a chitter, a step), then every

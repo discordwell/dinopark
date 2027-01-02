@@ -33,7 +33,7 @@ declare global {
 }
 
 /**
- * An unseen frame (2026-12-22; the owner: move the heavy part of play-testing to the rented machines, which have no GPU):
+ * An unseen frame (2026-12-22; the owner: the heavy share of play-tests belongs on the rented machines, which have no GPU):
  * a step of 15 ticks shows its last picture alone, and drawing the other 14 in software was nearly all of its time. In an
  * unseen frame a draw into a surface the page has already drawn in `KEPT_AFTER` frames is not made: such a surface is
  * drawn again in the next frame seen. A surface drawn once and kept (the paper map's picture of the park,

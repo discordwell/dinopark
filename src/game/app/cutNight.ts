@@ -1,7 +1,7 @@
 /**
  * The night the game cuts to (R267, notes/design/round-13/one-night.md): the one night, from the zoo of a test park, from the island, and
  * again as it was left in this browser. It takes some seconds to lay, so it is laid in a worker, ahead of time where the rules know that it comes (`layAhead`), and what the player has
- * before him between the two is his builder's picture failing (`whileItIsLaid`): the owner's "your view fuzzing", at the moment the park goes.
+ * before him between the two is his builder's picture blurring (`whileItIsLaid`; the owner's choice), at the moment the park goes.
  */
 import { COMFORT } from '../../core/view/comfort.ts'
 import type { BreachAct } from '../../contract/game.ts'

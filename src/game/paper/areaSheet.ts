@@ -1,5 +1,5 @@
 /**
- * The sheet in his hands as a picture of his park (R445; the owner: "a map that looks a lot like a zoomed out isometric view of your park"): the area as he left it from the builder's own angle
+ * The sheet in his hands as a picture of his park (R445; the owner: the map looks like the park seen from high up and aslant): the area as he left it from the builder's own angle
  * (dayPicture.ts), and few names on it: his animals, by which he finds his way at arm's length, what he has named himself, the command center, the airfield and the way on. What a house or a yard is
  * its picture says. An animal's name stands in its own pen where there is the least ink to read it over, hunters' in red; the way on and the airfield are named beyond the park's edge, with a line
  * to the place, so that neither the place nor his own ring round it lies under a label.

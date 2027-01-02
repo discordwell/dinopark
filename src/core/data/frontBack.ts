@@ -22,11 +22,9 @@ export const FB_RULES_EDITION = 5
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
 
 /**
- * The marks a scene's three species share: a period, a size, a temper. The owner, 2026-12-19, on size: "Size
- * isn't a tag for small or medium. Large and Colossal (which also gets Large) is how we do size tags; much
- * like humans when it comes to dinosaurs size does matter but only when it's big; some people just like to
- * see the charismatic mega-mega-fauna!" (R145). So there is no small mark, and a colossal animal carries
- * large as well.
+ * The marks a scene's three species share: a period, a size, a temper. The owner, 2026-12-19, on size: only
+ * bigness is marked, since it is the giants that some guests come for (R145). So there is no small mark and
+ * no medium one, and a colossal animal carries large as well.
  */
 export const TAGS = ['jurassic', 'cretaceous', 'large', 'colossal', 'hunter', 'grazer'] as const
 export type Tag = (typeof TAGS)[number]
@@ -68,9 +66,9 @@ export const FB_SPECIES: Readonly<Record<SpeciesId, FbSpecies>> = {
 export type FenceKind = 'wire' | 'electric' | 'moat'
 export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; dayM: number; risk: number; view: number }>> = {
   /**
-   * [draft E] risk; the moat's view cut ("a moat costs appeal") [draft E]. `dayM`: $M a day on the running clock, for the current and the men who
-   * walk along it (R373). A strong fence was paid for once and never thought of again, and "security is expensive and it should feel like something
-   * that you, the player, want to cut" (the owner, 2026-12-20): so it is cheap to put up and dear to keep. Round the one THREAT names it is worth it in 14 zoos of 24 once the first escape is over. [measured: tools/play/wise/choices.ts]
+   * [draft E] risk; the moat's view cut [draft E]. `dayM`: $M a day on the running clock, for the current and the men who
+   * walk along it (R373). A strong fence was paid for once and never thought of again, and safety is to be dear enough that the player is tempted
+   * to save on it (the owner, 2026-12-20): so it is cheap to put up and dear to keep. Round the one THREAT names it is worth it in 14 zoos of 24 once the first escape is over. [measured: tools/play/wise/choices.ts]
    */
   wire: { priceM: 0, dayM: 0, risk: 1, view: 1 },
   electric: { priceM: 1, dayM: 0.08, risk: 0.5, view: 1 },
@@ -87,12 +85,11 @@ export const SCENE_SPECIES = 3
 export const SCENE_BONUS = 0.25
 
 /**
- * R148, the themed viewing tower (in the code, a scene). The owner, 2026-12-19 (Zoo, then island): "anyhow you
- * can only have one themed tower for each pack of 3; you'll get the option to upgrade if I can get, say,
- * 5-of-a-kind in a slightly larger radius! If I have two viewing platforms that share 2/3 dinos (and those dinos
- * are essential for meeting the quota) then each one only gets 3/4 of the bonus as they cannibalize each other!"
- * And of the platform: "a preem view like, say, three or more dinosuars with a shared characteristic" makes it
- * worth upgrading "to a themed dinosaur viewing tower".
+ * R148, the themed viewing tower (in the code, a scene). The owner, 2026-12-19 (Zoo, then island): three
+ * animals carry one themed tower and no second; five of a kind, looked for a little farther out, let it be
+ * upgraded. Two platforms that have two of their three animals in common, and need them for the quota, take guests
+ * from each other, and each keeps three quarters of its bonus. A platform is worth making a themed tower once it
+ * looks on three animals or more that have something in common.
  *
  * Read so (rules.ts towersOf): a pen's front is its viewing platform, and the player upgrades one to a tower. A
  * tower stands on a pack: three animals of different species that share a mark, their platforms within
@@ -118,15 +115,15 @@ export const TOWER = {
   priceM: [6, 8] as const,
   /** Animals five of a kind means. [his] */
   five: 5,
-  /** Two towers sharing this many counted animals or more each keep `sharedShare` of their bonus. "share 2/3 dinos" [his] */
+  /** Two towers sharing this many counted animals or more each keep `sharedShare` of their bonus. [his] */
   sharedAnimals: 2,
-  /** "each one only gets 3/4 of the bonus" [his] */
+  /** What each of two such towers keeps. [his] */
   sharedShare: 0.75,
 } as const
 
 /**
- * R148, the threat meter (threat.ts): "The game will lie to you and give you a threat meter but in reality the threat
- * is basically minimal!" (the owner, 2026-12-19). A pen's look is `animal` plus its marks' weights, times its fence's,
+ * R148, the threat meter (threat.ts): it lies, and the danger behind it is next to nothing
+ * (the owner, 2026-12-19). A pen's look is `animal` plus its marks' weights, times its fence's,
  * `kept` when keepers reach it and `station` when a station stands within `stationCells` of its front; the meter is
  * the pens' mean look over `most`. None of it changes a breakout's chance or bill. [guess, core round eleven]
  */
@@ -144,7 +141,7 @@ export const THREAT = {
 export const STARS = {
   /** 04 3.5: no works within 2 cells of the viewing spot. [04] */
   unspoiltCells: 2,
-  /** 04 3.6: a viewing spot's sights are the platforms within 3 cells of it (the advisor's "same sights", R148: TOWER.view[0]). [04] */
+  /** 04 3.6: a viewing spot's sights are the platforms within 3 cells of it (as the advisor's line has it, R148: TOWER.view[0]). [04] */
   sceneCells: 3,
   /** 04 3.4: an unkept animal breaks out twice as often. [04] */
   unkeptRisk: 2,
@@ -165,9 +162,9 @@ export const LAY = {
 export const FOOTBRIDGE = { boardsM: 3.8, clear: { rails: 7.6, cabin: 6, glass: 7 } } as const
 
 /**
- * The keepers' tunnels (the owner, 2026-12-29: "Ultimately there has to be a reason for the tunnels, because tunnels are expensive to build! ... letting people walk all the way
- * round is (usually) worth the cost!"; "you can build something on top of it! The point of having a tunnel is that you can do that!"). A square of one costs the same under whatever
- * stands on it, and none goes through water or rock. A back area that is made a tunnel gives back this share of what its own squares cost.
+ * The keepers' tunnels (the owner, 2026-12-29: a tunnel is dear, and saving guests the long way round has to be worth it; its worth is that
+ * something can be built on top of it). A square of one costs the same under whatever stands on it, and none goes through water or rock. A back
+ * area that is made a tunnel gives back this share of what its own squares cost.
  */
 export const DIG = { squareM: 0.3, backGives: 0.5 } as const
 /**
@@ -289,8 +286,8 @@ export const ROUNDS: readonly FbRound[] = [
 ]
 
 /**
- * R148, the two plots. The owner, 2026-12-19 (Zoo, then island): "While in the zoo stage you will be able to buy two
- * nearby plots of land to expand onto; this will give you a crack at designing parallel areas." Each plot is
+ * R148, the two plots. The owner, 2026-12-19 (Zoo, then island): as long as the park is a zoo, two
+ * plots beside it are for sale, and on them the player first tries areas side by side. Each plot is
  * `columns` more columns beside the park's land, bought for `priceM`, offered from its round's letter while the zoo
  * lasts (rounds before `offeredUntil`), the first before the second; what is bought stays the park's, so every
  * round's parcel from then on runs that many columns further (to the site's edge).
@@ -326,10 +323,9 @@ export const NEAR_MISS = { share: 0.1, feeM: 3 } as const
 
 /**
  * 04 8: the Ice Age project, and the cut inside it. This one table decides when the attack comes; the
- * test door's B cuts at any moment whatever it says. The owner's words it answers to: "they're planning
- * a new bit for their park or they're deep into the weeds in the game and suddenly they're forced into
- * first-person", and "if they do a good job with security then it almost becomes harder because the
- * dinosaurs will wait".
+ * test door's B cuts at any moment whatever it says. It answers to the owner: the player is thrown
+ * on foot without warning, in the middle of planning or of small cares; and good security makes it if
+ * anything harder, since the animals bide their time.
  */
 export const ICE_AGE = {
   /** The round it opens in, the IPO, and on whose own new columns (the last parcel). [04] */
@@ -403,7 +399,7 @@ export const OPEN_GROUND = { cellsPerHead: 1.5, fence: 'electric' } as const sat
 /** What a ground is for (06 section 4): a ride guests take through it, or a lodge where they shoot. The mammoths' herd is one too. */
 export type GroundUse = 'safari' | 'hunt' | 'herd'
 
-/** Each ground's name on its gate sign. The owner, 2026-12-19: "a Raptor Safari where there are large open spaces". */
+/** Each ground's name on its gate sign. The owner, 2026-12-19: the safari's name, and that it is wide open land. */
 export const GROUND_NAMES: Readonly<Record<GroundUse, string>> = { safari: 'the Raptor Safari', hunt: 'the hunting ground', herd: 'the mammoths' }
 
 /**
@@ -439,9 +435,9 @@ export const NAME_MAX = 8
 
 /**
  * R150, attention by day: what each thing the player does with an exhibit animal counts toward its place at the top
- * of the park (attention.ts `attentionOrder`), which the night reads (ParkState.leader). The owner, 2026-12-19: "We
- * care about what you spent time on. Because if you spent forever painting a dinosaur, then that painted dinosaur
- * should show up a lot." It changes no rule of the day and shows nowhere. One line a weight. [core's weights, guess]
+ * of the park (attention.ts `attentionOrder`), which the night reads (ParkState.leader). The owner, 2026-12-19: what
+ * the player gave his time to comes back in the night: an animal he spent long on painting is met
+ * often. It changes no rule of the day and shows nowhere. One line a weight. [core's weights, guess]
  */
 export const ATTENTION = {
   named: 3,
@@ -612,7 +608,7 @@ export const BAND_05 = {
    */
   pairs: true,
   /**
-   * Round twenty-one (07 rule 17's den; the owner, "if the player doesn't see it it doesn't matter"): a den's front is
+   * Round twenty-one (07 rule 17's den; the owner: only what the player sees counts): a den's front is
    * one of the night's jobs, and the walk takes it among its K, so its carcass and feeding pair are met. [mine] Undo:
    * false (dens lay wherever their pens stood, off the walk on about half the islands).
    */
@@ -651,8 +647,8 @@ export const BAND_05 = {
    */
   closeRoundsPerRaptor: 0.5,
   /**
-   * R172 (3) (the owner's: "the rounds a test park holds do not rise above what they were before this ruling's
-   * measurements began (21 to 23)"; his side's "Do not raise it to make the night kinder"): the most a night's rounds
+   * R172 (3) (the owner's: no test park gets more rounds than it had before the measuring for this ruling,
+   * 21 to 23; his side's "Do not raise it to make the night kinder"): the most a night's rounds
    * come to, the rifle's included, whatever the fights. [the owner's] Undo: Infinity.
    */
   roundsMost: 23,

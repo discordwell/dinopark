@@ -90,8 +90,8 @@ export const isGreat = (area: Hearted): boolean => heartOf(area).pieces.some((p)
 const housing = (area: Pick<Area, 'id' | 'site' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares!.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
 
 /**
- * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you
- * want to breed the big, valuable ones", the owner 2026-12-27). A nursery in a zone of another kind goes by that zone's squares, the landing's six among them.
+ * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room (the large, costly animals need more land to breed;
+ * the owner, 2026-12-27). A nursery in a zone of another kind goes by that zone's squares, the landing's six among them.
  */
 export function roomLacks(area: Pick<Area, 'squares'>, species: SpeciesId): number | null {
   const wants = BREEDS_FROM[species] ?? 0

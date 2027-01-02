@@ -1,6 +1,6 @@
 /**
- * What an animal has done to what he built (R445, R452; the owner, 2026-12-27: "Where it doesn't, this is because of dinosaur activity and the player character will scribble over it with their pen once
- * they're close enough to see it"): three to five an area, each changing where one can walk, with its cause to be seen: a pen's fence lies broken, a footbridge of his walks is down in the lane, a tree
+ * What an animal has done to what he built (R445, R452; the owner, 2026-12-27: where map and park differ the animals did it, and the founder corrects his sheet by pen once
+ * he is near enough to see): three to five an area, each changing where one can walk, with its cause to be seen: a pen's fence lies broken, a footbridge of his walks is down in the lane, a tree
  * of the wood beside it lies torn out across a walk, a length of the broken pen's wire was dragged over one. Near the pens that broke. What of it shuts anything off is not done (breach/oneNight.ts). The same night, the same harm.
  */
 import type { LandCrossing, LandHarm, LandLevel, LandStand, LandThing, LandWay } from '../../../contract/land.ts'

@@ -1,7 +1,7 @@
 /**
  * R118 (1): the core names a refusal, a need and a lack as values; the screen owns one table of the
  * picture and the few words for each value, here. fbWords.test.ts fails when a value the core exports
- * has no entry. "There's way too much text": a refusal is first a picture on the ground (the hand's red
+ * has no entry. Few words (the owner): a refusal is first a picture on the ground (the hand's red
  * ticket), a lack is the gate sign's pennant, and the words are as few as will do.
  */
 import type { SpeciesId } from '../../contract/park.ts'

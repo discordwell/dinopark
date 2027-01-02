@@ -1,5 +1,5 @@
 /**
- * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): hurt rims the frame in
+ * Look round nineteen (05 rule 3; the owner, 2026-12-19: a hit while you are well hurts you): hurt rims the frame in
  * blood, unlike the haze of an animal that has seen you (soft, bright, one side, pulsing) and R139's strike mark (hard
  * slashes on one side, blinking): all four edges, still, the middle of the frame clear.
  */

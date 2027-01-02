@@ -1,5 +1,5 @@
 /**
- * Where a hunter that is shot dead comes to lie (`Actor.rests`). The owner, 2026-12-27: "Fix clipping." It fell where it stood, thrown back along the shot, and as it faced; nothing asked whether there was room there for
+ * Where a hunter shot dead comes to lie (`Actor.rests`), cutting into nothing (the owner, 2026-12-27). It fell where it stood, thrown back along the shot, and as it faced; nothing asked whether there was room there for
  * the six feet of it and its tail: of three hours of nights the dead were seen for 36 seconds an hour lying through wire, a gate, a bank or in the ground (tools/play/clips.ts). A fallen one covers a strip of ground to its
  * right (FALLEN). Of the places it may slide to and the ways it may turn as it falls, it takes the least where all of that strip lies on one slope and nothing stands in it.
  */

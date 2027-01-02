@@ -1,6 +1,6 @@
 /**
- * R448: what stands beside a hall's terminal, by the kind of its zone (src/core/data/hubs.ts says what, in three plans, and three things of which one is wrong tonight). The owner, 2026-12-27: "At least one zone hub should have
- * there be an incubator right next to the terminal. Each zone hub can be a bit unique, or at least change slightly based on what kind of zone it."
+ * R448: what stands beside a hall's terminal, by the kind of its zone (src/core/data/hubs.ts says what, in three plans, and three things of which one is wrong tonight). One hall or more has an
+ * incubator beside its terminal, and halls differ a little by their zone's kind (the owner, 2026-12-27).
  *
  * The frame is the terminal's (assets/keeper.terminal.ts): the wall at Z -0.70, whoever stands there at +Z looking to -Z, so -X is on his left. The terminal's casing takes X -0.15 to 0.58, the little town gate X 0.62 to 1.68.
  *

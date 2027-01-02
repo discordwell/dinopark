@@ -1,6 +1,6 @@
 /**
  * What it is worth that guests walk all the way round a pen, by the game's own reckoning, and what a square of keepers' tunnel may cost for it (the owner, 2026-12-29:
- * "letting people walk all the way round is (usually) worth the cost!", "dinosaurs are expensive so it's financial sense"). It changes no rule.
+ * a way for guests round the whole pen mostly pays for itself, since the animals are so dear). It changes no rule.
  *   node tools/play/tunnelWorth.ts [zoos=8] [islands=8] [months=12] [isleMonths=20]      zoos and islands: seeds 1 to so many, each by three builders and by two
  *
  * What a further side is taken to bring, each from a number the game has: a look of its own, bought for at a stall there (RUN_MONEY.treatM), by the share of parties that stop at a platform

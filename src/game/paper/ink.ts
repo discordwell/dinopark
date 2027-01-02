@@ -1,7 +1,7 @@
 /**
  * home/paper-map, 2026-12-22 (R240): what the player's own hand has put on the printed map, in blue ballpoint: a ring round
  * each place to go to, a cross through one that is done, the stations that keep rounds when asked for, and where he thinks
- * he is and faces. The owner: "I'm approximately here."; what has changed is noted by hand in blue ink.
+ * he is and faces. The owner: that is a rough guess; what has changed is noted by hand in blue ink.
  *
  * Every mark is ink on white; the sheet lays it over the print (held.ts `inked`): blue on any colour, a little of what is
  * printed showing through.

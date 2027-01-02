@@ -1,10 +1,9 @@
 /**
- * R99 (2026-12-18): "they should experience as much of the park as possible; they took the time to
- * build it after all." The night's route from the door to the strongpoint passes every exhibit the
- * player built, once, at its viewing point (its exhibit relay, which the way out needs), and the
- * route brings the park's pens into sight. Before R99 the way out needed the tour's first six relays,
- * which in the thrill-seeker's park sat at three of its six pens (several moments of one exhibit), and
- * the night skipped the rest.
+ * R99 (the owner, 2026-12-18): the night leads past all it can of the park, for the player's work is in it. The night's
+ * route from the door to the strongpoint passes every exhibit the player built, once, at its viewing point (its exhibit
+ * relay, which the way out needs), and the route brings the park's pens into sight. Before R99 the way out needed the
+ * tour's first six relays, which in the thrill-seeker's park sat at three of its six pens (several moments of one
+ * exhibit), and the night skipped the rest.
  */
 import { describe, expect, test } from 'vitest'
 import type { BreachLevel } from '../contract/level.ts'

@@ -1,5 +1,5 @@
 /**
- * Round fifteen, step 6 (R150, the owner: "that painted dinosaur should show up a lot"; core's LevelAnimal.coat): the coat an
+ * Round fifteen, step 6 (R150, the owner: a painted animal is met often by night; core's LevelAnimal.coat): the coat an
  * animal was painted by day reaches the night's picture, for the actor of its pen wherever it is, so it wears it.
  */
 import { expect, it } from 'vitest'

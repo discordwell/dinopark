@@ -1,6 +1,6 @@
 /**
- * What he leaves to the last is worst (R341): "the order in which you get to different zones will determine how well defended and how messed up they
- * are" (the owner, 2026-12-19). By the order first, and by how safe he had made it by day: an area with stations and stout fences falls later
+ * What he leaves to the last is worst (R341): the later he comes to a zone, the weaker its defence and the greater its damage
+ * (the owner, 2026-12-19). By the order first, and by how safe he had made it by day: an area with stations and stout fences falls later
  * than one with none. Three steps after "as it was": hurt, lost, theirs. With each more pens stand open, fewer lamps burn, fewer huts have rounds, his
  * statues lie, and more of the dead are about. Never a number, never said: seen, and from the road as smoke.
  *

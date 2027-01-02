@@ -30,7 +30,7 @@ nothing in the night's jobs names a pen by number, and its digits stood among th
 
 ## Step 2: hurt
 
-The owner, 2026-12-19: "yes you can take a hit yourself." His side reads it as two states and no bar. Hurt means
+While well, a hit only hurts you (the owner, 2026-12-19). His side reads it as two states and no bar. Hurt means
 the next hit kills: it brings a man's scene, or ends the night with no man left. The screen now says so with no word
 and no bar. The frame is rimmed in blood on all four edges, in the print's own pixels (`HURT_EDGE`, `hurt.ts`). It is
 dark at the border, blood red inward, with a bright lip on the inside. It is deepest in the corners (41 of 180 rows)

@@ -7,14 +7,14 @@
  * Look round thirty (art/post-scene 60e157ba's handoff): the two drawings are the kit's wordless margin scraps
  * (pencilMargin), placed on the print by LESSON_MARGIN, the two labels between them.
  *
- * Look round thirty-one, step 2 (R186 (1)): "Press M to bring up the map." (LESSON.key) on its own line under his.
+ * Look round thirty-one, step 2 (R186 (1)): the key's line (LESSON.key) on its own line under his.
  *
  * Look round thirty-two (night-step-21: "The 'about here' sticker shows a plain circle, but no plain circle was drawn on
  * the map"): the two drawings are the paper's own mark, drawn by the kit's pencilBearing at the paper's projection, its
  * pressure and its printed inks (LESSON_MARGIN): the ring alone by "about here", the ring with its fan by "facing about so".
  * The HTML holds a canvas for each; `drawMarks` draws them once the HTML is on the page.
  *
- * R206 (ruling M, the coordinating session's, map night round three; night-step-31 to -33: "Press M to bring up the map."
+ * R206 (ruling M, the coordinating session's, map night round three; night-step-31 to -33: the key's line
  * was on screen while the map was up): his line and the key's line show from control's return until the first raise
  * (MapNightView.pressM, `pressMHtml`); on that raise his line and the margin's drawings, and no key line (`lessonHtml`).
  * His words are word for word on both; only when they show changed.
@@ -30,8 +30,8 @@ const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 /**
  * R206 (ruling M): the map down after the checkpoint's scene, not yet raised: his line, and on its own line under it the
- * key's, LESSON.key (R186 (1), the owner 2026-12-20, Addendum 31: "Map tutorial should say to press M to bring up the
- * map."), and what is said under them.
+ * key's, LESSON.key (R186 (1), the owner 2026-12-20, Addendum 31: the lesson on the map names the
+ * key that raises it), and what is said under them.
  */
 export function pressMHtml(said: readonly Said[] = []): string {
   return `<p>${esc(LESSON.line)}<span class="key">${esc(LESSON.key)}</span>${saidSpan(said)}</p>`

@@ -1,5 +1,5 @@
 /**
- * His staff paths as the tunnels they are to be (the owner, 2026-12-29: "The staff paths are presumably tunnels and should be drawn in the day park as such!"), beside the two things the night has in their place: the open
+ * His staff paths as tunnels, which they are to be and to look like in the park by day (the owner, 2026-12-29), beside the two things the night has in their place: the open
  * trenches (land/place/lanes.ts) and the tunnels it makes up between a hall of its own and the hatches (breach/zones.ts). Numbers of one zone; tools/areas/nightGround.ts --things asks it, tools/areas/thingsTable.ts adds up.
  */
 import { onFoot, tunnelLegs } from '../../src/core/breach/roomPlace.ts'

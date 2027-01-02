@@ -195,7 +195,7 @@ export interface Why {
   readonly pen: number | null
   readonly kind: WhyKind | null
   readonly text: string
-  /** The dead weigh on them: how much of that is left, 0 to 1 (weight.ts), a bar that runs down. The owner, 2026-12-27: "like a hefty moodlet that will tank your guest numbers until it slowly resolves". */
+  /** The dead weigh on them: how much of that is left, 0 to 1 (weight.ts), a bar that runs down. A heavy mood on the park: far fewer guests, wearing off slowly (the owner, 2026-12-27). */
   readonly left?: number
 }
 

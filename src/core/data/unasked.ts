@@ -1,5 +1,5 @@
 /**
- * R389, the stables' own (319: "what the feed is good for"; the owner, 2026-12-19: "You can pick up Dino treats in the stables"): a paper bag of treats lies on the counter of the stables' store. With one in his coat his
+ * R389, the stables' own (319: "what the feed is good for"; the owner, 2026-12-19: treats for the animals are found there): a paper bag of treats lies on the counter of the stables' store. With one in his coat his
  * hand goes out to whoever of his that eats leaves has come to its fence to him (atHome.ts): the open palm, held out, still. It leans to it, breathes on it, and takes it; and then it is busy eating where it stands,
  * as in truth it would be, and nowhere else in its pen. Metres and seconds.
  */

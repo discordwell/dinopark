@@ -1,8 +1,8 @@
 /**
  * lane/no-screen, 2026-12-22 (R237, R238): your own two hands under the night with no screen (`BreachState.hands`): the
  * revolver's six chambers, raising and lowering, the hammer, the pull, the kick, the cylinder looked into and loaded, the guns
- * changing hands, and where a round goes. The owner, 2026-12-22: "Yes this means you have to count bullets. I'm inclined to say
- * that your pistol is a dirty harry magnum revolver."
+ * changing hands, and where a round goes. The owner, 2026-12-22: the player counts his rounds, and the pistol is
+ * a heavy revolver.
  *
  * One tick is `stepOwnHands`, in the place of the tick's own shooting (src/core/acts/breach.ts). `BreachState.rounds` stays the
  * rounds in the gun in hand and `MapNight.holstered.rounds` the other's, for every rule and tool that counts them; the revolver's

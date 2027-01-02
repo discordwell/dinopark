@@ -1,4 +1,4 @@
-/** R445 (the owner, 2026-12-27): "the map *must* match the park. Where it doesn't, this is because of dinosaur activity and the player character will scribble over it with their pen once they're close enough to see it." */
+/** R445 (the owner, 2026-12-27): map and park agree; where they differ the animals did it, and the founder corrects his sheet by pen once he is near enough to see. */
 import { expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'

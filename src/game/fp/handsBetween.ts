@@ -1,5 +1,5 @@
 /**
- * The owner, 2026-12-27: "the FPS needs to be a polished game". His hands between two of the rules' 30 ticks a second, on a screen that draws oftener, as his eye is (app/hooks.ts betweenTicks): until then the gun, its sights
+ * The owner, 2026-12-27: the night is to be a finished game. His hands between two of the rules' 30 ticks a second, on a screen that draws oftener, as his eye is (app/hooks.ts betweenTicks): until then the gun, its sights
  * and all his hands do went in steps of a thirtieth of a second under an eye that did not.
  */
 import type { OwnHandsView } from '../../contract/ownHands.ts'

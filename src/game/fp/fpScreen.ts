@@ -370,7 +370,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      // The owner, 2026-12-19 (Addendum 14, "Game should not cut to each guard"): nothing turns your look to a man who
+      // The owner, 2026-12-19 (Addendum 14: the picture never cuts to a guard): nothing turns your look to a man who
       // falls for you; the view is the rules' eye and the mouse's alone.
       // Actors round twenty (R179 (2)): the checkpoint's scene moves the eye to the booth's counter and plays the hands'
       // pickups there; the pistol and the map stand on the booth until their grips (checkpoint.ts).

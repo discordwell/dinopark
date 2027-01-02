@@ -1,5 +1,5 @@
 /**
- * The test door's core (round ten, the owner's ask of 2026-12-18: "Trigger the attack early").
+ * The test door's core (round ten, the owner's ask of 2026-12-18: to bring the attack forward).
  * `cutAt` takes the game at any act and returns it at the cut: the breach's first tick, the opening
  * scene about to start, on the park as it stands. Ruling R109 (the cut can come at any moment) is
  * built on it. A park that lacks something the night cannot do without gets the least that lets the

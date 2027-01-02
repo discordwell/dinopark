@@ -5,7 +5,7 @@
  * with its gate where it was built, the glass tunnels' walls, the buildings' walls, the site's edge, the checkpoint's booth
  * and the town's gate, as lines in site cells.
  *
- * The owner (notes/owner-notes.md): "The map is of the park in a pristine state." So the fences stand whole as built,
+ * The owner (notes/owner-notes.md): the map shows the park undamaged. So the fences stand whole as built,
  * whatever the night opened or broke (every pen held, every ground shut, R149's breaks left out), and nothing the night
  * left is drawn: not the wrecks, which the paper never shows (they are the lie the airfield's ring tells). Deep water is the
  * paper's shoreline already (mapFace.ts shoreline). Small solid things (a crate, a trunk, a platform's leg, a relay's case,

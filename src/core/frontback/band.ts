@@ -1,13 +1,13 @@
 /**
  * 05 rule 12, the band, as a pure function over the park at the cut (05 section 11 step 2; the
- * night's generator calls it at step 6), as the owner ruled it on 2026-12-19 ("we need the hostile
- * dinosaur pool to draw from the pool of dinosaurs in your park."; 06 section 4, "The night never adds
- * an animal"). Jobs: the place nearest the door, then each farthest from those chosen, until the walk
- * is long enough. Raptors: the park's own loose hunters, two to a pack at most, where they live; the
- * door's pair is the park's pack nearest the door. The band keeps two hands: over its count (the
- * park's own pulled part of the way to a middle set by the walk, R134), the park's packs farthest
- * from the walk sleep all night; and the rounds follow the raptors there are, on racks away from the
- * door, an armoury's doubled, none more than the rifle holds (05 section 9 item 14).
+ * night's generator calls it at step 6), as the owner ruled it on 2026-12-19 (the night's animals are
+ * those of the player's own park; 06 section 4, "The night never adds an animal"). Jobs: the place
+ * nearest the door, then each farthest from those chosen, until the walk is long enough. Raptors: the
+ * park's own loose hunters, two to a pack at most, where they live; the door's pair is the park's pack
+ * nearest the door. The band keeps two hands: over its count (the park's own pulled part of the way to
+ * a middle set by the walk, R134), the park's packs farthest from the walk sleep all night; and the
+ * rounds follow the raptors there are, on racks away from the door, an armoury's doubled, none more
+ * than the rifle holds (05 section 9 item 14).
  *
  * It began as `makeNight` of notes/design/round-3/synthesis/sim.mjs, step for step (the same walk
  * graph, `BandSite`, read from the cut by `siteOf` or from a park file of the design round; the same
@@ -39,8 +39,8 @@ export interface BandPen {
   readonly packs: number
   readonly strength: number
   /**
-   * Round twenty-one (07 rule 17: "breached from outside ... a carcass, raptors feeding"; the owner: "if the player doesn't
-   * see it it doesn't matter"): a den. A job stands at its front and the walk takes it (BAND_05.denJobs). Absent: not one.
+   * Round twenty-one (07 rule 17: "breached from outside ... a carcass, raptors feeding"; the owner: what goes
+   * unseen does not count): a den. A job stands at its front and the walk takes it (BAND_05.denJobs). Absent: not one.
    */
   readonly den?: true
 }
@@ -237,7 +237,7 @@ interface Paths { readonly dist: Map<number, number>; readonly prev: Map<number,
 
 /** The band of the park at the cut, for one night's seed. */
 /**
- * R172 (1) (the owner's, 2026-12-19: "the band's unit is the fight"): a place that owns its night and holds few hunters
+ * R172 (1) (the owner's, 2026-12-19: fights are the band's unit): a place that owns its night and holds few hunters
  * has a walk no longer than its pairs can fill, a pair every `metresPerFight`, down to `walkFloorM`; the night adds no
  * animal, so the walk moves, not the count. A place the band adds to (05's test parks) keeps the walk it asks.
  */
@@ -416,13 +416,13 @@ export function bandOf(site: BandSite, seed: number): Band {
   let gapS: number | null = null
 
   /**
-   * TEMPORARY, 2026-12-19. The owner: "we need the hostile dinosaur pool to draw from the pool of dinosaurs
-   * in your park." A park a player builds today owns too few raptors for a night (06 section 1: none to 14
-   * against 22 to 27), so until the new first half is live (his side's Addendum 15) a park that owns no ground
-   * of hunters still gets 05's added raptors, and from here only: the door's pair (above), a guard at every
-   * job but the first, one beside every stretch of a likely walk, grown to the amount; the park's own farthest
-   * from the walk sleep, and the walk's farthest are not placed until the count fits (05 section 9 item 11).
-   * Delete it, and `adds`, when the first half gives every park its night's animals (keeping `alongTheWay`, R149's).
+   * TEMPORARY, 2026-12-19. The night's animals are those of the player's own park (the owner). A park a player
+   * builds today owns too few raptors for a night (06 section 1: none to 14 against 22 to 27), so until the new
+   * first half is live (his side's Addendum 15) a park that owns no ground of hunters still gets 05's added
+   * raptors, and from here only: the door's pair (above), a guard at every job but the first, one beside every
+   * stretch of a likely walk, grown to the amount; the park's own farthest from the walk sleep, and the walk's
+   * farthest are not placed until the count fits (05 section 9 item 11). Delete it, and `adds`, when the first
+   * half gives every park its night's animals (keeping `alongTheWay`, R149's).
    */
   function addedRaptors05(): number {
     return alongTheWay(want)
@@ -535,8 +535,8 @@ export function bandOf(site: BandSite, seed: number): Band {
    * `woundRoundsPerFight` for the second (lane/pack, behind the test door), on the same holders by the same rule.
    */
   /**
-   * R172 (2) (the owner's, 2026-12-19: "the racks are sized from the level by a rule with a term for how close the fights
-   * come together"): `closeRounds` more for each raptor beside the walk past the fights counted, where the walk passes
+   * R172 (2) (the owner's, 2026-12-19: the racks are sized from the level, with a term for how close the fights
+   * come together): `closeRounds` more for each raptor beside the walk past the fights counted, where the walk passes
    * pairs closer together than one each `metresPerFight` (the test parks: 17 to 19 beside, 10 to 11 counted). Today's
    * fight only; the second fight's racks are as lane/pack measures them.
    */

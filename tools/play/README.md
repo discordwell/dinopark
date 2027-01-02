@@ -19,8 +19,8 @@ the page through `tools/proof/hand.ts`.
 - The batch's scripted players (`--policy=firstTimer` and the rest) read the whole state, not the look: no row of
   theirs is what a person would do.
 
-The owner, 2026-12-20: "We want to have both; we want to make it use the UI in order to test the UI and we want to
-have it where it's just playing the game natively so we can test game balance!"
+Both ways of playing are kept (the owner, 2026-12-20): through the screen and its controls, which tests those, and
+straight on the rules, which tests the balance.
 
 ## The zoo that runs
 

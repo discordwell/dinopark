@@ -1,4 +1,4 @@
-// Lane/actors round seventeen, step 4 (R165, "A raptor's warning is a raptor's": stranger U's park held one velociraptor and
+// Lane/actors round seventeen, step 4 (R165, each kind warns in its own way: stranger U's park held one velociraptor and
 // no dilophosaurus, and "most of what attacked it at night wore a red neck frill"): over every species a night can hold, an
 // animal of it warning you 15 m ahead, as the game draws it (the rules' state, the view's entity, the actors' placing and
 // painting, src/game/fp/actors.ts), shows the warning outline its own species owns: the velociraptor a narrow crest up and

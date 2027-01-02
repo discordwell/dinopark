@@ -260,7 +260,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
     expect(distance(hold(p, 0.5, { moveZ: 1 }).act.breach.player.at, at)).toBeLessThan(0.05)
     expect(hold(p, 0.2, { moveZ: -1 }).act.breach.rooms!.arm).toBeUndefined()
   })
-  // The owner, 2026-12-27: "I like the scene with the eggs where the character keeps glancing back over their shoulder."
+  // The egg scene, where the founder keeps looking behind him, is as the owner likes it (2026-12-27).
   it('his head goes round over his shoulder by itself, twice, and is on the glass as the last of it gives; a mouse that moves has it for itself', () => {
     const off = (q: Played): number => Math.abs(wrapAngle(q.act.breach.player.yaw - room.lever.facing))
     let p = press(placed(night(compact), room.lever.at, h)), turns = 0, was = false

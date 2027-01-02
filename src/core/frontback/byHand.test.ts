@@ -1,4 +1,4 @@
-/** The walk and the tunnel he lays himself (the owner, 2026-12-30: "you should be able to build a path over a tunnel"; and tunnels lay themselves, and he can lay them too). */
+/** The walk and the tunnel he lays himself (the owner, 2026-12-30: a walk may lie over a tunnel; and tunnels lay themselves, and he can lay them too). */
 import { describe, expect, it } from 'vitest'
 import { ALL_ROUND, DIG, LAY } from '../data/frontBack.ts'
 import { playIsle } from '../areas/play.ts'

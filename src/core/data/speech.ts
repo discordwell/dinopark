@@ -28,7 +28,7 @@ const SHOUTS = ['Down! Get down!', 'Hey! Hey! Over here!', 'Get away from them!'
 const OWN = ['I know what hungry looks like.', 'There. It answered.', 'It is frightened too.', 'I was against it.', 'It only wanted to see the other side.', 'I am not afraid of it.'] as const
 
 export const LINES: Readonly<Record<string, SpokenLine>> = {
-  // The owner, 2026-12-19 22:45Z (notes/owner-notes.md, "The way out is the town"): his two lines, kept as he wrote them.
+  // The owner, 2026-12-19 22:45Z (notes/owner-notes.md): his two lines, kept as he wrote them.
   'radio.storm': { by: 'rescue', text: RADIO.storm },
   'radio.aviary': { by: 'rescue', text: RADIO.aviary },
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (LOCKDOWN), as it stood on the screen.

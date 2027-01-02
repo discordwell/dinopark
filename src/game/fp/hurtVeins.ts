@@ -1,6 +1,6 @@
 /**
- * R265: his blood at the edges in the night with its face on. The owner, 2026-12-19: "Red rim should look like blood when you're hurt. It should be
- * like Call of Duty, sort of little blood, like bloodshot eyes, all around the screen." The kit's drawing of it (art/blood) is a red branch
+ * R265: his blood at the edges in the night with its face on. The owner, 2026-12-19: the red rim reads as blood: fine veins round the whole edge,
+ * as in a bloodshot eye. The kit's drawing of it (art/blood) is a red branch
  * with a white shine on it, and stays the other nights'; in this dark it was an ornament. Here the eye itself fills: a dark red comes in at the edges, uneven, near
  * black in the corners; out of it run fine vessels, a pixel wide, forked and lost before they are far in; and it comes and goes with the heart.
  * Drawn in the print's own pixels, once, and only its strength and its reach change.
@@ -15,7 +15,7 @@ const STRONG = 2.5
 const SETTLES = 3.5
 /**
  * What it settles to, and stays at till he is dressed: how far in from the edge its haze is, in shares of its depth, and how much its reach and its strength have gone back. It is the one sign that he is wounded and goes with the
- * wound alone (the owner: "You can make it very clear that it's a health indicator"). 2027-01-01: it used to stand ten seconds, draw back, thin out again after half a minute, and come back while something was near him;
+ * wound alone (the owner: it may plainly be a sign of his health). 2027-01-01: it used to stand ten seconds, draw back, thin out again after half a minute, and come back while something was near him;
  * three players of four wrote "waiting heals", and one lay still for it 106 seconds. So it settles once, with the blow, while he still runs from it, and from then on nothing about it changes but his heart.
  * It is a narrow edge, for a wound may last minutes ("dramatic for ten seconds, then in the way", R371; "too much for me as a picture, but clear", 479).
  */

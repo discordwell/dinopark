@@ -848,8 +848,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     card.el.style.top = px(Math.min(innerHeight - 120 * words(), Math.max(topRoom(), at.y - 40)))
   }
 
-  // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
-  // should let them do that"): one click opens its card with the name ready to type over.
+  // Each gate sign's name is a button over the board (R111: players may name their animals):
+  // one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
@@ -1236,7 +1236,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (owner && momentPast(owner.moment, m.park)) { ownerSaid.add(owner.moment); owner = null }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
-      // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
+      // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: `underwhelmed` stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
       if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.inspecting !== null)) {
         // Each is said once: one cut off before a word of it was read waits, and is said whole (day-3 had the viewing platforms three times, word for word; zoo-3 the darts joke four or five).
@@ -1252,7 +1252,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const ownerNow = owner && !introFirst && !behindCard && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) && (owner.shown || owner.moment === 'clone' || idle >= FB_VIEW.ownerBeatSeconds) ? OWNER_LINES[owner.moment] : null
       // His line is an instruction, under any reaction: when it comes, the reaction goes, or a star earned by the
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
-      // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
+      // after core round eleven: "Biscuit is fed" in place of `underwhelmed`).
       if (ownerNow && owner && !owner.shown) {
         owner = { ...owner, shown: true, times: owner.times + 1, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()

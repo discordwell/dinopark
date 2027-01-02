@@ -123,7 +123,7 @@ export interface Plan {
   readonly movers?: readonly Mover[]
   /** Where the name the player gave it hangs, by its middle, its face to the front (+z). */
   readonly board?: { readonly at: Vec2; readonly y: number; readonly width: number; readonly height: number }
-  /** What the player places by day that brings it (the owner: everything that shapes the ground at night was there by day). */
+  /** What the player places by day that brings it (the owner: the day alone shapes the night's ground). */
   readonly day: string
 }
 
@@ -156,8 +156,8 @@ export interface HeartGate {
 
 /**
  * A place in a heart where an animal is kept and a keeper's hatch stands beside it: a stall, a cold room, a cage. It is one more
- * pen of the heart's zone (the owner: "until you can find a pen that will let you get into the keeper area"), so its gate, its
- * hatch and its sleeper go by the pens' own rules (src/core/breach/zones.ts).
+ * pen of the heart's zone (the owner: the way in to the keepers leads through a pen), so its gate, its hatch and its
+ * sleeper go by the pens' own rules (src/core/breach/zones.ts).
  */
 export interface HeartStall {
   readonly key: string

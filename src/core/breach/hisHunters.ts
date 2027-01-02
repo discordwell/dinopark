@@ -1,5 +1,5 @@
 /**
- * Who walks there by night is his (R427). The owner: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." A player who owned one crested one by name met eleven pairs of
+ * Who walks there by night is his (R427). The owner's: the night's animals are those of the player's own park. A player who owned one crested one by name met eleven pairs of
  * them: "I own one Basil: where do the others come from?" So every animal of the night's pairs is somebody: one with a name, in its own coat, once, or one of so many he has on a range.
  *
  * What the cut and the area make of the pairs stands: how many there are, where each lives, which sleep. Here it is only said who they are, and so of which kind:

@@ -1,6 +1,6 @@
 /**
- * Unit `breach-animals`. R372 (2026-12-25, PROWLERS.learns): what they do that know his gun. The owner: "They'll retreat quickly", "they're not eager to get into a fight and would
- * prefer easy prey". Until then each walked up to him and barked, and he shot it: "from about 26:00 I was more a hunter than a hunted man, as long as I heard them first"
+ * Unit `breach-animals`. R372 (2026-12-25, PROWLERS.learns): what they do that know his gun. The owner: hunters shun a fight and choose the weak, and a
+ * hurt one soon draws back. Until then each walked up to him and barked, and he shot it: "from about 26:00 I was more a hunter than a hunted man, as long as I heard them first"
  * (far-5, some 25 dead). Once he has shot some of theirs none does that any more. One that is sure of him goes out of his sight, and they lie where he has to pass, or, where he
  * stands, one lets itself be seen while the other comes by his side; and they are on him as he looks away, has his gun open, or runs. They say nothing of it, and still each step,
  * breath and growl of it is where it is. Built on what a pair does that saw one fall (gunshy.ts): `liesForHim` begins it, `thinkLearned` takes it on, `shyOn` moves each of them.

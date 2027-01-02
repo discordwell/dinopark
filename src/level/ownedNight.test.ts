@@ -1,8 +1,8 @@
 /**
- * Core round nine's ask 7 (the owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs
- * in your park"): on each test park, the late park whose grounds own its night, and night seeds 1 to 3, every hostile
- * pack in the night's level has a home the park owns (a ground of hunters that is out, or a pen whose animal is out or
- * is the headline) and no home sends more than it holds. With the grounds read, the band adds no raptor and no compy.
+ * Core round nine's ask 7 (the owner, 2026-12-19: the night's animals are those of the player's own park): on each test
+ * park, the late park whose grounds own its night, and night seeds 1 to 3, every hostile pack in the night's level has
+ * a home the park owns (a ground of hunters that is out, or a pen whose animal is out or is the headline) and no home
+ * sends more than it holds. With the grounds read, the band adds no raptor and no compy.
  */
 import { describe, expect, it } from 'vitest'
 import type { BuildAct } from '../contract/game.ts'

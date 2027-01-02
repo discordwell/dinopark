@@ -1,5 +1,5 @@
-// R231 to R233 (2026-12-22): the map's night's hunters prowl (notes/design/round-11/prowl.md). The owner: "you're going to be
-// doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs"; before it, in a filmed run of ten minutes,
+// R231 to R233 (2026-12-22): the map's night's hunters prowl (notes/design/round-11/prowl.md). The owner's: hunters roam,
+// and the player spends much of his night creeping and hiding from them; before it, in a filmed run of ten minutes,
 // the player never once had a reason to crouch: every pair stood at food until a shot, a horn or nearness woke it.
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type FirstPersonInput } from '../../../contract/breach.ts'

@@ -5,7 +5,7 @@
  * session's draft until he gives his, null when off). Empty: nothing is said.
  *
  * Look round thirty-two (R196, ruling C: "shown as coming from the radio, so a player who never touched the radio still
- * knows who spoke"; night-step-23: "The storm is just too nasty." came with no speaker): each line with who says it
+ * knows who spoke"; night-step-23: the line about the storm came with no speaker): each line with who says it
  * (`by`, the rules'), which the screen writes before it (SAID_BY, src/game/fp/lesson.ts).
  */
 import type { WayView } from '../../contract/way.ts'

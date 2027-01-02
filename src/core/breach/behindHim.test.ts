@@ -128,7 +128,7 @@ describe('every hall', () => {
   })
 })
 
-// The owner, 2026-12-27: "I like the scene with the eggs where the character keeps glancing back over their shoulder."
+// The egg scene, where the founder keeps looking behind him, is as the owner likes it (2026-12-27).
 describe('the eggs', () => {
   it('tap from the first pull on, go on under his eyes as his head goes round, and on into the stillness; then they are still, all at once', () => {
     const at = atSiren('hatchery'), before = goes(at, TERMINAL.pulls[0]! - 0.2, { use: true }, 0, true), on = goes(before.act, TERMINAL.seconds - TERMINAL.pulls[0]! + 0.4, { use: true }, 0, true), after = goes(on.act, 8, {}, 0, true)

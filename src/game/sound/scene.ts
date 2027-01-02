@@ -75,7 +75,7 @@ export interface HeardAnimal {
   /** Sound seven (05 rule 3, Addendum 15): a large animal a man's shot stunned, the seconds until it is on its feet (the rules' clock). */
   readonly stunned?: number
   /**
-   * Sound eight, R150 (the owner: "Exhibit dinosaurs are individual"): an animal with no pack (a large one, the big one),
+   * Sound eight, R150 (the owner: animals kept on show go singly): an animal with no pack (a large one, the big one),
    * heard as one voice: no other of a pack answers its warning.
    */
   readonly alone?: true

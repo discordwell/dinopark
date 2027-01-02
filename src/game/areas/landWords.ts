@@ -35,7 +35,7 @@ export const LAND = {
   back: (m: string): string => `Sell +${m}`,
   /** In a breeding zone, on the row of a kind that lays only in a larger one. */
   breeds: (n: number): string => `Breeds in zones of ${n}+ plots`,
-  /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
+  /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27), the design's words. */
   variety: 'Visitors want variety.',
   /** A guest on the way through an arch. */
   onTo: (zone: string): string => `On to ${zone}.`,

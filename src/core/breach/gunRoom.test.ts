@@ -1,4 +1,4 @@
-/** The owner, 2026-12-27: "Fix clipping." How much room his gun has before him (gunRoom.ts): at a wall, at a jeep that stands on the road, at a wall below ground; and in the open as much as it wants. */
+/** How much room his gun has before him (gunRoom.ts; never in a wall: the owner, 2026-12-27): at a wall, at a jeep that stands on the road, at a wall below ground; and in the open as much as it wants. */
 import { expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
 import type { PenId } from '../../contract/ids.ts'

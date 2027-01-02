@@ -1,7 +1,7 @@
 /**
  * What a small break does to who comes afterwards (R450, R451), the zoo's and the island's alike: the weight of the dead on the visitors, by
- * whose fault each death was; what people tell of one that went well; and those who come for nothing but a Maneater. "Like a hefty
- * moodlet that will tank your guest numbers until it slowly resolves" (the owner, 2026-12-27). Numbers: data/breaks.ts.
+ * whose fault each death was; what people tell of one that went well; and those who come for nothing but a Maneater. A heavy mood
+ * on the park: far fewer guests, wearing off slowly (the owner, 2026-12-27). Numbers: data/breaks.ts.
  */
 import { MANEATER, MONTH_TICKS, TOLD, WEIGHT, type Fault } from '../data/breaks.ts'
 import type { EscapeResult } from '../control/result.ts'

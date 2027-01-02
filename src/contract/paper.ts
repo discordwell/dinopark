@@ -1,5 +1,5 @@
 /**
- * R445 (the owner, 2026-12-27: "the map *must* match the park"): the printed map in the player's hands. What is on it is the park as he left it,
+ * R445 (the owner, 2026-12-27: map and park have to agree): the printed map in the player's hands. What is on it is the park as he left it,
  * drawn by the day's own scene from the builder's own angle (`PaperDay`, src/game/paper/dayPicture.ts), so nothing of the night is on it and nothing
  * he built is missing. Beside that the names on it, and where the night's ground has what they name, in world metres (x east, z south).
  *

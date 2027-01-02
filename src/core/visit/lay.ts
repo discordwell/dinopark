@@ -1,5 +1,5 @@
 /**
- * His own park by night, visited (R444, the owner: "you can choose whether to visit during park hours or night hours"): the great night's ground and its look over the area he goes down in, laid as
+ * His own park by night, visited (R444, the owner: by day or by night, as the player chooses): the great night's ground and its look over the area he goes down in, laid as
  * the night's first area is, without what the night is about: no opening, nobody waiting, no gate to come to. Hunted, his hunters are out in it as they would be there; calm, everybody is in its
  * pen and most of them sleep.
  */

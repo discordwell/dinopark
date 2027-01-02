@@ -176,7 +176,7 @@ export function areaNight(isle: Cuttable, heart: HeartId, ridden?: number): Area
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
   const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
-  // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
+  // RADIO.aviary: what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   const day = zoneDay(area, park, isle.crates), zone = converted(day), { stands, laid: lies, ...his } = handedOver(zone, day.own?.cells ?? [])
   const all = parkStateOf(park, his, new Set((stands ?? []).flatMap((s) => (s.walls === 'solid' || s.walls === 'rooms' ? s.cells : [])))), strip = all.noShelter === true ? besideStrip(area) : undefined
@@ -209,7 +209,7 @@ const hunterOf = (s: SpeciesId | undefined): (PackSpecies & SpeciesId)[] => (s =
 /** The hunters of an area that go in packs, by its pens and its ranges, each kind once. */
 const huntersOf = (a: Area): (PackSpecies & SpeciesId)[] => [...new Set([...a.site.pens.flatMap((p) => hunterOf(p.species)), ...a.ranges.flatMap((r) => hunterOf(r.pack?.kind))])]
 /**
- * R141, the owner's (2026-12-19): "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." The
+ * R141 (the owner, 2026-12-19): the night's animals are those of the player's own park. The
  * cut makes up the packs an area is short of with raptors (05's, marked temporary there); on the island what hunts is of
  * the area's own kinds, turn about, or of the island's where nothing in the area hunts in packs; a range's pack is its own kind.
  */

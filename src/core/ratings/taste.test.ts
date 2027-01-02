@@ -1,6 +1,6 @@
 /**
- * R84: the owner's taste is good advice. "Personally I recommend giving people what they expect!
- * Velociraptors to scare the kids, then a diplodocus that'll eat from their hands." Round two
+ * R84: the owner's taste is good advice. Show guests the animals they came for: first
+ * raptors for a fright, then a gentle diplodocus the children can feed. Round two
  * measured raptors at -$8M in the hand in a park without a tyrannosaur and -$123M to -$136M beside
  * one. Two causes: the hand charged a new animal with the running costs of the whole park while the
  * demo pen waited for its walk, and the park's fear counted two looks at the tyrannosaur (platform

@@ -1,7 +1,7 @@
 /**
  * The round-seven strangers heard two members die for them and saw neither. Round eight (R132 (2)) turned your own look
  * to a man who fell off the middle of the frame. The owner, 2026-12-19 (Addendum 14, after four strangers at a real frame
- * rate, one of whom took the turn for their own death): "Game should not cut to each guard." Nothing turns the view.
+ * rate, one of whom took the turn for their own death): the picture never cuts to a guard. Nothing turns the view.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -144,7 +144,7 @@ describe('guests a day (04 3.7)', () => {
     for (const pen of r.pens) expect(pen.scenes).toEqual(['grazer'])
     expect(r.towers).toEqual([expect.objectContaining({ pen: 2, tier: 3, tag: 'grazer', animals: [2, 3, 4], five: false, shared: false })])
     expect(r.guests - plain.guests).toBeCloseTo(TOWER.bonus[0] * plain.pens.reduce((n, x) => n + x.guests, 0), -1)
-    // "you can only have one themed tower for each pack of 3": the stegosaurus's platform sees only the same three.
+    // Three of a mark carry one tower and no second: the stegosaurus's platform sees only the same three.
     expect(act(out.park, { type: 'tower', id: 3 })).toEqual({ ok: false, refusal: { code: 'no-view', want: 3 } })
     // Five of a kind are not in view: no second tier.
     expect(act(out.park, { type: 'tower', id: 2 })).toEqual({ ok: false, refusal: { code: 'no-view', want: 5 } })
@@ -180,7 +180,7 @@ describe('guests a day (04 3.7)', () => {
       expect(t.map((x) => [x.tag, x.animals, x.shared])).toEqual([['grazer', [1, 2, 3], false], ['cretaceous', [3, 4, 5], false]])
       for (const x of t) expect(x.guests).toBeCloseTo(TOWER.bonus[0] * 300)
     })
-    it('"5-of-a-kind in a slightly larger radius": the second tier counts five of the mark for half their guests', () => {
+    it('the second tier looks a little farther and counts five of the mark for half their guests', () => {
       const pens = [at(1, 'gallimimus', 6, 3), at(2, 'stegosaurus', 7), at(3, 'triceratops', 8), at(4, 'gallimimus', 2), at(5, 'stegosaurus', 11)]
       const t3 = read(pens)[0]!
       expect([t3.animals, t3.canUpgrade, t3.guests]).toEqual([[1, 2, 3], true, TOWER.bonus[0] * 300])
@@ -246,7 +246,7 @@ describe('moves and sales (04 3.9)', () => {
   })
 })
 
-describe('the two plots (R148: "two nearby plots of land to expand onto")', () => {
+describe('the two plots (R148: land close by, for the zoo to grow)', () => {
   const pen = (x: number): Action => ({ type: 'pen', species: 'gallimimus', corner: cellOf(x, 10), turn: 'south', fence: 'wire' })
 
   it('the advisor names the plot once: in the first round the parcel stands two thirds full and the cash pays for it (core round thirteen)', () => {

@@ -17,7 +17,7 @@ export const SEAT_WORDS = {
   /** The sign for it, and what is said while he looks for the place. */
   walk: 'Walk',
   where: 'Click where to stand.',
-  /** When he goes, chosen while he looks for the place: the owner, 2026-12-27, "you can choose whether to visit during park hours or night hours"; and by night with his hunters in their pens or out of them. */
+  /** When he goes, chosen while he looks for the place: by day or by night, as the player likes (the owner, 2026-12-27); and by night with his hunters in their pens or out of them. */
   hours: { park: 'In park hours', calm: 'At night', hunted: 'At night, predators loose' },
   /** One of them had him, and he is back over his plan. */
   caught: 'A predator caught you.',

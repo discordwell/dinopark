@@ -22,7 +22,7 @@ it('keeps no copy of a reference park for the site to serve: the page lays each 
 // were saved: they are the ground that tools/level-pins.test.ts and the nights below stand on. Until 2026-12-25 a test held each equal to what the
 // scripted rounds build today; a cheaper fence in the zoo (R373) then asked for new ground under everything that is measured on it.
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
-  // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+  // The night's animals are those of the player's own park (the owner, 2026-12-19).
   // Until core round nine the band served these parks 20 to 22 raptors, every one added (guards and the
   // walk's), with all the park's own asleep.
   it("is a late park: its raptors live on open ground, and the night's band holds no hostile the park does not own", () => {
@@ -83,7 +83,7 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   }, 300_000)
 })
 
-// The actors' ask (12:13Z, R150 "that painted dinosaur should show up a lot"): the coat painted by day reaches the night.
+// The actors' ask (12:13Z, R150: a painted animal is met often by night): the coat painted by day reaches the night.
 it.each(REFERENCE_PARK_NAMES)('carries the coat its cared-for animal was painted by day to the night of %s', (name) => {
   const { seed, park } = referencePark(name)
   const { species, coat } = REFERENCE_ATTENTION[name]

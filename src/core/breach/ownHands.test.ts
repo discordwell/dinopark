@@ -217,7 +217,7 @@ describe('the cylinder looked into and loaded', () => {
     expect(run(open, { open: true, sprint: true, moveZ: 1 }, ticks(1)).act.breach.player.stance).toBe('walk')
   })
 
-  // The owner, 2026-12-27: "loading bullets into the revolver being off". Until then the trigger did nothing with the cylinder out.
+  // The owner, 2026-12-27: rounds did not go into the revolver right. Until then the trigger did nothing with the cylinder out.
   it('a shot in need shuts it at once, wherever he is with it, and goes with that one press; R held on does not open it again till it is let go of', () => {
     for (const at of [0.3, 1, 1.4, 2.2, 2.7, 3]) {
       const open = run(two, { open: true }, ticks(at)).act, live = open.breach.rounds

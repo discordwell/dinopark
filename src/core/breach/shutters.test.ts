@@ -1,7 +1,6 @@
 /**
- * How the one night begins (R446; the owner, 2026-12-27: "in lore the command center has blast shutters. So the dinosaur has to tear its way through it, really ripping the metal, giving you the player some
- * time to get your bearings and head for the door. There are going to be a couple other people in the command center; they run off ahead of you through the exit into the night and you won't see them again.
- * When you get out let's have a scripted encounter where one of your bigger dinosaurs eats a dude."): played through by people who sit, dawdle, run at once, make a noise, and run outside.
+ * How the one night begins (R446; the owner, 2026-12-27: blast shutters close the command center; the animal tears through the metal, which gives the player time to look
+ * about him and get out. Two others are in the room; they leave before him and are never met again. Outside, in a staged scene, one of the park's large animals eats a man): played through by people who sit, dawdle, run at once, make a noise, and run outside.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'

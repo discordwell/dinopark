@@ -49,8 +49,8 @@ describe("the owner's three lines (R118 (5))", () => {
   })
 
   // Stranger L (notes/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
-  // Copper, a dilophosaurus, brought "Underwhelmed? That's apex predators for you." The tyrannosaurus had stood
-  // there since the day before; the line is the owner's for its arrival alone.
+  // Copper, a dilophosaurus, brought the `underwhelmed` line. The tyrannosaurus had stood there since the day
+  // before; the line is the owner's for its arrival alone.
   it('is not said on a park the tyrannosaurus already stood in, whatever the click', () => {
     const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))!
     expect(ownerMoment(end, null)).toBeNull()

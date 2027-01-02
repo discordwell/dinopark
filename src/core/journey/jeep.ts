@@ -1,7 +1,7 @@
 /**
- * A jeep on the road (R340): getting in, the key, the drive, what stands across the way, and the place where it goes no farther. "Driving is
- * generally going to be a fast way to travel although it might be fairly noticeable ... you're going to have to hide fairly quickly once you get
- * out" (the owner). It keeps to the road by itself, and goes where he steers it (jeepDrive.ts); a fork is taken by the key he
+ * A jeep on the road (R340): getting in, the key, the drive, what stands across the way, and the place where it goes no farther. It is
+ * mostly the quick way to get about, but it may well draw notice, and who gets down from it has to hide soon
+ * (the owner). It keeps to the road by itself, and goes where he steers it (jeepDrive.ts); a fork is taken by the key he
  * presses before it, slowly; so nobody has to be quick with one. What its motor calls is jeepCalls.ts. One tick at a time, pure.
  */
 import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'

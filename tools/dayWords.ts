@@ -1,5 +1,5 @@
 /**
- * The words a person can read by day, in the zoo and on the island (R442): every string of the code that is one, with its file and line. The owner had said "There's way too much text" on
+ * The words a person can read by day, in the zoo and on the island (R442): every string of the code that is one, with its file and line. The owner had found them far too many on
  * 2026-12-17, when there were some 2,500; ten days later there were 33,000. dayWords.test.ts holds the number down, and each line to what a line may be (notes/design/words.md).
  *
  *   node tools/dayWords.ts            how many there are, by file

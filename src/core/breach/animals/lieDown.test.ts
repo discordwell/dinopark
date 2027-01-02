@@ -1,4 +1,4 @@
-/** The owner, 2026-12-27: "Fix clipping." Where a hunter that is shot dead comes to lie (lieDown.ts). Counted over whole nights by tools/play/clips.ts. */
+/** Where a hunter shot dead comes to lie (lieDown.ts), cutting into nothing (the owner, 2026-12-27). Counted over whole nights by tools/play/clips.ts. */
 import { describe, expect, it } from 'vitest'
 import type { Actor, BreachState } from '../../../contract/breach.ts'
 import { FALLEN } from '../../data/animals.ts'
