@@ -1,5 +1,5 @@
 /**
- * "There's still too much slop text" (the owner, 2026-12-27; R442). He had said it on the 17th as well, and in the ten days between the words by day had grown from some 2,500 to 33,000, a
+ * Far fewer idle words by day (the owner, 2026-12-27; R442). He had asked for it on the 17th as well, and in the ten days between the words by day had grown from some 2,500 to 33,000, a
  * few at a time, each with a reason of its own. So there is a ceiling, which somebody has to lift on purpose, and a rule for one line (notes/design/words.md, "What a line may be").
  */
 import { join } from 'node:path'

@@ -121,7 +121,7 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
 /**
  * Map night round three (R206, ruling M): the map's night on the test door's park `name` once control is back and the
  * scene's paper down, the map not raised, as a person sees it who has not yet pressed M (the scripted players raise it on
- * the first tick, so their nights never show his key line): his lesson's line and "Press M to bring up the map.".
+ * the first tick, so their nights never show his key line): his lesson's line and the one that names the map's key.
  */
 export function waitingAtTheDoor(name: ReferenceParkName): NightGlimpse {
   const { seed, park } = referencePark(name)

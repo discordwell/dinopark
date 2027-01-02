@@ -1,7 +1,7 @@
 // Usage: node tools/core-owned.ts [--seeds 1-3] [--parks compact,sprawling,...]
 //
-// Core round nine (the owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of
-// dinosaurs in your park."): per park and night seed, from `bandOf(siteOf(cutOf(park)), seed)` alone,
+// Core round nine (the owner, 2026-12-19: the night's animals are those of the player's own
+// park): per park and night seed, from `bandOf(siteOf(cutOf(park)), seed)` alone,
 // the raptors the park owns and how many of them are out at the cut, and what the band does with them:
 // placed of its own, awake, asleep all night, added (the door's pair, guards and the walk's raptors
 // 05 rule 12 placed from nowhere), the rounds on the racks and in all, and the walk.

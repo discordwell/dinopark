@@ -1,6 +1,6 @@
 // Usage: node tools/actors/painted-stage.ts <out dir> [--parks compact,sprawling,exposed] [--metres 12,20]
-// Lane/actors round fifteen, step 6 (R150, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur
-// should show up a lot"; core's LevelAnimal.coat): each test park's painted animal as its night has it once its opening is over (the first-timer's), the
+// Lane/actors round fifteen, step 6 (R150, the owner: an animal the player spent long on painting is met
+// often by night; core's LevelAnimal.coat): each test park's painted animal as its night has it once its opening is over (the first-timer's), the
 // player stood `metres` from it with standing room and a clear line, facing it, everything else as the night left it. The
 // coat comes from the level (the view's `coats`), not from the staging. Writes painted-<park>-<metres>m.json for
 // tools/actors/scene-frames.ts, naming the animal and its coat in `_read` for tools/actors/coat-read.ts.

@@ -1,6 +1,6 @@
 // Loaded by tools/actors/framed.ts under Vite's module runner (the art gathers its assets with import.meta.glob).
-// Round thirteen, step 2 (the owner: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
-// instead. Both die"; R154: the animal that hurt you stands in your frame when it strikes): is the man's scene seen? Plays each
+// Round thirteen, step 2 (the owner: a guard fires and comes running, the animal goes for him in your place, and he and
+// it are both lost; R154: the animal that hurt you stands in your frame when it strikes): is the man's scene seen? Plays each
 // reference park's night with the scripted players and keeps its saves (the rules' `guardSaves`), then plays each save on the
 // game's clock with the player's hand still from the hit (as R154 leaves the look) and with the look turned 30 degrees either
 // way just after his shot (a startled player's), posing the real rigs as the screen does (actors.ts: the scene placed from the

@@ -1,6 +1,6 @@
 // Usage: node tools/actors/arrive.ts [--parks compact,sprawling,exposed] [--players frightened,firstTimer,screen,idle] [--verbose] [--states dir]
 // Round twelve, step 1 (stranger P: "four guards died for me, and only once did I see the guard arrive before he died"; the
-// owner's "The guard who saves you"): is the man of a scene seen before he falls? Plays each reference park's night with the
+// owner's ruling on the guard's save): is the man of a scene seen before he falls? Plays each reference park's night with the
 // scripted players until the rules' first `guardSaves` on a pack hunter, then plays that save six ways on the game's clock
 // (the man from the left and from the right, and the player looking ahead, turning to the side, or running), placing the
 // two exactly as the screen does (actors.ts places a Save from the camera of the frame the event arrives in; save.ts poses
