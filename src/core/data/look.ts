@@ -1501,21 +1501,6 @@ export const BITE_STAGE = {
 } as const
 
 /**
- * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no
- * eyes"): a turned pair keeping you in view (Actor.turned 'keep', 'rise', 'in') shows its eyes while you stand within
- * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
- */
-export const WATCHING = { facingDegrees: 120 } as const
-
-/**
- * Look round twenty-eight (pack's 16:39Z and 17:38Z, a wound at 60 m: "a faint hurt sound, a small square icon over the rifle,
- * two specks; nothing that tells a wound from a miss or that the pair ran"; actors: the one thing at that distance is the
- * eyes): a pair that turns and runs (Actor.turned 'run') keeps its eyes on the screen for `holdSeconds` of the run, as it
- * turns away and makes off, so the points are seen to move off and go out after the shot's flash rather than in it.
- */
-export const RUN_EYES = { holdSeconds: 1.2 } as const
-
-/**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
  * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box
@@ -1987,12 +1972,7 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * head on you comes round to its bearing at up to `degreesPerSecond` [guess].
  */
 export const TURNED_READ = {
-  leave: { lookBackMetres: [3, 5.6] as readonly number[] },
-  travel: { degreesPerSecond: 360 },
-  mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
-  pace: { acrossDegrees: 50 },
-  rise: { inSeconds: 0.5 },
 } as const
 
 export const HIT_READ = {

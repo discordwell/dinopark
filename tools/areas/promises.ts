@@ -362,7 +362,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     const leaves = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-pages button[data-b^="page:"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.dataset.b!))
     for (const leaf of leaves.length ? leaves : ['']) {
       if (leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), leaf); await step(0.2) }
-      tiles.push(...(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].filter((b) => (b.dataset.a === 'hold' || b.dataset.action === 'hold' || b.dataset.action === 'shelf') && b.dataset.id !== 'take').map((b) => ({ key: JSON.stringify({ a: b.dataset.a, action: b.dataset.action, id: b.dataset.id, v: b.dataset.v }), name: b.querySelector('b')?.textContent ?? b.innerText.trim().split('\n')[0]! })))).map((t) => ({ ...t, sign, leaf })))
+      tiles.push(...(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].filter((b) => (b.dataset.a === 'hold' || b.dataset.action === 'hold' || b.dataset.action === 'shelf' || b.dataset.action === 'tower') && b.dataset.id !== 'take').map((b) => ({ key: JSON.stringify({ a: b.dataset.a, action: b.dataset.action, id: b.dataset.id, v: b.dataset.v }), name: b.querySelector('b')?.textContent ?? b.innerText.trim().split('\n')[0]! })))).map((t) => ({ ...t, sign, leaf })))
     }
   }
   // The riding trail, drawn as he draws it: from the red arch to a place, and on to the blue one.

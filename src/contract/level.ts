@@ -270,11 +270,6 @@ export interface BreachLevel {
      * in a dark station.
      */
     readonly rounds: number
-    /**
-     * R164 (lane/pack, 2026-12-19): the rack under the second fight (`BAND_05.woundRoundsPerFight`); `withFight(act,
-     * 'wound')` lays it in `rounds`' place. Absent (a level made before R164): the same as `rounds`.
-     */
-    readonly woundRounds?: number
     /** R333: whether a dressing hangs in its box, for one mending (src/core/breach/aid.ts). Absent (a night before the one night): it mends whoever comes in, as often as he comes. */
     readonly aid?: boolean
     /** Which way its open side looks (src/level/hutTurn.ts). Absent: south. */

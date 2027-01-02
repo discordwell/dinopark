@@ -193,9 +193,7 @@ export type SoundName =
   // Sound eleven (gameplay's `flinch`, stranger S: "The triceratops showed nothing when I shot it"): a round in a large
   // animal or the big one, which the rifle does not stop: the round landing and one cry of pain.
   | 'animal.flinch'
-  // Sound eleven, the second fight (lane/pack, behind the test door): a follower's chuckle where it keeps its distance, the
-  // followers coming in (packRises), a pair turning to run (packRuns), the mate of one you killed crying for it (packCries).
-  | 'pack.follow' | 'pack.rise' | 'pack.flee' | 'pack.cry'
+  | 'pack.flee'
   // Sound thirteen (a far wound, lane/pack's 16:39Z): a pair hunter your round met, its cry of pain and the yelps after it,
   // which carry where a hurt cry does not.
   | 'pack.wound'
@@ -767,14 +765,6 @@ export interface FirstPersonView {
    * night. Absent: none painted.
    */
   readonly coats?: { readonly [key: string]: string }
-  /**
-   * Lane/actors round sixteen (the second fight behind `&fight=wound`, lane/pack's Actor.turned; the owner: an animal's
-   * cleverness counts only where the player can see it): each pack hunter whose pair has turned from you, by entity
-   * key: what it does (`phase`: runs, keeps its distance and follows, cries over its dead mate, rises, comes in) and
-   * for how many `seconds`, whether it is the `hurt` one, and for one crying or coming for its dead mate that body's
-   * key (`mourns`). Absent: none turned (today's fight).
-   */
-  readonly turned?: { readonly [key: string]: TurnedView }
   /**
    * R232 (`&night=one`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
    * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
@@ -1403,11 +1393,3 @@ export type ScreenView =
   | { readonly screen: 'console'; readonly view: ConsoleView }
   | { readonly screen: 'card'; readonly view: CardView }
 
-/** Lane/actors round sixteen: one turned pack hunter as the screen draws it (FirstPersonView.turned). */
-export interface TurnedView {
-  /** lane/pack, R167 (1): `quit` stands facing you having given you up; `gone` has turned from you, its eyes out, and walks back to its food. */
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
-  readonly seconds: number
-  readonly hurt: boolean
-  readonly mourns?: string
-}

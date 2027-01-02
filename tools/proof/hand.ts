@@ -70,9 +70,6 @@
 //                                                         holds keys together, letting go early when a sound
 //                                                         matching `stop` starts: walking on until you hear one
 //                                                         (checked by node tools/proof/hand.check.ts)
-//   curl 'localhost:47811/?op=played&name=night1'         writes outDir/played-night1.json: the night as the page's own state
-//                                                         showed it since the page loaded, a row a few ticks (lane/pack,
-//                                                         2026-12-19); node tools/pack-played.ts <that file> reads it
 //
 // In step mode: the tool answers once the page has loaded and made itself (at the start and after goto and reload), so
 // a click sent at once meets the page a person would; shot and text first draw the page as it stands, with no game time
@@ -89,7 +86,6 @@ import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
 import type {} from '../../src/contract/hooks.ts'
-import { playedScript } from '../pack-played.ts'
 import { installStepClock } from './stepClock.ts'
 import { keepPointerInPage } from './pagePointer.ts'
 import { heardWords } from '../../src/core/data/heardWords.ts'
@@ -134,7 +130,6 @@ await page.addInitScript(keepPointerInPage)
 // choice: one frame a tick, the game's own step, so each frame is one tick and one picture.
 if (stepMode) await page.addInitScript(installStepClock, TICK_MS)
 await page.addInitScript(listen)
-await page.addInitScript({ content: playedScript() })
 page.on('pageerror', (error) => log(`PAGE ERROR ${error.message}`))
 page.on('console', (message) => {
   if (message.type() === 'error' || message.type() === 'warning') log(`console ${message.type()} ${message.text()}`)
@@ -469,11 +464,6 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
     case 'text':
       if (stepMode) await page.evaluate(() => window.__handClock!.redraw())
       return page.evaluate(() => document.body.innerText)
-    case 'played': {
-      const file = join(out, `played${q.get('name') ? `-${q.get('name')}` : ''}.json`)
-      writeFileSync(file, await page.evaluate(() => JSON.stringify((window as unknown as { __played: unknown }).__played)))
-      return file
-    }
     case 'player': {
       // For hand.check.ts and tools that steer (HAND_CHECK=1): where the player stands and faces, how high his feet are, and the night's tick,
       // which a person never reads as numbers.

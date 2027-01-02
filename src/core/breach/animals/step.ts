@@ -1871,7 +1871,7 @@ export function jobWakes(level: Pick<BreachLevel, 'rooms'>, actors: readonly Act
   const nearest = (at: Vec2): { job: Vec2; from: Vec2; d: number } =>
     left.reduce((best, j) => (distance(j, at) < best.d ? { job: j, from: at, d: distance(j, at) } : best), { job: left[0] as Vec2, from: at, d: Infinity })
   // A held pen's pair keeps its round (09 rule 3, lane/room): it is the room's, and its pen is not to empty.
-  const woken = [...packs].filter(([pack, members]) => holderOf(level, pack) === undefined && members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
+  const woken = [...packs].filter(([pack, members]) => holderOf(level, pack) === undefined && members.every((a) => a.mode === 'feeding' && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
     .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { job: Vec2; from: Vec2; d: number } }))
     .filter(({ pack }) => (packs.get(pack) ?? []).every((a) => jobs.every((j) => distance(a.at, j) > JOB.earshotMetres + EPSILON) && distance(a.at, out) > JOB.wakeSparesOutMetres + EPSILON))
     .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
@@ -2164,12 +2164,8 @@ function cornered(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind' | 'facing' | 't
   return body !== null && !t.safe && a.timer >= LARGE.cornersSeconds && distance(a.at, t.player.at) <= body.half + body.wide + PLAYER.radius + 0.3 && Math.abs(turnFrom(a.facing, yawTo(a.at, t.player.at))) < 0.4 && jawsReach(t.level, a, t.player) && shutInBy(t.level, a, t.player)
 }
 
-/** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */
+/** One tick's walk as the animals walk. */
 export function walkPointOn(level: BreachLevel, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   return walkPoint({ level } as Tick, from, to, speed)
 }
 
-/** lane/pack, 2026-12-19 (R162 (2), asked of the rules lane): R139's frame record of a point after this tick (`framedNext`, `inFrame`), for the second fight's followers. */
-export function framedAfter(level: BreachLevel, input: AnimalTickInput, framed: Framed | undefined, at: Vec2): Framed | undefined {
-  return framedNext({ level, input, player: input.player, safe: underGround(level, input.player) || input.player.inside !== null } as Tick, framed, at)
-}

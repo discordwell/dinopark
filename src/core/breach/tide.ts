@@ -112,7 +112,7 @@ const overAt = (T: NonNullable<BreachLevel['tide']>, gate: Vec2): Vec2 => (T.wir
 
 /** An animal with nothing on its mind. */
 function bare(a: Actor): Actor {
-  const { shown: _a, struck: _b, sensedAt: _c, searchAt: _d, sent: _e, watches: _f, penned: _g, toldAt: _h, toldSeen: _i, heldSince: _j, framed: _k, wire: _l, planted: _m, turned: _n, busy: _o, standoff: _p, waits: _q, atPane: _r, through: _s, prowl: _t, feet: _u, lies: _v, ...rest } = a
+  const { shown: _a, struck: _b, sensedAt: _c, searchAt: _d, sent: _e, watches: _f, penned: _g, toldAt: _h, toldSeen: _i, heldSince: _j, framed: _k, wire: _l, planted: _m, busy: _o, standoff: _p, waits: _q, atPane: _r, through: _s, prowl: _t, feet: _u, lies: _v, ...rest } = a
   return { ...rest, timer: 0 }
 }
 

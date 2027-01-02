@@ -23,10 +23,9 @@ import { HEIGHTS } from '../data/ground.ts'
 import { floorAt, groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
 import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
-import { IGNORING } from './animals/step.ts'
+import { IGNORING, stepAnimals } from './animals/step.ts'
 import { stooped } from './stoop.ts'
 import { aloft, underGround } from './aloft.ts'
-import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
 import { downTheWay, gunGiven, stepTown, townOf, townOver } from './townRoad.ts'
 
@@ -258,7 +257,7 @@ export function stepLeave(level: GateLevel, given: BreachState, l: GateLeave, ev
     return { state: quietBehind({ ...b, player, noises: [], ...(goes === undefined ? {} : { leaving: { ...l, goes } }) }), done: goes !== undefined && (b.tick - goes) / TICK_HZ >= GATE_LEAVE.free.fade - 1e-9 }
   }
   // The animals go on as they were, against a gate whose leaves stop them (WAY_BODIES.gate); what would land, does not.
-  const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
+  const animals = stepAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true })
   const big = level.bigOne?.species
   let state: BreachState = {
     ...b, player, noises: [], attention: animals.attention,

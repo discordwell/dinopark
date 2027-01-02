@@ -271,13 +271,6 @@ export interface Actor {
    * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
    */
   readonly planted?: number
-  /**
-   * lane/pack, 2026-12-19 (the second fight, notes/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
-   * animal's pair has turned from you: it runs (`run`), keeps its distance in view and follows (`keep`), rises on easy prey
-   * (`rise`, its warning) and comes in (`in`), each since tick `since`. R162 (1): its mate killed, it goes where you see it
-   * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
-   */
-  readonly turned?: Turned
   /** It hunts you and has no way to you: its place at the wire or the wall between, since when, and where you stood then (animals/atTheWire.ts). Absent: it has one, or minds you not. */
   readonly wire?: { readonly at: Vec2; readonly since: Tick; readonly him: Vec2 }
   /** R375: it hunts you beside the other of its pair, and is behind something, or was, since when (animals/ducks.ts); and the tick you fired at the other, and it came in. */
@@ -312,31 +305,6 @@ export interface Grazed {
    */
   readonly away?: { readonly pack: PackId; readonly does: 'turns' | 'runs' | 'limps' | 'lies'; readonly since: Tick; readonly gun: Vec2; readonly back: Tick }
 }
-
-/** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
-export interface Turned {
-  /**
-   * R167 (1): `quit`, a following pair refused by a station's door twice running has given you up: it stands where it is,
-   * facing you, until it has stood a second in your frame (or you are out of its sight); then `gone`: it turns from you, its
-   * eyes out (its attention at rest), and walks back to its food. At `until` it is a follower again (`keep`).
-   */
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
-  readonly since: Tick
-  /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
-  readonly avenges?: ActorId
-  /** R167 (1): its comings in that a station's door refused, running (a coming in that met no door begins the count again). */
-  readonly refused?: number
-  /** R167 (1): this coming in (`in`) found you behind a station's door. */
-  readonly shut?: true
-  /**
-   * R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). Absent
-   * on `quit` and `gone`: R169 (2), sent home for good by `WOUND.followersMost`; it stays `gone` at its food.
-   */
-  readonly until?: Tick
-}
-
-/** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
-export type Fight = 'wound'
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
 
@@ -808,8 +776,6 @@ export interface BreachState extends BreachSnapshot {
    * event's `first`). Kept through a lost night and a reload, so the line is shown once. Absent: never hurt yet.
    */
   readonly hurtTold?: Tick
-  /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
-  readonly fight?: Fight
   /** Round twenty-four (Addendum 25, FLARE): the flares you carry. Absent: none. */
   readonly flares?: number
   /** Round twenty-four: the flare you threw last, while it burns (one at a time: a new one is the one that burns). Absent: none. */
@@ -1203,8 +1169,6 @@ export type BreachEvent =
    * the night ends in escape. Its finish is `ended` with `ending: 'contain'`.
    */
   | { readonly kind: 'containFailed'; readonly at: Vec2 }
-  /** lane/pack, 2026-12-19: the second fight's four (PackEvent, at the end of this file), asked as BreachEvents by sound 13:18Z. */
-  | PackEvent
   /** lane/way, 2026-12-19: the map's night's events (src/contract/way.ts), sent only under it. */
   | WayEvent
   | RoomEvent
@@ -1364,25 +1328,3 @@ export interface AnimalTickResult {
   /** R351: their blows on the glass he is in. Absent: none. */
   readonly blows?: readonly GlassBlow[]
 }
-
-/**
- * lane/pack, 2026-12-19 (the second fight, notes/design/round-6/pack.md): what a turned pair does, for the view and the sound
- * to hang on.
- * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
- * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in
- * view and follows (after running, or falling back after coming in). `packRises`: easy prey, the rifle empty or you hurt:
- * the followers that see you rise at once, and come after their warning. R162 (1): `packCries`, a pair hunter whose mate your
- * round killed cries where you see it (it has stood a second in your frame), its warning begun; `packComes`: a pair that
- * rose (on easy prey) or cried (`avenge`) comes in, its warning shown, and the hunt's rules take it. Emitted by the breach tick (src/core/acts/breach.ts)
- * from `packEventsOf(before, after)` (src/core/breach/animals/pack.ts), which names them from the state's changes
- * (Actor.turned, its `since` the tick; Actor.damaged). Only under the second fight.
- */
-export type PackEvent =
-  | { readonly kind: 'packWounded'; readonly actor: ActorId; readonly at: Vec2 }
-  | { readonly kind: 'packRuns'; readonly pack: PackId; readonly at: Vec2; readonly why: 'wounded' | 'killed' | 'saw' }
-  | { readonly kind: 'packFollows'; readonly pack: PackId; readonly at: Vec2 }
-  | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }
-  | { readonly kind: 'packCries'; readonly pack: PackId; readonly actor: ActorId; readonly at: Vec2 }
-  | { readonly kind: 'packComes'; readonly pack: PackId; readonly at: Vec2; readonly why: 'avenge' | 'empty' | 'hurt' }
-  /** R167 (1): a following pair a station's door refused twice running gives you up (`Turned.phase` 'quit'): it stands, then turns and goes. */
-  | { readonly kind: 'packGivesUp'; readonly pack: PackId; readonly at: Vec2 }

@@ -13,7 +13,7 @@ import { AMMO, COMPANION, FLARE, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
-import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile, type WoundedShot } from '../data/bot.ts'
+import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
@@ -108,7 +108,7 @@ const FODDER_HOSTILE: ReadonlySet<Actor['mode']> = new Set(['alert', 'stalk', 'c
 /** Fodder coming at you: hostile and on its way. A warned one (R55, R59) shadows you and hisses but has not come yet. */
 const comes = (b: BreachState, a: Actor): boolean => FODDER_HOSTILE.has(a.mode) && b.attention[a.id]?.state !== 'warning'
 
-type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : (typeof BREACH_PROFILES)['skilled'][K] extends WoundedShot ? WoundedShot : number }
+type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : number }
 
 /** R27: a profile after `deaths` deaths, its reaction and aim that much nearer the skilled profile's. */
 export function learned(profile: BreachProfile, deaths: number): Profile {
@@ -392,7 +392,7 @@ function hostileRounds(level: BreachLevel, b: BreachState, knows: Knows = ALL): 
  * The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then (when the
  * profile shoots first) feeding in reach.
  */
-function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL, keep?: ActorId, wounded: WoundedShot = 'asComes'): Actor | null {
+function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL, keep?: ActorId): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
   const rank = (a: Actor): number => (a.mode === 'leap' ? 0 : a.mode === 'crouch' ? 1 : a.mode === 'stalk' ? 2 : a.mode === 'alert' ? 3 : 4)
@@ -404,8 +404,6 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Kno
     const hostile = comes(b, actor)
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
-    // lane/pack (R162): one that holds spares a wounded one unless it leaps.
-    if (wounded === 'spare' && actor.damaged === true && actor.mode !== 'leap') continue
     if (!inSight(level, b, actor) || !knows(actor)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
@@ -414,16 +412,6 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Kno
   // Round nineteen, step 6: it stays on the one it aims at while that one is as pressing and no more than BOT.keepAimMetres farther.
   if (kept !== null && best !== null && kept.rank <= best.rank && kept.d <= best.d + BOT.keepAimMetres) return kept.actor
   return best?.actor ?? null
-}
-
-/** lane/pack (R162): under the second fight, a wounded pack hunter limping away or following, in reach and in view, to finish. */
-function limping(level: BreachLevel, b: BreachState, knows: Knows): Actor | null {
-  const range = AMMO.rangeCells * level.cellWorldMetres
-  const near = b.actors
-    .filter((a) => a.mode !== 'dead' && a.damaged === true && (a.turned?.phase === 'run' || a.turned?.phase === 'keep') && distance(a.at, b.player.at) <= range && knows(a))
-    .filter((a) => inSight(level, b, a))
-    .sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))
-  return near[0] ?? null
 }
 
 /**
@@ -661,10 +649,6 @@ function thinks(
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0 && (b.mapNight === undefined || (mind.way?.racks.includes(c) ?? false)))
   // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
   const stranded = b.rounds === 0 && lockers.length === 0
-  // R167 (2), lane/pack 2026-12-19: under the second fight, stranded, it runs for its next job or the way out: no stop to
-  // read the map, and a sprint whenever its sprint time is whole, held while it lasts (a sprint already begun goes on).
-  const runs = b.fight === 'wound' && stranded && b.phase === 'crossing'
-  const running = runs && (b.player.stance === 'sprint' ? b.player.sprintLeft > 0 : b.player.sprintLeft >= PLAYER.sprintSeconds)
   const ringed = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // home/rooms: in a zone its hands, its feet below and the pen it chose are roomsBot's; the walk there and what comes are its own.
   const zone = ringed?.why === 'relay' ? level.relays.find((r) => r.cell === ringed.cell)?.zone : undefined
@@ -790,20 +774,18 @@ function thinks(
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
   // A first-timer learns this by dying (R27). R167 (2): stranded under the second fight, every profile does (the opening
   // taught it a shut door), and a pair the door refuses twice gives it the time to run on.
-  if (reacting && (b.reloads >= p.retreatAfterDeaths || runs) && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
+  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, nb, station, true, p))
   }
 
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
-  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows, mind.aim, p.wounded) : null
+  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows, mind.aim) : null
   if (prey && (reacting || !comes(b, prey))) {
     next = { ...nextMind, aim: prey.id }
     return out(shoot(act, prey, skill, p))
   }
   // lane/pack (R162): one that finishes what it wounds puts a second round in it while it limps.
-  const finish = p.wounded === 'finish' && b.fight === 'wound' && b.rounds > 0 ? limping(level, b, knows) : null
-  if (finish) return out(shoot(act, finish, skill, p))
   // R27: a first-timer pulls the trigger on an empty rifle a moment before it runs for rounds.
   if (b.rounds === 0 && reacting && tick - emptySince < ticksOf(p.drySeconds)) {
     const coming = target(level, b, false, knows)
@@ -838,7 +820,7 @@ function thinks(
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
-  if (tick < pauseUntil && !threat && !runs) return out({ ...IDLE_INPUT, map: true })
+  if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
@@ -851,12 +833,7 @@ function thinks(
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
-  // lane/pack, 2026-12-19: under the second fight, a player who watches its followers keeps rounds in the rifle for them.
-  const followed = b.fight === 'wound' && b.actors.some((a) => a.mode !== 'dead' && a.turned !== undefined)
-  // Round four (R167): followed, it never stays empty while a rack holds rounds (found in round four's table: the finisher on
-  // compact 9, dry with a rack left, made for it only while it saw the follower coming and for its job when it did not, and
-  // turned between the two each tick until the cap; the rifle empty is what brings a follower in).
-  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? Math.max(1, p.keepsForFollowers) : 0)
+  const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
   const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
@@ -887,7 +864,7 @@ function thinks(
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, job?.box ?? goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
-  return out(walkTo(level, nb, strays(goal), (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))
+  return out(walkTo(level, nb, strays(goal), home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
 }
 
 /** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */

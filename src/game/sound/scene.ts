@@ -88,16 +88,6 @@ export interface HeardAnimal {
   /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. Sound eleven: any animal hurt (`damaged`), the big one too: gait.ts. */
   readonly limping?: true
   /**
-   * Sound eleven, the second fight (lane/pack: `Actor.turned.phase` 'keep'): it follows you at its distance, in view, and
-   * is heard now and then where it stands (follow.ts), never as coming.
-   */
-  readonly following?: true
-  /**
-   * Sound thirteen, a far wound (PACK_WOUND.flight): running from you, its pair turned by your round (`Actor.turned.phase`
-   * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
-   */
-  readonly fleeing?: true
-  /**
    * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one walking home, having given up its search or
    * its wait at the shelter's door: heard where it goes, its feet even (gait.ts), hunting no one, until it is home.
    */
@@ -528,10 +518,6 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     // Sound eleven: hurt and going, in any mode (the view draws a damaged walk and run as Astra's limp): gait.ts hears it.
     // R423: and one with a round of his in a foot.
     ...(a.damaged || (a.grazed !== undefined && a.grazed.where !== 'tail' && a.mode === 'prowl') ? { limping: true as const } : {}),
-    // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
-    ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
-    // Sound thirteen: and runs from you, the pair your round turned.
-    ...(a.turned?.phase === 'run' ? { fleeing: true as const } : {}),
   }
 }
 

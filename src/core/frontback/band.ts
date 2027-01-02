@@ -151,9 +151,6 @@ export interface Band {
   /** Round nineteen, step 3: the raptors awake within `carryM` of the walk the jobs ask, which the rounds follow. */
   readonly fights: number
   readonly racks: ReadonlyMap<number, number>
-  /** R164: the rounds and racks under the second fight (`BAND_05.woundRoundsPerFight`, lane/pack); today's fight reads the two above. */
-  readonly woundRounds: number
-  readonly woundRacks: ReadonlyMap<number, number>
   /** The big one's pen, or null. */
   readonly bigOne: number | null
   /** The pacing gap the packs along the way fitted at, seconds (05's added raptors, or the park's own: R149). */
@@ -577,14 +574,13 @@ export function bandOf(site: BandSite, seed: number): Band {
     return { racks, rounds }
   }
   const { racks, rounds } = placed(B.roundsPerFight, B.closeRoundsPerRaptor)
-  const second = placed(B.woundRoundsPerFight, 0)
 
   const posted = postedFrom(stations, (n) => seconds(start, n), site.culled, site.inRoom)
 
   return {
     jobs, k: chosen.k, tourM: chosen.tour, tour: chosen.cells, own, middle, served,
     packs: packs.map(({ node, size, kind, held, pen, ground, nearM }) => ({ node, size, kind, held, pen, ground, nearM })), larges,
-    rounds, fights, racks, woundRacks: second.racks, woundRounds: second.rounds, bigOne: bigOne?.id ?? null, gapS, men: ROSTER - site.culled, posted,
+    rounds, fights, racks, bigOne: bigOne?.id ?? null, gapS, men: ROSTER - site.culled, posted,
   }
 }
 

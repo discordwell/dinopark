@@ -66,7 +66,7 @@ export function minding(b: Pick<BreachState, 'actors' | 'attention' | 'headline'
     const att = b.attention[a.id]
     if (att?.state === 'hostile' || (att?.state === 'warning' && att.by === 'sight')) return true
     if (ATTACKING.includes(a.mode)) return true
-    return a.turned !== undefined && a.turned.phase !== 'quit' && a.turned.phase !== 'gone'
+    return false
   })
 }
 

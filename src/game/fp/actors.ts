@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, coatInk, coatTin, farAnimal, fal
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NIGHT_PRINT, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
@@ -60,8 +60,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   const rises = riseAndSettle()
   const hits = hitRead()
   const gaits = gait()
-  const doors = doorClips()
-  const travel = travelling()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -106,13 +104,9 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   }
   /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
   let only: string | undefined
-  /** Round sixteen: this frame's turned pack hunters (FirstPersonView.turned), and where the rules lay each entity (a mourned body). */
-  let turned: NonNullable<FirstPersonView['turned']> = {}
   /** R232: this frame's prowling pairs (FirstPersonView.prowls). */
   let prowls: NonNullable<FirstPersonView['prowls']> = {}
   let laid = new Map<string, Vec3>()
-  /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
-  const wounds = new Map<string, -1 | 1>()
   /** Each caller's turn onto you, latched on the first frame of its `turnCall` (art/night-reads' `callYaw`). */
   const calls = new Map<string, number>()
   let gazed: string[] = []
@@ -125,7 +119,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       // A staging tool may paint a staged night's animals (tools/actors/coat-stage.ts); play never sets it.
       coats = view.coats ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats ?? {}
-      turned = view.turned ?? {}
       prowls = view.prowls ?? {}
       laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
@@ -261,7 +254,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       // nose down, asleep, and never turned to you by the view: which way it faces is the way it sees.
       const doing = prowls[e.key]
       if (doing !== undefined && doing !== 'comes' && e.clip !== 'death') {
-        const shown = gaits.place(e, instance, now, true)
+        const shown = gaits.place(e, instance, now)
         rises.place(shown, instance, now, false, PROWL_LOOK.easesSeconds)
         // As any other: not through your eye, whatever it is about (two-2, 043 and 1626).
         giveGround(e, instance, eye)
@@ -279,8 +272,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         horror?.animal(e, instance)
         return
       }
-      const turn = turned[e.key]
-      secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // Round twenty (art/night-reads, "Turn from the last bearing"): the view stands a caller facing you from its growl's
       // first frame; it carries the turn from its last drawn heading (`callYaw`, latched), so its rig leads with the head and
       // brings the feet round under it in place of a snap.
@@ -293,24 +284,19 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         instance.root.userData.callYaw = turned
       } else if (calls.delete(e.key)) delete instance.root.userData.callYaw
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
-      // Art/night-turns: the hurt one of a pair never paces; it limps with its head on you (`travelYaw`).
-      e = gaits.place(e, instance, now, turn?.phase === 'keep' && !turn.hurt && across(e, you))
+      e = gaits.place(e, instance, now)
       lurch(e, instance, you)
       e = holding(e, instance, now)
-      e = doors.place(e, instance, you, turn, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
       /** Round sixteen, step 4: drawn turned to the man of a scene (giveWay), its eyes off you. */
       let turnedToHim = false
       const facing = facesYou(e, you)
-      // One going home does not turn back to you as it stands (NOTICE); its look back is `lookBack`.
-      turns.place(turn?.phase === 'gone' ? { ...e, clip: null } : e, instance, you, now)
+      turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
-      // Art/night-turns: one going home holds the heading its give-up handed it, with no turn of the riser's on top.
-      rises.place(e, instance, now, turn?.phase === 'gone')
-      if (!travel.place(e, instance, you, turn, now)) headOn(e, instance, you, looking.has(e.key))
-      mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
+      rises.place(e, instance, now)
+      headOn(e, instance, you, looking.has(e.key))
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -338,34 +324,15 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
-      turnedPose(e, instance, you, turn)
       // Round nineteen, step 2 (art/night-turns: "Force reads = true for the active pair including the turn beats"): a turned pair
       // hunter is always in its night body. Round eighteen's pale stagger was its absence: `struck`, `knockdown` and the hurt
       // gaits are not among NIGHT_BODY.clips, so the fog greyed the wounded one's own colours pale beside its darkened mate.
-      shapes.place(e, instance, eye, (turn !== undefined && PAIR.has(e.asset)) || reads(e, looking.has(e.key)), coat, farther)
+      shapes.place(e, instance, eye, reads(e, looking.has(e.key)), coat, farther)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else if (!horror?.struck(e, instance)) hits.flash(e, instance, now)
       horror?.animal(e, instance)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
-      // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
-      // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
-      // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
-      // Round eighteen (TURNED_READ.lookBack, .pace): a running pair looking back at you, and a follower walking at you or from
-      // you with its head on you, carry them as well: the watcher's eyes show only where the head is on you.
-      // Round nineteen (TURNED_READ.leave): one that has given you up, standing or turning to go, carries them too, so they go
-      // out as its head comes round from you; once it has turned it has none.
-      // A null gaze puts both out (art/night-turns: "Use watcherGaze after pose ... during the run, follow and both door clips").
-      const watches = turn?.phase === 'keep' || turn?.phase === 'run' || turn?.phase === 'quit' || turn?.phase === 'gone'
-      if (watches && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
-        const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
-        if (gaze) {
-          // Art/night-turns: unchanged, its `woundSide` with it (the hurt one's pair is one dim point).
-          pairs.push(gaze)
-          gazed.push(e.key)
-        }
-        return
-      }
       const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (!tone) return
       pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
@@ -384,14 +351,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
-/** The clips in which a turned pair hunter carries the watcher's eyes (when its head is on you). */
-const WATCHER_CLIPS: ReadonlySet<string> = new Set(['watch', 'pace', 'walk', 'limp', 'limpRun', 'run', 'giveUp', 'lookBack'])
-/** TURNED_READ.pace: you stand across its way, neither ahead of it nor behind it. */
-const across = (e: EntityView, you: { x: number; z: number }): boolean => {
-  const off = Math.abs(turnTo(e.at, e.facing, you))
-  const most = (TURNED_READ.pace.acrossDegrees * Math.PI) / 180
-  return off >= most && off <= Math.PI - most
-}
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
   let h = 2166136261
@@ -593,214 +552,6 @@ export function headOn(e: EntityView, instance: AssetInstance, you: { x: number;
 const q = new Quaternion()
 const euler = new Euler()
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t))
-
-/** Art/second-fight's two rigs: the pair hunters the second fight turns. */
-const PAIR: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus'])
-
-/**
- * Round sixteen (art/second-fight's handoff, docs/art/looks/brochure.md "The second fight"): what the rig reads from its root
- * before it is posed. A wounded one carries its `woundSide` (toward you in the frame before the round turned it; a tie -1)
- * through its struck, its limps, pace, watch and rise; a follower's `packSide` is toward you and a mourner's toward its dead
- * mate (`mate`), the rig's local +X being (cos yaw, -sin yaw); a follower holds its focus (`packFocus`). All cleared otherwise.
- */
-function secondFight(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined, you: { x: number; z: number }, before: Struck | undefined, mate: Vec3 | undefined, wounds: Map<string, -1 | 1>): void {
-  const data = instance.root.userData
-  if (!PAIR.has(e.asset) || turn === undefined) {
-    delete data.woundSide
-    delete data.packSide
-    delete data.packFocus
-    if (turn === undefined) wounds.delete(e.key)
-    return
-  }
-  const sideOf = (yaw: number, at: { x: number; z: number }, to: { x: number; z: number }): -1 | 1 => ((to.x - at.x) * Math.cos(yaw) - (to.z - at.z) * Math.sin(yaw) > 1e-6 ? 1 : -1)
-  if (turn.hurt) {
-    let side = wounds.get(e.key)
-    if (side === undefined) wounds.set(e.key, (side = before ? sideOf(before.yaw, before, you) : -1))
-    data.woundSide = side
-  } else delete data.woundSide
-  const to = mate ?? (turn.phase === 'keep' || turn.phase === 'run' ? you : undefined)
-  if (to === undefined) delete data.packSide
-  else data.packSide = sideOf(Math.atan2(you.x - e.at.x, you.z - e.at.z), e.at, to)
-  if (turn.phase === 'keep') data.packFocus = true
-  else delete data.packFocus
-}
-
-/**
- * Round sixteen (art/second-fight; R162): a follower rising plays Astra's `rise` (its long step frees it from the rail behind,
- * `riseAdvance` toward you, kept through the warning), then `warn`; the mate of one your round killed plays her `mourn` (down
- * to the body twice, then the call) and goes from it into `warn`. Coming in, the drawn step goes back over
- * TURNED_READ.rise.inSeconds to where the rules stand it. Called once it is placed.
- */
-export function turnedPose(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined): void {
-  if (turn === undefined || !PAIR.has(e.asset) || (turn.phase !== 'rise' && turn.phase !== 'in')) return
-  const { root } = instance
-  const toYou = Math.atan2(you.x - root.position.x, you.z - root.position.z)
-  const gesture = turn.mourns === undefined ? 'rise' : 'mourn'
-  if (!instance.clips.includes(gesture)) return
-  const length = instance.clipLength(gesture)
-  const advance = (seconds: number): void => {
-    if (gesture !== 'rise') return
-    const metres = riseAdvance(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', Math.min(seconds, length)) * e.scale
-    root.position.x += Math.sin(toYou) * metres
-    root.position.z += Math.cos(toYou) * metres
-  }
-  if (turn.phase === 'in') {
-    const k = 1 - smooth(clamp01(turn.seconds / TURNED_READ.rise.inSeconds))
-    if (k > 0) {
-      const x = root.position.x
-      const z = root.position.z
-      advance(length)
-      root.position.x = x + (root.position.x - x) * k
-      root.position.z = z + (root.position.z - z) * k
-    }
-    return
-  }
-  root.rotation.set(0, toYou, 0, 'YXZ')
-  if (turn.seconds < length) instance.setPose(gesture, turn.seconds)
-  else if (instance.clips.includes('warn')) instance.setPose('warn', turn.seconds - length)
-  advance(turn.seconds)
-}
-
-/**
- * Round eighteen, step 4 (art/night-bodies' `watch` with `watchYaw`; the brief's "which of a pair is hurt", 0 of 12 staged
- * wounds): the whole one of a following pair, standing in its watch, looks over its shoulder at its hurt mate for
- * TURNED_READ.mate.forSeconds of every `everySeconds` (from its key's own place in that), eased in and out over `easeSeconds`,
- * its eyes off you meanwhile (watcherGaze); the rest of the time its head is on you (headOn). Posed again over headOn's turn.
- */
-function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined, mate: Vec3 | undefined, now: number): void {
-  const data = instance.root.userData
-  const M = TURNED_READ.mate
-  const p = (now + seedOf(e.key)) % M.everySeconds
-  const share = smooth(clamp01(Math.min(p, M.forSeconds - p) / M.easeSeconds))
-  if (turn?.phase !== 'keep' || turn.hurt || mate === undefined || e.clip !== 'watch' || share <= 0) {
-    delete data.watchYaw
-    return
-  }
-  const r = instance.root.rotation.y
-  const dx = mate.x - instance.root.position.x
-  const dz = mate.z - instance.root.position.z
-  const toMate = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
-  data.watchYaw = toMate * share
-  instance.setPose('watch', e.clipTime)
-}
-
-/**
- * Round nineteen, steps 1 and 3 (R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
- * art/night-turns' `giveUp` and `lookBack`, docs/art/looks/brochure.md "Night turns"): one of a pair that has given you up
- * stands (`quit`) where the door left it, in its watch, its head on you. Going (`gone`), it plays Astra's `giveUp` on the
- * screen's clock from where it stood and facing you as it stood (lane/pack stands it still for WOUND.goneTurnSeconds): its
- * hips lead the half turn, its eyes hold through her frame 15 and peel away by 18, its turn the way `packSide` says (its
- * key's own). Then it walks or limps home on the rules' heading, and once it has gone TURNED_READ.leave.lookBackMetres it
- * looks back at you once over the shoulder nearer you (`lookBack`, its gait's clock kept in `walkTime`), its eyes on you for
- * that moment. Returns the entity as drawn (its clip the gesture's while one plays).
- */
-function doorClips(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): EntityView } {
-  interface Going { mark: { x: number; z: number }; yaw: number; side: -1 | 1; start?: number; from?: { x: number; z: number }; walked: number; glance?: number; toward?: -1 | 1 }
-  const going = new Map<string, Going>()
-  return {
-    place(e, instance, you, turn, now) {
-      const data = instance.root.userData
-      const door = turn?.phase === 'quit' || turn?.phase === 'gone'
-      if (!door || !PAIR.has(e.asset) || !instance.clips.includes('giveUp')) {
-        if (going.delete(e.key)) delete data.walkTime
-        return e
-      }
-      const { root } = instance
-      let g = going.get(e.key)
-      if (g === undefined)
-        going.set(e.key, (g = { mark: { x: root.position.x, z: root.position.z }, yaw: Math.atan2(you.x - root.position.x, you.z - root.position.z), side: (seedOf(e.key) * 1000) % 2 < 1 ? -1 : 1, walked: 0 }))
-      if (turn!.phase === 'quit') {
-        // Standing, as it stood: its mark and its face to you kept for the turn.
-        g.mark = { x: root.position.x, z: root.position.z }
-        g.yaw = Math.atan2(you.x - root.position.x, you.z - root.position.z)
-        return e
-      }
-      g.start ??= now - turn!.seconds
-      const t = now - g.start
-      const length = instance.clipLength('giveUp')
-      if (t < length) {
-        root.position.x = g.mark.x
-        root.position.z = g.mark.z
-        root.rotation.y = g.yaw
-        data.packSide = g.side
-        data.packFocus = true
-        delete data.travelYaw
-        delete data.watchYaw
-        instance.setPose('giveUp', t)
-        return { ...e, clip: 'giveUp', clipTime: t }
-      }
-      delete data.packFocus
-      if (g.from !== undefined) g.walked += Math.hypot(root.position.x - g.from.x, root.position.z - g.from.z)
-      g.from = { x: root.position.x, z: root.position.z }
-      const after = (TURNED_READ.leave.lookBackMetres[e.asset === 'animal.velociraptor' ? 0 : 1] ?? 0) * e.scale
-      if (g.glance === undefined && g.walked >= after && (e.clip === 'walk' || e.clip === 'limp')) {
-        g.glance = now
-        // Toward you in its own frame (+X is (cos yaw, -sin yaw)); a tie takes the other side to its turn.
-        const x = (you.x - root.position.x) * Math.cos(root.rotation.y) - (you.z - root.position.z) * Math.sin(root.rotation.y)
-        g.toward = Math.abs(x) < 1e-6 ? (-g.side as -1 | 1) : x > 0 ? 1 : -1
-      }
-      const glance = g.glance === undefined ? Infinity : now - g.glance
-      if (glance < instance.clipLength('lookBack') && (e.clip === 'walk' || e.clip === 'limp')) {
-        data.packSide = g.toward
-        data.walkTime = Math.max(0, e.clipTime)
-        instance.setPose('lookBack', glance)
-        return { ...e, clip: 'lookBack', clipTime: glance }
-      }
-      delete data.walkTime
-      return e
-    },
-  }
-}
-
-/**
- * Round nineteen, step 3 (art/night-turns: "Replace skull-only tracking with `travelYaw`"; round eighteen's 120 degree skull
- * turn would have looked a broken neck close up): a turned pair hunter on the move whose head is on you (a follower walking
- * or limping, either of a running pair looking back, as `headOn` chose) carries its bearing to you in its own frame as
- * `travelYaw` (positive toward its local +X; the rig spreads it over shoulders, neck and skull and holds it to 150 degrees),
- * eased toward it at TURNED_READ.travel.degreesPerSecond and kept on one shoulder across the seam behind it, and is posed
- * again at its gait's time. Returns whether it did, so `headOn` keeps to the rest.
- */
-function travelling(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): boolean } {
-  const held = new Map<string, { yaw: number; at: number }>()
-  return {
-    place(e, instance, you, turn, now) {
-      const data = instance.root.userData
-      const gait = e.clip === 'walk' || e.clip === 'run' || e.clip === 'limp' || e.clip === 'limpRun'
-      const on = turn !== undefined && PAIR.has(e.asset) && gait && (turn.phase === 'run' || turn.phase === 'keep')
-      if (!on) {
-        held.delete(e.key)
-        delete data.travelYaw
-        return false
-      }
-      const r = instance.root.rotation.y
-      const dx = you.x - instance.root.position.x
-      const dz = you.z - instance.root.position.z
-      let want = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
-      const was = held.get(e.key)
-      // Behind it, keep the shoulder it already looks over.
-      if (was !== undefined && Math.abs(want) > (5 * Math.PI) / 6 && Math.sign(want) !== Math.sign(was.yaw)) want = Math.sign(was.yaw) * Math.abs(want)
-      const most = ((TURNED_READ.travel.degreesPerSecond * Math.PI) / 180) * (was === undefined ? 0 : Math.max(0, now - was.at))
-      const yaw = was === undefined ? want : was.yaw + Math.max(-most, Math.min(most, want - was.yaw))
-      held.set(e.key, { yaw, at: now })
-      data.travelYaw = yaw
-      if (e.clip !== null) instance.setPose(e.clip, e.clipTime)
-      return true
-    },
-  }
-}
-
-/** Round eighteen: a following hunter's hurt mate, where the rules have it: the nearest other turned one that is hurt, within TURNED_READ.mate.withinMetres. */
-function hurtMateOf(e: EntityView, turned: NonNullable<FirstPersonView['turned']>, laid: ReadonlyMap<string, Vec3>): Vec3 | undefined {
-  let best: Vec3 | undefined
-  let near: number = TURNED_READ.mate.withinMetres
-  for (const [key, t] of Object.entries(turned)) {
-    const at = laid.get(key)
-    if (key === e.key || !t.hurt || at === undefined) continue
-    const d = Math.hypot(at.x - e.at.x, at.z - e.at.z)
-    if (d <= near) [best, near] = [at, d]
-  }
-  return best
-}
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
@@ -1239,11 +990,10 @@ function lookBack(e: EntityView, instance: AssetInstance, eye: Vec3, into: numbe
  * it covers, at its kind's pace (PACKS.speedWorld) a cycle as drawn, and once it has not moved for GAIT.stillSeconds stands
  * in its idle (so it comes round to you, NOTICE, and looks about, LIFE). Returns the entity as drawn.
  */
-export function gait(): { place(e: EntityView, instance: AssetInstance, now: number, follows?: boolean): EntityView } {
+export function gait(): { place(e: EntityView, instance: AssetInstance, now: number): EntityView } {
   const walked = new Map<string, { x: number; z: number; clip: number; still: number | null; at: number }>()
   return {
-    place(e, instance, now, follows = false) {
-      if (follows && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun') && instance.clips.includes('pace')) return pacing(e, instance, now)
+    place(e, instance, now) {
       if (e.clip === 'limp' || e.clip === 'limpRun') return limping(e, instance, now)
       const pace = GAIT.assets.includes(e.asset) ? PACKS[e.asset.slice('animal.'.length) as keyof typeof PACKS].speedWorld : 0
       if (e.clip !== 'walk' || pace === 0) {
@@ -1272,25 +1022,6 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
    * limping run's goes over to `limpRun` at the same share of the stride, so the weak leg keeps its side. Once it has stood
    * GAIT.stillSeconds it stands in its idle.
    */
-  /**
-   * Round sixteen (art/second-fight's `pace`): a follower of the second fight walking with you plays Astra's pace by the ground
-   * it covers (a second of her clip a metre, at scale 1), its stride's place kept from frame to frame, and once it has stood
-   * GAIT.stillSeconds it stands in its idle (and so watches you, `holding`).
-   */
-  function pacing(e: EntityView, instance: AssetInstance, now: number): EntityView {
-    const was = walked.get(e.key)
-    const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
-    const still = moved > 1e-4 || !was ? null : (was.still ?? now)
-    const clip = ((was?.clip ?? 0) + moved / e.scale) % instance.clipLength('pace')
-    walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still, at: now })
-    if (still !== null && now - still >= GAIT.stillSeconds) {
-      instance.setPose('idle', now)
-      return { ...e, clip: 'idle', clipTime: now }
-    }
-    instance.setPose('pace', clip)
-    return { ...e, clip: 'pace', clipTime: clip }
-  }
-
   function limping(e: EntityView, instance: AssetInstance, now: number): EntityView {
     const was = walked.get(e.key)
     const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0

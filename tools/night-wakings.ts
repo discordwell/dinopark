@@ -1,4 +1,4 @@
-// Usage: node tools/night-wakings.ts [--places compact,sprawling,exposed] [--who firstTimer,skilled] [--seeds 1-10] [--fight wound]
+// Usage: node tools/night-wakings.ts [--places compact,sprawling,exposed] [--who firstTimer,skilled] [--seeds 1-10]
 // The coordinator's 04:47Z (stranger B, lane/proofpb nights-b n2-005 to n2-012, n2-042, n3-104: "waking into a pack already
 // killing my guards"): every waking after a lost night on the scripted players' nights, and whether a hunter (a pack's,
 // a large hunter or the big one, alive) stood within `NEAR_METRES` of the player in the first `FIRST_SECONDS` after the
@@ -11,7 +11,6 @@ import { TICK_HZ } from '../src/core/data/scale.ts'
 import { SPECIES } from '../src/core/data/species.ts'
 import { distance } from '../src/core/geom/vec2.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
-import { withFight } from '../src/core/breach/animals/pack.ts'
 import { doorNight } from './night-lead.ts'
 import { playNight } from './night-measure.ts'
 
@@ -52,11 +51,11 @@ function inFrame(b: BreachState, at: { x: number; z: number }): boolean {
   return off <= ((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180
 }
 
-export function nightWakings(place: ReferenceParkName, who: BreachProfile, seed: number, wound = false): Waking[] {
+export function nightWakings(place: ReferenceParkName, who: BreachProfile, seed: number): Waking[] {
   const out: Waking[] = []
   const wake = Math.round((WAKE.holdSeconds + WAKE.darkSeconds + WAKE.redSeconds) * TICK_HZ)
   let watching: { from: number; nearest: number | null; inView: boolean; minding: boolean } | null = null
-  playNight(wound ? withFight(doorNight(place, seed), 'wound') : doorNight(place, seed), who, (k) => {
+  playNight(doorNight(place, seed), who, (k) => {
     if (k.after.act !== 'breach') return
     const b = k.after.breach
     const tick = b.tick as number
@@ -88,7 +87,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
   const all: Waking[] = []
   for (const who of whos) for (const place of places) for (let seed = s0; seed <= (s1 ?? s0); seed++) {
-    for (const w of nightWakings(place, who, seed, flag('--fight', 'today') === 'wound')) {
+    for (const w of nightWakings(place, who, seed)) {
       all.push(w)
       console.log(JSON.stringify(w))
     }

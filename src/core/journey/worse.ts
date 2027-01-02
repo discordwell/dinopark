@@ -32,7 +32,7 @@ export function worsened(level: BreachLevel, park: PublicPark, late: number): Br
   const roams = animals.filter((a, i) => a !== level.animals[i] && ['large', 'gentle'].includes(SPECIES[a.species].breach.role.kind)).map((a) => ({
     pen: a.pen, cells: level.grid.flatMap((k, c) => (k !== 'blocked' && gapBetween([c as SiteCell], a.cells) <= LARGE.territoryCells ? [c as SiteCell] : [])),
   }))
-  const stations = level.stations.map((s, i) => (luck(level, s.cell as number, 2 + i) < WORSE.dry[late]! ? { ...s, rounds: 0, ...(s.woundRounds === undefined ? {} : { woundRounds: 0 }) } : s))
+  const stations = level.stations.map((s, i) => (luck(level, s.cell as number, 2 + i) < WORSE.dry[late]! ? { ...s, rounds: 0 } : s))
   return { ...level, animals, territories: [...level.territories, ...roams], stations }
 }
 
