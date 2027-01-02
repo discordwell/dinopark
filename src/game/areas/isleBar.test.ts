@@ -1,3 +1,4 @@
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { describe, expect, it } from 'vitest'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { playIsle } from '../../core/areas/play.ts'
@@ -68,8 +69,6 @@ describe('what stands in the island’s inbox', () => {
   it('has the letter that counts guests, and nobody’s offer while there is none', () => {
     const ask = letterNow(isle), letters = isleLetters(isle, [['stone', null], ['asks', null], ['host', null]], [], null, null, none)
     expect(letters.filter((l) => l.key.startsWith('ask:')).map((l) => l.from)).toEqual(ask ? [LETTER_FROM[ask.id]] : [])
-    // A letter is a key: there is more of it, or it leads somewhere (the Tourist Board's did neither, 2027-01-02).
-    for (const l of letters) expect(l.goes === true || l.whole !== undefined || !!l.answers?.length || l.opens !== undefined || !!l.text?.length, l.says).toBe(true)
     expect(letters.filter((l) => ['stone', 'asks', 'host'].includes(l.key))).toEqual([])
   })
 
@@ -77,4 +76,11 @@ describe('what stands in the island’s inbox', () => {
     const [host] = isleLetters(isle, [['host', { kind: 'host', species: null, from: 'Hotel manager', says: 'Shall I?', yes: 'Yes', no: 'No', later: 'Later' }]], [], null, null, none).filter((l) => l.key === 'host')
     expect(host!.answers!.map((a) => a.what)).toEqual(['yes', 'later', 'no'])
   })
+})
+
+// A letter of the inbox is a key: there is more of it, or it leads somewhere. The Tourist Board's, for so many guests by a day, did neither when it was pressed again (tools/areas/asRead.ts on islands 2, 4 and 6, 2027-01-02).
+it('has no letter that does nothing when it is pressed', () => {
+  const counted = firstWith(2, (n) => { const i = playIsle(n, landingZoo(n), 'sensible', 9).isle; return letterNow(i) ? i : null }, 24, 'a goal that counts guests'), letters = isleLetters(counted, [], [], null, null, () => null)
+  expect(letters.some((l) => l.key.startsWith('ask:'))).toBe(true)
+  for (const l of letters) expect(l.goes === true || l.whole !== undefined || !!l.answers?.length || l.opens !== undefined || !!l.text?.length, l.says).toBe(true)
 })
