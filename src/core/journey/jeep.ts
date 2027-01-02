@@ -79,7 +79,7 @@ export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | nu
 
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
-  | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number }
+  | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number; /** What else of it he looks at who looks at it: its corners and its open door. */ readonly seen?: readonly Vec2[] }
   | { readonly does: 'key' | 'out' | /** R430: the open door beside him, in one that does not go. */ 'shut'; readonly id: number; readonly at: Vec2; readonly high: number }
 
 export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'jeeps' | 'part'>): readonly JeepUse[] {
@@ -99,13 +99,13 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const spec = road.jeeps[id]!, want = wantOf(road, n, id), out: JeepUse[] = []
     // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.
     const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
-    const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 })
+    const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 }), seen = [SHUT_CAR.door.hand, ...[-J.half.long, J.half.long].flatMap((ahead) => [-J.half.wide, J.half.wide].map((right) => ({ ahead, right })))].map((p) => onJeep(n, p))
     if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= (spec.wants.under === undefined ? J.reach : J.bonnet.reach)) out.push({ does: 'part', id, at: spec.wants.at, high: spec.wants.under?.high ?? 0.2 })
     // One that has stopped for good is cover still, its door open as he left it (far-7, 2026-12-26, 1747: "hide IN the jeep, ducked under the wheel ... Bitter: the one clever idea I had, refused").
-    if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'in', id, at: side, high: 1.05 }); return out }
+    if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'in', id, at: side, high: 1.05, seen }); return out }
     // A battery goes in under its nose, a wheel on at its side; a key he has with him as he gets in.
     if (want !== null && b.part === want && want !== 'key' && distance(player.at, nose) <= J.reach + 0.9) out.push({ does: 'fits', id, at: nose, high: 1 })
-    else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05 })
+    else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05, seen })
     return out
   })
 }

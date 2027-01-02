@@ -203,6 +203,9 @@ export function clearBelow(room: RoomLevel, p: Vec2, barred?: Barred): boolean {
     // Nor does it reach over the middle line of what lies beyond a corner so close: he who walks down that straight at the door comes to it.
     const [mouth, on] = tunnelLegs(h)[0]!, deep = Math.min(ROOM_ART.door.deep + r, distance(mouth, on) - 0.02)
     if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || barred?.has(h.id) === true)) return false
+    // Nor through the rungs at its other end (2027-01-02: so it was from 2026-12-29 on; he stood in the blind end behind them, in the dark, and E was for the other side).
+    const back = sub(h.at, p), to = tunnelWay(h)
+    if (back.x * to.x + back.z * to.z > ROOM.rungsMetres - r && toSegment(p, h.at, stairAt(h)) < ROOM.tunnelWidthMetres / 2) return false
     return tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half)
   })
 }

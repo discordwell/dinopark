@@ -9,6 +9,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { Isle } from '../areas/state.ts'
+import { clearBelow, inTheRoom, zoneBelow } from '../breach/roomPlace.ts'
 import { distance } from '../geom/vec2.ts'
 import { layLeg } from '../journey/legs.ts'
 import { openIsle } from './isleKeep.ts'
@@ -24,7 +25,9 @@ describe('a night left under writing 6', () => {
     const isle = isleOf(name), was = read(text)
     expect(was.night).toBe(6)
     const back: BreachAct = openNight(text, layLeg(isle, journeyIn(text, isle)!))!, { player, rounds, racksTaken, dead } = back.breach
-    expect(distance(player.at, was.breach.player.at)).toBeLessThan(6)
+    // Where he stood; but one left below in a hall that lies elsewhere today, on its floor: since 2027-01-02 a hall by a yard has its door in the yard's own wall, and lies some metres on with it.
+    const hall = zoneBelow(back.level, player)
+    expect(distance(player.at, was.breach.player.at) < 6 || (hall !== undefined && was.breach.player.underground === player.underground && inTheRoom(hall, player.at) && clearBelow(hall, player.at)), `he goes on at ${player.at.x}, ${player.at.z}`).toBe(true)
     expect({ rounds, racksTaken, dead }).toEqual({ rounds: was.breach.rounds, racksTaken: was.breach.racksTaken, dead: was.breach.dead })
     const kept = encodeNight(back, 0), again: BreachAct = openNight(kept, layLeg(isle, journeyIn(kept, isle)!))!
     expect(again.ground).toBe(back.ground)

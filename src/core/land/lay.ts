@@ -280,7 +280,7 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       })
     }
   }
-  for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0, { top: foot(t.at) + assetSpec(t.asset).size[1] })))
+  for (const t of land.things) { const y = foot(t.at); thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0, { top: y + (p.to ?? assetSpec(t.asset).size[1]) }))) }
   for (const r of land.runs) {
     const mid = scale(add(r.a, r.b), 0.5)
     // R386: where a road's land ends.

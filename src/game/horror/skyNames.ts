@@ -9,34 +9,28 @@ import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
+import { footOver, LETTERS, nameSays } from '../../core/journey/skyLetters.ts'
 import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
 const DRAWN = NIGHT_PRINT.far * 0.9
-/** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
-// R381 (playtest day-3, 252: a minute on a bald hill by the turning, the map's arrow on the cliffs' entrance, and its letters dim and far off at last): from 400 m, where they were seen from 230.
-const N = { foot: 8.5, high: 2.3, wide: 17, from: 400, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
-/**
- * And from afar no lower on the sky than this, radians over the eye's level: the banks by the road, a few metres off, hid them from its fork on (at 300 m they stood a degree and a half up). From under
- * 180 m they stand where they stand. Nor is a dot of them ever smaller to the eye than a dot of the
- * picture, and from there on they turn their face to it.
- *
- * 438, 405 (playtest far-9: the letters of far signs "flicker and garble"): until 2026-12-27 they shrank on till 95 m, where a dot of theirs was half a dot of the picture high, and stood aslant besides: whole strokes fell between
- * two lines of it, others with each step. One board, and one coarse picture.
- */
-const UP = 0.047
+/** As the rules have them (core/journey/skyLetters.ts); the most a name is wide, metres, and its letters' dots. */
+const N = { ...LETTERS, wide: 17, rows: 7, cols: 5, gap: 1.7 } as const
 /**
  * What carries them (outside look at 336, row 8: "bare orange letters in the sky on hair-thin posts, no board, no lamp; they read as a caption on the screen"): a dark board in an iron frame, so many dots wider and higher
  * than its letters, on two legs with a cross between, two hooded lamps on its upper edge whose light runs down it. Each lies so many metres behind the letters on the way of the look, from whichever side one comes.
  */
 const BOARD = { beside: 2.2, over: 1.5, frame: 0.42, lamps: 0.3, /** The numbers `lit` tells the parts by. */ of: { iron: 0, leg: -1, face: -2, frame: -3, lamp: -4 }, behind: { iron: 0.09, face: 0.05, frame: 0.025 } } as const
-/** From afar no lower on the sky than the ground before them, by so many radians: a bank by the road took the lower half of a name away. Looked for at so many metres from him, and never higher than so. */
-const CLEARS = { by: 0.014, at: [4, 7, 11, 16, 23, 32, 44, 60, 80], most: 0.17, from: N.whole, whole: 105 } as const
-/** So far down go the legs they stand on from afar, metres under their foot: as high as they stand, and as they are lifted for the banks (UP). */
+/** So far down go the legs they stand on from afar, metres under their foot: as high as they stand, and as they are lifted for the banks. */
 const FAR_LEGS = 15
-/** The angle a dot of the picture takes in its middle, radians. */
+/**
+ * The angle a dot of the picture takes in its middle, radians: no dot of the letters is ever smaller to the eye than that, and from there on they turn their face to it.
+ *
+ * 438, 405 (playtest far-9: the letters of far signs "flicker and garble"): until 2026-12-27 they shrank on till 95 m, where a dot of theirs was half a dot of the picture high, and stood aslant besides: whole strokes fell between
+ * two lines of it, others with each step. One board, and one coarse picture.
+ */
 const PIXEL = (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360)) / NIGHT_PRINT.rows
 /**
  * How many times as large as they are the letters stand, `away` metres off, a dot of them `dot` metres: as large as they are till that is one of the picture's own, and so large to the eye from there on. And how far they have turned
@@ -47,17 +41,16 @@ export function fromAfar(away: number, dot: number, facing: number, to: number):
   const want = (away * PIXEL) / dot, share = Math.max(0, Math.min(1, (want - 0.7) / 0.5)), off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing)), side = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off
   return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share), behind: Math.abs(off) > Math.PI / 2 }
 }
-/** Whether the eye, `to` the way to it, sees the second face of one that looks `facing`. */
-const isBehind = (facing: number, to: number): boolean => Math.cos(to - facing) < 0
 /** What a name takes of the sky, radians: the way to its middle and half its width, its foot and its head over the eye's level; `after`: it gives way first (a hut's number), and then how far off it is. */
-export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean; /** What it says, where he can read it. */ readonly says?: string }
+export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean; /** Its tubes are dead: it gives way to all that is lit. */ readonly dark?: boolean; /** What it says, where he can read it. */ readonly says?: string }
 /**
  * 470, 477 (playtests far-9 and far-10, 2026-12-27: TOWN GATE over CALDERA "one muddle from the seat"; "the letters stand one behind the other: HATC STABLES"): one name to a piece of the sky. Which of them stand there: the nearest,
  * and of the others each that is clear of those.
  * 559 (playtest far-11, 2026-12-27, from the jeep's seat at a fork: "sometimes the same word twice at two places: looks like a fault"): and one word once. The arm's own sign says STABLES, and the stables' gate behind it waits till he is past.
+ * And what is lit is never put out by what is dead (2027-01-02: the name over the gate he walked to went out behind the park's own dead one on its ribs, and he took it for the current failing).
  */
 export function clearOnSky(all: readonly OnSky[]): readonly boolean[] {
-  const shown = all.map(() => false), kept: OnSky[] = [], order = all.map((_, i) => i).sort((a, b) => Number(all[a]!.after ?? false) - Number(all[b]!.after ?? false) || all[a]!.away - all[b]!.away || a - b)
+  const shown = all.map(() => false), kept: OnSky[] = [], order = all.map((_, i) => i).sort((a, b) => Number(all[a]!.dark ?? false) - Number(all[b]!.dark ?? false) || Number(all[a]!.after ?? false) - Number(all[b]!.after ?? false) || all[a]!.away - all[b]!.away || a - b)
   for (const i of order) {
     const x = all[i]!, over = kept.some((k) => (x.says !== undefined && x.says === k.says) || Math.abs(Math.atan2(Math.sin(x.to - k.to), Math.cos(x.to - k.to))) < x.half + k.half + SKY.beside && x.low < k.high + SKY.over && k.low < x.high + SKY.over)
     if (!over) { shown[i] = true; kept.push(x) }
@@ -165,15 +158,11 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>, height: (x:
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, front, rear, at, facing, far, back, hid, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, front, rear, at, facing, far, back, hid, says: { text, at, facing, ...(behind === undefined ? {} : { behind }) }, dark: dark === true, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
-  /** How high over the eye's level its foot is seen, metres at its own distance: as it stands, and from afar over the ground before it. */
-  const footOver = (eye: T.Vector3, { at, foot, size, turn }: (typeof each)[number]): number => {
-    const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, stands = at.y + foot - eye.y
-    if (size !== 1 || turn) return stands
-    const s = Math.min(1, Math.max(0, (away - CLEARS.from) / (CLEARS.whole - CLEARS.from))), bank = s === 0 ? 0 : Math.max(0, ...CLEARS.at.filter((d) => d < away - 15).map((d) => (height(eye.x + (dx * d) / away, eye.z + (dz * d) / away) - eye.y) / d + CLEARS.by))
-    return Math.max(stands, Math.min(away, N.from) * UP, away * Math.min(CLEARS.most, bank) * s * s * (3 - 2 * s))
-  }
+  /** How high over the eye's level its foot is seen, metres at its own distance: a gate's as the rules have it, all else as it stands. */
+  const footAt = (eye: T.Vector3, { at, foot, size, turn }: (typeof each)[number]): number => (size !== 1 || turn ? at.y + foot - eye.y : footOver(eye, at, height))
+  const faceOf = (eye: T.Vector3, { front, rear, says }: (typeof each)[number]) => (rear !== front && nameSays(says, eye) === rear.says ? rear : front)
   return {
     object,
     frame(eye, seconds, under) {
@@ -182,9 +171,9 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>, height: (x:
       clock.value = seconds
       const seen = each.filter(({ at, from }) => Math.hypot(at.x - eye.x, at.z - eye.z) < from)
       const clear = clearOnSky(seen.map((n): OnSky => {
-        const { front, rear, at, facing, size, turn, hut } = n
-        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = footOver(eye, n), to = Math.atan2(-dx, -dz), { says, dot, width } = isBehind(facing, to) ? rear : front, as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
-        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut, ...(turn && as.behind ? {} : { says }) }
+        const { at, facing, size, turn, hut, dark } = n
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = footAt(eye, n), to = Math.atan2(-dx, -dz), { says, dot, width } = faceOf(eye, n), as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
+        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut, dark, ...(turn && as.behind ? {} : { says }) }
       }))
       for (const n of each) {
         const i = seen.indexOf(n), hides = i >= 0 && !clear[i]
@@ -193,14 +182,14 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>, height: (x:
         n.was.seen = i >= 0
       }
       for (const n of each) {
-        const { mesh, at, facing, front, rear, far, back, hid, size, from, turn } = n
-        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = footOver(eye, n), k = Math.min(1, DRAWN / away)
+        const { mesh, at, facing, far, back, hid, size, from, turn } = n
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = footAt(eye, n), k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < from && hid.value < 0.99
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        const { dot, geometry } = isBehind(facing, Math.atan2(-dx, -dz)) ? rear : front, as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
+        const { dot, width, geometry } = faceOf(eye, n), as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
         mesh.geometry = geometry
-        ;(n.material.uniforms.large!.value as T.Vector2).set((geometry === front.geometry ? front : rear).width, N.rows * dot)
+        ;(n.material.uniforms.large!.value as T.Vector2).set(width, N.rows * dot)
         mesh.scale.setScalar(k * size * as.scale)
         // 405 (playtest far-9, 493 and 511: "garbled, and mirrored"): from behind a name over a gate reads as it does from before it; one at a fork is for whoever comes to the fork, and has a dark back (389: "which is the gate?").
         if (as.behind && !turn) mesh.scale.x *= -1

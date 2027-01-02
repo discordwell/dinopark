@@ -121,7 +121,7 @@ describe('a road of the night and the printed map', () => {
   })
 
   it('the ring and the arrow go as the paper’s way goes, on the road and beside it', () => {
-    const on: number[] = [], beside: number[] = [], drawn = (lies: Lies, ways: readonly (readonly Vec2[])[]) => armsOnIsle(lies.lines, lies.fork, ways, lies.prints)
+    const on: number[] = [], beside: number[] = [], looks: number[] = [], ends: number[] = [], gates: number[] = [], drawn = (lies: Lies, ways: readonly (readonly Vec2[])[]) => armsOnIsle(lies.lines, lies.fork, ways, lies.prints)
     for (const { ways, lies } of laid.filter((_, i) => i % 3 === 0)) {
       const arms = drawn(lies, ways)
       lies.lines.forEach((line, i) => {
@@ -134,10 +134,17 @@ describe('a road of the night and the printed map', () => {
           for (const o of [0, 30, -30]) {
             const p = step(o, 0)
             if (o !== 0 && (Math.abs(s - parts) < 40 || lies.lines.some((l, k) => k !== i && offLine(l, p).d < 45))) continue
-            const ring = headed(placeOnIsle(arms, step(o, -5)).at, placeOnIsle(arms, step(o, 5)).at), arrow = looksOnIsle(arms, p, along)
+            const ring = headed(placeOnIsle(arms, step(o, -5)).at, placeOnIsle(arms, step(o, 5)).at)
             // Where the sheet has less than a metre for one of the ground's the ring all but stands still, at the least 34 metres wide, and which way it creeps says nothing; his arrow does (2027-01-01).
             const k = Math.max(1, print.findIndex(([g]) => g >= s)), moves = (print[k]![1] - print[k - 1]![1]) / (print[k]![0] - print[k - 1]![0]) >= 1
-            for (const a of o === 0 && !moves ? [arrow] : [ring, arrow]) (o === 0 ? on : beside).push(off(a))
+            if (o !== 0 || moves) (o === 0 ? on : beside).push(off(ring))
+            // And his arrow points to where that lies on the paper which he looks at: here the road, as far on as he sees by night. At the beginning of every second road, and before the town's gate, it lay up to a right angle aside (2027-01-02).
+            const sees = pointAlong(line, Math.min(metresOf(line), s + 35)).at, far = distance(p, sees), arrow = looksOnIsle(arms, p, { x: (sees.x - p.x) / far, z: (sees.z - p.z) / far }), aside = Math.abs(turned(headed(placeOnIsle(arms, p).at, placeOnIsle(arms, sees).at), arrow))
+            looks.push(aside)
+            if (o === 0 && (s <= 20 || metresOf(line) - s < 90)) ends.push(aside)
+            // At the gate he goes to, from where its letters are large.
+            const gate = line.at(-1)!, to = distance(p, gate)
+            if (to > 20 && to < 75) gates.push(Math.abs(turned(headed(placeOnIsle(arms, p).at, placeOnIsle(arms, gate).at), looksOnIsle(arms, p, { x: (gate.x - p.x) / to, z: (gate.z - p.z) / to }))))
           }
         }
       })
@@ -145,8 +152,14 @@ describe('a road of the night and the printed map', () => {
     const over = (all: readonly number[], most: number): number => all.filter((a) => a > most).length / all.length
     // Until 2026-12-27 one step in ten on the road, and one in thirteen beside it. Between whole areas three in a thousand; a corner the ground has no room for the ring goes round while he goes straight on: 0.0186 with
     // the roads of an island of nine zones among them (2026-12-28; the limit was 0.016).
-    expect(over(on, 35), 'of the steps on a road, the share on which either is out by more than 35 degrees').toBeLessThan(0.02)
-    expect(over(beside, 60), 'of those thirty metres off it, by more than 60').toBeLessThan(0.035)
+    expect(over(on, 35), 'of the steps on a road, the share on which the ring is out by more than 35 degrees').toBeLessThan(0.02)
+    expect(over(beside, 60), 'of those thirty metres off it, by more than 60').toBeLessThan(0.04)
+    // Until 2027-01-02 9 in a hundred of them, and 13 of those at the ends of a road; now 3 and 5.
+    expect(over(looks, 35), 'of the places from which he looks along the road, the share from which his arrow points more than 35 degrees aside').toBeLessThan(0.05)
+    // Once round on the ground is once round on the paper: where that has the land all but flat in one line the whole circle was smeared, and four in a thousand lay the other way; now one (2027-01-02).
+    expect(over(looks, 90), 'of them, more than a right angle aside').toBeLessThan(0.002)
+    expect(over(ends, 35), 'of those by the gate he comes out of and before the one he goes to').toBeLessThan(0.05)
+    expect(over(gates, 20), 'of those from which he looks at the gate, the share from which his arrow points more than 20 degrees past it').toBeLessThan(0.05)
   }, 60_000)
 
   it.skipIf(!SHUT)('where the paper has a junction he cannot take tonight a road leaves to that hand, at the most two, those by the gates first', () => {

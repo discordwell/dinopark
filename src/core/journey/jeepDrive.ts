@@ -208,12 +208,12 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
     if (r.goes.arm !== r.arm && road.fork !== null && to <= 0 && distance(n.at, road.fork) > T.late && offLine(road.lines[r.goes.arm]!, n.at).d > T.lands + 1) return { ...kept, goes: { ...way(r.arm, r.back === true ? undefined : true), hand: r.goes.hand, ...(r.goes.by === undefined ? {} : { by: r.goes.by }) } }
     // He lets go: from there it goes where its nose points. Held the other way, it comes round to that hand.
     if (input.moveZ < 0 || r.pace < -0.05) { const { goes: _g, ...off } = kept; return off }
-    // A touch the other way is a correction: a car would straighten by it, and not come all the way round again.
     if (hand === r.goes.by || (hand !== undefined && held >= T.lastSeconds && hand === r.goes.hand)) return kept
-    // Nor by the hand that has said which way at the fork and is there still: it came right round and drove back with whoever held the key on (2027-01-01).
-    if (hand !== undefined && held >= T.lastSeconds && kept.answered !== true) return { ...kept, goes: { ...wayBy(road, r, n.at, n.yaw, hand), hand, by: hand } }
+    // In a turn he began himself the other hand has the wheel at once (2027-01-02: it went on round the old way for 0.7 s more, 45 degrees, with two raptors coming). A touch is a correction still: let go of, it goes where its nose then points, and not all the way round again.
+    // Where it comes out of the verge or back to the road by itself he leans against that, and it does not turn round for him until he holds it there; nor by the hand that has said which way at the fork and is there still: it came right round and drove back with whoever held the key on (2027-01-01).
+    if (hand !== undefined && hand !== r.goes.hand && kept.answered !== true && (r.goes.by !== undefined || r.goes.his === true || held >= T.lastSeconds)) return { ...kept, goes: { ...wayBy(road, r, n.at, n.yaw, hand), hand, by: hand } }
     // Most of the way round in the road it goes on to where he turned it; else, and by a fork, to where its nose points now.
-    if (r.goes.by !== undefined) return { ...kept, goes: towards(road, r, n, (road.fork === null || distance(n.at, road.fork) > T.late) && round(n.yaw, yawTo(n.at, aimOf(road, r.goes, n.at)), r.goes.hand) < T.most ? way(r.goes.arm, r.goes.back) : wayAhead(road, r, n.at, n.yaw)) }
+    if (r.goes.by !== undefined) return { ...kept, goes: { ...towards(road, r, n, (road.fork === null || distance(n.at, road.fork) > T.late) && round(n.yaw, yawTo(n.at, aimOf(road, r.goes, n.at)), r.goes.hand) < T.most ? way(r.goes.arm, r.goes.back) : wayAhead(road, r, n.at, n.yaw)), his: true } }
     return kept
   }
   if (input.moveZ < 0 || (input.moveZ === 0 && r.pace <= 0.2)) return kept

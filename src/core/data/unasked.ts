@@ -18,7 +18,7 @@ export const TREATS = {
  * heard to the end, so many seconds on; the lamp of whoever stood there burns by it from the last of them (`lamp`). He knocks; so long after it comes back, and so long after that a man says who he is; where there is none who could, one knock comes back, `late`, and no more (646).
  */
 export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, /** 502 (playtest far-10, 2026-12-27: it stood by the pipe twice as it knocked, "I want an answer", and never knew that it could give one): from two steps off, and so far round to either side, degrees, his hand is on it. */ reach: 2.4, round: 80,
-  /** 646 (playtest far-11, 2026-12-27, in its third hall with them, three metres before the pipe and its lantern: "my hand does not rise. 12 s, sorry for it"): and from so far off where he looks at it. */ looks: 3.8,
+  /** 646 (playtest far-11, 2026-12-27, in its third hall with them, three metres before the pipe and its lantern: "my hand does not rise. 12 s, sorry for it"): and from so far off where he looks at it, no farther from the middle of his look than so many degrees. */ looks: 3.8, looksDegrees: 17,
   lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, late: 6.5,
   /**
    * In the hall of a later area: so many seconds after he has come into it, all three from the one pipe, and his hand goes to it from the first of them on (`heard`), for as long as he is there; off the wall, and how far from a tunnel's door,

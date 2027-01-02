@@ -546,7 +546,7 @@ export interface TownEnd {
   readonly among: readonly Vec2[]
 }
 
-/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */
+/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is and points at it (`to`, as an entity's facing). */
 export interface RoadLabel { readonly at: Vec2; readonly to: number; readonly text: string }
 
 /** R386: the name of an arm's end in lit letters at the arm's mouth, turned (`yaw`, as an entity's) to whoever comes to the fork: half as wide as it stands, and how far to the right of him it reaches. */
@@ -626,8 +626,8 @@ export interface JeepNight {
     readonly to?: JeepWay
     /** The hand his wheel is over to (1: the right), for how many seconds, and whether it all but stood when he put it there; what it brought about is done, or it has answered the fork, till he lets go. */
     readonly hand?: 1 | -1; readonly held?: number; readonly slow?: true; readonly done?: true; readonly answered?: true
-    /** It comes round, or goes over to another arm: to that way, by that hand; `by`: for as long as he holds it there. */
-    readonly goes?: JeepWay & { readonly hand: 1 | -1; readonly by?: 1 | -1 }
+    /** It comes round, or goes over to another arm: to that way, by that hand; `by`: for as long as he holds it there; `his`: he began it and has let go. */
+    readonly goes?: JeepWay & { readonly hand: 1 | -1; readonly by?: 1 | -1; readonly his?: true }
     /** Seconds it has been caught there between two things; and since then it goes back to the middle of the road by itself. */
     readonly caught?: number; readonly comes?: true
   }

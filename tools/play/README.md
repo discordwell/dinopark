@@ -354,7 +354,21 @@ node tools/play/openShut.ts draw OUT FILE.json --what='hand' --n=8              
 ```
 
 looks for where the picture and the ground say two things: he is stood at every place he gets to, above and below, and what is drawn before him is held against what his body, his hand and a round may do there. *Seen open, and he is stopped*; *seen
-solid, and he goes through*. What the game means to be so stands in `MEANT` (openShutOf.ts), by kind and with its reason.
+solid, and he goes through*. What the game means to be so stands in `MEANT` (openShutOf.ts), by kind and with its reason. Since 2027-01-02 it also names a doorway some
+hands' breadths too narrow (`narrow`), planks nobody gets on to and a floor drawn over his feet (`floor`), a low opening that holds one who stoops, and a blind place
+behind a thing he walks through (`behind`).
+
+## Is what is read so
+
+```
+node tools/play/saysTrue.ts [--islands=sensible:6,rich:1241-1252] [--jobs=5] [--json=FILE] [--rows]     # with each release, as advice
+node tools/play/saysTrue.ts --night=FILE.json.gz [--lay]                                                # a kept night
+node tools/play/saysTrue.ts compare BEFORE.json AFTER.json
+```
+
+Every zone and road of an island is laid, and every board, letter over a gate, mark and arrow on the sheets, and tag on a hall's board is asked: does it name what is there, does it point to
+it within 20 degrees, is it seen from where it is to be read, and does the way it shows lead there on foot. What it knows of each it takes from what is shown (the letters from the page's own
+picture of them) and from where he can walk, never from how it was laid. Three islands take about two minutes with five jobs.
 
 `ISLES=/tmp/isles node tools/play/laysAll.ts --islands=1-60 --keepers=back` asks less and of more islands: whether every zone and road of a night can be laid at all, and names what throws by its place in the code. With `--cut` it
 only cuts the zones, some seconds an island. On the page such a leg does not end the night (`src/core/journey/layAnyway.ts`); the console says what was wrong.

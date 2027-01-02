@@ -28,7 +28,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { underGround, offTheGround } from '../breach/aloft.ts'
-import { armWants, handIsAt, heldFor, usableOf, wantsHold, type Usable } from '../breach/usable.ts'
+import { armWants, goesOnTo, handIsAt, heldFor, usableOf, wantsHold, type Usable } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
@@ -166,7 +166,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && b.useDone !== true && b.hands !== undefined) {
     const at = usableOf(level, b), on = at === null ? null : handIsAt(at)
     if (on !== null && b.useOn === undefined) b = { ...b, useOn: on, useFrom: b.tick }
-    else if (on !== null && on !== b.useOn && heldFor(at!)) b = { ...b, useDone: true }
+    else if (on !== null && on !== b.useOn && heldFor(at!) && !goesOnTo(b.useOn!, at!)) b = { ...b, useDone: true }
   } else if (!input.use && b.useOn !== undefined) {
     const { useOn, useFrom, ...free } = b, at = usableOf(level, free), tapped = useFrom !== undefined && b.tick - useFrom <= SLIPS.within * TICK_HZ && b.useDone !== true
     b = free
@@ -721,8 +721,9 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   // He has seen the last of it go: an empty case is asked nothing more (answerUse).
   if (left === 0 && next.hands !== undefined) next = { ...next, hands: { ...next.hands, tried: [...(next.hands.tried ?? []), `rack:${station}`] } }
-  // lane/no-screen (R238): it comes up into the hands as any change of guns does.
-  return next.hands !== undefined && next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? { ...next, hands: comingUp(next.hands, next.mapNight.gun) } : next
+  if (next.hands === undefined) return next
+  // lane/no-screen (R238): it comes up into the hands as any change of guns does. And what goes into the rifle he has is seen in his palm first, as all he takes up (2027-01-02: one round out of a crate went into the slung one, and nobody could say what he had been given).
+  return { ...next, hands: next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? comingUp(next.hands, next.mapNight.gun) : { ...next.hands, took: { tick: b.tick, what: 'rounds', rounds: taken } } }
 }
 
 /** Whether he looks at a station's case, a hand's reach off and not through the hut's wall (playtest two-4, 1856: "the hand feels an empty rack through the wall"). */
