@@ -37,8 +37,8 @@ export const IS_OUT = (names: readonly string[], why: Cause | null = null): stri
 export const CLICK = 'Click here'
 
 /** $M under a million in thousands, as the control screen's bill has it. */
-const sum = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? `$${Math.round(m * 100) * 10}K` : `$${m.toFixed(1)}M`)
+const sum = (m: number): string => (m < 0.995 ? `$${Math.round(m * 100) * 10}K` : `$${m.toFixed(1)}M`)
 /** Nobody, or how many. */
 export const HURT = ({ killed, hurt }: Pick<Came, 'killed' | 'hurt'>): string => (killed + hurt === 0 ? 'nobody hurt' : [...(killed ? [`${killed} ${COUNT_WORD.dead}`] : []), ...(hurt ? [`${hurt} ${COUNT_WORD.men(hurt)}`] : [])].join(', '))
-/** An escape that is over, whole: on its animal's card and in the Threat window. `came`: absent of one from before it was kept. */
-export const OUT_WAS = (names: readonly string[], when: string, came?: Came): string => `${both(names)} escaped in ${when}${because(came?.why ?? null)}.${came ? ` ${asHead(HURT(came))}, ${sum(came.billM)}.` : ''}`
+/** An escape that is over, whole, with its bill where there is one: on its animal's card and in the Threat window. `came`: absent of one from before it was kept. */
+export const OUT_WAS = (names: readonly string[], when: string, came?: Came): string => `${both(names)} escaped in ${when}${because(came?.why ?? null)}.${came ? ` ${asHead(HURT(came))}${came.billM < 0.005 ? '' : `, ${sum(came.billM)}`}.` : ''}`
