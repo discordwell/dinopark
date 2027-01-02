@@ -58,6 +58,7 @@ import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
 import { SURE_MS } from '../../src/game/running/twice.ts'
+import { STANDS } from '../../src/core/view/heldOver.ts'
 import { build } from 'vite'
 import { driveBuild, root, stillPage } from '../drive.ts'
 import { openList, type List } from '../onBar.ts'
@@ -721,7 +722,8 @@ await driveBuild(6000, async (page, url) => {
             for (const m of [-60, -24, -7, -1, 1, 7, 24, 60]) {
               const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
               // Before a click till the best place is found, onto which the plan jumps: it is looked for a few thousandths of a second a picture (placeSeek.ts), and on a busy machine it came between the price read and the press ($21.8M said, $21.7M paid).
-              await page.mouse.move(p.x, p.y); await step(Math.abs(m) === 1 ? 1.5 : 0.4)
+              // And as long as he stands who means that ground, also where it lies towards the card: what he only crosses on the way there is not asked (core/view/heldOver.ts, 2027-01-02).
+              await page.mouse.move(p.x, p.y); await step(Math.abs(m) === 1 ? 1.5 : STANDS + 0.2)
               const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
               // What it says costs is what the click takes: the price stands in the first of its lines, behind the thing's name.
               const says_ = /\$([\d.]+)M/.exec(said.split(' / ')[0]!), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
@@ -1072,10 +1074,11 @@ await driveBuild(6000, async (page, url) => {
       const money = async (): Promise<number> => (await isle()).cashM
       /** A button of the card, pressed with the mouse as a hand does: what it says; null: there is none, or something lies over it. */
       const button = async (sel: string): Promise<string | null> => {
+        // Brought into sight, and a picture drawn: the strip over what is cut off at the card's foot moves with the next one (bar/wholeLines.ts).
+        await page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.scrollIntoView({ block: 'nearest' }), sel); await step(0.05)
         const at = await page.evaluate((s) => {
           const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)
           if (!b) return null
-          b.scrollIntoView({ block: 'nearest' })
           const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
           return { x, y, says: b.innerText.trim().replace(/\s*\n\s*/g, ' '), free: b.contains(document.elementFromPoint(x, y)) }
         }, sel)

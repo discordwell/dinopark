@@ -19,6 +19,8 @@ export function between(lines: readonly Line[], top: number, bottom: number): Li
 
 /** Pixels of the row with the arrow. */
 const MORE = 15
+/** What the Tab key comes to is scrolled so far that it stands clear of that row, which had hidden it. */
+const CLEAR = MORE + 5
 /** Seconds between two looks at what has changed in a window without being scrolled. */
 const LOOKS = 0.3
 const WINDOWS = '.b-win,[data-win],.ar .card,.land-card,.town-card,.fb-card,.run-card,.breed .p'
@@ -76,7 +78,7 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
       for (const page of pages) {
         if (!page.isConnected) continue
         let e = ends.get(page)
-        if (!e) ends.set(page, (e = { head: strip('up'), foot: strip('down'), is: '' }))
+        if (!e) { ends.set(page, (e = { head: strip('up'), foot: strip('down'), is: '' })); page.style.scrollPaddingBlock = `0 ${CLEAR}px` }
         // Written anew, the page has lost them.
         if (e.foot.parentElement !== page) { page.prepend(e.head); page.append(e.foot); e.is = '' }
         const now = `${page.scrollTop}|${page.clientHeight}|${page.scrollHeight}|${page.childElementCount}`
