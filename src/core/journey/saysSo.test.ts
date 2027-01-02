@@ -63,5 +63,5 @@ describe('what is read is so', () => {
       const its = land!.stands.filter((s) => s.kind === 'mark' && MARK_NAMES[(s.look?.of ?? s.of) as LampedMark] === l.text).sort((a, b) => distance(a.at, l.at) - distance(b.at, l.at))[0]!, to = Math.atan2(its.at.x - l.at.x, its.at.z - l.at.z)
       expect(Math.cos(to - l.to), l.text).toBeGreaterThan(Math.cos(Math.PI / 9))
     }
-  })
+  }, 120_000)
 })

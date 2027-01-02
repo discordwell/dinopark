@@ -5,6 +5,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import * as exact from '../geom/exactMath.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { goalsOf } from '../journey/areas.ts'
@@ -35,7 +36,7 @@ export const zoneWith = <T>(from: number, has: (act: BreachAct) => T | null): { 
 /** He alone on that night, put somewhere, his face toward a place. */
 export function put(act: BreachAct, at: Spot, to: Vec2): BreachAct {
   const { feet: _f, up: _u, fell: _g, ...you } = act.breach.player
-  return { ...act, breach: { ...act.breach, opening: null, armed: true, phase: 'crossing', doorSince: null, holding: null, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...act.breach.headline, phase: 'away' }, player: { ...you, at: { x: at.x, z: at.z }, feet: at.y, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, stance: 'walk', underground: null, inside: null } } }
+  return { ...act, breach: { ...act.breach, opening: null, armed: true, phase: 'crossing', doorSince: null, holding: null, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...act.breach.headline, phase: 'away' }, player: { ...you, at: { x: at.x, z: at.z }, feet: at.y, yaw: exact.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, stance: 'walk', underground: null, inside: null } } }
 }
 export function goes(act: BreachAct, seconds: number, how: Partial<FirstPersonInput> | ((t: number) => Partial<FirstPersonInput>)): BreachAct {
   for (let t = 0; t < seconds * 30; t++) {

@@ -621,8 +621,8 @@ export interface JeepNight {
     readonly to?: JeepWay
     /** The hand his wheel is over to (1: the right), for how many seconds, and whether it all but stood when he put it there; what it brought about is done, or it has answered the fork, till he lets go. */
     readonly hand?: 1 | -1; readonly held?: number; readonly slow?: true; readonly done?: true; readonly answered?: true
-    /** It comes round, or goes over to another arm: to that way, by that hand; `by`: for as long as he holds it there. */
-    readonly goes?: JeepWay & { readonly hand: 1 | -1; readonly by?: 1 | -1 }
+    /** It comes round, or goes over to another arm: to that way, by that hand; `by`: for as long as he holds it there; `his`: he began it and has let go. */
+    readonly goes?: JeepWay & { readonly hand: 1 | -1; readonly by?: 1 | -1; readonly his?: true }
     /** Seconds it has been caught there between two things; and since then it goes back to the middle of the road by itself. */
     readonly caught?: number; readonly comes?: true
   }
