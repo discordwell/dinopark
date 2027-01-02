@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
+import { landIsle } from '../../core/areas/acts.ts'
+import { areaOf } from '../../core/areas/state.ts'
 import { roomOf } from '../../core/areas/net.ts'
 import { NET } from '../../core/data/areas.ts'
 import { cellOf } from '../../core/frontback/park.ts'
-import { ANIMAL_NOTE, FLYERS_SAY, HUNT_SAYS, MAST_BRINGS, SAY, WISH_HAS } from './areasWords.ts'
+import { ANIMAL_NOTE, FLYERS_SAY, HUNT_SAYS, MAST_BRINGS, ROOM_SAYS, SAY, WISH_HAS } from './areasWords.ts'
 
 // 32, 45 of the strangers' pictures, 2026-12-29: with 14 pteranodons "110 squares of net" stood behind the number, a mast was for sale beside it, and both would have paid for one that brings nobody.
 test('a mast says that it makes room for nobody exactly where the net has room for as many as a zone may have', () => {
@@ -44,4 +46,13 @@ test('the morning after says apart whom the night’s card named and whom the cu
   expect(SAY.morning([man('Reyes', true)])).toMatch(/ Reyes died as the night began\.$/)
   expect(SAY.morning([man('Okafor'), man('Vance')])).toMatch(/ Okafor and Vance died\.$/)
   expect(SAY.morning([])).toMatch(/fences\.$/)
+})
+
+// 2027-01-02: "Move Low Tide $1.0M, no extra guests", to make room for one in the hand: it cost nine.
+test('says of what makes room how many guests it costs, and never that it brings none more where it costs some', () => {
+  const isle = landIsle(3, { cashM: 900, crates: [] }), area = areaOf(isle, 'landing')!, { id } = area.resorts[0]!
+  const button = (brings: number, needs: number | null): string => ROOM_SAYS('Nell', area, () => '', { best: null, elsewhere: null, makes: { act: { do: 'pullDown', area: 'landing', resort: id }, what: 'move', id, to: null, priceM: 1, then: null as never, brings } }, needs).button!
+  expect([button(-9.1, 3), button(-9.1, null), button(-1, 3)].map((b) => b.split(', ')[1])).toEqual(['−9 guests', '−9 guests', '−1 guest'])
+  expect(button(0.2, 3)).toMatch(/, no extra guests$/)
+  expect(button(6, 3)).not.toMatch(/guest/)
 })

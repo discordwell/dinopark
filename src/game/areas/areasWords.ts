@@ -24,6 +24,7 @@ import type { Shelf, Where } from '../../core/areas/where.ts'
 import { isSolid, linesHere, type FbPen } from '../../core/frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { roomLacks } from '../../core/areas/hatchery.ts'
+import { THREAT_WORDS } from '../../core/view/threatRows.ts'
 import { BREEDS_IN } from './breedWords.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
@@ -240,7 +241,7 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
   const { best, makes } = f, unfed = best !== null && (needs !== null || whom !== null) && best.way.fed === 0, { netM = 0 } = best?.way.tried ?? {}, poor = netM <= -COSTS_M
   if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? ((plots) => (plots === null ? NO_MATE : `${capped(BREEDS_IN(plots))}.`))(roomLacks(area, mates)) : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
   if (makes) {
-    const m = money(makes.priceM), nobody = needs !== null && Math.round(makes.brings) < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
+    const m = money(makes.priceM), n = Math.round(makes.brings), nobody = n < 0 ? `, ${THREAT_WORDS.fewer(-n)}` : needs !== null && n < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.
     const name = makes.what === 'crate' ? area.site.pens.find((p) => p.id === makes.id)?.name ?? 'it' : '', does = makes.what === 'crate' ? `Pack ${name} in a crate` : makes.what === 'yard' ? 'Build a keeper yard' : SAY.moves(THING(area, makes.id))
     return { text: `${lives}${asked ? `To suit ${low(asked.from)}:` : makes.what === 'yard' ? `To feed ${it} here:` : `To make room for ${it}:`}`, button: `${does} ${m}${nobody}`, good: false }

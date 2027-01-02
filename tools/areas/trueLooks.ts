@@ -26,4 +26,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     [`8${'ad'[i]}`, { game, does: async (h) => { await h.stops(); await h.page.evaluate(() => (window as Hooked).__areas!.enter('landing' as never)); await h.step(2); await h.tray('garden'); await h.press('.ar .tools .gd button, .ar .tools button', /^Wall/); await h.page.mouse.move(600, 330); await h.step(1); await h.page.mouse.move(640, 360); await h.step(2) }, reads: '.ar .tip, .ar .tools' }],
     [`8${'be'[i]}`, { game, does: async (h) => { await h.stops(); await h.page.evaluate(() => (window as Hooked).__areas!.enter('landing' as never)); await h.step(2); await h.tray('animals', 'young') }, reads: '.ar .tools .sub:first-of-type, .ar .tools .brood, .ar .tools [data-a="hide"]', part: '.ar .tools' }],
   ])),
+  '12a': { game: 'D138', does: async (h) => { await h.stops(); await h.tray('animals', 'animals'); await h.press('.ar .tools .tile', 'Nell'); await h.waits('.ar .just .room', 40) }, reads: '.ar .just', part: '.ar .just' },
+  // In the hand for a photographer who wants him beside Daisy.
+  '12b': { game: 'D377', does: async (h) => { await h.stops(); await h.card('Bruno'); await h.press('.run-animal [data-action="move"]'); await h.waits('.ar .just .room', 40) }, reads: '.ar .just', part: '.ar .just' },
 }
