@@ -44,7 +44,7 @@ export type Action =
   | { readonly type: 'tunnel'; readonly id: number }
   /** The walk laid all the way round a standing pen; where it has a staff path at its back that is made a tunnel first, for without that nobody gets round. */
   | { readonly type: 'round'; readonly id: number }
-  /** Walk, or tunnel, laid square by square, each beside what is there or beside the one before it; and squares of it taken up again, for half. (The owner, 2026-12-30: "you should be able to build a path over a tunnel".) */
+  /** Walk, or tunnel, laid square by square, each beside what is there or beside the one before it; and squares of it taken up again, for half. A walk may lie over a tunnel (the owner, 2026-12-30). */
   | { readonly type: 'walk' | 'dig'; readonly put: readonly number[]; readonly take: readonly number[] }
   /** `back`: by the player's own hand on its card, to be had back while the day lasts (sold.ts): not what an offer takes for more, nor what goes into a crate. */
   /** `to`: it goes for good, and to whom: one he made something of leaves its place as it was (left.ts, R391). An empty place that is sold is taken up. */

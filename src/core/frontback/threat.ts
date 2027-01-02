@@ -1,6 +1,6 @@
 /**
- * R148, the threat meter. The owner, 2026-12-19: "The game will lie to you and give you a threat meter but in
- * reality the threat is basically minimal!" One number from 0 to 1, read from the park as it stands: how dangerous
+ * R148, the threat meter. It lies: the danger behind it is next to nothing (the owner, 2026-12-19).
+ * One number from 0 to 1, read from the park as it stands: how dangerous
  * its animals look, on average, for how well they are watched. Its rule as a player could guess it: hunters and big
  * animals push it up, fences, keepers and stations bring it down. It decides nothing: no rule of the day, the
  * breakouts and their bills included, and nothing that decides the cut reads it (threat.test.ts holds both).

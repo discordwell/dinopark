@@ -1,7 +1,7 @@
 /**
  * 06 rule 2, a ground: open ground on a parcel, fenced, gated, joined to the path, holding a herd or a
- * pack bought by the head. Core round nine builds only what the three test parks need (the owner,
- * 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."):
+ * pack bought by the head. Core round nine builds only what the three test parks need (the night's
+ * animals are those of the player's own park: the owner, 2026-12-19):
  * a ground as data, laid on a park by `layGround`, read by the cut, by `siteOf` and by `nightOf`. No act
  * lays one and no rule says what it earns by day: those are the design round's.
  */

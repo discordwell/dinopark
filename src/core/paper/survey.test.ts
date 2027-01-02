@@ -1,6 +1,6 @@
 /**
  * home/paper-map (R240): what the printed map says is where the player will find it, and it says nothing of the night. The
- * owner, 2026-12-19: "The map is of the park in a pristine state."
+ * owner, 2026-12-19: the map shows the park undamaged.
  */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'

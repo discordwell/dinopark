@@ -51,8 +51,8 @@ export const savedCut = (name: ReferenceParkName): FbPark => SAVED[name]
 /**
  * 06 section 5 item 1: the park as a late park, owning a night's worth of raptors where they live: each
  * of LATE_PARK's grounds, in its order, on the best piece of land the scripted player did not build on
- * (`freeGrounds`) that leaves the Ice Age's next part a place, its gate and the path to it laid, the park's cash as it was. The owner, 2026-12-19: "we need the
- * hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+ * (`freeGrounds`) that leaves the Ice Age's next part a place, its gate and the path to it laid, the park's cash as it was. The night's animals
+ * are those of the player's own park (the owner, 2026-12-19).
  */
 export function latePark(park: FbPark): FbPark {
   let out = park

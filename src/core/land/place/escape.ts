@@ -1,5 +1,5 @@
 /**
- * What the escape has left on the ground (R452; the owner, 2026-12-27: "something that makes sense to be there because a dinosaur escape is chaoic"): few and large, each where people or animals ran. Beside
+ * What the escape has left on the ground (R452; the owner, 2026-12-27: an escape is chaos, and what lies about has its reason in it): few and large, each where people or animals ran. Beside
  * his yards the stores' crates burst; off a lane a feed cart run over; by the walk from the pens that broke to the way out a jeep on its side and what families let go of; and a stand of his by a broken pen
  * knocked down where it stood. Nothing lies on a way, in a cut, or where the day has something. The same night lays the same.
  */

@@ -41,7 +41,7 @@ describe('the clock', () => {
     expect(again.past.some((d) => d.guests > 0)).toBe(true)
   })
 
-  // The owner, 2026-12-27: "measured in months", as in RollerCoaster Tycoon.
+  // The owner, 2026-12-27: time counts in months, as in RollerCoaster Tycoon.
   it('has months and years for a date, from March, year 1 on', () => {
     expect([0, 3, 9, 10, 15].map(dateOf)).toEqual(['March, year 1', 'June, year 1', 'December, year 1', 'January, year 2', 'June, year 2'])
     expect(monthNamed(1)).toBe('March')

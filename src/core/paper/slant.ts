@@ -1,6 +1,6 @@
 /**
- * The builder's own angle on the paper (R445, the owner, 2026-12-27: "the map *must* match the park"; he had asked for "a map that looks a
- * lot like a zoomed out isometric view of your park"): where a place of an area lies on a picture of it taken from the south-east, 45 degrees
+ * The builder's own angle on the paper (R445, the owner, 2026-12-27: map and park agree; and from an earlier day:
+ * the map looks like the park seen from high up and aslant): where a place of an area lies on a picture of it taken from the south-east, 45 degrees
  * round and 30 down (PLAN_LOOK.iso), in metres of that picture, x to the right and z down it. A tile is a diamond twice as wide as it is tall.
  */
 import type { Vec2 } from '../geom/vec2.ts'

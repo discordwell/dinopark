@@ -1,6 +1,6 @@
 /**
- * R445 (the owner, 2026-12-27: "the map *must* match the park. Where it doesn't, this is because of dinosaur activity and the player character will scribble over it with their pen once they're close enough
- * to see it"): a road the paper prints and an animal has shut (roadStubs.ts) is struck out on the island's sheet as he has had what lies across it before his eyes for a moment. He is heard to do it,
+ * R445 (the owner, 2026-12-27: map and park agree; where they differ the animals did it, and the founder corrects his sheet by pen once he is near enough
+ * to see): a road the paper prints and an animal has shut (roadStubs.ts) is struck out on the island's sheet as he has had what lies across it before his eyes for a moment. He is heard to do it,
  * nothing asks him to look, and it stays struck out for the rest of the night (`Journey.shutRoads`). Pure.
  */
 import type { BreachState, PlayerState } from '../../contract/breach.ts'

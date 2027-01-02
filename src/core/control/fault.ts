@@ -1,7 +1,7 @@
 /**
- * Whose fault each death was (R450), worked out by the rules and not told before it is over. The owner, 2026-12-27: "The game will punish
- * you harshly if you *could* have saved somebody but didn't, because you didn't want to kill your dinosaur. If somebody dies unavoidably
- * the game is lenient, if you can't get there fast enough it's moderate."
+ * Whose fault each death was (R450), worked out by the rules and not told before it is over. It is held hard against a
+ * player who spared his animal where a shot would have kept a person alive, little where nothing could be done, and moderately where his
+ * help was too slow (the owner, 2026-12-27).
  *
  * Hard: in the seconds before it a team of his had the animal in reach of a live round and in line for long enough to have dropped it, and did
  * not, whatever the reason: darts, no order, or an order to be elsewhere. Little: he was dead sooner than the men of a station in a

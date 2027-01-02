@@ -75,7 +75,7 @@ export interface FbPen {
   readonly had?: readonly Had[]
   /** The day of the park on which it came to stand where it stands; absent in saves from before it (2026-12-25). */
   readonly stands?: number
-  /** R451: the people it has killed, and in how many separate breaks. The owner, 2026-12-27: "it gains a tag 'Maneater / Maneater x <number of people it's killed>'". */
+  /** R451: the people it has killed, and in how many separate breaks. It bears the mark Maneater with the number of its dead (the owner, 2026-12-27). */
   readonly killed?: Killed
   /** R389: on the island, it knows him since the night: it comes to its fence and looks at him, longer than the others do. */
   readonly knows?: true
@@ -521,7 +521,7 @@ export interface FbPark {
   readonly laneParent: Int16Array
   /**
    * The keepers' tunnels, a layer of their own below the site: the square each was dug from, -1 at a mouth, -2 where there is none; absent in a park without any. `kind` knows nothing of
-   * them, so whatever may stand on a square may stand on one with a tunnel under it. (The owner, 2026-12-29: "you can build something on top of it! The point of having a tunnel is that you can do that!")
+   * them, so whatever may stand on a square may stand on one with a tunnel under it. That is what makes a tunnel worth having (the owner, 2026-12-29).
    */
   readonly below?: Int16Array
   /** Squares of walk laid for themselves and not to come to something: those round a pen. */
@@ -558,7 +558,7 @@ export interface FbPark {
   /** R138 (2): the mammoths once they have landed; null before. */
   readonly herd: FbHerd | null
   /**
-   * R148, the moment for the owner's tower line ("the first time you place another pen nearby"): the build day on
+   * R148, the moment for the owner's tower line: the build day on
    * which the player first placed a pen, in a round with towers (TOWER.round on), whose platform lies within
    * TOWER.view[0] of another pen's, so the two share sights; null before. Set once and never cleared: the screen
    * says the line when it turns from null.
