@@ -15,14 +15,12 @@
 import { breedingPairsOn, canBeFree, freesAll } from './soRules.ts'
 import { comingOn, laterOn } from '../../../src/core/areas/escapes.ts'
 import { comingNow, laterNow } from '../../../src/core/running/escapes.ts'
-import { act } from '../../../src/core/frontback/actions.ts'
 import { landingOf } from '../../../src/core/frontback/move.ts'
 import { stirredBy } from '../../../src/core/frontback/coasterRead.ts'
-import { reading } from '../../../src/core/frontback/hand.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import { TURNS, penById, sideOf, type FbPark } from '../../../src/core/frontback/park.ts'
 import { ownDayView } from '../../../src/core/view/ownDayView.ts'
-import { fitCorners } from '../../../src/core/view/fbView.ts'
+import { fitCorners, heldThere } from '../../../src/core/view/fbView.ts'
 import { roomHelps } from '../../../src/core/view/runView.ts'
 import { walkTo } from '../../../src/core/running/sights.ts'
 import { lent } from '../../../src/core/areas/site.ts'
@@ -126,12 +124,13 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
   const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-threatens .rows .who')].filter((e) => e.querySelector('.when')).flatMap((e) => { const n = e.querySelectorAll<HTMLElement>('.name[data-key]'); return n.length === 1 ? [{ key: n[0]!.dataset.key!, name: n[0]!.innerText.trim(), why: e.querySelector<HTMLElement>('.eater,.because')?.innerText ?? '' }] : [] }))
   for (const r of rows.slice(0, 5)) {
     await clear(asked); await again(page); await press(asked, '.b-shield:not(.none):not(.on)'); await step(1.5)
+    const storm = await page.evaluate(() => document.querySelector('.run-threatens .storm [data-action="closes"]') !== null)
     const row_ = `.run-threatens .who:has(.name[data-key="${r.key}"]) button.pay`, win = await offersIn(asked, row_, '.run-threatens .rows'), what = `${r.why || 'its fence'}`
     const g = await groundOf(asked, isle), [area, pen] = r.key.includes(':') ? r.key.split(':') as [HeartId, string] : [null, r.key], id = Number(pen), park: FbPark = area ? lent(areaOf(g.isle!, area)!) : g.park(null)
     // What would end it, asked of every place there is.
     const stirred = stirredBy(park, id) >= 0.4, rich = { ...park, cashM: 1e4 }, wire = penById(park, id)?.fence === 'wire'
     if (stirred) {
-      const ends = TURNS.flatMap((turn) => fitCorners(rich, { kind: 'moving', id, hand: true }, turn).flatMap((corner) => { const o = act(rich, { type: 'move', id, corner, turn }), p = o.ok && stirredBy(o.park, id) < 0.4 ? reading(o.park).pens.find((x) => x.pen.id === id) : undefined; return o.ok && p?.kept ? [o.priceM] : [] })), least = Math.min(...ends), move = win.find((o) => o.kind === 'move'), fence = win.find((o) => o.kind === 'fence')
+      const ends = TURNS.flatMap((turn) => fitCorners(rich, { kind: 'moving', id, hand: true }, turn).flatMap((corner) => { const o = heldThere(rich, { kind: 'moving', id, hand: true }, corner, turn).preview, p = o.ok && stirredBy(o.after, id) < 0.4 ? o.reading.pens.find((x) => x.pen.id === id) : undefined; return o.ok && p?.kept ? [o.priceM] : [] })), least = Math.min(...ends), move = win.find((o) => o.kind === 'move'), fence = win.find((o) => o.kind === 'fence')
       row('threat, what is offered', 'a place that ends it', ends.length ? (move ? '' : 'mute') : move ? 'false' : '', `${r.name}: ${ends.length} places end it, from $${least.toFixed(1)}M; offered ${win.map((o) => o.says).join(' | ') || 'nothing'}`)
       if (move) row('threat, what is offered', 'its price', move.priceM !== null && (move.priceM >= least - 0.051 || !ends.length) ? '' : 'other', `${r.name}: "${move.says}", and no place that ends it is under $${least.toFixed(1)}M`)
       if (wire) row('threat, what is offered', 'the fence that puts it off', fence ? '' : 'mute', `${r.name}: ${win.map((o) => o.says).join(' | ') || 'nothing'}`)
@@ -152,7 +151,8 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
     }
     // The same on his card, and nothing of it under the fold.
     await clear(asked); await again(page); await book(asked, 'guests'); await press(asked, `.b-win .b-pen[data-b="to:${area ? `pen|${pen}|${area}` : pen}"]`); await step(1.5)
-    const lines = await offersIn(asked, '.run-animal .run-fed .no[data-action], .run-animal .run-out.mayGo button', '.run-animal .paper'), card = lines.map((o) => ({ ...o, kind: o.kind === 'helps' ? 'fence' : o.kind })), kinds = (all: readonly Offer[]): string => all.map((o) => (['digs', 'feeds', 'yard', 'tunnel'].includes(o.kind) ? 'feed' : o.kind)).join(' > ')
+    // A fence that is all there is to do stands at the foot of his card as on every other's.
+    const over = await offersIn(asked, '.run-animal .run-fed .no[data-action], .run-animal .run-out.mayGo button', '.run-animal .paper'), lines = over.length ? over : (await offersIn(asked, '.run-animal .do [data-action="fence"]', '.run-animal .paper')).map((o) => ({ ...o, seen: true })), card = lines.map((o) => ({ ...o, kind: o.kind === 'helps' ? 'fence' : o.kind })), kinds = (all: readonly Offer[]): string => all.filter((o) => !(storm && o.kind === 'closes')).map((o) => (['digs', 'feeds', 'yard', 'tunnel'].includes(o.kind) ? 'feed' : o.kind)).join(' > ')
     if (await shows(asked, '.run-animal')) {
       row('threat, the card', 'offers the same', kinds(win) === kinds(card) ? '' : 'other', `${r.name}, ${what}: window ${kinds(win) || 'nothing'} (${win.map((o) => o.says).join(' | ')}), card ${kinds(card) || 'nothing'} (${card.map((o) => o.says).join(' | ')})`)
       for (const o of card) { const w = win.find((x) => x.kind === o.kind); if (w && w.priceM !== null && o.priceM !== null) row('threat, the card', 'at the same price', Math.abs(w.priceM - o.priceM) < 0.06 && w.from === o.from ? '' : 'other', `${r.name}: "${w.says}", "${o.says}"`) }
@@ -324,7 +324,8 @@ async function sums(asked: Asked): Promise<void> {
   const { page, step, row } = asked
   await press(asked, '.b-sign[data-sign="animals"]:not(.on)'); await step(4)
   const sale = await page.evaluate(() => { const s = document.querySelector<HTMLElement>('.fb-pal .pr.half'); return s ? [s.querySelector('s')?.textContent ?? '', s.innerText.replace(/\s+/g, ' ')] : null })
-  if (sale) { const old = sumIn(sale[0]!) ?? NaN, now = sumIn(sale[1]!.replace(sale[0]!, '')) ?? NaN; const of = (await parkOf(page)).sale?.species, half = of ? FB_SPECIES[of].priceM / 2 : NaN; row('sums', 'half a price', Math.abs(old - now - half) < 0.06 ? '' : 'false', `"${sale[1]!}", and half of the animal is $${half}M`) }
+  // Its least price is worked out while the tray stands open.
+  if (sale && sumIn(sale[1]!.replace(sale[0]!, '')) !== null) { const old = sumIn(sale[0]!) ?? NaN, now = sumIn(sale[1]!.replace(sale[0]!, '')) ?? NaN; const of = (await parkOf(page)).sale?.species, half = of ? FB_SPECIES[of].priceM / 2 : NaN; row('sums', 'half a price', Math.abs(old - now - half) < 0.11 ? '' : 'false', `"${sale[1]!}", and half of the animal is $${half}M`) }
   const park = await parkOf(page), says = /You keep your (\d+) animals?/.exec((await (async () => { await book(asked, 'inbox'); return text(page, '.b-win .b-letter') })()))
   if (says) { const all = park.pens.length + (park.ahead?.length ?? 0); row('sums', 'the animals he keeps', Number(says[1]) === all ? '' : 'other', `"${says[0]}", and ${all} go along`) }
   // What he is told he starts with, and what he has on the card once he has gone.

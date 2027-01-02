@@ -732,7 +732,8 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    // One that a ride drives to its fence is told of from the first day on, as its row in the window has it: later than that names anybody its card had been silent, with two offers in the window.
+    ...(goes && (goes.when ?? (goes.lacks === 'move' ? goes.then : undefined)) ? { mayGo: mayGo(goes, goes.when ?? goes.then!, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 

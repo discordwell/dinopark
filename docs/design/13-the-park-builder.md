@@ -139,6 +139,19 @@ Built 2026-12-31, after seven newcomers who read that something was wrong, press
 - **The guests' window** has what he can pay now first, with its price, then what has none, then what is too dear; and the walk all round of the pen where it brings most.
 - What nothing can be done about is no trouble: that a second of its kind draws fewer, or that few walk so far where no move would help, is a note at the foot of the card.
 
+## What the page says is so, and what it offers helps
+
+Built 2027-01-02, after four newcomers, two of them through the closing year and half a year of the island, who were misled 25 times. Most of it was one of two things: **a number beside a word that counts something else, and an offer that does not do what its line names.** Asked by machine: `tools/areas/threeRules.ts so`, which holds the page against the rules by trying, and can be asked of games that players have kept.
+
+- **A goal's number, its stripe and its letter are one count** (`HudView.ask.counted`). Whom the letter does not count, guests of an evening, are in the number of guests alone: "238, goal 198 of 225". The card that sells an evening says so before it is paid.
+- **The best first, each with its price**: in the Threat window, on the card and in the bar alike, what ends the danger, then what puts it off and for how long ("Move $4.1M", "Fence $1.0M, holds 6 months"). "Move" stands there only where there is ground that ends it, and that ground is gold in the hand (`goodSpot.ts` `moveSpot`). Nothing that helps is folded away.
+- **One threshold for a ride that drives an animal to its fence** (`coasterRead.ts` `disturbs`): no line says it of one that goes no sooner for it, and no best place lies there.
+- **What is counted down comes** (`running/heldOut.ts`). Nothing is while a ride is on its test run or he sits in one; then whoever the storm had let out goes, after six seconds that are counted.
+- **A wish says first what it takes**: a mate, land enough for its kind, then the lab, which adds to an egg. "Room for a mate" and "Pair them" stand only where a pair can breed then.
+- **What hides a pair is marked pair by pair** (`hideFrom.ts` `freedBy`), the one that wants the fewest squares first, and never for a pair that nothing frees: that is named in its row, with the move that would.
+- **What costs guests says how many**, by the same search the hand makes afterwards (`Makes.brings`). What somebody asks of an animal is offered where it stands, turned, before anything is moved for it.
+- **Pens are pens and rides are rides**, and a press on a reason begins with the worst, again each month.
+
 ## From zone to zone
 
 A fence runs round each zone by itself. Where his path crosses into the next one stands an arch with its name. Over land he has not bought goes a road with buses. He can lay a gondola over anything, and a railway on the ground (his: "transport between the park areas"). On foot and by bus 85 of 100 guests go on at each step, by gondola or train 95.
