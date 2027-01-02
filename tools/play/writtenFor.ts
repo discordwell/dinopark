@@ -38,7 +38,7 @@ function typeOf(name: string): string | null {
 }
 /** The words a type allows, where it is a union of words or of names of such; null where it is anything else. */
 export function wordsOf(type: string, seen: readonly string[] = []): readonly string[] | null {
-  const parts = type.trim().replace(/^\|/, '').split('|').map((p) => p.trim()).filter((p) => p !== '')
+  const parts = membersOf(type.trim().replace(/^\|/, ''))
   const out = parts.map((p): readonly string[] | null => {
     const word = /^'([^']+)'$/.exec(p)
     if (word) return [word[1]!]

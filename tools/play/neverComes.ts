@@ -43,6 +43,7 @@ import { eveningOf, landed } from './pageNightFrom.ts'
 import { keptIsle } from './tunnelDoors.ts'
 import { player, type Way } from './waysPlayer.ts'
 import { WHY } from './neverWhy.ts'
+import { thereOn } from './thereTonight.ts'
 import { lineName, nameOfEvent, WRITTEN, type List } from './writtenFor.ts'
 
 const flag = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
@@ -51,18 +52,20 @@ const MOST = 240, LOOKS = 6, SEES = 30
 
 /** How often each thing came in a night, by its list and its name. */
 export type Came = Record<string, number>
-interface Row { readonly island: number; readonly builder: string; readonly way: string; readonly ended: string; readonly minutes: number; readonly zones: number; readonly came: Came }
+interface Row { /** What was there for him to do or to come to, and on how many legs (thereTonight.ts). */ readonly there: Came; readonly island: number; readonly builder: string; readonly way: string; readonly ended: string; readonly minutes: number; readonly zones: number; readonly came: Came }
 
 /** One night from its first moment to the morning after it. */
 export function played(built: Isle, way: Way, seed: number): Omit<Row, 'island' | 'builder' | 'way'> {
   installNullAudio()
   const run = eveningOf(built), { isle } = run
   const ctx = new NullContext(), engine = createEngine(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, seed), moments = createOpeningSounds(), came: Came = {}
+  const there: Came = {}, sees = (a: BreachAct): void => { for (const k of thereOn(a)) there[k] = (there[k] ?? 0) + 1 }
   const comes = (list: List, name: string): void => { const k = `${list} ${name}`; came[k] = (came[k] ?? 0) + 1 }
   /** What goes on for a while comes once, as it begins. */
   let going = new Set<string>()
   let act = landed(isle, true), plays = player(way), stood = { at: act.breach.player.at, since: 0 }, leg = 0, ticks = 0
-  const done = (ended: string, over?: EndingAct): Omit<Row, 'island' | 'builder' | 'way'> => { if (over !== undefined) morning(run, act, over, comes); return { ended, minutes: Math.round(ticks / TICK_HZ / 6) / 10, zones: act.journey!.areas.length, came } }
+  const done = (ended: string, over?: EndingAct): Omit<Row, 'island' | 'builder' | 'way'> => { if (over !== undefined) morning(run, act, over, comes); return { ended, minutes: Math.round(ticks / TICK_HZ / 6) / 10, zones: act.journey!.areas.length, came, there } }
+  sees(act)
   for (; ticks < MOST * 60 * TICK_HZ; ticks++) {
     const next = advanceBreach(act, plays(act, leg - stood.since))
     if (!next.ok) throw new Error('the rules refused a step')
@@ -111,6 +114,7 @@ export function played(built: Isle, way: Way, seed: number): Omit<Row, 'island' 
     if (leg - stood.since > 7 * 60 * TICK_HZ || leg > 30 * 60 * TICK_HZ) return done('stuck')
     if (!legOver(act)) continue
     act = nextLeg(isle, act)
+    sees(act)
     plays = player(way)
     leg = 0
     stood = { at: act.breach.player.at, since: 0 }
@@ -164,7 +168,9 @@ function say(rows: readonly Row[]): void {
   const n = rows.length
   if (n === 0) return console.log('no night')
   const all = (Object.keys(WRITTEN) as List[]).flatMap((list) => WRITTEN[list]().map((name) => ({ list, name, key: `${list} ${name}` }))), nights = (key: string): number => rows.filter((r) => (r.came[key] ?? 0) > 0).length, mean = (key: string): number => rows.reduce((s, r) => s + (r.came[key] ?? 0), 0) / n
-  const why = (key: string): string | undefined => WHY.find(([of]) => of.test(key))?.[1]
+  /** In how many nights it was there to be had: itself, or whatever it is a part of. */
+  const there = (key: string): number => rows.filter((r) => [key, key.replace(/ \w+=.*$/, ''), key.replace(/^(scene \w+) .*$/, '$1')].some((k) => (r.there?.[k] ?? 0) > 0)).length
+  const why = (key: string): string | undefined => WHY.find(([of]) => of.test(key))?.[1] ?? (there(key) > 0 ? 'it was there, and none of these players does it or came to it' : undefined)
   console.log(`${n} nights (${rows.filter((r) => r.ended === 'town').length} to the morning), ${all.length} things written`)
   const never = all.filter((x) => nights(x.key) === 0), unsaid = never.filter((x) => why(x.key) === undefined)
   console.log(`\nNEVER: ${never.length}; ${unsaid.length} of them nobody has said why:`)
