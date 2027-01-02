@@ -98,6 +98,8 @@ it('has first what holds one longest, and says of each that does not hold him fo
   if (!moved.ok || !fenced.ok) throw new Error('neither can be done')
   const [move, fence] = [moved.after, fenced.park].map((park) => goesIn(run, park, pen)) as [number, number]
   expect(fence).toBeGreaterThan(move)
+  // He is at the top of his wire, and calm ground alone gains him nothing: it had said "holds 1 month" of that as well.
+  expect([move, THREAT_WORDS.holds(move)]).toEqual([0, 'still any time now'])
   expect(row.fence!.holds).toBeCloseTo(fence, 6)
   const card = animalView(run, pen, null, { signs: [], mends: [], need: { kind: 'open' } }, 0, undefined, row)!.mayGo!
   expect([card[0]!.way, card[0]!.then].map((w) => [w!.action, w!.brings])).toEqual([['fence', THREAT_WORDS.holds(fence)], ['move', THREAT_WORDS.holds(move)]])

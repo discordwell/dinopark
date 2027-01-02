@@ -140,7 +140,7 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
       if (move && fence) {
         // Whatever holds him longer comes first, and what does not for good says for how long: by the rules, with each of them done.
         const goes = (to: FbPark): number => { const on = area ? { ...g.isle!, areas: g.isle!.areas.map((a) => (a.id === area ? { ...a, site: { ...a.site, ...to } } : a)) } : null, all = on ? [...comingOn(on, g.tick), ...laterOn(on, g.tick)].filter((x) => x.area === area) : ((run) => [...comingNow(run), ...laterNow(run)])({ ...g.run!, park: to }); return all.find((x) => x.pen === id)?.months ?? Infinity }
-        const spot = ends.sort((a, b) => a.priceM - b.priceM)[0], wired = act(rich, { type: 'fence', id, fence: 'electric' }), [moved, held] = [spot ? goes(spot.after) : 0, wired.ok ? goes(wired.park) : 0], says = Number(/holds (\d+) months?/.exec(move.says)?.[1] ?? Infinity)
+        const spot = ends.sort((a, b) => a.priceM - b.priceM)[0], wired = act(rich, { type: 'fence', id, fence: 'electric' }), [moved, held] = [spot ? goes(spot.after) : 0, wired.ok ? goes(wired.park) : 0], says = /still/.test(move.says) ? 0 : Number(/holds (\d+) months?/.exec(move.says)?.[1] ?? Infinity)
         row('threat, what is offered', 'the best first', win.indexOf(move) < win.indexOf(fence) === moved >= held ? '' : 'last', `${r.name}: ${win.map((o) => o.says).join(' | ')}; moved he goes in ${moved.toFixed(1)} months, fenced in ${held.toFixed(1)}`)
         row('threat, what is offered', 'for how long he is held by the move', says === moved || Math.abs(says - Math.max(1, Math.round(moved))) <= 1 ? '' : 'mute', `${r.name}: "${move.says}", and then he goes in ${moved.toFixed(1)} months`)
       }

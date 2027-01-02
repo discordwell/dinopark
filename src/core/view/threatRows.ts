@@ -122,8 +122,8 @@ export const THREAT_WORDS = {
   /** Beside the one that goes next. */
   next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
-  /** On the fence of one that goes behind it as well, only later. */
-  holds: (months: number): string => ((n) => `holds ${n === 1 ? '1 month' : `${n} months`}`)(Math.max(1, Math.round(months))),
+  /** On the fence of one that goes behind it as well, only later; and on what gains him nothing by itself: "holds 1 month" stood there as well, and he was out at once (2027-01-02). */
+  holds: (months: number): string => (months < 0.5 ? `still ${whenSays(0)}` : ((n) => `holds ${n === 1 ? '1 month' : `${n} months`}`)(Math.round(months))),
   /** Under the rows, while the first is among them: what no fence does, and what helps. */
   first: 'No fence stops the first escape. Guards nearby help.',
   /** On its card, to be read without a pointer. */
