@@ -49,11 +49,16 @@ export function standsBefore(b: Pick<BreachState, 'tick'>, road: RoadLevel, arm:
 }
 
 /**
- * One that has let a jeep by goes on for a while, straight away from the road it stands beside: as it turned last is not the way, for its own business may have turned it back across. Newcomer B, 2027-01-02: the one that had crossed before
- * his first jeep was back on the road twelve seconds later.
+ * One that has let a jeep by goes on for a while, away from the road: as it stands turned, if that leads it no nearer to any arm than it is, and else straight off the nearest or as near to that as leads over none. (Its own business may
+ * have turned it back across, and by a fork what leads off one arm leads over the next.) Newcomer B, 2027-01-02: the one that had crossed before his first jeep was back on the road twelve seconds later.
  */
 export function goesOnFrom(b: BreachState, road: RoadLevel, id: ActorId): BreachState {
-  const off = (a: Actor): number => { const { line, o } = road.lines.map((line) => ({ line, o: offLine(line, a.at) })).sort((p, q) => p.o.d - q.o.d)[0]!; return o.d < 0.3 ? a.facing : yawAlong(scale(right(pointAlong(line, o.along).along), o.hand)) }
+  const offRoad = (p: Vec2): number => Math.min(...road.lines.map((l) => offLine(l, p).d))
+  const off = (a: Actor): number => {
+    const { line, o } = road.lines.map((l) => ({ line: l, o: offLine(l, a.at) })).sort((p, q) => p.o.d - q.o.d)[0]!, straight = yawAlong(scale(right(pointAlong(line, o.along).along), o.hand))
+    const ways = [a.facing, ...[0, 30, -30, 60, -60, 90, -90].map((d) => straight + (d * Math.PI) / 180)].map((yaw) => ({ yaw, least: Math.min(...Array.from({ length: W.leads / 4 }, (_, i) => offRoad(add(a.at, scale(nose({ facing: yaw }), 4 * (i + 1)))))) }))
+    return (ways.find((w) => w.least >= o.d) ?? ways.reduce((p, q) => (q.least > p.least ? q : p))).yaw
+  }
   return { ...b, actors: b.actors.map((a) => (a.id === id && a.mode !== 'dead' && a.mode !== 'charge' && a.mode !== 'stunned' ? { ...a, mode: 'flee' as const, timer: W.goesOn, facing: off(a) } : a)) }
 }
 

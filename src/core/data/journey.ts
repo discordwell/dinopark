@@ -385,7 +385,7 @@ export const JEEP = {
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8, /** Radians off the middle of his look within which one that stands in the open is before his eyes, and is not taken from there. */ looksAt: 1.1 },
   /** 2027-01-01, any other large one that stands in its way (inTheRoad.ts): seen so far ahead and no farther than `beside` from the road's middle; the jeep stops `short` of it, and goes by where there is so much `room`; how fast it turns to him, radians a second; and how long it goes on once it is off the road. */
-  inTheWay: { ahead: 60, beside: 7, short: 3, room: 0.3, turns: 1.6, goesOn: 6, /** It has him before it as the jeep is so near where it stops, and no faster than this. */ at: 1.5, slow: 2.6 },
+  inTheWay: { ahead: 60, beside: 7, short: 3, room: 0.3, turns: 1.6, goesOn: 6, /** So far it looks where the way it then goes on leads, metres. */ leads: 40, /** It has him before it as the jeep is so near where it stops, and no faster than this. */ at: 1.5, slow: 2.6 },
 } as const
 
 /**
