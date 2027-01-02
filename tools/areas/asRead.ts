@@ -6,12 +6,11 @@
 //   node tools/areas/asRead.ts games boat-in/games/C/games/0451.json.gz ...    games a player has left
 //   --only=still,trays,hand,rides,windows,sides   those parts alone; --hold=WORD what is taken into the hand has this word on its tile
 //   --every   every tile into the hand and every start for each thing; without it each number takes its third of the tiles, and what does not belong to the hand is gone for from three of the twelve places
-//   --list each fault; --json=FILE every way; --dist=DIR a build that lies there; --kept=DIR games played once are kept there; --jobs=N pages at once (4)
+//   --list each fault; --json=FILE every way; --dist=DIR a build that lies there; --kept=DIR games played once are kept there; --jobs=N pages at once (4); --seconds=150 for a part and --scene=20 for a scene of it; --tell with --one: each way as it goes
 // It is advice and blocks nothing. What it finds is to be looked at on the page before it is believed.
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { Page } from 'playwright'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { act } from '../../src/core/frontback/actions.ts'
@@ -182,8 +181,7 @@ async function ask(game: string, file: string | null, part: string, n: number): 
       const BOOKS = ['book:inbox', 'book:goals', 'book:money', 'book:guests', 'do:threat'] as const
       for (const b of BOOKS) await all(`the window ${b}`, async () => { await (some[0]?.[1] ?? (async () => {}))(); return (await click(`.b-bar [data-b="${b}"]:not(.on)`)) && (await step(0.5), true) }, null, (s) => s.where === 'window' || s.where === 'painted')
       // The cards of what stands there: an animal, each kind of house, a hotel.
-      const things: readonly (readonly [string, () => Promise<unknown>])[] = isle ? share(zones).slice(0, 4).flatMap((a) => [...a.site.pens.slice(0, 1).map((p) => [`the card of ${p.name}`, () => page.evaluate(([z, id]) => { const g = (window as Hooked).__areas!; void g; document.querySelector<HTMLElement>('.nothing')?.click(); return [z, id] }, [a.id, p.id] as const)] as const), ...a.resorts.slice(0, 1).map((r) => [`the card of a hotel in ${a.id}`, async () => r] as const)].map(([what]) => [what, async () => cardAt(a.id, what)] as const)) : []
-      for (const [what, open] of things) await all(what, async () => { await open(); return true }, null, (s) => s.where === 'window' || s.where === 'painted')
+      for (const a of isle ? share(zones).slice(0, 4) : []) for (const what of [...a.site.pens.slice(0, 1).map((p) => `the card of ${p.name}`), ...a.resorts.slice(0, 1).map(() => `the card of a hotel in ${a.id}`)]) await all(what, async () => { await cardAt(a.id, what); return true }, null, (s) => s.where === 'window' || s.where === 'painted')
       if (!isle) for (const p of share((await parkOf(page)).pens).slice(0, 4)) await all(`the card of ${p.name}`, async () => { await click(`.fb-name[data-pen="${p.id}"]`); await step(0.4); return true }, null, (s) => s.where === 'window' || s.where === 'painted')
     }
   } finally { await opened.close() }
@@ -234,7 +232,7 @@ if (args.includes('--one')) {
   // Each number is played once, and kept, before its parts are asked beside each other.
   const first = kind === 'games' ? [] : waiting.filter(([g], i) => waiting.findIndex((w) => w[0] === g) === i), after = waiting.filter((w) => !first.includes(w))
   const one = ([g, part, n]: (typeof waiting)[number]): Promise<void> => new Promise((done) => {
-    const child = spawn(process.execPath, [import.meta.filename, kind, g, part, String(n), '--one', `--dist=${dist}`, `--kept=${kept}`, ...args.filter((a) => /^--(every|days|hold|seconds)/.test(a))], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [import.meta.filename, kind, g, part, String(n), '--one', `--dist=${dist}`, `--kept=${kept}`, ...args.filter((a) => /^--(every|days|hold|seconds|scene)/.test(a))], { stdio: ['ignore', 'pipe', 'pipe'] })
     let out = '', err = ''
     child.stdout.on('data', (d: Buffer) => (out += String(d))); child.stderr.on('data', (d: Buffer) => (err += String(d)))
     child.on('close', () => { const line = out.split('\n').find((l) => l.startsWith('@@')); if (line) rows.push(...(JSON.parse(line.slice(2)) as Row[])); else broke.push(`${g} ${part}: ${err.split('\n').slice(0, 5).join(' / ').slice(0, 500)}`); if (flag('json', '')) writeFileSync(flag('json', ''), JSON.stringify(rows)); done() })
@@ -248,4 +246,3 @@ if (args.includes('--one')) {
   for (const b of broke) console.log(`BROKE OFF ${b}`)
   if (broke.length) process.exitCode = 1
 }
-export type { Page }
