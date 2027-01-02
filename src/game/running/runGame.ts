@@ -7,6 +7,7 @@ import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { BUILDING_SIDE, ICE_AGE, LAND, MOVE, ROUNDS, TOWER } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING } from '../../core/data/running.ts'
+import { isStirred } from '../../core/frontback/coasterRead.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { Comes } from '../../core/control/soon.ts'
@@ -37,6 +38,7 @@ import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
 import { bringsMore, farEnds, goodSpot, judged, moveSpot } from '../../core/view/goodSpot.ts'
+import { tooFarFor } from '../../core/view/lineSpares.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from '../builder/leastKept.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
@@ -167,6 +169,7 @@ import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { ratingOf, ratingZoo } from '../../core/view/ratingView.ts'
 import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
+import { createHeldOut } from '../../core/running/heldOut.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherStill } from '../../core/view/furtherWords.ts'
 import { COMFORTS, lacksNearest } from '../../core/running/further.ts'
@@ -508,8 +511,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const named = building() ? screenAdvice(parkNow()).click : null
     // The way round he means it stays, or the hand would turn it to its own best way and the tower it was lifted for would not be had (zoo-1, $1.5M).
     if (named?.type === 'move' && named.id === id) { turn = named.turn; turned = held }
-    // Told to move for what it lacks where it stands: the gold is where it lacks that no more.
-    if (whyLess(id)?.press?.action === 'move') { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
+    // Told to move for what it lacks where it stands, for a walk that is too far, or for a ride that drives it to its fence: the gold is where it lacks that no more, and where none does.
+    const far = penById(run.park, id) !== undefined && tooFarFor(walkTo(run.park, id)) && farEnds(run.park, id) === 'move'
+    if (whyLess(id)?.press?.action === 'move' || isStirred(run.park, id) || far) { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
   }
 
   // ---------------------------------------------------------------- the park as the screen reads it
@@ -1575,7 +1579,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const goesNow = (): HudView['alarm'] => {
     if (goesAt.tick !== run.tick || goesAt.of !== run.park) {
       const was = goesAt.pens
-      goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape ? [] : nearInZoo(run) }
+      // While a ride is on its test run nobody gets out, and nobody is counted down.
+      goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape || rides.testing() ? [] : heldOut.next()?.who.case.pens ?? nearInZoo(run) }
       if (goesAt.pens.length && was[0] !== goesAt.pens[0]) { speed = 0; passing = null }
     }
     const { escape } = run, out = escape && !control ? escape.case : null, pens = (out?.pens ?? goesAt.pens).flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
@@ -1584,16 +1589,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (said_ === null) controls?.worksOutAt(run.park, [first.id], () => comes)
     if (out) return { names, says: IS_OUT(names, whyAll(out.whys), soon), out: true, at: outAt()[0] ?? null }
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
-    const next = nextNow(run)!
-    return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(outIn(run)), whyAll(causesOf(next))), at: middle }
+    const held_ = heldOut.next(), next = nextNow(run), whys = held_ ? held_.who.case.whys ?? [] : next ? causesOf(next) : []
+    return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(held_ ? (held_.at - run.tick) / RUN_CLOCK.ticksASecond : outIn(run)), whyAll(whys)), at: middle }
   }
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => ((run.tick - run.lastOver) / RUN_CLOCK.ticksASecond < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
+  const heldOut = createHeldOut<{ readonly case: Case }>((w) => w.case.pens.every((id) => penById(run.park, id) !== undefined))
   const escapes = (): void => {
-    // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
-    if (run.escape || options.escape === 'none' || rides.testing()) return
+    if (run.escape || options.escape === 'none') return
     const due = options.escape ? askedFor(options.escape) : dueEscape(run)
-    if (due) take({ tick: run.tick, kind: 'out', case: due })
+    // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
+    const goes = heldOut.due(due && { case: due }, rides.testing(), run.tick)
+    if (goes) take({ tick: run.tick, kind: 'out', case: goes.case })
   }
   const finish = (result: EscapeResult): void => {
     const were = result.animals.map(({ pen }) => penById(run.park, pen))
@@ -2164,7 +2171,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (bare) { once('plate', PLATE.offer(bare.name), FB_VIEW.reactSeconds * 2.5, () => bareOfPlate(run.park) !== null); garden.invite(bare.id) }
     if (openTo(run.park) >= CABIN_ROUND.chair && chairless() && silent()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
     // That there is a coaster is said to whoever sits here, not on the day it came: a zoo gone on with later had been told it before he was there (co-new-2: $66M, and never noticed).
-    const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.chalk !== undefined || rides.holding()
+    // One of his own lies packed under that very sign, and is free: "You can afford a coaster, about $40M" (2027-01-02).
+    const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.drawings?.some((d) => d.shipped) === true || run.park.chalk !== undefined || rides.holding()
     if (run.coaster !== undefined && !saidOnce.has('coaster') && chat.length === 0 && !run.sealed && !laid()) {
       saidOnce.add('coaster')
       coasterSaid = run.park.day
@@ -2195,7 +2203,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332); a storm before that.
     const storm = run.storms?.now, told = `storm:${storm?.on}`
-    if (storm && !storm.went && !run.escape && silent() && !saidOnce.has(told)) voice.say(() => (stormIn(run) ? STORM_ALOUD : null), FB_VIEW.reactSeconds * 2.5, () => { saidOnce.add(told) })
+    if (storm && !storm.went && !run.escape && !rides.testing() && !heldOut.next() && silent() && !saidOnce.has(told)) voice.say(() => (stormIn(run) ? STORM_ALOUD : null), FB_VIEW.reactSeconds * 2.5, () => { saidOnce.add(told) })
     else if (!run.escape && silent()) {
       const t = threatView(run)
       // Counted as said when it has stood to be read: in the whole zoo by hand Nettle went on the eighth day and nobody had been told.

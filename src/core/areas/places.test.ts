@@ -128,3 +128,17 @@ describe('a hunter that looks on', () => {
     expect(who.flatMap((w) => openLooks(areaOf(gap, 'landing')!, w)).length).toBeGreaterThan(0)
   })
 })
+
+/** 2027-01-02: "Move Low Tide $1.0M, no extra guests", to make room for one in the hand: it cost nine. And for what a photographer asked the same was offered, where to turn the animal on its own ground was enough. */
+describe('what is offered with one in the hand', () => {
+  const { isle } = playIsle(3, landingZoo(3), 'sensible', 8), rich: Isle = { ...isle, cashM: 1e5 }, area = areaOf(isle, 'landing')!
+
+  it('is to turn it where it stands, where that is what somebody asks', () => {
+    const turned = area.site.pens.flatMap((pen) => TURNS.filter((turn) => turn !== pen.turn).map((turn) => ({ pen, turn }))).map(({ pen, turn }) => {
+      const act = (id: HeartId, corner: number, t: Turn): AreaAct => ({ do: 'site', area: id, action: { type: 'move', id: pen.id, corner, turn: t } })
+      return { pen, turn, found: placeFor(rich, 'landing', { part: { pen: pen.species }, ignore: pen.id, act, asks: () => [{ corner: pen.corner, turn }] }) }
+    }).filter(({ found }) => found.best !== null && found.best.way.fed > 0)
+    expect(turned.length).toBeGreaterThan(0)
+    for (const { pen, turn, found } of turned) { expect(found.best).toMatchObject({ corner: pen.corner, turn }); expect(found.makes).toBeNull() }
+  }, 60_000)
+})

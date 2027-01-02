@@ -247,9 +247,9 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
-  /** Of a reason that is about several the first is gone to, and at each press after that the next: by the one he was at last, for those he has mended are in the list no more. */
-  const been = new Map<string, string>()
-  const nextOf = (key: string, all: readonly string[]): string => { const to = all[(all.indexOf(been.get(key) ?? '') + 1) % all.length]!; been.set(key, to); return to }
+  /** Of a reason that is about several the first, which is the worst, is gone to, and at each press after that the next; and from the first again in another month, and as soon as the list is another. It had gone on from a press of five months before, and led to the least crowded of three (2027-01-02). */
+  const been = new Map<string, { readonly of: string; readonly to: string }>()
+  const nextOf = (key: string, all: readonly string[]): string => { const of = `${view!.day}|${all.join()}`, had = been.get(key), to = all[had?.of === of ? (all.indexOf(had.to) + 1) % all.length : 0]!; been.set(key, { of, to }); return to }
   /** To it. What spares the walk to one that is too far is another thing for each of them, and is known where it is gone to. */
   const leads = (key: string, all: readonly string[]): void => { const to = nextOf(key, all); if (key === 'far') on!.gondola(to); else on!.why(to, key) }
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
@@ -538,7 +538,8 @@ function createPage(overlay: HTMLElement): BarPage {
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     // The month's own sum and no arrow: beside a purse that had just paid for a pen a green one pointed up (2026-12-31).
     set(purse, `<span class="b-purse-is"><b class="${r.low ? 'low' : ''}">${r.money}</b>${r.moneyNow ? `<small class="${r.moneyWay}">${r.moneyNow}</small>` : ''}</span>`)
-    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
+    // "174 of 195" filled its box to both edges, and four figures would have gone over it: here it is 174/195.
+    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of.replace(' of ', '/')}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
     guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `Goal: ${r.goal.of} guests by the end of ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
     rating.classList.toggle('none', r.rating === null)
@@ -632,7 +633,7 @@ function createPage(overlay: HTMLElement): BarPage {
     const c = v.closing
     if (!c) return []
     return [{
-      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
+      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length + c.packing.ahead.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
       answers: [
         { what: 'list', says: PACK_WORDS.title },
         ...(c.lobby ? [{ what: 'lobby', says: `${MOVE_WORDS.lobby} ${money(c.lobby.priceM)}`, sure: SURE(money(c.lobby.priceM)), ...(c.lobby.affordable ? {} : { no: unpaid(c.lobby.priceM) }) }] : []),

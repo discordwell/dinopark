@@ -44,6 +44,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
 import { yardFeeds } from '../../core/view/layWay.ts'
+import { yardToFeed } from '../../core/view/yardSpot.ts'
 import { BADGE } from './boards.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
@@ -810,9 +811,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // Where none of the animals fits it is said once, over them, and their rows are only grey.
     const animals = f.palette.filter((t) => t.part.type === 'pen'), without = animals.flatMap((t) => { const no = noRoom.get(t.id); return no ? [{ what: t.name.toLowerCase(), no }] : [] }), none = animals.length > 1 && without.length === animals.length
     const wholeM = (t: PaletteTile): number => leastOf.get(t.id) ?? t.priceM, costs = (t: PaletteTile): string => ((least_) => (least_ === null ? money(t.priceM) : least_ === undefined ? notYet(FROM(money(t.priceM))) : FROM(money(least_))))(leastOf.get(t.id)), filled = (t: PaletteTile): string => (wholeM(t) <= m.running.cashM + 1e-9 ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / wholeM(t)) * 50) * 2}%"`)
+    // Like for like: "$14.0M" struck out, the animal alone, stood beside "from $17.2M" with its ways, and nobody bought the half price (2027-01-02).
     const tiles = f.palette.map((t) =>
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} ${dear(wholeM(t), m.running.cashM)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${costs(t)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${costs(t)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${costs(t)}</span>` : `<span class="pr half"><s>${money(wholeM(t) + t.fullM - t.priceM)}</s><span>${costs(t)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b>${m.running.ask === OWN_WAY.always ? '' : `<kbd>${esc(KEY.ask)}</kbd>`}</button>` : ''
@@ -858,7 +860,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
     const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? betweenFor(park, pen) : null
-    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name)
+    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name, lack !== 'bowl' || yardToFeed(park, pen) !== null)
   }
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */

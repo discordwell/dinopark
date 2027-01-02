@@ -176,13 +176,23 @@ export function saddlesOf(area: Area): { readonly pens: readonly number[]; reado
   return { pens, riders }
 }
 
+/** What its crossings leave of those who want to ride. */
+const crossedShare = (crossings: number): number => Math.max(0.2, 1 - RIDE.crossing * crossings)
+/**
+ * The share of its riders that a trail loses by its crossings, or by so many more; 0 while the animals carry no more than come all the same: "24% fewer riders" stood over a longer trail of which nobody was lost, and he gave up $6M for it
+ * (2027-01-02). Of one that is not ridden yet what they would cost.
+ */
+export function crossingsCost({ crossings, wanted, saddles }: Pick<RideReading, 'crossings' | 'wanted' | 'saddles'>, more?: number): number {
+  const [was, is] = more === undefined ? [1, crossedShare(crossings)] : [crossedShare(crossings), crossedShare(crossings + more)], all = wanted / crossedShare(crossings), rode = Math.min(all * was, saddles)
+  return 1 - (rode > 0 ? Math.min(all * is, saddles) / rode : is / was)
+}
 /** A loop, or the line drawn so far, read. */
 export function readRide(area: Area, line: readonly number[]): RideReading {
   const sights = sightsOf(area, line)
   const crossed = line.filter((c) => isPath(area.site.kind[c]!) || isLane(area.site.kind[c]!)), crossings = crossed.length
   const n = Math.min(sights.length, RIDE.sightsMost)
   const long = Math.min(1, Math.max(0, (line.length - RIDE.least / 2) / (RIDE.full - RIDE.least / 2)))
-  const wanted = line.length < RIDE.least ? 0 : (RIDE.base + RIDE.sight * n) * (0.4 + 0.6 * long) * Math.max(0.2, 1 - RIDE.crossing * crossings)
+  const wanted = line.length < RIDE.least ? 0 : (RIDE.base + RIDE.sight * n) * (0.4 + 0.6 * long) * crossedShare(crossings)
   const s = saddlesOf(area)
   return { cells: line.length, sights, crossings, crossed, wanted, saddles: s.riders, saddled: s.pens, feeM: RIDE.feeM + RIDE.sightFeeM * n }
 }

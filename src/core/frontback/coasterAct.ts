@@ -565,13 +565,15 @@ export function drawingsLeft(park: FbPark): readonly Drawing[] {
 }
 
 /** $M a coaster brings when it is sold: half of what went into it, and all of it before it has opened. */
-export const coasterSoldM = (c: FbCoaster): number => cents(c.costM * (c.open === undefined ? 1 : COASTER.sellShare))
+/** And one that is packed for the island what that cost: it does not go along then. Packed for $8.9M and sold for $17.8M it had gone all the same, to be set down there for nothing, and stood in no list of what does (2027-01-02). */
+export const coasterSoldM = (park: Pick<FbPark, 'drawings'>, c: FbCoaster): number => cents(c.costM * (c.open === undefined ? 1 : COASTER.sellShare) + (isShipped(park, c) ? shipM(c) : 0))
 export function sellCoaster(park: FbPark, id: number, finish: Finish): Outcome {
   const c = coasterById(park, id)!, draft = draftOf(park)
   lift(draft, id)
   draft.coasters = park.coasters!.filter((x) => x.id !== id)
+  if (isShipped(park, c)) { const track = JSON.stringify(drawingOf(c, 0, 0).track); draft.drawings = park.drawings!.map((d) => { const { shipped, ...paper } = d; return shipped && JSON.stringify(d.track) === track ? paper : d }) }
   prune(draft)
-  return finish(draft, -coasterSoldM(c), NONE)
+  return finish(draft, -coasterSoldM(park, c), NONE)
 }
 /** What a drawing costs set down anew, $M: what its pieces, its station and its chain come to, at a drawing's share. It hangs on its ways and heights and not on the ground. */
 export function drawingM(d: Drawing): number {

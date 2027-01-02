@@ -21,7 +21,7 @@ import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { stepFor } from '../../src/gfx/rigs/iso.ts'
 import { installEye, type Eyed, type Seen, type Stands, type Where } from './asRead/eye.ts'
 import { judged } from './asRead/judge.ts'
-import { keptGame, openGame, type Hooked } from './twoRules/harness.ts'
+import { gameIn, openGame, type Hooked } from './twoRules/harness.ts'
 import { again, isleOf, keep, parkOf, sumIn } from './twoRules/page.ts'
 
 type List = 'moved' | 'words' | 'deed'
@@ -42,7 +42,7 @@ const NOT = /\b(new game|leave|delete|close the zoo|reload|download|walk|night|f
 // ---------------------------------------------------------------- one page
 
 async function ask(game: string, file: string | null, part: string, n: number): Promise<Row[]> {
-  const rows: Row[] = [], where = file ? keptGame(file).where : (kind as 'zoos' | 'isles'), size = SIZES[file ? 0 : (n + PARTS[where].indexOf(part as never)) % 2]!, near = Math.floor((n + 1) / 2) % 2 === 0
+  const rows: Row[] = [], where = file ? gameIn(file).where : (kind as 'zoos' | 'isles'), size = SIZES[file ? 0 : (n + PARTS[where].indexOf(part as never)) % 2]!, near = Math.floor((n + 1) / 2) % 2 === 0
   let scene = '', /** Where he sets out from in this scene, where it is no matter of the land. */ froms: readonly (readonly [number, number])[] = []
   const opened = await openGame({ dist, where, seed: n, age: Number(flag('days', '')) || AGES[where][(n - 1) % 4]!, ...(file ? { game: file } : { kept }), size, noCard: true, light: true, threw: (says) => rows.push({ game, part, scene, where: 'window', what: 'the page', from: '', list: 'deed', says: `it threw: ${says}` }) }), { page, step } = opened
   await installEye(page)
@@ -232,7 +232,7 @@ if (args.includes('--one')) {
   process.stdout.write(`\n@@${JSON.stringify(rows)}\n`, () => process.exit(0))
 } else {
   const numbers = kind === 'games' ? rest : rest.flatMap((r) => r.split(',')).flatMap((r) => { const [a, b = a] = r.split('-').map(Number) as [number, number?]; return Array.from({ length: b! - a + 1 }, (_, i) => String(a + i)) }), only = flag('only', '').split(',').filter(Boolean)
-  const waiting = numbers.flatMap((g, i) => (kind === 'games' ? PARTS[keptGame(g).where] : PARTS[kind as 'zoos' | 'isles']).filter((p) => !only.length || only.includes(p)).map((p) => [g, p, kind === 'games' ? i + 1 : Number(g)] as const)), rows: Row[] = [], broke: string[] = [], t0 = performance.now()
+  const waiting = numbers.flatMap((g, i) => (kind === 'games' ? PARTS[gameIn(g).where] : PARTS[kind as 'zoos' | 'isles']).filter((p) => !only.length || only.includes(p)).map((p) => [g, p, kind === 'games' ? i + 1 : Number(g)] as const)), rows: Row[] = [], broke: string[] = [], t0 = performance.now()
   // Each number is played once, and kept, before its parts are asked beside each other.
   const first = kind === 'games' ? [] : waiting.filter(([g], i) => waiting.findIndex((w) => w[0] === g) === i), after = waiting.filter((w) => !first.includes(w))
   const one = ([g, part, n]: (typeof waiting)[number]): Promise<void> => new Promise((done) => {

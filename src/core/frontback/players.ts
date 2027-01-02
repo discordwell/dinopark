@@ -10,6 +10,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, TOWER, type FenceKind } from '../data/frontBack.ts'
+import { ZOO_ENDS_AT } from '../data/running.ts'
 import { act, beyondPurse, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, scenesAt, spotOf, type SceneProgress } from './hand.ts'
 import {
@@ -65,6 +66,9 @@ export type Need =
 
 export const unlockedSpecies = (park: FbPark): SpeciesId[] =>
   (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= openTo(park))
+
+/** And those it will ever have: the zoo is over before the last of them is sold. */
+export const mayHave = (park: FbPark): SpeciesId[] => (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= Math.max(openTo(park), ZOO_ENDS_AT - 1))
 
 /** The fence the Act asks of a species, and no more. */
 const letterFence = (park: FbPark, s: SpeciesId): FenceKind => (FB_SPECIES[s].large && park.round >= 4 ? 'electric' : 'wire')

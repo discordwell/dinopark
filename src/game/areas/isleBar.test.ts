@@ -11,8 +11,34 @@ import { tabsOf } from './areasUi.ts'
 import { isleLetters, islePages } from './isleBar.ts'
 import { forSaleNow, landSays, leastLandM } from '../../core/areas/landActs.ts'
 import { LAND, landM } from './landWords.ts'
+import { actOn, startIsle } from '../../core/areas/run.ts'
+import { ownDayDawn, ownDayNow } from '../../core/areas/ownDay.ts'
+import { HOME_AFTER, ownDayView } from '../../core/view/ownDayView.ts'
+import { readsOf } from '../bar/reads.ts'
+import type { HudView } from '../running/hud.ts'
+import { ownDayHtml } from './ownDayCard.ts'
+import { askOf } from './isleView.ts'
 
 const { isle } = playIsle(1, landingZoo(1), 'sensible', 9)
+
+// Two of 2027-01-02 paid $51M and $69M for a parade to reach a goal: "196, goal 195" and "240, goal 225" stood on the bar with a full stripe, and their letters counted 174 and 198.
+it('counts for the goal on the bar whom the letter counts, and nobody who has come for the evening alone', () => {
+  const day = firstWith(5, (n) => {
+    const { party: _, ...on } = playIsle(n, landingZoo(n), 'sensible', 6).isle, l = letterNow(on), r = startIsle({ ...on, cashM: 900, big: null }), v = l && ownDayView(r.isle, r.tick, null)
+    if (!v || !actOn(r, { do: 'ownDay', asked: v.asked }).ok) return null
+    // Its month has come, and so many more with it as the goal is short of.
+    const day = r.isle.day + v.asked.ahead, here = ownDayDawn({ ...r.isle, day }).isle, full = { ...here, guests: l!.ask + 5 }
+    return ownDayNow(full) && readIsle(full).guests < l!.ask - 1 ? { isle: full, card: ownDayHtml(v, 'who') } : null
+  }, 6, 'a letter that waits and a parade this month')
+  const { ask } = letterNow(day.isle)!, [letter] = isleLetters(day.isle, [], [], null, null, () => null), counted = Number(/: (\d+) of \d+$/.exec(letter!.says)![1])
+  const { guests, goal } = readsOf({ counted: day.isle.guests, ask: askOf(day.isle), why: { ahead: null, text: '' }, since: 0, day: 1, cashM: 0, inM: 0, outM: 0, coming: null } as unknown as HudView)
+  expect(counted).toBeLessThan(ask)
+  expect([guests, goal!.of]).toEqual([String(ask + 5), `${counted} of ${ask}`])
+  expect(goal!.share).toBeCloseTo(counted / ask, 6)
+  expect(askOf(day.isle)!.says).toBe(HOME_AFTER)
+  // And the card that sells it says so before it is paid.
+  expect(day.card).toContain(HOME_AFTER)
+})
 
 describe('what lies under a sign on the island', () => {
   // 2026-12-29: whoever looked for the riding trail in a zone without stables found another tray than whoever stood in them.

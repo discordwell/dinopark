@@ -32,6 +32,42 @@ export function watchedNow(a: AreaReading): Watched[] {
   return [...seen, ...(brood.young.some((y) => y.hides !== null) ? watch(null, yardCells(area), (s) => brood.young.every((y) => y.young.species === s)) : [])]
 }
 
+/** Two that would lay and are seen, or the young in the yard (`of` with null), and what a row of one kind does for them. */
+export interface Freed {
+  readonly of: readonly (number | null)[]
+  /** All who look on at them. */
+  readonly who: readonly Watched[]
+  /** The fewest spots that shut all of those out and leave the two in sight of each other; empty where no row does. */
+  readonly row: readonly number[]
+  /** Then whom none of this kind shuts out. */
+  readonly sees: Watched | null
+}
+type Hides = Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>
+export const HIDES: readonly Hides[] = ['hedge', 'wall', 'trees']
+const freed = new WeakMap<FbPark, Map<string, readonly Freed[]>>()
+/**
+ * Pair by pair, for a pair lays only once nobody looks on at either: the squares against one of two hunters are worth nothing to it while nothing stops the other. All of them were marked alike, one spent $6.5M on the squares of pairs that no
+ * wall could free, and stopped four short of the one that he could have had (2027-01-02). Kept for as long as nothing is built.
+ */
+export function freedBy(a: AreaReading, kind: Hides): readonly Freed[] {
+  const { area } = a, who = watchedNow(a), of = a.brood?.pairs.filter((p) => p.why === 'hunter').map((p): readonly (number | null)[] => p.pens) ?? [], all = who.some((w) => w.of === null) ? [...of, [null]] : of
+  if (!all.length) return []
+  const known = freed.get(area.site) ?? new Map<string, readonly Freed[]>(), key = `${kind}:${all.join('|')}:${who.map((w) => `${w.hunter}>${w.of}`).join()}`
+  freed.set(area.site, known)
+  let out = known.get(key)
+  if (!out) known.set(key, (out = all.map((its): Freed => {
+    const seen = who.filter((w) => its.includes(w.of)), rows = rowsAgainst(area, seen, kind), row = [...new Set(rows.flat())], after = row.length ? laid(area, row, kind) : null
+    const sees = seen.find((w, i) => !rows[i]!.length || !after || openLooks(after, w).length > 0) ?? null
+    return { of: its, who: seen, row: sees ? [] : row, sees }
+  })))
+  return out
+}
+/** For those whom none of the three frees: whom it is that looks on whatever is laid, as the first of the three has it; null where one of them does. */
+export function alwaysSeen(a: AreaReading, of: readonly (number | null)[]): Watched | null {
+  const by = HIDES.map((kind) => freedBy(a, kind).find((f) => f.of.join() === of.join())), [first] = by
+  return first && by.every((f) => f!.sees) ? first.sees : null
+}
+
 /** One look nothing stops: from a square of the hunter's ground to one of theirs. */
 export interface Look { readonly from: number; readonly to: number }
 export function openLooks(area: Area, w: Pick<Watched, 'from' | 'to'>): Look[] {

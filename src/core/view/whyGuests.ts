@@ -19,7 +19,8 @@ import { cashOf, type Run } from '../running/state.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { farEnds, goodSpot } from './goodSpot.ts'
+import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
+import { LEAST_LINE_M } from '../frontback/lineAct.ts'
 import { purseOf, soonM } from './noWords.ts'
 import { fedSays, feedWay } from './fedSays.ts'
 import type { Way } from './penReason.ts'
@@ -27,6 +28,7 @@ import { zooRound, type RoundOffer } from './wayPlates.ts'
 import { betweenFor } from '../frontback/screen.ts'
 import { tunnelsHide } from '../frontback/serves.ts'
 import { WHY_FEW } from './whyWords.ts'
+import { roomHelps } from './roomHelps.ts'
 
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
 interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' | 'planes'; /** He may go to the island: a press asks him that. */ readonly moves?: true }
@@ -49,8 +51,8 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
   for (const l of all) if (l.guests > 0.5) by.set(l.why, [...(by.get(l.why) ?? []), l])
   const sorted = [...by].map(([key, of]): Short => {
     const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? []), to = of.flatMap((l) => l.to ?? [])
-    const { priceM, from, house, tray, species, moves } = worst!
-    // The price is that of the worst of them, which a press goes to.
+    const { priceM, from, house, tray, species, moves } = of.find((l) => l.to !== undefined) ?? worst!
+    // The price is that of the one a press goes to: the worst of those that something helps.
     return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(tray ? { tray } : {}), ...(species ? { species } : {}), ...(house ? { house } : {}), ...(moves ? { moves } : {}), ...(priceM === undefined ? {} : { priceM, ...(from || of.length > 1 ? { from: true as const } : {}), ...(priceM > cashM + 1e-9 ? { dear: true as const } : {}) }) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests)
   const can = (s: Short): boolean => s.priceM !== undefined && !s.dear, rows = sorted.slice(0, ROWS), more = rows.some(can) ? undefined : sorted.slice(ROWS).find(can)
@@ -131,6 +133,11 @@ export function bestRound<T extends { readonly guests: number }>(pens: readonly 
   const all = [...pens].sort((a, b) => b.guests - a.guests).slice(0, ROUNDS_ASKED).flatMap((pen) => { const o = offer(pen); return o && o.guests > 0 ? [{ pen, offer: o }] : [] })
   return all.sort((a, b) => b.offer.guests - a.offer.guests)[0] ?? null
 }
+/** Who is told to press that a pen is too far to walk to had read no price, and had a gondola for $12.5M in his hand with $4.5M (2027-01-02). */
+const endsFar = (park: FbPark, id: number): Ends & { readonly to?: string } => {
+  const by = farEnds(park, id)
+  return by === null ? {} : { to: penTo(id), ...(by === 'gondola' ? { priceM: LEAST_LINE_M, from: true } : { priceM: moveSpot(park, id)!.priceM }) }
+}
 /** What ends a lack of a pen costs, by its card's own line. */
 export const endsLack = (park: FbPark, pen: number, why: PenLoss, feeds: Way | null): Ends => {
   if (why === 'hungry') return feeds ? { priceM: feeds.priceM, ...(feeds.from ? { from: true } : {}) } : {}
@@ -150,13 +157,14 @@ export function shortZoo(run: Run): readonly Short[] {
   for (const p of reading(park).pens) {
     const { id, name } = p.pen, it = (why: keyof typeof WHY_FEW, guests: number, ends: Ends = {}): void => { all.push({ why, guests, who: name, to: penTo(id), ...ends }) }
     const no = lacksOf(p, most), s = sightsOf(park).find((x) => x.pen === id)
-    if (no) it(no.why, no.whole ?? p.guests * no.share!, endsLack(park, id, no.why, no.why === 'hungry' ? feedWay(fedSays(run, p, run.offers !== null), Infinity) : null))
+    if (no) it(no.why, no.whole ?? p.guests * no.share!, endsLack(park, id, no.why, no.why === 'hungry' ? feedWay(fedSays(run, p, run.offers !== null), Infinity, park, id) : null))
     if (!s) continue
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
     const lost = s.guests * (1 - wordShare(walk))
-    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...(farEnds(park, id) ? { to: penTo(id) } : {}) })
-    if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
+    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...endsFar(park, id) })
+    // A button only where there is room to be made, as under the rating: "Too crowded: 2 pens +123" led to one that had its tower, and a card with nothing to press (2027-01-02).
+    if (full > far && full > shut) all.push({ why: 'full', guests: s.guests * (wordShare(walk) - wordShare(word)), who: name, ...(roomHelps(park, id) ? { to: penTo(id) } : {}) })
   }
   const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)
   if (next) all.push(next)

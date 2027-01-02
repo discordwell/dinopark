@@ -5,17 +5,18 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { LINE as GONDOLA } from '../data/gondola.ts'
 import { lifted, withLanesToCome, type Action } from '../frontback/actions.ts'
-import { stationBy } from '../frontback/lineAct.ts'
-import { preview } from '../frontback/hand.ts'
+import { isStirred } from '../frontback/coasterRead.ts'
+import { preview, reading } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
 import { foodSteps } from '../frontback/facing.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { TURNS, cellOf, openTo, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { hasKeepers, mindsWorks } from '../frontback/rules.ts'
-import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
+import { TURNS, cellOf, endsOf, openTo, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { hasKeepers, keeperSteps, mindsWorks } from '../frontback/rules.ts'
+import { FAR_WALK, drawsOf, gateOf, walkTo } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
+import { NEARER, lineSpares, tooFarFor } from './lineSpares.ts'
 import { fitCorners, heldAction, heldThere, viewsSpoiled, type Held } from './fbView.ts'
 
 export interface GoodSpot {
@@ -38,14 +39,15 @@ type SetDown = Extract<Action, { type: 'pen' }>
  * What setting one down there comes to: beside the above how many standing views it costs, the guests a day it brings for each $M, and how much the hint would say of it in red (runView.ts `handSays`)
  * that other ground might spare him (H 1, 2026-12-29). Null where the rules refuse it.
  */
-function comesTo(rich: FbPark, a: SetDown): (Omit<GoodSpot, 'act'> & { readonly lost: number; readonly rate: number; readonly reds: number }) | null {
+function comesTo(rich: FbPark, a: SetDown): (Omit<GoodSpot, 'act'> & { readonly lost: number; readonly rate: number; readonly stirred: boolean; readonly reds: number }) | null {
   const pr = preview(rich, a)
   if (!pr.ok) return null
   const id = rich.nextId, mine = pr.reading.pens.find((p) => p.pen.id === id)!, soon = withLanesToCome(pr.after), brings = drawsOf(pr.after) - drawsOf(rich)
   const clear = !worksBy(soon).get(id)!.length, whole = soon.decor === rich.decor, lost = viewsLost(withLanesToCome(rich), soon).length, spoils = lost > 0 || (mindsWorks(rich) && viewsSpoiled(rich, pr).length > 0)
+  const stirred = isStirred(pr.after, id)
   return {
-    corner: a.corner, turn: a.turn, priceM: pr.priceM, fed: !hasKeepers(rich) || mine.kept, clear, whole, lost, rate: brings / Math.max(pr.priceM, 1),
-    reds: Number(!clear) + Number(!whole) + Number(spoils) + Number(walkTo(pr.after, id) < FAR_WALK) + Number(Math.round(brings) < 0),
+    stirred, corner: a.corner, turn: a.turn, priceM: pr.priceM, fed: !hasKeepers(rich) || mine.kept, clear, whole, lost, rate: brings / Math.max(pr.priceM, 1),
+    reds: Number(!clear) + Number(stirred) + Number(!whole) + Number(spoils) + Number(walkTo(pr.after, id) < FAR_WALK) + Number(Math.round(brings) < 0),
   }
 }
 
@@ -56,7 +58,10 @@ function placesFor(rich: FbPark, species: SpeciesId, drawn: ReadonlySet<number> 
   const held: Held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true }, side = sideOf(species), { reach } = FB_SPECIES[species], was = drawsOf(rich)
   // Not under a coaster he has drawn (day-2, 2026-12-24).
   const all = TURNS.flatMap((turn) => fitCorners(rich, held, turn).filter((corner) => !drawn || !squareCells(corner, side)!.some((c) => drawn.has(c))).map((corner) => ({ corner, turn })))
-  const near = hasKeepers(rich) ? all.filter(({ corner, turn }) => waysOffered().some((way) => { const n = foodSteps(rich, corner, side, turn, way); return n >= 0 && n <= reach })) : all
+  // The cheapest staff path to a spot as it lies may run over squares the pen itself will cover; the one that is laid then comes another way, and can be shorter: +90 guests for $7.5M stood there, and +66 for $7.6M was gold (2027-01-02).
+  const steps = hasKeepers(rich) ? keeperSteps(rich) : null, doors = steps ? [...steps.keys()].filter((c) => steps[c] === 0) : []
+  const could = (corner: number, turn: Turn): boolean => { const { back } = endsOf(corner, side, turn); return back >= 0 && doors.some((c) => Math.abs(xOf(c) - xOf(back)) + Math.abs(yOf(c) - yOf(back)) <= reach) }
+  const near = steps ? all.filter(({ corner, turn }) => could(corner, turn) || waysOffered().some((way) => { const n = foodSteps(rich, corner, side, turn, way); return n >= 0 && n <= reach })) : all
   return (near.length ? near : all).flatMap(({ corner, turn }): Tried[] => {
     const there = heldThere(rich, held, corner, turn), pr = there.preview
     return pr.ok ? [{ act: heldAction(there.held, corner, turn) as SetDown, guests: drawsOf(pr.after) - was, priceM: pr.priceM, fed: !hasKeepers(rich) || pr.reading.pens.find((p) => p.pen.id === rich.nextId)!.kept }] : []
@@ -76,7 +81,7 @@ function foundFor(park: FbPark, species: SpeciesId): Found {
   if (was) return was
   const all = placesFor(rich, species, park.chalk ? chalkGround(park.chalk) : null)
   // The first there is nothing to say against; where each has something, one that leaves his own garden, and then the one with the least.
-  const against = (to: { readonly whole: boolean; readonly reds: number }): number => (to.whole ? 0 : 100) + to.reds
+  const against = (to: { readonly whole: boolean; readonly stirred: boolean; readonly reds: number }): number => (to.whole ? 0 : 100) + (to.stirred ? 10 : 0) + to.reds
   let top: { readonly t: Tried; readonly to: NonNullable<ReturnType<typeof comesTo>> } | null = null
   const dearer: { readonly t: Tried; readonly to: NonNullable<ReturnType<typeof comesTo>> }[] = []
   for (const t of all) {
@@ -87,7 +92,11 @@ function foundFor(park: FbPark, species: SpeciesId): Found {
     if (to.reds === 0) break
   }
   // But never one that another beats outright, unless that is his own garden: +190 guests for $12.2M was marked, and +241 for as much was free (a newcomer, 2027-01-01).
-  const over = top && dearer.find((o) => o.t.fed === top!.t.fed && (o.to.whole || !top!.to.whole) && beats(o.t, top!.t)), best = over ?? top, brings = new Map<number, number>()
+  // Nor one where a ride drives it to its fence, for any number of guests.
+  const over = (than: NonNullable<typeof top>) => dearer.find((o) => o.t.fed === than.t.fed && (o.to.whole || !than.to.whole) && (!o.to.stirred || than.to.stirred) && beats(o.t, than.t))
+  let best = top
+  for (let o = best && over(best); o; o = over(o)) best = o
+  const brings = new Map<number, number>()
   for (const t of all) if (!best?.t.fed || t.fed) brings.set(t.act.corner, Math.max(brings.get(t.act.corner) ?? -Infinity, Math.round(t.guests)))
   const found: Found = { spot: best && { corner: best.to.corner, turn: best.to.turn, priceM: best.to.priceM, fed: best.to.fed, clear: best.to.clear, whole: best.to.whole, act: best.t.act }, brings }
   of.set(species, found)
@@ -109,22 +118,43 @@ export function bestPlaceM(park: FbPark, held: Held): number | null {
   return m
 }
 
-const moves = new WeakMap<FbPark, Map<number, GoodSpot | null>>()
-/** Where a standing pen that is taken up would do best: fed, and with no staff areas before its guests, as it was told to move for (2026-12-31: it hung in the hand, and nothing said where to). Null where no other ground gives it both. */
-export function moveSpot(park: FbPark, id: number): GoodSpot | null {
+/** Other ground for a pen that stands; `priceM`: what the move there costs, with the ways to it. */
+export interface MoveSpot { readonly corner: number; readonly turn: Turn; readonly priceM: number }
+const moves = new WeakMap<FbPark, Map<number, MoveSpot | null>>()
+/**
+ * Where a standing pen that is taken up would do best, by what it is told to move for: fed, and with no staff areas before its guests (2026-12-31: it hung in the hand, and nothing said where to); one that is not fed, where it is; and one
+ * that a ride disturbs, where none does. Null where no other ground gives it that, and then no button says "Move": of one by a coaster it had said so from $1.0M with no place to be seen, he tried four, and the one that
+ * would have ended it, a row away for $4.1M, was not shown (2027-01-02).
+ */
+export function moveSpot(park: FbPark, id: number): MoveSpot | null {
   let of = moves.get(park)
   if (!of) moves.set(park, (of = new Map()))
   let out = of.get(id)
-  if (out === undefined) {
-    const pen = penById(park, id), spot = pen ? goodSpot(lifted(park, id), pen.species) : null
-    of.set(id, (out = spot?.fed && spot.clear && spot.corner !== pen!.corner ? spot : null))
-  }
+  if (out === undefined) of.set(id, (out = penById(park, id) ? isStirred(park, id) ? calmSpot(park, id) : bestSpot(park, id) : null))
   return out
+}
+const movedTo = (park: FbPark, id: number, corner: number, turn: Turn) => heldThere(richOf(park), { kind: 'moving', id, hand: true }, corner, turn).preview
+function bestSpot(park: FbPark, id: number): MoveSpot | null {
+  const pen = penById(park, id)!, spot = goodSpot(lifted(park, id), pen.species), { broken, kept: fed } = reading(park).pens.find((p) => p.pen.id === id)!
+  if (!spot?.fed || spot.corner === pen.corner || (!spot.clear && (fed || broken))) return null
+  const there = movedTo(park, id, spot.corner, spot.turn)
+  return there.ok ? { corner: spot.corner, turn: spot.turn, priceM: there.priceM } : null
+}
+/** Of the ground where no ride disturbs it and its food comes the one with the clearest view, and of those the cheapest. */
+function calmSpot(park: FbPark, id: number): MoveSpot | null {
+  const rich = richOf(park), { species, corner: own } = penById(park, id)!, { reach } = FB_SPECIES[species], side = sideOf(species)
+  let best: (MoveSpot & { readonly faults: number }) | null = null
+  for (const turn of TURNS) for (const corner of fitCorners(rich, { kind: 'moving', id, hand: true }, turn)) {
+    if (corner === own || (hasKeepers(rich) && !waysOffered().some((way) => { const n = foodSteps(rich, corner, side, turn, way); return n >= 0 && n <= reach }))) continue
+    const there = movedTo(park, id, corner, turn), mine = there.ok ? there.reading.pens.find((p) => p.pen.id === id) : undefined
+    if (!there.ok || !mine || (hasKeepers(rich) && !mine.kept) || isStirred(there.after, id)) continue
+    const faults = Number(mine.spoiledBy.length > 0) + Number(walkTo(there.after, id) < FAR_WALK)
+    if (!best || faults < best.faults || (faults === best.faults && there.priceM < best.priceM - 1e-9)) best = { corner, turn, priceM: there.priceM, faults }
+  }
+  return best && { corner: best.corner, turn: best.turn, priceM: best.priceM }
 }
 
 const spares = new WeakMap<FbPark, Map<number, 'gondola' | 'move' | null>>()
-/** From so much larger a share of its guests the walk to a pen counts as shorter. */
-const NEARER = 0.05
 /**
  * What spares a pen's guests a walk that is too far for many: a gondola's station by it where one fits, else other ground for it that more of them can walk to; null: neither, and it is said and is no button. The best ground for a pen is where
  * it is fed and sees no staff areas, and may be as far off: one in zoo 3 was to be moved for the walk, and as many turned back (2027-01-01).
@@ -132,11 +162,11 @@ const NEARER = 0.05
 export function farEnds(park: FbPark, id: number): 'gondola' | 'move' | null {
   const of = spares.get(park) ?? new Map<number, 'gondola' | 'move' | null>()
   spares.set(park, of)
-  if (!of.has(id)) of.set(id, openTo(park) >= GONDOLA.round && stationBy(park, id) ? 'gondola' : movedNearer(park, id) ? 'move' : null)
+  if (!of.has(id)) of.set(id, openTo(park) >= GONDOLA.round && tooFarFor(walkTo(park, id)) && lineSpares(richOf(park), id, [gateOf(park)]) ? 'gondola' : movedNearer(park, id) ? 'move' : null)
   return of.get(id)!
 }
 function movedNearer(park: FbPark, id: number): boolean {
-  const at = moveSpot(park, id), there = at && heldThere(richOf(park), { kind: 'moving', id, hand: true }, at.corner, at.turn).preview
+  const at = moveSpot(park, id), there = at && movedTo(park, id, at.corner, at.turn)
   return there?.ok === true && walkTo(there.after, id) > walkTo(park, id) + NEARER
 }
 

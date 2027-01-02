@@ -14,6 +14,9 @@ import { cellOf, type FbPark, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { asPlanned } from '../testing/zonesThere.ts'
 import { areaAct, type AreaAct } from './acts.ts'
+import { guns, herds } from './day.ts'
+import { packFed } from './range.ts'
+import { readIsle } from './reading.ts'
 import { lent } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
 
@@ -21,6 +24,22 @@ const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act
 const mast = (x: number, y: number, high = true): LinePost => ({ what: 'mast', cell: cellOf(x, y), high })
 const kinds = (r: LineReading): string[] => r.marks.flatMap((m) => (m.mark === 'sight' && m.thing.heads !== undefined ? [m.thing.kind] : []))
 const worth = (r: LineReading, kind: string): number => r.marks.reduce((n, m) => n + (m.mark === 'sight' && m.thing.kind === kind ? m.worth : 0), 0)
+
+// 2027-01-02: "The field can feed 5" raptors, and "Some starve in 6 months": the one was the number of a full field, the other of a limit nobody had set. With the twelve gallimimus that are sold at a time five starve, and they starve after two.
+it('says how many hunters the herd that is there feeds, and when one starves as things are', () => {
+  const { isle: bought, id: area } = asPlanned('safari', 900, true), fenced = done(bought, { do: 'range', area, range: null, from: cellOf(4, 7), to: cellOf(17, 16) }), range = areaOf(fenced, area)!.ranges[0]!.id
+  const herd = done(fenced, { do: 'lot', area, range, kind: 'gallimimus' }), pack = done(done(herd, { do: 'lot', area, range, kind: 'velociraptor' }), { do: 'lot', area, range, kind: 'velociraptor' })
+  const field = (isle: Isle) => readIsle(isle).areas.find((a) => a.area.id === area)!.ranges[0]!, { range: as, land } = field(pack), feeds = packFed(as, land)
+  /** Month after month as the island has them (day.ts): the first in which one starves. */
+  const starved = (from: Isle): number | null => { let isle = from; for (let m = 0; m < 12; m++) { const night = herds(isle); if (night.happened.some((h) => h.kind === 'starved')) return m; isle = { ...guns(night.isle).isle, day: isle.day + 1 } } return null }
+  expect(as).toMatchObject({ keep: null, pack: { kind: 'velociraptor' } })
+  expect(feeds).toBeGreaterThan(0)
+  expect(starved(pack)).not.toBeNull()
+  expect(field(pack).starvesIn).toBe(starved(pack))
+  const kept = (n: number): Isle => done(pack, { do: 'keep', area, range, n })
+  expect(starved(kept(feeds))).toBeNull()
+  expect(starved(kept(feeds + 1))).not.toBeNull()
+})
 
 describe('a ride over the open range', () => {
   let grazers: FbPark, both: FbPark

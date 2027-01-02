@@ -11,7 +11,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
 import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, sameEnd, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
-import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
+import { coasterById, readCoasters, disturbs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { type Half, chalkGround, goalOf, headOf, homeward, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
@@ -528,13 +528,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const s = card === null ? null : shape()
     if (!s) return null
     const { park } = s.on, { coaster: c, reading: r } = s, riding = test !== null && test.till === null, run = r.run, q = c && picked !== null ? run.pieces[picked] : undefined
-    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => a.name)
+    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter(disturbs).map((a) => a.name)
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
       before: since(card!, r), told: !riding, crowd: crowdOf(r, (c?.trains ?? 1) < trainsMost(run)), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, lendsM: host.lendsM?.(priceM) ?? null, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
-      sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
+      sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(park, c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
       piece: c && q ? { m: run.points[q.b]!.h, up: liftsTo(c, picked!, 1), down: liftsTo(c, picked!, -1), rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked), braked: q.to.brake === true } : null, rough: roughIn(run).filter((x) => !run.pieces[x.piece]!.to.brake).length,
       glass: c ? glassCard(park, c, r, true) : null, hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',

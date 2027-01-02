@@ -11,7 +11,7 @@ const want = (genes: Genes): Want => ({ species: 'triceratops', name: 'Domino', 
 /** Every one thing he could draw first: each copy fully, and a color on either end. */
 const FIRST: readonly Genes[] = [...DRAWN.filter((t) => t !== 'coat').flatMap((t) => (COPIES[t] as readonly Copy[]).map((c) => clicked({}, t, c))), ...COPIES.coat.flatMap((c) => [tinned({}, 0, c as string), tinned({}, 1, c as string)])]
 const herd = pairOn('triceratops', { marking: ['spots', 'spots'], size: ['big', 'big'] }, { marking: ['spots', null], coat: ['slate', null] })
-const page = (isle: Isle, d: Want): string => wantHtml(d, DRAWN, () => null, false, Object.keys(d.genes).length ? nextStep(isle, d) : null, ['triceratops'], null, true, { hall: true, cashM: 100, buyM: 21 }, hadBy(isle, d))
+const page = (isle: Isle, d: Want): string => wantHtml(d, DRAWN, () => null, false, Object.keys(d.genes).length ? nextStep(isle, d) : null, ['triceratops'], null, () => true, { hall: true, cashM: 100, buyM: 21, egg: true }, hadBy(isle, d))
 /** The page without what may change in place: the words in the rooms kept for them, the dots on a button, what is on, the foot. */
 const rooms = (html: string): string => html.slice(0, html.indexOf('<div class="next"')).replace(/<div class="(under[^"]*)">.*?<\/div>/g, '<$1>').replace(/<span class="dots".*?<\/span>/g, '').replace(/ style="visibility:hidden"/g, '').replace(/class="([^"]*)"/g, (_, c: string) => `class="${c.replace(/\bon\b/, '').trim()}"`).replace(/<div class="figs">.*?<\/div><\/div>/, '').replace(/value="[^"]*"/, '')
 

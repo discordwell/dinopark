@@ -17,6 +17,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
+import { huntersOf, roomLacks } from './hatchery.ts'
 import { loudCells, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { WHOM, canLeave, savedBy, savedNear, worksOut } from './soonOn.ts'
@@ -40,6 +41,8 @@ export interface InHand {
   /** Only there would it be as somebody wants it who has written about it (partyAsks.ts), in an area as that then is; and whether, with it standing there, the other animal the letter names has a place beside it. */
   readonly asks?: (isle: Isle, area: Area) => readonly { readonly corner: number; readonly turn: Turn }[]
   readonly both?: (after: Isle, area: Area) => boolean
+  /** The same hand over the island as it is once something else has been done for so much: how a pen is served there is another thing by then (servedOn.ts). */
+  readonly then?: (isle: Isle, spentM: number) => InHand
   /** It is set down to breed (newPairs.ts): what makes room for it takes no pair apart that lays. */
   readonly lays?: true
 }
@@ -52,7 +55,7 @@ export interface Makes {
   readonly to: { readonly corner: number; readonly side: number } | null
   readonly priceM: number
   readonly then: Place
-  /** Guests a day the two clicks bring together: an advised move had lost as many as it won (day-3, D205). */
+  /** Guests a month the two clicks bring together, less than nothing where they cost some: an advised move had lost as many as it won (day-3, D205), and "no extra guests" stood over one that cost nine (2027-01-02). */
   readonly brings: number
 }
 export interface Found {
@@ -137,14 +140,21 @@ const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => {
 const A_FAULT = 4
 /** Which of two there is less to say against, before it is asked what they are good for: below nothing for the first. */
 const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Number(b.way.idle === true) || (a.way.faults ?? 0) - (b.way.faults ?? 0)
-/** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
+/**
+ * Whether one that stands there with nobody of its kind in sight has room for one to breed with: a pen as large, fed, that the two see each other from and nothing that hunts sees: 1; 2 where it has its mate already, 0 where there is no such
+ * ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) And 0 where a hunter looks on or the zone is too small for its kind to lay in: "Room for a mate." stood over a
+ * zone of two plots, and a triceratops wants three (2027-01-02).
+ */
 function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
   const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
   if (!me || !pen || me.mate !== null || !('pen' in hand.part)) return 2
-  const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part
+  // Nor where the nursery has as many pairs as it takes.
+  if (me.hunter !== null || roomLacks(after.area, hand.part.pen) !== null || after.brood!.pairs.filter((p) => p.lays).length >= after.brood!.holds.nests) return 0
+  const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part, hunters = huntersOf(after.area).filter((h) => h.species !== species)
   return Number(TURNS.some((turn) => fitCorners(after.area, hand.part, turn).some((corner) => {
     if (cheb(corner, pen.corner) > HATCHERY.sight + side) return false
-    return within(foodSteps(site, corner, side, turn, hand.way ?? 'back'), species) && sees(shut, cells, squareCells(corner, side)!)
+    const theirs = squareCells(corner, side)!
+    return within(foodSteps(site, corner, side, turn, hand.way ?? 'back'), species) && sees(shut, cells, theirs) && !hunters.some((h) => sees(shut, h.cells, theirs))
   })))
 }
 /** Whether a place will do: for an animal, that it is fed there; for a yard he builds for somebody, that this one is. */
@@ -155,12 +165,12 @@ export const laying = (read: IsleReading, id: HeartId): number => read.areas.fin
 const breeds = (p: Place, id: HeartId): boolean => laying(p.way.tried.after, id) > 0
 
 /**
- * The best of the `n` likeliest places in an area for what is in hand. `sure`: and where that one does not do, or has something to complain of (faults.ts), of all there are, so that none is called the
+ * The best of the `n` likeliest places in an area for what is in hand. `not`: a corner that is none of them, or that only with this side to the front. `sure`: and where that one does not do, or has something to complain of (faults.ts), of all there are, so that none is called the
  * best while another has nothing.
  */
-export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null, sure = false): Generator<void, Place | null> {
+export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | Pick<Place, 'corner' | 'turn'> | null = null, sure = false): Generator<void, Place | null> {
   let top: Place | null = null, whole = 0
-  const all = spots(isle, areaOf(isle, id)!, hand).filter((x) => x.corner !== not), first = new Set(spread(all, n))
+  const all = spots(isle, areaOf(isle, id)!, hand).filter((x) => (typeof not === 'number' ? x.corner !== not : x.corner !== not?.corner || x.turn !== not.turn)), first = new Set(spread(all, n))
   yield
   for (const some of [first, new Set(sure ? all : [])]) {
     if (some !== first && does(hand, top) && top.way.faults === 0) break
@@ -216,7 +226,7 @@ function movables(isle: Isle, area: Area, hand: InHand): (InHand & { readonly si
 }
 
 /** The one click that would make room, the cheapest that does; null where none of them would. `leaves`: somebody would go into a crate for it, and nothing else is tried. */
-function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
+function* oneClick(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
   const area = areaOf(isle, id)!, side = partSide(hand.part), isPen = 'pen' in hand.part
   const fed = (i: Isle): Set<number> => { const site = lent(areaOf(i, id)!, i.day); return new Set(site.pens.filter((p) => within(carriedTo(site, p), p.species)).map((p) => p.id)) }
   const was = fed(isle)
@@ -233,7 +243,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     let then: Place | null = null
     for (const s of spread(all, LOOKS.then)) { const at = wayAt(out.isle, id, hand, s), p = at && hand.kind === 'station' ? worthOf(out.isle, id, hand, at) : at; yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
     if (then && hand.lays && laying(then.way.tried.after, id) < laying(readIsle(isle), id)) return
-    if (then &&(!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
+    if (then &&(!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: changes(readIsle(isle), then.way.tried.after) }
   }
   // The one that leaves is the one fewest come for, and nobody he has made something of.
   if (leaves) {
@@ -270,6 +280,15 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
   }
   return top
 }
+/** More or fewer who want to come; or, where that is the less, who stay: a hotel that is moved for it may have fewer rooms that anybody takes. */
+const changes = (was: IsleReading, is: IsleReading): number => { const wants = is.wanted - was.wanted, stays = is.guests - was.guests; return stays <= -0.5 ? Math.min(wants, stays) : wants }
+/** That click, with the place as the hand will look for it once it is done, and what both bring by that: of six places the best had cost seven guests, and of all there are four (2027-01-02). */
+function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
+  const makes = yield* oneClick(isle, id, hand, leaves), out = makes && areaAct(isle, makes.act)
+  if (!makes || !out?.ok) return null
+  const then = yield* bestOf(out.isle, id, hand.then?.(out.isle, out.priceM) ?? hand, hand.kind === 'station' ? LOOKS.station : LOOKS.best, null, true)
+  return does(hand, then) ? { ...makes, then, brings: changes(readIsle(isle), then.way.tried.after) } : makes
+}
 const cheap = (m: Makes): number => m.priceM - Math.min(MOVE.priceM, MOVE_IN.crateM)
 
 /** The best place in an area for what is in hand, and, where that is none or one no keeper reaches, what would make one. The money there is is not asked. */
@@ -278,8 +297,9 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   if (!area) return { best: null, makes: null, elsewhere: null }
   // Where each animal of the zone would be found, one a step: the first of all is what a station's place is measured by.
   if (hand.kind === 'station') for (const pens = canLeave(area); worksOut(isle, id, pens); ) yield
-  const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
-  const best = yield* bestOf(isle, id, hand, hand.kind === 'station' ? LOOKS.station : LOOKS.best, own, true)
+  const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore) ?? area.site.buildings.find((b) => b.id === hand.ignore) ?? area.resorts.find((r) => r.id === hand.ignore) ?? null
+  // Turned where it stands is another place for what somebody asks of it: that was enough for one, and a hotel was to be moved for it at the cost of nine guests (2027-01-02).
+  const best = yield* bestOf(isle, id, hand, hand.kind === 'station' ? LOOKS.station : LOOKS.best, hand.asks ? own : own?.corner ?? null, true)
   if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   let makes = yield* makesRoom(isle, id, hand)

@@ -11,6 +11,7 @@ import { animalName } from '../../core/view/fbWords.ts'
 
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
+import { HIDES, freedBy } from '../../core/areas/hideFrom.ts'
 import { noRoom, type BroodReading, type PairReading } from '../../core/areas/hatchery.ts'
 import { PAIR_SAYS } from './pairsUi.ts'
 import { EGGS_WAIT, HATCHES, SAY_BROOD, SAY_REST, YARD_SAYS, cap, nestsFull, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
@@ -66,11 +67,16 @@ function broodRows(a: AreaReading, use: YoungUse): { readonly pairs: readonly st
     // A row of two opens the page of the two (day-6, D310), once there has been a clutch to know anything of eggs by.
     return `<div class="couple"><button class="brood"${use.pages() ? `data-b="match" data-area="${a.area.id}" data-id="${x.id}" data-mate="${y.id}"` : `data-a="inspect" data-kind="pen" data-id="${x.id}"`}><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays && !full ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>${rests ? restButton(rests, 'lets') : ''}</div>`
   })
+  // Two of a kind that have nobody because they cannot see each other: said once for the two. In both lists: a wall had parted them, and in the nursery's window they were gone without a word (2027-01-02).
+  const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
+    const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
+    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Not in view of each other</small></span></button>`
+  })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled && use.calls(c), waits = c.settled && warm >= 1 ? shut(c) : null
     return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? EGGS_WAIT(c) : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : waits === 'saved' ? `Waiting: room is kept for a ${animalName(b.first!).toLowerCase()}` : waits ? 'Waiting for room in the nursery' : HATCHES(use.month(c))}</small>${bar(warm)}</span></button>`
   })
-  return { pairs, eggs }
+  return { pairs: [...pairs, ...apart], eggs }
 }
 
 /** The place that is free for a pair is a button, with who could have it (pairsUi.ts): "Breeding pairs: 1 of 2" stood there, and nothing for the second (2026-12-29). */
@@ -85,15 +91,10 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   // A clutch every other day is a buyer every other day: those nobody has a use for go with one click.
   const spare = use.spare(a).flatMap((k) => b.young.find((y) => y.young.key === k) ?? []), names = spare.map((y) => y.young.name)
   const sell = spare.length < 2 ? '' : `<button class="tile do" data-a="sellSpare"><span>Sell ${esc(spare.length > 3 ? `${spare.length} spare animals` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)}</span><span class="pr n good">+${money(spare.reduce((n, y) => n + y.sellsM, 0))}</span></button>`
-  // Two of a kind that have nobody because they cannot see each other: said once for the two.
-  const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
-    const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
-    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Not in view of each other</small></span></button>`
-  })
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
-  const seer = b.young.find((y) => y.hides !== null)?.hides ?? b.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens.flatMap((id) => b.parents.find((q) => q.pen === id)?.hunter ?? []))[0]
-  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart, freeNest(b)].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seer === undefined ? '' : `<button class="tile do" data-a="hide"><span>${esc(SAY_BROOD.block(pens.get(seer)?.name))}</span></button>`}` +
+  const seer = HIDES.flatMap((kind) => freedBy(a, kind).filter((f) => !f.sees))[0]?.who[0]?.hunter
+  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, freeNest(b)].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seer === undefined ? '' : `<button class="tile do" data-a="hide"><span>${esc(SAY_BROOD.block(pens.get(seer)?.name))}</span></button>`}` +
     // Only with something under it: in the tray a heading with nothing after it lies under the next.
     (eggs.length || looks !== null ? `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile do" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">Babies: ${b.young.length} of ${b.holds.room}</div>${young.join('')}${sell}`

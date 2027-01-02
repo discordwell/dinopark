@@ -4,14 +4,16 @@
  */
 import { expect, it } from 'vitest'
 import { act } from '../frontback/actions.ts'
+import { isStirred } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
 import { H, TURNS, W } from '../frontback/park.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
+import { untilSeen } from '../testing/isleWith.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere, type Held } from './fbView.ts'
-import { goodSpot } from './goodSpot.ts'
+import { goodSpot, moveSpot } from './goodSpot.ts'
 
 it('is fed wherever some place is, a tunnel counted with its price, and no other brings more for less', () => {
   let asked = 0, below = 0
@@ -34,3 +36,19 @@ it('is fed wherever some place is, a tunnel counted with its price, and no other
   // In one of them nothing but a tunnel feeds it.
   expect([asked > 2, below > 0]).toEqual([true, true])
 }, 60_000)
+
+// 2027-01-02: the gold lay in the loop of a coaster, and who was set down there was at his fence two months later.
+it('is no ground where a ride drives it to its fence, while there is any other where it is fed', () => {
+  // One that stands by the coaster is sold, and its ground is free again, with other ground for its kind.
+  let calm = 0
+  untilSeen(5, (seed) => {
+    const park = richOf(playRunning(seed, 'careful', { days: 9, leaves: true, coasters: 'good' }).run.park)
+    for (const p of park.pens) {
+      if (!isStirred(park, p.id) || !moveSpot(park, p.id)) continue
+      const sold = act(park, { type: 'sell', id: p.id }), free = sold.ok ? richOf(sold.park) : null, spot = free && goodSpot(free, p.species), out = spot && act(free, spot.act)
+      if (!spot?.fed || !out?.ok) continue
+      calm++
+      expect(isStirred(out.park, free!.nextId), `zoo ${seed}, a ${p.species}`).toBe(false)
+    }
+  }, () => calm > 2, 'animals by a coaster that could stand elsewhere', 8)
+}, 120_000)

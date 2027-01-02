@@ -4,6 +4,7 @@
  */
 import { RIDE, type HeartId } from '../data/areas.ts'
 import type { FbPark } from '../frontback/park.ts'
+import { isStirred } from '../frontback/coasterRead.ts'
 import { FAR_WALK } from '../running/sights.ts'
 import type { Tried } from './acts.ts'
 import type { AreaReading, ResortReading } from './reading.ts'
@@ -18,6 +19,8 @@ export type Fault =
   | 'cuts' | 'riders'
   /** Few walk so far to it, it stands under the net, planes or guns are heard, or it is too far from the stables to carry anybody. */
   | 'walk' | 'dark' | 'loud' | 'grooms'
+  /** A ride drives it to its fence there. */
+  | 'trains'
   /** Two that breed, or would, do not. */
   | 'nests'
   /** A hotel whose rooms stand empty for its place, or that has nothing to look at. */
@@ -45,6 +48,13 @@ const cuts = (was: FbPark, now: FbPark): boolean => {
 /** Whether rooms of a house stand empty for its place. */
 export const roomsEmpty = (h: ResortReading): boolean => !h.joined || h.emptied.noise > 0 || h.emptied.voice > 0
 
+/** What other ground can spare an animal, and whether it has that where it stands. */
+export type Spared = Extract<Fault, 'works' | 'loud' | 'walk'>
+export const HAS: Readonly<Record<Spared, (is: AreaReading, pen: number) => boolean>> = {
+  works: (is, id) => is.site.pens.find((p) => p.pen.id === id)!.spoiledBy.length > 0,
+  loud: (is, id) => is.pens.find((p) => p.pen === id)!.loud !== null,
+  walk: (is, id) => is.pens.find((p) => p.pen === id)!.walk < FAR_WALK,
+}
 /** `own`: the id of what is set down; `whom`: the pen a yard is for, where he came for somebody. */
 export function faultsOf(t: Ok, area: HeartId, own: number, whom?: number): readonly Fault[] {
   const was = readOf(t, 'before', area), is = readOf(t, 'after', area), out: Fault[] = []
@@ -53,10 +63,11 @@ export function faultsOf(t: Ok, area: HeartId, own: number, whom?: number): read
   if (pen) {
     const row = is.pens.find((p) => p.pen === own)!
     say('hungry', pen.lack === 'bowl' || pen.lack === 'path')
-    say('works', pen.spoiledBy.length > 0)
-    say('walk', row.walk < FAR_WALK)
+    say('works', HAS.works(is, own))
+    say('walk', HAS.walk(is, own))
     say('dark', row.dark)
-    say('loud', row.loud !== null)
+    say('loud', HAS.loud(is, own))
+    say('trains', isStirred(is.area.site, own))
     say('grooms', is.ride !== null && RIDE.saddles[pen.pen.species] !== undefined && pen.keeperSteps > RIDE.reach)
   }
   if (resort) { say('empty', roomsEmpty(resort)); say('blind', resort.views.length === 0) }

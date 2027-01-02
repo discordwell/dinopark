@@ -32,7 +32,7 @@ const NAMED = 3
 export const HOW_SAYS = {
   sent: 'for sale next month',
   then: (whom: string): string => `Then ${whom}.`, theLab: 'the lab', another: (kind: string): string => `a new ${kind}`,
-  buy: (m: string): string => `Buy one ${m}`, lab: (m: string): string => `Lab ${m}`, dealer: (m: string): string => `Ask the dealer ${m}`,
+  buy: (m: string): string => `Buy one ${m}`, egg: 'in an egg', lab: (m: string): string => `Lab ${m}`, dealer: (m: string): string => `Ask the dealer ${m}`,
 } as const
 
 export interface HowNow {
@@ -41,16 +41,19 @@ export interface HowNow {
   readonly cashM: number
   /** What one of its kind for sale costs. */
   readonly buyM: number
+  /** One of its eggs lies there that the lab could add to. */
+  readonly egg: boolean
 }
 export const dealer = (species: SpeciesId, m: Pick<Missing, 'trait' | 'copy'>, cashM: number): string =>
   `<button data-b="ask" data-s="${species}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(HOW_SAYS.dealer(money(MARKET.askM)))}</button>`
 
-function wanting(species: SpeciesId, m: Missing, { hall, cashM, buyM }: HowNow): string {
+function wanting(species: SpeciesId, m: Missing, { hall, cashM, buyM, egg }: HowNow): string {
   const labM = writeM(species, [m.trait, m.copy])
   switch (m.from) {
     case 'sale': return `<button data-b="buys" data-s="${species}" ${cashM >= buyM ? '' : unpaid(buyM)}>${esc(HOW_SAYS.buy(money(buyM)))}</button>`
     case 'sent': return HOW_SAYS.sent
-    case 'jar': return hall ? `<button data-b="toLab" data-t="${m.trait}" data-v="${m.copy}">${esc(HOW_SAYS.lab(money(labM)))}</button>` : esc(SAY_LAB.far)
+    // With no egg of its kind there the lab has nothing to add to: its button led to a page where nothing could be pressed.
+    case 'jar': return hall && !egg ? esc(`${HOW_SAYS.lab(money(labM))} ${HOW_SAYS.egg}`) : hall ? `<button data-b="toLab" data-t="${m.trait}" data-v="${m.copy}">${esc(HOW_SAYS.lab(money(labM)))}</button>` : esc(SAY_LAB.far)
     case 'kind': return dealer(species, m, cashM)
     case 'other': return `${((lead) => lead.html(`${lends(m, lead.named)} ${HOW_SAYS.lab(money(labM))}`))(leading())}${m.donor && m.donor.have.length < 2 && m.donor.from === 'kind' ? ` ${dealer(m.donor.species, m, cashM)}` : ''}`
   }

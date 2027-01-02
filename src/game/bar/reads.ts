@@ -34,7 +34,7 @@ export interface Reads {
   readonly onLast: number | null
   /** A party he has asked to come: in which month and for what, and how much of that is there. */
   readonly comes: { readonly what: string; readonly has: string } | null
-  /** How many are asked for, by when, and how much of it is there, 0 to 1. */
+  /** How many are asked for, by when, and how much of it is there, 0 to 1. `of` says how many of them count where that is not the number beside it: "198 of 225". */
   readonly goal: { readonly of: string; readonly by: string; readonly share: number } | null
   /** What the shield means, for the pointer on it. */
   readonly dangerIs: string | null
@@ -50,7 +50,7 @@ export function readsOf(v: HudView): Reads {
     money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), moneyNow: Math.abs(v.inM - v.outM) < 0.05 ? null : moneyDelta(v.inM - v.outM), low: v.cashM < 0,
     guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0), onLast: v.why.ahead || null,
     comes: v.comes ? { what: `${monthNamed(v.since + v.comes.day)}: ${v.comes.what}`, has: `${v.comes.has}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}` } : null,
-    goal: ask ? { of: count(ask.ask), by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
+    goal: ask ? { of: `${ask.counted === v.counted ? '' : `${count(ask.counted)} of `}${count(ask.ask)}`, by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, ask.counted / Math.max(1, ask.ask))) } : null,
     weight: v.why.left === undefined ? null : { left: Math.max(0, Math.min(1, v.why.left)), says: v.why.text },
     rating: v.rating ?? null,
     danger, dangerIs: v.coming?.length ? MAY_ESCAPE(v.coming) : danger === 1 ? `${THREAT_NAME}: ${CALM(v.noneYet === true, v.later)}` : null,

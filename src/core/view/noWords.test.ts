@@ -7,6 +7,8 @@ import { cellOf, newFbPark, type FbPark, type LinePost } from '../frontback/park
 import { REFUSAL_CODES } from '../frontback/view.ts'
 import { towerTurned, withoutPost } from './lineView.ts'
 import { noSays, shortOf } from './noWords.ts'
+import { NO_WHY, partNo } from './refusals.ts'
+import { LAND } from '../data/frontBack.ts'
 
 const PURSE = { cashM: 4.2, monthM: 2.44 } as const
 const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 200 })
@@ -47,4 +49,11 @@ describe('a refusal says why (R380)', () => {
     })
     expect(silent).toEqual([])
   })
+})
+
+// 2027-01-02: with every plot bought "Not your land yet." sent him to look for the sign that sells more.
+it('says "yet" of land only while there is some to be bought', () => {
+  const park = flat(), off = { code: 'parcel-closed', cell: 0 } as const
+  expect(partNo({ ...park, bought: LAND.plots.length - 1 }, off)).toBeNull()
+  expect(partNo({ ...park, bought: LAND.plots.length }, off)).toBe(NO_WHY.land)
 })

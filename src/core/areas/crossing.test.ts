@@ -42,7 +42,7 @@ it('sends a coaster along for a quarter of it, once, and it is then built for it
   expect(packingOf(sent)).toMatchObject({ shipped: [c.name] })
   expect(packingOf(sent).drawings).not.toContain(c.name)
   // Where it stood, with nothing of it there: from paper alone it costs half, sent along only the way to its door.
-  const bare: FbPark = does(sent, { type: 'sell', id: c.id }), paper = bare.drawings!.find((d) => d.shipped)!
+  const bare: FbPark = { ...does(zoo, { type: 'sell', id: c.id }), drawings: sent.drawings! }, paper = bare.drawings!.find((d) => d.shipped)!
   const lay = (park: FbPark) => act({ ...park, cashM: 500 }, { type: 'coaster', do: 'lay', id: null, station: c.station, track: c.track, paper: paper.id })
   const half = lay({ ...bare, drawings: [{ ...paper, shipped: undefined } as unknown as typeof paper] }), whole = lay(bare)
   if (!half.ok || !whole.ok) throw new Error('not laid')
@@ -69,3 +69,12 @@ it('gives nobody the name of one who waits in a crate, nor one in a crate the na
   expect(names).toHaveLength(zoo.pens.length + 5)
   expect(new Set(names).size).toBe(names.length)
 }, 120_000)
+
+// 2027-01-02: packed for $8.9M and then sold for $17.8M it came along all the same, to be set down for nothing, and stood in no list of what does.
+it('a coaster that is packed and then sold does not come along, and what its packing cost comes back', () => {
+  // Each of them from the same purse.
+  const c = zoo.coasters!.find((x) => x.open !== undefined)!, sent = does(zoo, { type: 'coaster', do: 'ship', id: c.id }), sold = does(sent, { type: 'sell', id: c.id }), plain = does(zoo, { type: 'sell', id: c.id })
+  expect(sent.drawings!.some((d) => d.shipped)).toBe(true)
+  expect(sold.drawings!.some((d) => d.shipped)).toBe(false)
+  expect(sold.cashM - plain.cashM).toBeCloseTo(shipM(c), 2)
+})

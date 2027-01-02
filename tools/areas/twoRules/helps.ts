@@ -14,12 +14,14 @@
 import { act } from '../../../src/core/frontback/actions.ts'
 import { stirredBy } from '../../../src/core/frontback/coasterRead.ts'
 import { postAt } from '../../../src/core/frontback/line.ts'
-import { stationSpots } from '../../../src/core/frontback/lineAct.ts'
+import { stationBy, stationSpots } from '../../../src/core/frontback/lineAct.ts'
+import { tryAct, type AreaAct } from '../../../src/core/areas/acts.ts'
+import { lent } from '../../../src/core/areas/site.ts'
 import { stationsTaken } from '../../../src/core/frontback/lineWay.ts'
 import { reading } from '../../../src/core/frontback/hand.ts'
 import { sideOf, xOf, yOf, type FbPark, type LinePost } from '../../../src/core/frontback/park.ts'
 import { drawsOf, walkTo } from '../../../src/core/running/sights.ts'
-import { comingOn } from '../../../src/core/areas/escapes.ts'
+import { comingOn, laterOn } from '../../../src/core/areas/escapes.ts'
 import { comesOf, stationHelps } from '../../../src/core/areas/soonOn.ts'
 import { guardSpot } from '../../../src/core/view/guardSpot.ts'
 import { fieldOf } from '../../../src/core/areas/night.ts'
@@ -28,7 +30,7 @@ import { areaOf, type Isle } from '../../../src/core/areas/state.ts'
 import { guardsIn, type Comes } from '../../../src/core/control/soon.ts'
 import { caseSeed } from '../../../src/core/running/unrest.ts'
 import { areaSpec, type HeartId } from '../../../src/core/data/areas.ts'
-import { comingNow } from '../../../src/core/running/escapes.ts'
+import { comingNow, laterNow } from '../../../src/core/running/escapes.ts'
 import type { Run } from '../../../src/core/running/state.ts'
 import type { Asked, Hooked } from './harness.ts'
 import { again, clear, differ, isleOf, keep, parkOf, press, stateOf, sumIn, text } from './page.ts'
@@ -36,6 +38,7 @@ import { atBest, setsDown } from './numbers.ts'
 import { purse } from './prices.ts'
 import { betweenFor } from '../../../src/core/frontback/screen.ts'
 import { moveSpot } from '../../../src/core/view/goodSpot.ts'
+import { yardToFeed } from '../../../src/core/view/yardSpot.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import type { SpeciesId } from '../../../src/contract/park.ts'
 import { THREAT_ALOUD } from '../../../src/core/view/runWords.ts'
@@ -44,8 +47,8 @@ import { LACK_FIRST, LANES_LAID, SEES_STAFF, animalName } from '../../../src/cor
 import { HEDGE_FIRST } from '../../../src/core/view/gardenWords.ts'
 
 /** The ground as it is, whichever of the two games it is of. */
-interface Ground { readonly isle: Isle | null; readonly tick: number; readonly run: Run | null; readonly park: (area: HeartId | null) => FbPark }
-async function groundOf({ page }: Asked, isle: boolean): Promise<Ground> {
+export interface Ground { readonly isle: Isle | null; readonly tick: number; readonly run: Run | null; readonly park: (area: HeartId | null) => FbPark }
+export async function groundOf({ page }: Asked, isle: boolean): Promise<Ground> {
   if (isle) { const i = await isleOf(page), tick = await page.evaluate(() => (window as Hooked).__areas!.run().tick); return { isle: i, tick, run: null, park: (area) => areaOf(i, area!)!.site } }
   const park = await parkOf(page), rest = JSON.parse(await page.evaluate(() => { const { park: _, parties: __, ...r } = (window as Hooked).__run!.run() as unknown as Record<string, unknown>; return JSON.stringify(r, (_k, v) => (v instanceof Map ? { $map: [...(v as Map<unknown, unknown>)] } : v instanceof Set ? { $set: [...(v as Set<unknown>)] } : ArrayBuffer.isView(v) ? { $: 1 } : v)) }), (_k, v) => ((x) => (x?.$map ? new Map(x.$map) : x?.$set ? new Set(x.$set) : v))(v as { $map?: [unknown, unknown][]; $set?: unknown[] } | null)) as object
   const run = { ...rest, park, parties: [] } as unknown as Run
@@ -54,7 +57,7 @@ async function groundOf({ page }: Asked, isle: boolean): Promise<Ground> {
 /** How bad a trouble is, in its own measure: 0 and less, it is gone. */
 type Bad = (g: Ground) => number
 interface Of { readonly area: HeartId | null; readonly pen: number }
-const row = (g: Ground, { area, pen }: Of): { readonly kept: boolean; readonly seen: boolean; readonly works: number } | null => { const p = reading(g.park(area)).pens.find((x) => x.pen.id === pen); return p ? { kept: p.kept, seen: p.seen, works: p.lack === 'eye' ? p.spoiledBy.length : 0 } : null }
+const row = (g: Ground, { area, pen }: Of): { readonly kept: boolean; readonly seen: boolean; readonly works: number } | null => { const p = reading(g.park(area)).pens.find((x) => x.pen.id === pen); return p ? { kept: p.kept, seen: p.seen, works: p.lack === 'eye' && !p.broken ? p.spoiledBy.length : 0 } : null }
 const drawn = (g: Ground, { area, pen }: Of): number => (g.isle ? readIsle(g.isle).areas.find((a) => a.area.id === area)?.pens.find((p) => p.pen === pen)?.guests ?? 0 : reading(g.park(null)).pens.find((p) => p.pen.id === pen)?.guests ?? 0)
 const come = (g: Ground): number => (g.isle ? readIsle(g.isle).wanted : drawsOf(g.park(null)))
 const stays = (g: Ground): number => (g.isle ? readIsle(g.isle).guests : drawsOf(g.park(null)))
@@ -69,6 +72,8 @@ const named = (of: Of): Bad => (g) => Number(g.isle ? comingOn(g.isle, g.tick).s
 const HUNGRY = (of: Of): Bad => (g) => { const p = row(g, of); return p && !p.kept ? 1 : 0 }
 const WORKS = (of: Of): Bad => (g) => row(g, of)?.works ?? 0
 const FEWER = (of: Of): Bad => (g) => -drawn(g, of)
+/** Months until it goes, as it is kept; two years where nothing lets it out. */
+const GOES = (of: Of): Bad => (g) => -Math.min(24, (g.isle ? [...comingOn(g.isle, g.tick), ...laterOn(g.isle, g.tick)].find((c) => c.area === of.area && c.pen === of.pen) : [...comingNow(g.run!), ...laterNow(g.run!)].find((c) => c.pen === of.pen))?.months ?? 24)
 const STIRRED = (of: Of): Bad => (g) => { const s = stirredBy(g.park(of.area), of.pen); return s >= 0.4 ? s : 0 }
 
 /** One trouble that the page names: where, its words, how bad it is, and what about it would be pressed. `said`: by how much it would be smaller, where that stands there. */
@@ -113,12 +118,14 @@ const holdsGondola = (page: Asked['page']): Promise<boolean> => page.evaluate(()
 /** Metres to a square. */
 const M = 24
 /** With a gondola's station in the hand, led to the ground by a pen: a line from there to where more can walk to that pen, as the hand would lay it, by the rules; false where none can be laid. */
-async function laysGondola({ page, step }: Asked): Promise<boolean> {
+async function laysGondola({ page, step }: Asked, pen?: number): Promise<boolean> {
   const park: FbPark = { ...(await parkOf(page)), cashM: 1e4 }, at = await page.evaluate(() => (window as Hooked).__run!.viewNow()), middle = (p: LinePost): { readonly x: number; readonly y: number } => postAt(p)
-  const from = stationSpots(park).map((s) => ({ s, off: Math.hypot(middle(s.post).x * M - at.x, middle(s.post).y * M - at.z) })).sort((a, b) => a.off - b.off)[0]?.s.post
+  const from = (pen === undefined ? null : stationBy(park, pen)?.post) ?? stationSpots(park).map((s) => ({ s, off: Math.hypot(middle(s.post).x * M - at.x, middle(s.post).y * M - at.z) })).sort((a, b) => a.off - b.off)[0]?.s.post
   if (!from) return false
+  // For one animal's line by how many can walk to it, and for the window's by all who come.
+  const of = (on: FbPark): number => (pen === undefined ? drawsOf(on) : walkTo(on, pen) + drawsOf(on) * 1e-6)
   let best: { readonly posts: readonly LinePost[]; readonly draws: number } | null = null
-  for (const t of stationsTaken(park, [from], false, -1)) { const posts = [from, ...t.way, t.post], out = act(park, { type: 'line', do: 'lay', id: null, posts, ring: false, set: { open: true } }), draws = out.ok ? drawsOf(out.park) : 0; if (draws > (best?.draws ?? drawsOf(park))) best = { posts, draws } }
+  for (const t of stationsTaken(park, [from], false, -1)) { const posts = [from, ...t.way, t.post], out = act(park, { type: 'line', do: 'lay', id: null, posts, ring: false, set: { open: true } }), draws = out.ok ? of(out.park) : 0; if (draws > (best?.draws ?? of(park))) best = { posts, draws } }
   if (!best) return false
   await purse({ page, step } as Asked, 900)
   await page.keyboard.press('Escape'); await step(0.3)
@@ -126,8 +133,28 @@ async function laysGondola({ page, step }: Asked): Promise<boolean> {
   await step(0.6)
   return true
 }
+/** The same over a zone of the island, which the view has gone to: of the pens there that are too far for some, the station by one, and the line from it after which most would come. */
+async function laysGondolaOn(asked: Asked): Promise<boolean> {
+  const { page, step } = asked, isle: Isle = { ...(await isleOf(page)), cashM: 1e4 }, id = await page.evaluate(() => (window as Hooked).__areas!.zones().hand), a = readIsle(isle).areas.find((x) => x.area.id === id)
+  let best: { readonly act: AreaAct; readonly wanted: number } | null = null
+  for (const p of a?.pens.filter((x) => x.walk <= 0.95) ?? []) {
+    const park = { ...lent(a!.area), cashM: 1e4 }, from = stationBy(park, p.pen)
+    for (const t of from ? stationsTaken(park, [from.post], false, -1).filter((_, i, all) => i % Math.ceil(all.length / 60) === 0) : []) {
+      const act_ = { do: 'site', area: id, action: { type: 'line', do: 'lay', id: null, posts: [from!.post, ...t.way, t.post], ring: false, set: { open: true } } } as AreaAct, out = tryAct(isle, act_), wanted = out.ok ? readIsle(out.isle).wanted : 0
+      if (wanted > (best?.wanted ?? readIsle(isle).wanted)) best = { act: act_, wanted }
+    }
+  }
+  if (!best) return false
+  await purse(asked, 900)
+  await page.keyboard.press('Escape'); await step(0.3)
+  await page.evaluate((x) => (window as Hooked).__areas!.act(x), best.act)
+  await step(0.6)
+  return true
+}
+/** Whether a place on the ground is gold: something is in the hand for it. */
+const goldOn = (page: Asked['page']): Promise<boolean> => page.evaluate(() => { const w = window as Hooked; return ((w.__areas ?? w.__run)!.washes() as readonly { colour: string | number; opacity: number }[]).some((x) => String(x.colour) === '#ffb928' && x.opacity > 0.5) })
 /** Does all that the press offers. How far it came. `lifted`: that press took a thing up. */
-async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, says: string): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
+async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, says: string, pen?: number): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
   const { page, step } = asked, via: string[] = []
   let up = lifted
   for (let k = 0; k < 4; k++) {
@@ -140,16 +167,20 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
       await press(asked, ASKS)
       continue
     }
-    if (up || await shown(page, HELD) || await garden(page)) {
+    if (up || await shown(page, HELD) || await garden(page) || (k === 0 && /^Too far/.test(says) && await goldOn(page))) {
       via.push('hand')
-      if (!isle && (await holdsGondola(page)) && (await laysGondola(asked))) continue
+      if ((await holdsGondola(page)) && (await (isle ? laysGondolaOn(asked) : laysGondola(asked, pen)))) continue
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
       await atBest(asked, isle, isle ? undefined : KINDS.find((s) => / yet\b|^One more/.test(says) && says.toLowerCase().includes(animalName(s).toLowerCase())))
       // To another zone the map glides a while before the sign that sets it down stands there.
       for (let k = 0; k < 5 && isle && await shown(page, '.ar .just.held') && !(await shown(page, '.ar [data-a="buildHere"]')); k++) await step(0.6)
       if (/you have/i.test(await text(page, '.ar .tip, .run-hand, .fb-hand'))) { await purse(asked, 900); await step(0.3) }
+      // Where something is in its way, what makes room for it is done first.
+      if (isle && !(await shown(page, '.ar [data-a="buildHere"], .ar .just [data-a="buildBest"]')) && await press(asked, '.ar .just [data-a="makeRoom"]')) { await step(1.2); if (await press(asked, '.ar .just [data-a="showRoom"]')) await step(1.4) }
       await setsDown(asked)
       await step(0.6)
+      // That it costs more than he has is said only once the hand is on its place.
+      if ((await built(page)) === was && /you have/i.test(await text(page, '.ar .tip, .run-hand, .fb-hand'))) { await purse(asked, 900); await step(0.3); await setsDown(asked); await step(0.6) }
       const now = await built(page)
       return now !== was ? { how: 'done', via: via.join(' > ') } : { how: 'stuck', via: `${via.join(' > ')}: ${(await text(page, '.ar .tip, .run-hand, .fb-hand, .ar .just')).slice(0, 90)}` }
     }
@@ -206,8 +237,12 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (!(await press(asked, t.sel))) return tell('mute', 'the press is not there any more')
   // The card that asks whether he goes to the island: that is where a zoo that closes leads.
   if (await shown(page, '.run-leave')) return tell('', 'asks whether he goes to the island')
-  const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
-  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && !isle && /No fence stops the first escape/.test(via) ? tell('', 'nothing is to be had against the first in the zoo, and the window it leads to says so') : tell(how, via)
+  // A ride's own card has its trains and cabins, and how many people wait: one more of them is the help.
+  if (/^Too crowded/.test(t.says) && await shown(page, '.run-ride')) { const more = await shown(page, '.run-ride [data-action="trains"][data-by="1"]:not([disabled]), .run-ride [data-action="cabins"][data-by="1"]:not([disabled])'); return tell(more ? '' : 'leads', more ? 'one more train or cabin' : 'no room for one more') }
+  // A ride that loses money is sold by its card.
+  if (t.at === 'money table' && /Sell/.test(t.says) && await shown(page, '.run-ride [data-action="sell"]:not([disabled])')) return tell('', 'its card sells it')
+  const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says, t.at === 'card' ? t.pen?.pen : undefined)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
+  if (how !== 'done') return /^Paths cross/.test(t.says) && /path crossings/.test(via) ? tell('', 'the card of the trail shows where they are') : /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && !isle && /No fence stops the first escape/.test(via) ? tell('', 'nothing is to be had against the first in the zoo, and the window it leads to says so') : tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`
   if (better <= (t.least ?? 0.001)) return tell('same', much)
@@ -240,13 +275,16 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
       if (l.kind === 'goes') {
         // Each of the things it names, by its own button; hunger has its line over this one.
         const first = /first escape/.test(l.says), road = /no road/i.test(l.says), hungry_ = /hungry/.test(l.says), by = (all: readonly string[]): string | null => { const d = l.does.find((x) => all.includes(x)); return d ? `.run-animal .run-out.mayGo [data-does="${d}"]` : null }
-        if (!/^No road/.test(l.says)) out.push({ at: 'card', says: l.says.replace(/ No road for guards\./, ''), bad: hungry_ ? HUNGRY(of) : first ? seconds(of) : named(of), open, sel: hungry_ ? lines.find((x) => x.kind === 'fed')?.sel ?? null : by(first ? ['station'] : ['fence', 'move']), pen: of, ...(first ? { least: 0.5 } : {}) })
+        if (/in the storm/.test(l.says) && ['closes', 'station'].some((x) => l.does.includes(x))) continue
+        if (!/^No road/.test(l.says)) out.push({ at: 'card', says: l.says.replace(/ No road for guards\./, ''), bad: hungry_ ? HUNGRY(of) : first ? seconds(of) : GOES(of), open, sel: hungry_ ? lines.find((x) => x.kind === 'fed')?.sel ?? null : by(first ? ['station'] : ['fence', 'move']), pen: of, ...(first ? { least: 0.5 } : hungry_ ? {} : { least: 0.2 }) })
         if (road) out.push({ at: 'card', says: 'No road for guards.', bad: seconds(of), open, sel: by(['station', 'move']), pen: of, least: 0.5 })
       } else out.push({ at: 'card', says: l.says, bad: g, open, sel: l.sel, pen: of, ...(g === hungry || g === works ? {} : { least: /a month/.test(l.says) ? 0.04 : rooms ? 0.5 : 0.1 }) })
     }
   }
   return some(out, names)
 }
+/** What a hungry one is offered: its food, or ground where it comes. */
+const FEEDS = ['feed', 'feeds', 'digs', 'move'] as const
 async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]> {
   const { page, step } = asked, open = async (): Promise<void> => { await clear(asked); await press(asked, '.b-shield:not(.none):not(.on)'); await step(0.8) }
   await open()
@@ -259,14 +297,18 @@ async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]
     const hers = (action: string, does_: readonly string[]): Of => { const b = r.press.find((p) => p.action === action && does_.includes(p.does)); return b ? whose(b.key) : of }
     const sel = (action: string, does_: readonly string[] = ['']): string | null => { const b = r.press.find((p) => p.action === action && does_.includes(p.does)); return b ? `.run-threatens [data-action="${action}"][data-key="${b.key}"]${b.does ? `:is([data-does="${b.does}"],[data-how="${b.does}"])` : ''}` : null }
     const any = sel('helps', ['station', 'move', 'feed', 'feeds', 'digs']) ?? sel('fence') ?? sel('both')
+    // One that the storm lets out has its help in the storm's own row.
+    if (/in the storm/i.test(r.says)) return []
     const why: Trouble = /first escape/.test(r.why) ? { at: 'threat', says: `Threat: ${r.why}`, bad: seconds(of), open, sel: any, pen: of, least: 0.5, ...(r.later ? { later: r.later } : {}) }
-      : { at: 'threat', says: `Threat: ${r.why || 'may escape'}`, bad: /hungry/i.test(r.why) ? HUNGRY(hers('helps', ['feed', 'feeds', 'digs'])) : /near a/i.test(r.why) ? STIRRED(hers('helps', ['move'])) : named(hers('fence', [''])), open, sel: /hungry/i.test(r.why) ? sel('helps', ['feed', 'feeds', 'digs']) : /near a/i.test(r.why) ? sel('helps', ['move']) : sel('fence') ?? sel('both'), pen: of, ...(r.later ? { later: r.later } : {}) }
+      : { at: 'threat', says: `Threat: ${r.why || 'may escape'}`, bad: /hungry/i.test(r.why) ? HUNGRY(hers('helps', FEEDS)) : /near a/i.test(r.why) && sel('helps', ['move']) ? STIRRED(hers('helps', ['move'])) : GOES(hers('fence', [''])), open, sel: /hungry/i.test(r.why) ? sel('helps', FEEDS) : (/near a/i.test(r.why) ? sel('helps', ['move']) : null) ?? sel('fence') ?? sel('both'), pen: of, ...(r.later ? { later: r.later } : {}) }
     return [why, ...(road ? [{ at: 'threat', says: `Threat: ${r.guards}`, bad: seconds(of), open, sel: sel('helps', ['station', 'move']), pen: of, least: 0.5 }] : [])]
   }), names)
 }
 async function few(asked: Asked, isle: boolean): Promise<Trouble[]> {
   const open = (): Promise<void> => guests(asked)
   await open()
+  // To whom a row leads is worked out while he reads it, one zone a picture: a row that led to one was called mute.
+  if (isle) await asked.step(2)
   const rows = await asked.page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-win .b-short')].map((e) => ({ key: e.dataset.b ?? null, says: e.innerText.replace(/\s+/g, ' ').trim(), n: Number((e.querySelector('.brings')?.textContent ?? '').replace(/\D/g, '')) })))
   // Of a gate that was shut for a while the rating says what it cost: that has passed.
   return rows.filter((r) => !/^Closed: /.test(r.says)).map((r) => ({ at: 'guests window', says: r.says, bad: (g) => -(/room|seat/i.test(r.says) ? stays(g) : come(g)), open, sel: r.key ? `.b-win .b-short[data-b="${r.key}"]` : null, ...(r.n ? { said: /room|seat/i.test(r.says) || !isle ? Math.min(r.n, 20) : r.n } : {}), least: 0.5 }))
@@ -275,17 +317,17 @@ async function few(asked: Asked, isle: boolean): Promise<Trouble[]> {
 async function lines(asked: Asked, isle: boolean, pens: readonly (Of & { readonly name: string })[], names: readonly string[]): Promise<void> {
   const { page, step } = asked, g = await groundOf(asked, isle), are = (bad: (of: Of) => Bad): (Of & { readonly name: string })[] => pens.filter((p) => bad(p)(g) > 0), fed = pens.find((p) => HUNGRY(p)(g) === 0)
   const all: { readonly says: string; readonly of: Of; readonly bad: Bad }[] = [
-    ...are(HUNGRY).slice(0, 2).flatMap((p) => [LANES_LAID(fed ? [fed.name] : [], [p.name]), LACK_FIRST.bowl(p.name)].map((says) => ({ says, of: p, bad: HUNGRY(p) }))),
+    ...are(HUNGRY).slice(0, 2).flatMap((p) => [LANES_LAID(fed ? [fed.name] : [], [p.name]), LACK_FIRST.bowl(p.name, isle || yardToFeed(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: HUNGRY(p) }))),
     ...are(WORKS).slice(0, 2).flatMap((p) => { const by = betweenFor(g.park(p.area), p.pen); return [by ? HEDGE_FIRST(p.name, by.kind, by.n) : SEES_STAFF(p.name, isle || moveSpot(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: WORKS(p) })) }),
     // The page's own words of who may go, whole: in the zoo as it says them now, on the island of whoever stands behind wire. (Till 2026-12-31 a shorter line was asked, of whoever no road leads to.)
-    ...(g.run ? [threatView(g.run)].flatMap((v) => (v?.warns && v.pen !== null ? [{ says: v.warns, of: { area: null, pen: v.pen }, bad: /hungry/.test(v.warns) ? HUNGRY({ area: null, pen: v.pen }) : named({ area: null, pen: v.pen }) }] : []))
+    ...(g.run ? [threatView(g.run)].flatMap((v) => (v?.warns && v.pen !== null ? [{ says: v.warns, of: { area: null, pen: v.pen }, bad: /hungry/.test(v.warns) ? HUNGRY({ area: null, pen: v.pen }) : GOES({ area: null, pen: v.pen }) }] : []))
       : are(named).slice(0, 2).flatMap((p) => (HUNGRY(p)(g) > 0 ? [{ says: THREAT_ALOUD.hungry([p.name]), of: p, bad: HUNGRY(p) }] : g.park(p.area).pens.find((x) => x.id === p.pen)?.fence === 'wire' ? [{ says: THREAT_ALOUD.fence([p.name]), of: p, bad: named(p) }] : []))),
   ]
   for (const { says, of, bad } of all) {
     const open = async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, says); await step(0.4) }
     await clear(asked); await again(page); await open()
     if (!(await text(page, '.b-news')).includes(says.slice(0, 20))) continue
-    await ask(asked, isle, { at: 'line', says, bad, open, sel: '.b-news button.goes[data-b="news"]', pen: of }, names)
+    await ask(asked, isle, { at: 'line', says, bad, open, sel: '.b-news button.goes[data-b="news"]', pen: of, ...(/may escape soon/.test(says) ? { least: 0.2 } : {}) }, names)
   }
 }
 /** A press on an animal's sign, on its name and on what it lacks: its card, always. */

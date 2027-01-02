@@ -9,7 +9,7 @@ import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, stretchesOf, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
-import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
+import { readCoaster, disturbs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, homeKey, knownHome, nextPieces, seekHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -394,7 +394,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const was = new Map((before?.answers ?? []).map((a) => [a.pen, a]))
   const news = now.answers.map((a) => ({ a, by: a.worth - (was.get(a.pen)?.worth ?? 0) })).filter((x) => x.by >= 0.05).sort((x, y) => y.by - x.by)
   for (const { a, by } of news.slice(0, 2)) out.push(row('paw', REACTS(a.name, by)))
-  const fresh = news.filter(({ a }) => !was.has(a.pen) && stirs(a) >= 0.3)
+  const fresh = news.filter(({ a }) => !was.has(a.pen) && disturbs(a))
   if (fresh.length) out.push(row(null, COASTER_HAND.stirs(namesOf(fresh.slice(0, 2).map(({ a }) => a.name))), true))
   if (!news.length) {
     const shy = now.quiet.find((q) => !(before?.quiet ?? []).some((b) => b.pen === q.pen) && !now.answers.some((a) => a.pen === q.pen))

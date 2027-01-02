@@ -135,6 +135,11 @@ export function readCoasters(park: FbPark): ReadonlyMap<number, CoasterReading> 
 export function readCoastersAs(site: FbPark, lent: FbPark): void { readings.set(site, new Map(readCoasters(lent))) }
 export const coasterById = (park: Pick<FbPark, 'coasters'>, id: number): FbCoaster | undefined => park.coasters?.find((c) => c.id === id)
 
+/** How much a ride has to stir one for it to count: for less nobody goes to its fence, and no line of the page says so ("Archie may escape sooner: too close to this ride" stood at 0.3, and by the rules he did not, 2027-01-02). */
+const STIRRED = 0.4
+export const disturbs = (a: Parameters<typeof stirs>[0]): boolean => stirs(a) >= STIRRED
+/** Whether a ride that runs drives the animal of a pen to its fence. */
+export const isStirred = (park: FbPark, pen: number): boolean => stirredBy(park, pen) >= STIRRED
 /** How much sooner a pen's animal tries its fence for the trains that go by it, 0 for one no open coaster stirs. */
 export function stirredBy(park: FbPark, pen: number): number {
   let most = 0

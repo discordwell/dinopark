@@ -8,7 +8,7 @@ import { statueOf } from '../frontback/pieces.ts'
 import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS_OF } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
-import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, TUNNELS, type PartyId } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TUNNELS, type PartyId } from '../data/frontBack.ts'
 import type { PartyKind } from '../data/areas.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { bornCoat } from '../data/genes.ts'
@@ -38,11 +38,11 @@ import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { tunnelsHide, type TunnelsHide } from '../frontback/serves.ts'
 import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
-import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { elsewhere } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
 import { hypot2 } from '../geom/exactMath.ts'
-import { runFor, trainAt, trainsMost } from '../frontback/coaster.ts'
-import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
+import { trainAt } from '../frontback/coaster.ts'
+import { coasterById, isStirred, readCoasters } from '../frontback/coasterRead.ts'
 import { readingOf, rideById, ridesOf } from '../frontback/rides.ts'
 import { COASTER_RIDER } from './coasterWords.ts'
 import type { SightMark } from '../frontback/rideSight.ts'
@@ -62,6 +62,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
+import { roomHelps } from './roomHelps.ts'
 import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
@@ -71,15 +72,15 @@ import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
-import { handNo } from './refusals.ts'
+import { handNo, partNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
 import { wayOut, type Way } from './penReason.ts'
-import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow, stormIn, type StormRow } from './threatRows.ts'
+import { THREAT_WORDS, fenceLater, isAbout, putsOff, stationWay, type ThreatRow, stormIn, type StormRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -359,14 +360,6 @@ function overNow(run: Run, line: FbLine, p: Party): string {
   return near ? sightName(run.park, near) : ''
 }
 
-/** What would take more people where there was no room, as this zoo stands; '' where nothing would (day-1 saw them give up for days and never found what to do about it). */
-export function roomHelps(park: FbPark, id: number): string {
-  const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
-  if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
-  if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
-  if (!pen || pen.tower || openTo(park) < TOWER.round) return ''
-  return towerCard({ ...park, cashM: 1e6 }, id).offer ? ROOM_HELPS.tower : ''
-}
 /** What a thought over a head means, and where it was had: `at`, in the park's metres. */
 export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { readonly x: number; readonly z: number }): string {
   const here = (cell: number): number => (cell < 0 ? Infinity : hypot2((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
@@ -556,7 +549,11 @@ export function threatView(run: Run): ThreatView | null {
   if (!next) return { pen: null, pens: [], soon: false, warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = openTo(run.park) >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
-  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[!fence ? 'hungry' : next.why === 'first' || next.storm ? 'soon' : 'fence'](names) : null }
+  // Of one that a ride disturbs a fence is not the best of what its row has, where there is ground that ends it.
+  const moves = soon && next.pens.length === 1 && isStirred(run.park, next.pens[0]!) && moveSpot(run.park, next.pens[0]!) !== null
+  // Nor is a yard said where it has no room near any of them: its row has what there is.
+  const yard = !fence && soon && next.pens.some((id) => { const p = reading(run.park).pens.find((x) => x.pen.id === id); return p !== undefined && fedSays(run, p, run.offers !== null).cure === 'yard' })
+  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[yard ? 'hungry' : !fence ? 'soon' : next.why === 'first' || next.storm || moves ? 'soon' : 'fence'](names) : null }
 }
 // ---------------------------------------------------------------- an animal's card
 
@@ -612,7 +609,7 @@ export interface AnimalView {
   readonly moveM: number | null
   readonly sellM: number
   /** That it may escape, when, why, and how soon guards would be at it, with what helps; and what came of the last time it was out. */
-  readonly mayGo?: readonly { readonly text: string; readonly way: Way | null; /** While it is worked out how soon guards are there: the longest it may say then, and the button that may come with it. */ readonly room?: { readonly text: string; readonly way: Way | null } }[]
+  readonly mayGo?: readonly { readonly text: string; readonly way: Way | null; /** What only puts it off, after what ends it. */ readonly then?: Way; /** While it is worked out how soon guards are there: the longest it may say then, and the button that may come with it. */ readonly room?: { readonly text: string; readonly way: Way | null } }[]
   readonly wasOut?: string
   /** On the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
@@ -692,8 +689,10 @@ function visitOffer(run: Run, p: FbPen, cashM: number): AnimalView['visit'] {
 const mayGo = (goes: ThreatRow, when: string, cashM: number, storm: StormRow | null): NonNullable<AnimalView['mayGo']> => {
   // In a storm before there are stations nothing else helps but that nobody is there: "May escape in the storm." had nothing to press (2027-01-01).
   const closes: Way | null = when === THREAT_WORDS.inIt && storm && !storm.shut ? { action: 'closes', data: {}, says: THREAT_WORDS.close, brings: THREAT_WORDS.closing(storm.closingM), priceM: 0 } : null
-  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : closes && ends === closes ? { room: { text: THREAT_WORDS.may(when, goes.why, null), way: closes } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+  const road = goes.guards !== Infinity, fence = goes.fence && (!goes.lacks || putsOff(goes)) ? { ...wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM), ...(goes.fence.holds === undefined ? {} : { brings: THREAT_WORDS.holds(goes.fence.holds) }) } : null
+  // What ends it first, then what puts it off, as in the window: the fence that would have held him five months more lay folded away at the foot of his card, under two that did nothing (2027-01-02).
+  const ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : null, [first, then] = (goes.fenceFirst ? [fence, ends] : [ends, fence]).filter((w) => w !== null)
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: first ?? null, ...(then ? { then } : {}), ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: first ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : closes && ends === closes ? { room: { text: THREAT_WORDS.may(when, goes.why, null), way: closes } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === first?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
@@ -728,7 +727,8 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    // One that hunger or a ride drives to its fence is told of from the first day on, as its row in the window has it: later than that names anybody its card had been silent, with two offers in the window.
+    ...(goes && (goes.when ?? (goes.lacks === 'move' || goes.lacks === 'feed' ? goes.then : undefined)) ? { mayGo: mayGo(goes, goes.when ?? goes.then!, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 
@@ -779,7 +779,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
       return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
     }
-    const why = handNo(r.code, anyWay)
+    const why = partNo(park, r) ?? handNo(r.code, anyWay)
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
