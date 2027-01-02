@@ -31,7 +31,8 @@ export interface Council {
 /** Who came the month the town was told goodbye: a month is a day of the clock. */
 function goodbyeOf(run: Run): number | null {
   if (run.goodbye === null || !run.move) return null
-  const ago = run.move.month - run.goodbye
+  // Who leaves before the new site is named has the months till then jumped over, and nobody came in them: they had been counted as the zoo's own, and another month than the farewell's was paid for ("You start with $340.2M" on the button, $339.3M on the card, 2027-01-02).
+  const ago = run.move.month - (run.move.moved?.waited ?? 0) - run.goodbye
   return ago < 0 ? null : ago === 0 ? run.today.guests : run.past.at(-ago)?.guests ?? 0
 }
 

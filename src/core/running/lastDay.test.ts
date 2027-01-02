@@ -4,7 +4,10 @@ import { EVENING_TIMES, LAST_DAY, RUN_CLOSING } from '../data/running.ts'
 import { KIND, penEnds, xOf, yOf, type FbPiece } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
+import { leaseMonth } from '../frontback/move.ts'
+import { CLOSING_STAGE } from '../view/handbookClosing.ts'
 import { LAST_DAY_NO } from '../view/noWords.ts'
+import { moveAway } from './rounds.ts'
 import { lastDayLine, lastDayView } from '../view/lastDayView.ts'
 import { DAY_TICKS, months, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
@@ -187,6 +190,39 @@ describe('the way they go round', () => {
     expect(hidden).toBeLessThanOrEqual(2 * seeds.length)
     expect(down).toBeGreaterThan(all / 2)
   }, 180_000)
+})
+
+describe('after the farewell', () => {
+  // 2027-01-02: "then 35% fewer each month", and one closed his zoo in June for it, with the island's name to come in August: two ordinary months, some $90M.
+  it('nobody stays away before the new site is named, and the handbook says so', () => {
+    const run = zoo(), { month } = run.move!
+    expect(run.move!.said).not.toContain('lease')
+    expect(name(run, asked(run, { ahead: 0 }))).toBe(true)
+    until(run, run.park.day + 1)
+    expect(run.goodbye).toBe(month)
+    expect([staysOn(run), run.move!.said.includes('lease')]).toEqual([1, false])
+    // The same months once it is named: what it says is taken from them, each time.
+    const named = (months: number): number => staysOn({ ...run, move: { ...run.move!, said: [...run.move!.said, 'lease'], month: leaseMonth(run.move!) + months } })
+    expect([0, 1, 2].map(named)).toEqual([1, 1 - RUN_CLOSING.afterGoodbye, 1 - 2 * RUN_CLOSING.afterGoodbye].map((n) => expect.closeTo(n, 6)))
+    const says = CLOSING_STAGE.parts[0]!.articles[0]!.text
+    expect(says).toMatch(new RegExp(`Once a new site is found, ${Math.round(RUN_CLOSING.afterGoodbye * 100)}% fewer come`))
+  })
+
+  // 2027-01-02: "You start with $340.2M" under the button, $339.3M on the card: the council's sum was of another month, for the months in crates were counted back over.
+  it('whoever leaves before the new site is named is paid what he was told', () => {
+    const run = zoo()
+    expect(name(run, asked(run, { ahead: 0 }))).toBe(true)
+    // A month on, with fewer in it than came to say farewell.
+    until(run, run.park.day + 1)
+    for (let i = 0; i < months(0.5); i++) tickRun(run)
+    const told = councilOf(run), farewell = run.past.at(-1)!.guests
+    expect(farewell).toBeGreaterThan(run.today.guests)
+    expect(told.goodbye).toBe(farewell)
+    expect(moveAway(run)).toBe(true)
+    expect(run.move!.moved!.waited).toBeGreaterThan(0)
+    expect(councilOf(run).goodbye).toBe(farewell)
+    expect(run.move!.moved!.councilM).toBe(told.m)
+  })
 })
 
 it('says in months what is days on the clock', () => { expect(DAY_TICKS).toBe(1080) })
