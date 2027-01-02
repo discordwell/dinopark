@@ -28,7 +28,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { underGround, offTheGround } from '../breach/aloft.ts'
-import { armWants, handIsAt, heldFor, usableOf, wantsHold, type Usable } from '../breach/usable.ts'
+import { armWants, goesOnTo, handIsAt, heldFor, usableOf, wantsHold, type Usable } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
@@ -166,7 +166,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && b.useDone !== true && b.hands !== undefined) {
     const at = usableOf(level, b), on = at === null ? null : handIsAt(at)
     if (on !== null && b.useOn === undefined) b = { ...b, useOn: on, useFrom: b.tick }
-    else if (on !== null && on !== b.useOn && heldFor(at!)) b = { ...b, useDone: true }
+    else if (on !== null && on !== b.useOn && heldFor(at!) && !goesOnTo(b.useOn!, at!)) b = { ...b, useDone: true }
   } else if (!input.use && b.useOn !== undefined) {
     const { useOn, useFrom, ...free } = b, at = usableOf(level, free), tapped = useFrom !== undefined && b.tick - useFrom <= SLIPS.within * TICK_HZ && b.useDone !== true
     b = free
