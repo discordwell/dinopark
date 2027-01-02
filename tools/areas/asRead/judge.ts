@@ -2,7 +2,7 @@
 import { near, sumIn } from '../twoRules/page.ts'
 import type { Seen, Stands } from './eye.ts'
 
-interface Act { readonly do?: string; readonly type?: string; readonly kind?: string; readonly area?: string; readonly action?: { readonly type?: string; readonly species?: string; readonly kind?: string }; readonly species?: string }
+interface Act { readonly do?: string; /** 'asks': the page's own note that the hotel manager may ask, and no press. */ readonly says?: string; readonly type?: string; readonly kind?: string; readonly area?: string; readonly action?: { readonly type?: string; readonly species?: string; readonly kind?: string }; readonly species?: string }
 /** A thing of the zoo that stands there now and did not before is an act that set it. */
 const actOf = (text: string): Act => { const x = JSON.parse(text) as Act; return x.do ? x : { do: 'site', action: x } }
 /** What a thing in the hand becomes as it is set down: its tile's own name for it, and the act's. */
@@ -19,7 +19,7 @@ const $ = (m: number): string => `$${m.toFixed(2)}M`
 
 /** `said`: the thing as he chose it, with the zone what he holds was for; `tool`: what he holds, as its tile names it. '' for a press that did what it said. */
 export function judged(said: Seen, zone: string | null, tool: string | null, was: Stands, now: Stands): string {
-  const paid = was.cashM - now.cashM, acts = (was.zone === null ? now.acts.filter((a) => !was.acts.includes(a)) : now.acts.length >= was.acts.length && was.acts.every((a, i) => a === now.acts[i]) ? now.acts.slice(was.acts.length) : now.acts).map(actOf), sum = sumIn(said.words), from = /\bfrom \$/i.test(said.words), builds = /^(Build|Buy)\b/i.test(said.words), did = acts.map((a) => `${a.do ?? a.type}${a.action ? ` ${a.action.type} ${a.action.species ?? a.action.kind ?? ''}` : ''}${a.area ? ` in ${a.area}` : ''}`).join(', ') || 'nothing'
+  const paid = was.cashM - now.cashM, acts = (was.zone === null ? now.acts.filter((a) => !was.acts.includes(a)) : now.acts.length >= was.acts.length && was.acts.every((a, i) => a === now.acts[i]) ? now.acts.slice(was.acts.length) : now.acts).map(actOf).filter((a) => !(a.do === 'host' && a.says === 'asks')), sum = sumIn(said.words), from = /\bfrom \$/i.test(said.words), builds = /^(Build|Buy)\b/i.test(said.words), did = acts.map((a) => `${a.do ?? a.type}${a.action ? ` ${a.action.type} ${a.action.species ?? a.action.kind ?? ''}` : ''}${a.area ? ` in ${a.area}` : ''}`).join(', ') || 'nothing'
   if (said.where === 'painted') return said.over[0] ? `painted on: the press is for ${said.over[0]}` : now.text === was.text && now.open === was.open ? '' : `it did ${did}`
   if (Math.abs(paid) > 0.051) {
     if (sum === null) return /\bSell|Undo|Take it back|Borrow|Repay/.test(said.words) ? '' : `no sum stood on it, ${$(paid)} went: ${did}`
