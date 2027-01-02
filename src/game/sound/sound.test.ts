@@ -77,11 +77,7 @@ describe('use answered (R95(d), round three)', () => {
     expect(full[0]!.at).toEqual(soundsFor([{ kind: 'refilled', rounds: 12, taken: 6 }] as unknown as GameEvent[], hearing)[0]!.at)
   })
 
-  it('turns the lead relay on with the breaker, never the horn or a door (R101), and sounds the horn as a hold begins (R115)', () => {
-    const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
-    const lead = soundsFor([{ kind: 'relayOn', relay: 0, horn: false }] as unknown as GameEvent[], hearing)
-    expect(lead.map((c) => c.sound)).toEqual(['relay.breaker'])
-    expect(lead[0]!.at).toEqual({ x: 3, y: 0, z: 3 })
+  it('sounds the horn as a hold begins (R115)', () => {
     const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])
     expect(horn.map((c) => c.sound)).toEqual(['job.horn'])
     expect(soundsFor([{ kind: 'noise', noise: { kind: 'shot', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])).toEqual([])
@@ -147,26 +143,16 @@ describe("the night's core in sound (round four)", () => {
     expect(stirredBy({ state: 'warning', by: 'sight' } as never)).toBe('found')
   })
 
-  // Found by stranger J (finding 22): station.save sounded at a spot by the H where no station was seen (the
-  // barred strongpoint's step saves, R90). Look's round fourteen silenced it; this holds it.
-  it('hears no station where none is seen: a save on the barred step is silent, a station still saves aloud', () => {
-    const hearing = { actorAt: () => null, packAt: () => null, armed: true, barredStep: 412 } as never
-    const save = (at: number) => soundsFor([{ kind: 'saved', at }] as unknown as GameEvent[], hearing).map((c) => c.sound)
-    expect(save(412)).toEqual([])
-    expect(save(907)).toEqual(['door.open', 'station.save'])
-  })
-
   it("tells the big one 10 s off from 35 s off by at least 10 dB, and its chest goes as it is further", () => {
     const at = (seconds: number) => hearCue({ sound: 'big.call', at: { x: 0, y: 0, z: -seconds * BIG_CALL.metresPerSecond }, volume: 1 }, { x: 0, y: 1.7, z: 0, yaw: 0 })
     expect(20 * Math.log10(at(10).gain / at(35).gain)).toBeGreaterThanOrEqual(10)
     expect(nearOf(at(10).metres)).toBeGreaterThan(nearOf(at(35).metres))
   })
 
-  it('hears your feet by how you go: a crouch too, a man stepping in, rounds counted from a rack, the big one by its own call', () => {
+  it('hears your feet by how you go: a crouch too, rounds counted from a rack, the big one by its own call', () => {
     expect(sounds({ kind: 'footstep', stance: 'crouch' })).toEqual(['step.crouch'])
     expect(sounds({ kind: 'footstep', stance: 'sprint' })).toEqual(['step.sprint'])
-    expect(sounds({ kind: 'steppedIn', at: { x: 0, z: 0 } })).toEqual(['member.step'])
     expect(soundsFor([{ kind: 'refilled', rounds: 6, flares: 0, taken: 6 }] as unknown as GameEvent[])).toEqual([{ sound: 'rack.take', at: null, volume: 1, count: 6 }])
-    expect(sounds({ kind: 'headlineCall', from: { x: 0, z: 0 } })).toEqual(['big.call'])
+    expect(sounds({ kind: 'bigOneCalls', from: { x: 0, z: 0 } })).toEqual(['big.call'])
   })
 })

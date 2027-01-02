@@ -52,6 +52,8 @@ describe('his men', () => {
       expect([...act.breach.withYou].sort()).toEqual(livesOf(act))
       expect(act.breach.withYou.length).toBeGreaterThanOrEqual(3)
       expect(act.level.rollCall.filter((l) => l.endsWith(', with you.')).length).toBe(act.breach.withYou.length)
+      // R413: and from there they know their own animals by night.
+      expect([act.breach.theirs?.said, act.level.kept?.length! > 0]).toEqual([[], true])
       // R372: one of them is near, on the landing and in the next area; on the road between nobody is.
       const [road, area] = [onToLeg(isle, act, 1), onToLeg(isle, act, 2)]
       expect([manNear(act.level, act.breach), manNear(road.level, road.breach), manNear(area.level, area.breach)].map((m) => m !== undefined)).toEqual([true, false, true])

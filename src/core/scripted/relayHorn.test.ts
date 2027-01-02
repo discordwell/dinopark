@@ -177,7 +177,6 @@ describe('R101: the lead relay comes on quietly', () => {
         const packs = lead ? 0 : packsInEarshot(before, relay).length
         const on = tick(before, { ...IDLE_INPUT, use: true })
         expect(on.events.filter((e) => e.kind === 'jobPulled').map((e) => (e.kind === 'jobPulled' ? e.packs : -1)), label).toEqual([packs])
-        expect(on.events.some((e) => e.kind === 'relayOn'), label).toBe(false)
         const after = tick(on.breach, IDLE_INPUT)
         expect(after.breach.noises.some((n) => n.kind === 'relay'), `${label} after`).toBe(packs > 0)
         if (lead) expect(after.breach.actors.filter((x) => x.mode === 'search'), label).toEqual([])

@@ -1712,9 +1712,7 @@ function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | nul
   for (const e of events) {
     if (e.kind === 'reloaded') return e.at === 'door' ? 'You died. Back outside the bunker door.' : 'You died. Reloading at the last station.'
     if (e.kind === 'hit' && e.hit.takenBy !== 'player') caption = e.hit.died ? `${nameOf(park, e.hit.takenBy)} died stopping it.` : `${nameOf(park, e.hit.takenBy)} stopped it.`
-    else if (e.kind === 'saved') caption ??= 'Saved'
     else if (e.kind === 'refilled') caption ??= `Refilled: ${e.rounds} rounds`
-    else if (e.kind === 'relayOn') caption ??= 'Relay restored'
   }
   return caption
 }
@@ -1727,9 +1725,9 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   turnedBack: true,
   climbs: true, climbsHole: true, grateGives: true, grateGroans: true, breaksIn: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true, eaten: true, openingTakes: true,
-  noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
-  saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
-  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true, headlineCall: true,
+  noise: true, scatter: true, reloaded: true, animalLooks: true, pairLooks: true,
+  refilled: true, holdProgress: true, jobPulled: true, lastSocket: true, doorOpen: true,
+  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true,
   bigOneCalls: true, tell: true, growlsDown: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   // Edited by the gameplay lane, 2026-12-20 (round twenty-four): sound's strikeOff; the flare's two (behind FLARE.on).
   strikeOff: true, flareThrown: true, flaresTaken: true,
@@ -1781,7 +1779,7 @@ const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): 
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { below: true as const }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
+  }, assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { below: true as const }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
 }
 
 /**
@@ -2257,9 +2255,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     } else if (e.kind === 'hit' && !(save !== undefined && save.member === `member:${e.hit.takenBy}`)) {
       // Look round twenty (05 rule 3): a man's scene shows his hit itself, from the side; nothing lands before your eye.
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
-    } else if (e.kind === 'relayOn' || e.kind === 'jobPulled') {
-      const id = e.kind === 'relayOn' ? e.relay : e.job
-      const r = level.relays.find((x) => x.id === id)
+    } else if (e.kind === 'jobPulled') {
+      const r = level.relays.find((x) => x.id === e.job)
       if (r) entities.push(entity(`${key}:spark`, 'fx.spark', on(r.box, assetSpec('relay.box').size[1]), { clip: 'on' }))
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)

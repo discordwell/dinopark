@@ -665,8 +665,6 @@ export const VOICES = {
     slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
     lock: { at: 0.15, hz: 1600, seconds: 0.04, gain: 0.35, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.35, ring: 0.1 },
   },
-  /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
-  save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
   radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, static: { seconds: 1.7, hiss: 0.9, breathesHz: 1.3, whistle: 0.12, whistleHz: [880, 610] }, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
   /**
@@ -734,7 +732,7 @@ export const HURT = {
   ease: { seconds: 14, slower: 1.6, softer: 0.7 },
   /**
    * Mended (gameplay's `mended`). In a lit station, at once (`station`): one breath dragged deep and let go
-   * steady, under the station's lamp hum swelling (`humHz`, its hum of safety, VOICES.save). After the quiet
+   * steady, under the station's lamp hum swelling (`humHz`, its hum of safety). After the quiet
    * stretch (`quiet`, and after a man's scene): the eased breath ends in one long breath in, held, and a slow
    * easy one out. Both begin with a breath in, as nothing dying does (VOICES.memberDie is a breath out).
    */

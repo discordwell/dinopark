@@ -166,7 +166,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
       if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
       if (events.some((e) => e.kind === 'refilled')) rackRounds += nb.rounds - (b.armed ? b.rounds : 0)
       if (firstHornAt === null && events.some((e) => e.kind === 'noise' && e.noise.kind === 'relay')) firstHornAt = tick
-      if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'relayOn' && e.horn).length
+      if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'jobPulled' && e.packs > 0).length
       if (nb.player.inside === level.strongpoint && b.player.inside !== level.strongpoint && roundsAtStrongpoint === null) roundsAtStrongpoint = b.armed ? b.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
@@ -198,7 +198,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
       }
       const holding = nb.holding !== null && 'relay' in nb.holding.target
       if (holding && !wasHolding) holds++
-      if (!holding && wasHolding && !events.some((e) => e.kind === 'relayOn')) letGo++
+      if (!holding && wasHolding && !events.some((e) => e.kind === 'jobPulled')) letGo++
       wasHolding = holding
       for (const e of events) {
         if (e.kind === 'shot') {
@@ -209,7 +209,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
         // One loud act per kind a second (a sprint is loud every tick it lasts).
         if (e.kind === 'noise' && !louds.some((l) => l.what === e.noise.kind && tick - l.t < TICK_HZ)) louds.push({ t: tick, what: e.noise.kind, at: e.noise.at, woke: new Set(), came: false })
         if (e.kind === 'strikeStart') strikes.push(fmt(seconds(tick)))
-        if (e.kind === 'relayOn') relayTimes.push(`r${e.relay}${e.horn ? '' : ' (no horn)'} at ${fmt(seconds(tick))} s`)
+        if (e.kind === 'jobPulled') relayTimes.push(`r${e.job}${e.packs > 0 ? '' : ' (no horn)'} at ${fmt(seconds(tick))} s`)
         if (e.kind === 'attention' && e.state !== 'ignoring' && e.by !== null && e.by !== 'sight' && e.by !== 'ground' && e.by !== 'companion') {
           const loud = [...louds].reverse().find((l) => l.what === e.by && tick - l.t <= 3 * TICK_HZ)
           loud?.woke.add(e.actor)

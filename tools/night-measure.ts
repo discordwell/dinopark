@@ -265,7 +265,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
     // Decision moments the rules open, and their options.
     const outside = nb.player.inside === null && nb.player.underground === null
     const leftRefuge = b.player.inside !== null && nb.player.inside === null
-    if (tick === mapAt || leftRefuge || events.some((e) => e.kind === 'relayOn' || e.kind === 'refilled')) decide(tick, 'goal', goals(nb))
+    if (tick === mapAt || leftRefuge || events.some((e) => e.kind === 'jobPulled' || e.kind === 'refilled')) decide(tick, 'goal', goals(nb))
     const sees = sightMetres(nb.player, lit)
     const woke = new Set(events.flatMap((e) => (e.kind === 'attention' && e.state !== 'ignoring' ? [nb.actors[e.actor]?.pack ?? null] : [])).filter((p): p is PackId => p !== null))
     for (const pack of new Set([...seenPacks, ...woke])) {

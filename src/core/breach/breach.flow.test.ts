@@ -160,7 +160,6 @@ describe('stations (r83)', () => {
     expect(b.withYou).toEqual([memberId(2)])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])
     expect(events.filter((e) => e.kind === 'memberJoined')).toEqual([{ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) }])
-    expect(events.some((e) => e.kind === 'saved')).toBe(false)
   })
 
   // Amended round nine (R121, 2026-12-18): its rack gives once and then says it is empty. 05 step 4: no save.
@@ -362,7 +361,6 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     const atStep = breachOf(walked.state)
     expect(atStep.breach.player.inside).toBeNull()
     expect(atStep.breach.save.at).toBe('door')
-    expect(walked.events.filter((e) => e.kind === 'saved')).toEqual([])
     const tried = step(atStep, { ...IDLE_INPUT, use: true })
     expect(tried.events).toContainEqual({ kind: 'doorBarred' })
     // Held, it sounds once; pressed again, again.

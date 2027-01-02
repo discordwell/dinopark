@@ -24,7 +24,7 @@ function happens(night: BreachAct, kind: 'relay' | 'station' | 'goal', at: { x: 
   const next = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, use: true } })
   if (!next.ok || next.state.act !== 'breach') return next.ok
   const after = next.state.breach
-  return after.player.inside !== null || next.events.some((e) => e.kind === 'doorBarred' || e.kind === 'stationDead' || e.kind === 'refilled' || e.kind === 'saved')
+  return after.player.inside !== null || next.events.some((e) => e.kind === 'doorBarred' || e.kind === 'stationDead' || e.kind === 'refilled')
 }
 
 /**
