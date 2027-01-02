@@ -33,7 +33,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(momentPast('underwhelmed', stands)).toBe(false)
   })
 
-  it('`expect` comes with the first hunters on sale, and not before', () => {
+  it('"Personally I recommend..." comes with the first hunters on sale, and not before', () => {
     const park = newFbPark(4)
     const before = { ...park, round: 1, pens: [] }
     expect(ownerMoment(before, null)).toBeNull()
@@ -41,7 +41,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 }, before)).toBe('expect')
   })
 
-  it('`underwhelmed` comes when the tyrannosaurus is put in its pen', () => {
+  it('"Underwhelmed?" comes when the tyrannosaurus is put in its pen', () => {
     const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))
     expect(end).toBeDefined()
     const before = { ...end!, pens: end!.pens.filter((x) => x.species !== 'tyrannosaurus') }
