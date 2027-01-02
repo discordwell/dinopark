@@ -4,7 +4,8 @@
  */
 import { isRide } from '../frontback/rides.ts'
 import type { GaveUp, PenDay, Run } from '../running/state.ts'
-import { nameOrGone, roomHelps } from './runView.ts'
+import { nameOrGone } from './runView.ts'
+import { roomHelps } from './roomHelps.ts'
 import { farEnds } from './goodSpot.ts'
 import { WHY_FEW } from './whyWords.ts'
 

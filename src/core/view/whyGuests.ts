@@ -28,6 +28,7 @@ import { zooRound, type RoundOffer } from './wayPlates.ts'
 import { betweenFor } from '../frontback/screen.ts'
 import { tunnelsHide } from '../frontback/serves.ts'
 import { WHY_FEW } from './whyWords.ts'
+import { roomHelps } from './roomHelps.ts'
 
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
 interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' | 'planes'; /** He may go to the island: a press asks him that. */ readonly moves?: true }
@@ -162,7 +163,8 @@ export function shortZoo(run: Run): readonly Short[] {
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
     const lost = s.guests * (1 - wordShare(walk))
     if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...endsFar(park, id) })
-    if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
+    // A button only where there is room to be made, as under the rating: "Too crowded: 2 pens +123" led to one that had its tower, and a card with nothing to press (2027-01-02).
+    if (full > far && full > shut) all.push({ why: 'full', guests: s.guests * (wordShare(walk) - wordShare(word)), who: name, ...(roomHelps(park, id) ? { to: penTo(id) } : {}) })
   }
   const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)
   if (next) all.push(next)

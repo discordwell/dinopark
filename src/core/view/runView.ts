@@ -8,7 +8,7 @@ import { statueOf } from '../frontback/pieces.ts'
 import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS_OF } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
-import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, TUNNELS, type PartyId } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TUNNELS, type PartyId } from '../data/frontBack.ts'
 import type { PartyKind } from '../data/areas.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { bornCoat } from '../data/genes.ts'
@@ -38,10 +38,10 @@ import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { tunnelsHide, type TunnelsHide } from '../frontback/serves.ts'
 import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
-import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { elsewhere } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
 import { hypot2 } from '../geom/exactMath.ts'
-import { runFor, trainAt, trainsMost } from '../frontback/coaster.ts'
+import { trainAt } from '../frontback/coaster.ts'
 import { coasterById, isStirred, readCoasters } from '../frontback/coasterRead.ts'
 import { readingOf, rideById, ridesOf } from '../frontback/rides.ts'
 import { COASTER_RIDER } from './coasterWords.ts'
@@ -62,6 +62,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, mindsWorks } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
+import { roomHelps } from './roomHelps.ts'
 import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
@@ -79,7 +80,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, putsOff, stationWay, type ThreatRow, stormIn, type StormRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -359,14 +360,6 @@ function overNow(run: Run, line: FbLine, p: Party): string {
   return near ? sightName(run.park, near) : ''
 }
 
-/** What would take more people where there was no room, as this zoo stands; '' where nothing would (day-1 saw them give up for days and never found what to do about it). */
-export function roomHelps(park: FbPark, id: number): string {
-  const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
-  if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
-  if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
-  if (!pen || pen.tower || openTo(park) < TOWER.round) return ''
-  return towerCard({ ...park, cashM: 1e6 }, id).offer ? ROOM_HELPS.tower : ''
-}
 /** What a thought over a head means, and where it was had: `at`, in the park's metres. */
 export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { readonly x: number; readonly z: number }): string {
   const here = (cell: number): number => (cell < 0 ? Infinity : hypot2((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
