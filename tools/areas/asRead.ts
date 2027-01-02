@@ -45,7 +45,7 @@ const NOT = /\b(new game|leave|delete|close the zoo|reload|download|walk|night|f
 async function ask(game: string, file: string | null, part: string, n: number): Promise<Row[]> {
   const rows: Row[] = [], where = file ? keptGame(file).where : (kind as 'zoos' | 'isles'), size = SIZES[file ? 0 : (n + PARTS[where].indexOf(part as never)) % 2]!, near = Math.floor((n + 1) / 2) % 2 === 0
   let scene = '', /** Where he sets out from in this scene, where it is no matter of the land. */ froms: readonly (readonly [number, number])[] = []
-  const opened = await openGame({ dist, where, seed: n, age: Number(flag('days', '')) || AGES[where][(n - 1) % 4]!, ...(file ? { game: file } : { kept }), size, noCard: true, fast: true, threw: (says) => rows.push({ game, part, scene, where: 'window', what: 'the page', from: '', list: 'deed', says: `it threw: ${says}` }) }), { page, step } = opened
+  const opened = await openGame({ dist, where, seed: n, age: Number(flag('days', '')) || AGES[where][(n - 1) % 4]!, ...(file ? { game: file } : { kept }), size, noCard: true, light: true, threw: (says) => rows.push({ game, part, scene, where: 'window', what: 'the page', from: '', list: 'deed', says: `it threw: ${says}` }) }), { page, step } = opened
   await installEye(page)
   if (args.includes('--tell')) { await page.evaluate(() => { for (const k of ['pointerdown', 'pointerup', 'click']) addEventListener(k, (e) => { if (e.isTrusted) console.log(`real ${k} on ${String((e.target as Element).className).slice(0, 40) || (e.target as Element).tagName} at ${(e as MouseEvent).clientX},${(e as MouseEvent).clientY}`) }, { capture: true }) }); page.on('console', (m) => { if (m.text().startsWith('real')) console.error(`   ${m.text()}`) }) }
   let t0 = performance.now()
@@ -85,7 +85,7 @@ async function ask(game: string, file: string | null, part: string, n: number): 
       await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
       const judge = async (): Promise<string> => (NOT.test(said.words) ? '' : judged(said, zone, tool, was, await stands()))
       // Where the view goes there first, the card opens as it has come.
-      for (let i = 0; i < 4 && (deed = await judge()) !== ''; i++) await step(0.4)
+      for (let i = 0; i < 4 && (deed = await judge()) !== ''; i++) { await page.waitForTimeout(120); await step(0.4) }
       if (said.key.includes('action=co-home') && !deed) deed = await finished(was)
       if (deed) row('deed', deed)
       else if (said.where === 'sign' && there === null && !/Build here|Best place/i.test(said.words)) row('moved', astray)

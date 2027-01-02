@@ -24,6 +24,7 @@ export interface Stands {
   /** What he has done on the island so far, each as the game writes it down; in the zoo, whose log a kept game has not, what stands there, each thing and where. */
   readonly acts: readonly string[]
   readonly zone: string | null
+  /** Where the view is, and how far down each window is scrolled. */
   readonly view: string
   /** What lies in the hand: the tiles that are lit, and whether it is full. */
   readonly held: string
@@ -51,8 +52,7 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
   const plain = (s: string): string => s.replace(/\s+/g, ' ').trim()
   const shown = (e: Element): DOMRect | null => {
     const r = e.getBoundingClientRect()
-    // What lets the pointer through is no key, whatever it looks like: a star over the place itself.
-    if (getComputedStyle(e).pointerEvents === 'none' || r.width < 4 || r.height < 4 || r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return null
+    if (r.width < 4 || r.height < 4 || r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return null
     return (e as HTMLElement).checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false ? null : r
   }
   /** Names that change with what a thing says and do not make it another. */
@@ -95,9 +95,10 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
       return [{ key: `painted|${e.className}`, where: 'painted' as const, words: `an arrow on ${e.className}`, box, live: true, lit: false, over: [what, what, what] as const }]
     })
   })
+  /** What lets the pointer through is no key, whatever it looks like: a star over the place itself. */
   const seen = (): Seen[] => {
     const all = new Map<string, Seen>()
-    for (const e of document.querySelectorAll<HTMLElement>(CAN)) { const r = shown(e); if (!r || e.closest('.front,.title')) continue; const s = seenOf(e, r); if (!all.has(s.key)) all.set(s.key, s); else { let n = 2; while (all.has(`${s.key}#${n}`)) n++; all.set(`${s.key}#${n}`, { ...s, key: `${s.key}#${n}` }) } }
+    for (const e of document.querySelectorAll<HTMLElement>(CAN)) { const r = shown(e); if (!r || e.closest('.front,.title') || getComputedStyle(e).pointerEvents === 'none') continue; const s = seenOf(e, r); if (!all.has(s.key)) all.set(s.key, s); else { let n = 2; while (all.has(`${s.key}#${n}`)) n++; all.set(`${s.key}#${n}`, { ...s, key: `${s.key}#${n}` }) } }
     for (const s of painted()) if (!all.has(s.key)) all.set(s.key, s)
     // The island's boards are drawn with its ground, and take the press by where they are drawn.
     const isle = w.__areas
@@ -142,7 +143,7 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
           ...run!.park.pens.map((p) => JSON.stringify({ type: 'pen', species: p.species, id: p.id, corner: p.corner, turn: p.turn, fence: p.fence, tower: p.tower })), ...run!.park.buildings.map((b) => JSON.stringify({ type: 'building', kind: b.kind, id: b.id, corner: b.corner, turn: b.turn })),
           ...[...(run!.park.coasters ?? []), ...(run!.park.lines ?? [])].map((c) => JSON.stringify({ type: 'ride', id: c.id })), ...(run!.park.decor ?? []).map((d) => JSON.stringify({ type: 'decor', kind: d.kind, id: d.id, spot: d.spot })), JSON.stringify({ type: 'land', bought: run!.park.bought }),
         ],
-        zone: a ? a.zones().hand : null, view: [v.x, v.z, v.half].map((n) => n.toFixed(0)).join(), held: `${a ? a.zones().full : ''} ${lit}${vis('.just.held,.ways-at,.run-hand').length ? ' +' : ''}`,
+        zone: a ? a.zones().hand : null, view: [v.x, v.z, v.half, ...[...document.querySelectorAll('.b-win,.run-animal .paper,.run-animal *,.card,.run-ride *,.b-win *')].flatMap((e) => (e.scrollTop ? [e.scrollTop] : []))].map((n) => n.toFixed(0)).join(), held: `${a ? a.zones().full : ''} ${lit}${vis('.just.held,.ways-at,.run-hand').length ? ' +' : ''}`,
         open: vis('.b-win,.run-animal,.ar .card,.run-ride,.fb-card,.land-card,.breed .p,.run-card').map((e) => plain((e.querySelector('input')?.value ?? '') + ' ' + e.innerText).slice(0, 60)).join(' || '),
         text: plain(vis('.overlay,.ar,.b,.b-bar').map((e) => e.innerText).join(' ')), rows: vis('.fb-pal .dp-tiles > *,.ar .tools .tile,.ar .tools .dp-tile').map((e) => `${e.dataset.sort ?? ''}:${plain(e.innerText).slice(0, 14)}`).join('; '),
       }

@@ -6,7 +6,7 @@ import { openGame } from './twoRules/harness.ts'
 
 const [where = 'zoos', n = '2'] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as ['zoos' | 'isles', string], dist = resolve(process.argv.find((a) => a.startsWith('--dist='))?.slice(7) ?? join(import.meta.dirname, '../../dist'))
 interface Found { readonly rule: string; readonly says: string; on: number; wins: number; by: string }
-const game = await openGame({ dist, where, seed: Number(n), age: where === 'zoos' ? 9 : 8, kept: resolve('out/asRead-kept'), size: { width: 1280, height: 720 }, noCard: true, fast: true, threw: (s) => console.log(`the page threw: ${s}`) }), { page, step } = game
+const game = await openGame({ dist, where, seed: Number(n), age: where === 'zoos' ? 9 : 8, kept: resolve('out/asRead-kept'), size: { width: 1280, height: 720 }, noCard: true, light: true, threw: (s) => console.log(`the page threw: ${s}`) }), { page, step } = game
 await page.evaluate(() => {
   const w = window as unknown as { __dead: () => void; __found: Map<string, Found> }
   w.__found = new Map()

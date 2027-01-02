@@ -35,8 +35,8 @@ export interface Opens {
   readonly noCard?: boolean
   /** In the zoo one may break out by itself. */
   readonly escapes?: boolean
-  /** The browser waits for no screen between two moves of the mouse: each had taken its sixtieth of a second and more. */
-  readonly fast?: boolean
+  /** With `noCard`: the browser needs no card of its own either. One worked out by the processor took a whole core for each page. */
+  readonly light?: boolean
   readonly threw: (says: string) => void
 }
 export interface Opened { readonly page: Page; step(seconds?: number): Promise<void>; close(): Promise<void> }
@@ -46,7 +46,7 @@ export function keptGame(file: string): { readonly where: 'isles' | 'zoos'; read
   return stands.at === 'zoo' ? { where: 'zoos', text: JSON.stringify(stands.zoo) } : { where: 'isles', text: stands.isle! }
 }
 /** A game on a page of its own, its clock in the tool's hand and standing, with nothing painted. */
-export async function openGame({ dist, where, seed, age, kept = '', game, size = { width: 1280, height: 800 }, noCard: none = false, escapes = false, fast = false, threw }: Opens): Promise<Opened> {
+export async function openGame({ dist, where, seed, age, kept = '', game, size = { width: 1280, height: 800 }, noCard: none = false, escapes = false, light = false, threw }: Opens): Promise<Opened> {
   const server = createServer((q, a) => {
     const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), file = join(dist, path === '/' ? 'index.html' : path)
     if (!file.startsWith(dist + sep) || !existsSync(file)) return void a.writeHead(404).end()
@@ -55,7 +55,7 @@ export async function openGame({ dist, where, seed, age, kept = '', game, size =
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const address = server.address(), port = typeof address === 'object' && address ? address.port : 0
-  const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(fast ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] }), close = async (): Promise<void> => { await browser.close(); server.close() }
+  const browser = await chromium.launch({ channel: 'chromium', args: light ? ['--disable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), close = async (): Promise<void> => { await browser.close(); server.close() }
   try {
     const page = await browser.newPage({ viewport: size })
     page.setDefaultTimeout(120_000)
