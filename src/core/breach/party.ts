@@ -11,13 +11,13 @@ import type { BreachLevel } from '../../contract/level.ts'
 export const QUIET: CompanionClock = { seconds: 0, stage: 'quiet', breaks: 0 }
 
 /**
- * 05 rule 3 (over R116): at the door the detail is with you, but a man the cut cut off (`level.detail.scattered`),
- * who waits, undrawn, at the station the cut left him at, until you enter it.
+ * 05 rule 3 (over R116): at the door the detail is with you, out of the command center or out of the stations, but a man
+ * the cut cut off (`level.detail.scattered`), who waits, undrawn, at the station the cut left him at, until you enter it.
  */
-export function detailAtDoor(level: BreachLevel, waiting: BreachSnapshot['waiting']): Pick<BreachSnapshot, 'withYou' | 'waiting'> {
+export function detailAtDoor(level: Pick<BreachLevel, 'detail'>, { waiting, dead }: Pick<BreachSnapshot, 'waiting' | 'dead'>): Pick<BreachSnapshot, 'withYou' | 'waiting'> {
   const cutOff = new Set(level.detail.scattered.map((s) => s.member))
   return {
-    withYou: waiting.flatMap((w) => w.members.filter((m) => !cutOff.has(m))),
+    withYou: [...(level.detail.center ?? []).filter((m) => !dead.includes(m)), ...waiting.flatMap((w) => w.members.filter((m) => !cutOff.has(m)))],
     waiting: waiting.map((w) => ({ ...w, members: w.members.filter((m) => cutOff.has(m)) })),
   }
 }

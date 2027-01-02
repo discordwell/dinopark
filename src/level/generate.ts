@@ -442,6 +442,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     .map((member, i) => ({ member, station: nearestFirst[i % Math.max(1, nearestFirst.length)] }))
     .filter((s): s is { member: MemberId; station: SiteCell } => s.station !== undefined)
   const atStation = [...scattered, ...staffing]
+  // And who no station holds is with him out of the command center. The night stands no hut he did not build (R452), and from then till 2027-01-02 it had none of his men wherever he had built none by the door.
+  const center = survivors.filter((m) => !atStation.some((s) => s.member === m)).sort((a, b) => a - b)
 
   // 05 rule 12 (05 step 8): the band, core's `bandOf` on the night's own ground (./band.ts), places the jobs,
   // the raptors and the rounds. Who is out stays as built; the band never moves a station or a pen (a ground's fence: R149, below).
@@ -634,7 +636,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   })
 
   // The roll call (r66, R5).
-  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf)
+  const rollCall = rollCallLines(ctx, door, scattered, [...staffing.map((s) => s.member), ...center], culled, nameOf)
 
   // The tour: the jobs in the band's order.
   const order: { cell: SiteCell; relay: LevelRelay | null }[] = relays.map((r) => ({ cell: r.cell, relay: r }))
@@ -765,7 +767,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       const d = buildingDoor(park, 'bunker', corner)
       return { corner, door: d.inside, step: d.outside }
     }),
-    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, cuts: cutsOf(culled, ctx.inRoom) },
+    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, ...(center.length === 0 ? {} : { center }), cuts: cutsOf(culled, ctx.inRoom) },
     rollCall,
     start: { rounds: AMMO.doorRifle.rounds },
     held05: held,
@@ -923,13 +925,13 @@ function rollCallLines(
   ctx: ParkRead,
   door: SiteCell,
   scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: number }[],
-  staffing: readonly { readonly member: MemberId; readonly station: SiteCell }[],
+  withHim: readonly MemberId[],
   culled: readonly MemberId[],
   nameOf: (id: MemberId) => string,
 ): string[] {
   const lines: string[] = []
   const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
-  for (const s of staffing) lines.push(`${nameOf(s.member)}, with you.`)
+  for (const m of withHim) lines.push(`${nameOf(m)}, with you.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''

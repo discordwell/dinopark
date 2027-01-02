@@ -305,6 +305,8 @@ export interface BreachLevel {
     /** R52: the member in the room with you at the cut, whom the claw takes; null if the whole detail is injured. */
     readonly inRoom: MemberId | null
     readonly scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: RiskActIndex }[]
+    /** Who lives and no station of his holds: they come out of the command center with him (breach/party.ts). On a landing where he built none, all of them. Absent: nobody. */
+    readonly center?: readonly MemberId[]
     /**
      * R129 (6) (2026-12-18), "the row of faces starts whole": when the opening takes each culled member,
      * for the view to cross him out then and not before. The member in the room at the grab (`grab`,

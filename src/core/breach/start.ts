@@ -36,7 +36,7 @@ export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick
   const dead = hits.flatMap((h) => (h.tick < tick && h.died && h.takenBy !== 'player' ? [h.takenBy] : []))
   const start = dead.length === 0 ? whole : { ...whole, dead, waiting: whole.waiting.map((w) => ({ ...w, members: w.members.filter((m) => !dead.includes(m)) })) }
   // 05 rule 1: armed from the door.
-  return { ...start, tick, player, armed: true, ...detailAtDoor(level, start.waiting) }
+  return { ...start, tick, player, armed: true, ...detailAtDoor(level, start) }
 }
 
 function startSnapshot(level: BreachLevel): BreachSnapshot {

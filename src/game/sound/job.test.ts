@@ -135,7 +135,7 @@ describe('the roll call by count (sound eight)', () => {
       if (act.act !== 'breach') throw new Error('no night')
       const { level } = act
       const cues = soundsFor([{ kind: 'rollCall', lines: level.rollCall }] as GameEvent[], hearing)
-      const withYou = detailAtDoor(level, act.breach.waiting).withYou.length
+      const withYou = detailAtDoor(level, act.breach).withYou.length
       const taken = level.rollCall.filter((l) => !/, with you[.,]/.test(l) && !/Not on the island\.$/.test(l)).length
       expect(cues[0]).toMatchObject({ sound: 'radio.rollCall', count: withYou })
       expect(cues.slice(1).map((c) => c.count)).toEqual(taken > 0 ? [0] : [])
