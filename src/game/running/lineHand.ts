@@ -600,9 +600,14 @@ export function createLineHand(host: OneRideHost): LineHand {
       host.play('ui.click', 0.7)
       return true
     },
+    steps() {
+      if (!drag) return false
+      drag = null
+      return true
+    },
     putDown() {
-      if (drag) { drag = null; return true }
-      if (!inHand) return false
+      const pulled = tool.steps()
+      if (!inHand) return pulled
       leave()
       return true
     },

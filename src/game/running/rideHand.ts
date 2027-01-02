@@ -128,6 +128,9 @@ export interface RideHand {
   back(): boolean
   /** The key that takes back: what was last done to the drawing, or to the open one; false where there is nothing. */
   undo(): boolean
+  /** Escape's first step, before what he holds goes: the question whether it is to be built, or a pull that is not let go of yet, is taken back. False where there is neither. */
+  steps(): boolean
+  /** All of it out of the hand, whatever it was asking: a riding trail taken up while the coaster asked had left both in it (a newcomer, 2027-01-02). */
   putDown(): boolean
   turn(): boolean
   /** A press that takes a post up and moves it, or draws a track along. */
@@ -239,6 +242,7 @@ export function createRideHand(host: RideHost): AllRides {
     pick: () => (now().holding() ? now().pick() : both.some((h) => h.pick())),
     back: () => now().back(),
     undo: () => now().undo(),
+    steps: () => both.some((h) => h.steps()),
     putDown: () => both.map((h) => h.putDown()).some(Boolean),
     turn: () => both.some((h) => h.turn()),
     draws: () => (now().holding() ? now().draws() : both.some((h) => h.draws())),
