@@ -7,6 +7,7 @@ import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { BUILDING_SIDE, ICE_AGE, LAND, MOVE, ROUNDS, TOWER } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING } from '../../core/data/running.ts'
+import { isStirred } from '../../core/frontback/coasterRead.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { Comes } from '../../core/control/soon.ts'
@@ -508,8 +509,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const named = building() ? screenAdvice(parkNow()).click : null
     // The way round he means it stays, or the hand would turn it to its own best way and the tower it was lifted for would not be had (zoo-1, $1.5M).
     if (named?.type === 'move' && named.id === id) { turn = named.turn; turned = held }
-    // Told to move for what it lacks where it stands: the gold is where it lacks that no more.
-    if (whyLess(id)?.press?.action === 'move') { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
+    // Told to move for what it lacks where it stands, or for a ride that drives it to its fence: the gold is where it lacks that no more, and where none does.
+    if (whyLess(id)?.press?.action === 'move' || isStirred(run.park, id)) { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
   }
 
   // ---------------------------------------------------------------- the park as the screen reads it

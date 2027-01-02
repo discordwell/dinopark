@@ -13,7 +13,7 @@ import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { saysOf, soonIn, stationHelps } from '../../core/areas/soonOn.ts'
-import { comingOn, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
+import { comingOn, fencedFor, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { closingM, isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
@@ -37,7 +37,7 @@ import { FINE, animalView, worksSays, type AnimalView, type HeldBack, type Calen
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF, whenSays } from '../../core/view/runWords.ts'
-import { stationWay, stormRow, threatRow, type Later, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
+import { stationWay, stormRow, threatRow, toRoad, type Later, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
 import { feedWay, fedSays, moveWay } from '../../core/view/fedSays.ts'
 import { lent } from '../../core/areas/site.ts'
 
@@ -147,7 +147,7 @@ export const fenceRowsOn = (r: IsleRun): readonly ThreatRow[] => pensByFence(r.i
 /** What helps an animal of a zone, by what ends what drives it. */
 const waysOn = (isle: Isle, area: Area, pen: number): WaysOut => (by) => {
   const { cashM } = isle, read = by === 'feed' ? readIsle(isle).areas.find((a) => a.area.id === area.id)?.site.pens.find((p) => p.pen.id === pen) : undefined
-  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area) }, read, true, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : null
+  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area) }, read, true, cashM), cashM, lent(area), pen) : null : by === 'move' ? moveWay(lent(area), pen, cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : by === 'road' ? toRoad(cashM) : null
 }
 /** The Threat window's rows, for whoever it names or has named: with what a fence does to who comes, which is worked out while the window is open. */
 export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {
@@ -158,7 +158,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   return threatRow(site!, p, comingOn(isle, r.tick).find(is) ?? late ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
     next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen), ...(late ? { then: whenSays(late.months) } : {}),
-  }, waysOn(isle, areaOf(isle, area)!, pen))
+  }, waysOn(isle, areaOf(isle, area)!, pen), () => fencedFor(isle, r.tick, area, pen))
 }
 
 const fenced = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof fencing>>>()

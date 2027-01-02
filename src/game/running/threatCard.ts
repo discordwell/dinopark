@@ -7,7 +7,7 @@
  */
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { THREAT_WORDS as SAYS, stationWay, type Later, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
+import { THREAT_WORDS as SAYS, putsOff, stationWay, type Later, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
 import type { Pressed } from '../../core/view/penReason.ts'
 import { wayHtml, wayOf } from './wayOut.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
@@ -128,12 +128,16 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   })
   panel.el.hidden = true
   const place = windowPlace(panel.el, '.head', true, 'when-animals-escape')
+  /** A fence for one; `only`: it is what the window is for. Of one that it only puts off it says for how long. `whose`: of two in one row. */
+  const buys = (r: ThreatRow, only = false, whose = ''): string => {
+    const { priceM, affordable, costs, holds } = r.fence!
+    return `<button class="pay${only ? ' buy' : ''}" data-action="fence" data-key="${esc(r.key)}" data-tip="${esc(costs ? `${CARD_WORDS.fence}. ${costs.why}` : CARD_WORDS.fence)}" ${affordable ? '' : unpaid(priceM)}>${esc(SAYS.fence)} ${whose && `${esc(whose)} `}${money(priceM)}${holds === undefined ? '' : `<small>${esc(SAYS.holds(holds))}</small>`}${costs ? `<small>${esc(SAYS.fewer(costs.guests))}</small>` : ''}</button>`
+  }
   /** `only`: there is no button for all of them, and this one is what the window is for. */
   const row = (r: ThreatRow, only: boolean, calm = false): string => {
     const key = `data-key="${esc(r.key)}"`, lacks = lacksOf(r)
-    const costs = r.fence?.costs, guests = costs ? `<small>${esc(SAYS.fewer(costs.guests))}</small>` : ''
-    const fence = r.lacks ? (r.lacks === 'station' && r.later ? `<button class="pay" disabled>${esc(SAYS.station)}<small>${esc(r.later)}</small></button>` : '') : r.later ? `<button class="pay" disabled>${esc(CARD_WORDS.fence)}<small>${esc(r.later)}</small></button>` : (calm && (r.fenced || r.holds)) || r.enough ? '' : r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(costs ? `${CARD_WORDS.fence}. ${costs.why}` : CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
-    return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<div class="whose"><button class="name" data-action="open" ${key}>${esc(r.name)}</button>${zone(r)}${r.next && r.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${r.when ?? r.then ? `<span class="when${r.soon ? ' soon' : ''}">${esc(asHead((r.when ?? r.then)!))}</span>` : calm ? `<span>${esc(SAYS.stands(r))}</span>` : ''}${lacks}${soon(r)}</div>${pays([fence, ...ways(r, only)])}</div>`
+    const fence = r.lacks ? (r.lacks === 'station' && r.later ? `<button class="pay" disabled>${esc(SAYS.station)}<small>${esc(r.later)}</small></button>` : '') : r.later ? `<button class="pay" disabled>${esc(CARD_WORDS.fence)}<small>${esc(r.later)}</small></button>` : (calm && (r.fenced || r.holds)) || r.enough ? '' : r.fence ? buys(r, only) : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
+    return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<div class="whose"><button class="name" data-action="open" ${key}>${esc(r.name)}</button>${zone(r)}${r.next && r.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${r.when ?? r.then ? `<span class="when${r.soon ? ' soon' : ''}">${esc(asHead((r.when ?? r.then)!))}</span>` : calm ? `<span>${esc(SAYS.stands(r))}</span>` : ''}${lacks}${soon(r)}</div>${pays([fence, ...ways(r, only), putsOff(r) ? buys(r) : ''])}</div>`
   }
   /** Wire holds a fed one of its kind for good, as its card says: nothing is offered for it, and "Fence all" does not count it (the fifth jobs, 2026-12-30: "Fence $1.0M" beside each under "All fences hold."). */
   const fences = (r: ThreatRow): boolean => r.fence !== null && !r.enough && !r.lacks
@@ -153,7 +157,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
     const bare = [a, b].filter(fences), name = (r: ThreatRow): string => `<button class="name" data-action="open" data-key="${esc(r.key)}">${esc(r.name)}</button>`
     const m = bare.reduce((n, r) => n + r.fence!.priceM, 0), costs = bare.length > 1 ? a.fence!.bothCost : bare[0]?.fence!.costs, can = bare.length > 0 && (bare.length > 1 ? m <= cash + 1e-9 : bare[0]!.fence!.affordable)
     const fence = !bare.length ? ([a, b].some((r) => r.enough || r.lacks) ? '' : `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>`) : `<button class="pay${only ? ' buy' : ''}" data-action="${bare.length > 1 ? 'both' : 'fence'}" data-key="${esc(bare[0]!.key)}" data-tip="${esc(costs ? `${CARD_WORDS.fence}. ${costs.why}` : CARD_WORDS.fence)}" ${can ? '' : unpaid(m)}>${esc(bare.length > 1 ? SAYS.both : `${SAYS.fence} ${bare[0]!.name}`)} ${money(m)}${costs ? `<small>${esc(SAYS.fewer(costs.guests))}</small>` : ''}</button>`
-    return `<div class="who two"><i>${[a, b].map((r) => glyph({ tool: 'pen', species: r.species }) ?? '').join('')}</i><div class="whose"><span>${name(a)} ${esc(SAYS.and)} ${name(b)}</span>${zone(a)}${a.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${a.when ? `<span class="when${a.soon ? ' soon' : ''}">${esc(asHead(a.when))}</span>` : ''}${lacksOf(a)}${b.why === a.why ? '' : lacksOf(b)}${soon(a)}</div>${pays([fence, ...ways(a, only, a.name), ...ways(b, only, b.name)])}</div>`
+    return `<div class="who two"><i>${[a, b].map((r) => glyph({ tool: 'pen', species: r.species }) ?? '').join('')}</i><div class="whose"><span>${name(a)} ${esc(SAYS.and)} ${name(b)}</span>${zone(a)}${a.when ? `<b class="next">${esc(SAYS.next)}</b>` : ''}</div><div class="is">${a.when ? `<span class="when${a.soon ? ' soon' : ''}">${esc(asHead(a.when))}</span>` : ''}${lacksOf(a)}${b.why === a.why ? '' : lacksOf(b)}${soon(a)}</div>${pays([fence, ...ways(a, only, a.name), ...ways(b, only, b.name), ...[a, b].map((r) => (putsOff(r) ? buys(r, false, r.name) : ''))])}</div>`
   }
   /** What he has, for the price of two. */
   let cash = 0

@@ -11,7 +11,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
 import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, sameEnd, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
-import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
+import { coasterById, readCoasters, disturbs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { type Half, chalkGround, goalOf, headOf, homeward, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
@@ -523,7 +523,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const s = card === null ? null : shape()
     if (!s) return null
     const { park } = s.on, { coaster: c, reading: r } = s, riding = test !== null && test.till === null, run = r.run, q = c && picked !== null ? run.pieces[picked] : undefined
-    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => a.name)
+    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter(disturbs).map((a) => a.name)
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,

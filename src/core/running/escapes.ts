@@ -20,7 +20,7 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter, toldAfter } from './weight.ts'
-import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, behindElectric, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
 import { STORM } from '../data/storm.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
 import { eveningAhead } from './evening.ts'
@@ -67,6 +67,8 @@ function comesNow(run: Run): Comes {
 export const comingNow = (run: Run): readonly Goes[] => comesNow(run).all
 /** Those it does not name yet, and who will go all the same if they are kept as they are. */
 export const laterNow = (run: Run): readonly Goes[] => comesNow(run).later
+/** For how many months an electric fence would hold one that goes for what it lacks (unrest.ts). */
+export const fencedFor = (run: Run, pen: number): number => { const h = herdOf(run); return h ? Math.max(behindElectric(h, pen), restLeft(run)) : Infinity }
 /** Its pens by their fences, the weakest first. */
 export const pensByFence = (run: Run): readonly number[] => [...holdsOf(run)].sort(weaker).map((h) => h.pen)
 /** Whether a wire fence holds this one for good, so that a strong one would be money for nothing. Before it is settled who is owed the first escape it can be said of nobody. */

@@ -5,8 +5,11 @@
 import { expect, it } from 'vitest'
 import { guardsIn } from '../control/soon.ts'
 import { act } from '../frontback/actions.ts'
+import { isStirred } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { penById, type FbPark } from '../frontback/park.ts'
+import { comingNow, laterNow, nextNow } from '../running/escapes.ts'
+import type { Run } from '../running/state.ts'
 import { RATING } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
 import { LIKED } from '../areas/whyFew.ts'
@@ -19,6 +22,9 @@ import { moveSpot } from './goodSpot.ts'
 import { guardSpot } from './guardSpot.ts'
 import { whyHungry } from './penReason.ts'
 import { HANDBOOK_ISLAND_SAFETY } from './handbookIsland.ts'
+import { animalView, threatView } from './runView.ts'
+import { THREAT_ALOUD } from './runWords.ts'
+import { THREAT_WORDS, rowOf } from './threatRows.ts'
 
 const zoo = (n: number, days = 9): ReturnType<typeof playRunning>['run'] => playRunning(n, 'careful', { days, leaves: true, keepers: 'back' }).run
 const lackOf = (park: FbPark, pen: number): ReturnType<typeof reading>['pens'][number] => reading(park).pens.find((p) => p.pen.id === pen)!
@@ -52,3 +58,30 @@ it('feeds a hungry one by the tunnel its line lays, at the price that stands the
 it('has one band of safety that guests like, in the hints and in the handbook', () => {
   expect(HANDBOOK_ISLAND_SAFETY.filter((b) => b.from >= LIKED[0] && b.to <= LIKED[1])).toEqual([{ from: LIKED[0], to: LIKED[1], is: Math.min(...RATING.comfort.slice(LIKED[0], LIKED[1] + 1)), most: 1 }])
 })
+
+/**
+ * 2027-01-02: "Frank may escape soon" by a coaster, and the window had "Move from $1.0M", where no place took him for under $4.1M and none was shown; the fence that holds him five months more lay folded away at the foot of his card.
+ */
+it('offers one that a coaster drives to its fence what ends it at its price, then what puts it off and for how long, in its row, on its card and in the bar alike', () => {
+  const soon = (n: number): { run: Run; pen: number } | null => {
+    const { run } = playRunning(n, 'careful', { days: 9, leaves: true, coasters: 'good' }), p = run.park.pens.find((x) => x.fence === 'wire' && isStirred(run.park, x.id) && moveSpot(run.park, x.id) && reading(run.park).pens.find((r) => r.pen.id === x.id)!.kept)
+    if (!p) return null
+    // He is at the top of his wire and has been named for long enough, and nobody else is near his.
+    Object.assign(run, { met: [{}], lastOver: -1e6, escape: null, unrest: new Map([[p.id, 1]]), named: new Map([[p.id, 0]]), park: { ...run.park, cashM: 900 } })
+    return nextNow(run)?.pens.join() === String(p.id) ? { run, pen: p.id } : null
+  }
+  const { run, pen } = firstWith(5, soon, 8, 'an animal behind wire that a coaster disturbs, and calm ground for it'), { name } = penById(run.park, pen)!
+  const row = rowOf(run, pen)!, spot = moveSpot(run.park, pen)!, moved = heldThere(richOf(run.park), { kind: 'moving', id: pen, hand: true }, spot.corner, spot.turn).preview, fenced = act(run.park, { type: 'fence', id: pen, fence: 'electric' })
+  if (!moved.ok || !fenced.ok) throw new Error('neither can be done')
+  // What ends it, at what is paid for it there.
+  expect(row.way).toMatchObject({ action: 'move', priceM: moved.priceM })
+  expect([isStirred(moved.after, pen), lackOf(moved.after, pen).kept]).toEqual([false, true])
+  // What puts it off, for as long as it says: he goes behind it as well, then.
+  const then = { ...run, park: fenced.park } as Run, goes = [...comingNow(then), ...laterNow(then)].find((g) => g.pen === pen)!
+  expect(goes.months).toBeGreaterThan(nextNow(run)!.months + 1)
+  expect(row.fence!.holds).toBeCloseTo(goes.months, 6)
+  // His card has both over everything else, in that order, and the bar leads to them and names neither.
+  const card = animalView(run, pen, null, { signs: [], mends: [], need: { kind: 'open' } }, 0, undefined, row)!.mayGo!
+  expect([card[0]!.way!.action, card[0]!.then!.action, card[0]!.then!.brings]).toEqual(['move', 'fence', THREAT_WORDS.holds(goes.months)])
+  expect(threatView(run)!.warns).toBe(THREAT_ALOUD.soon([name]))
+}, 240_000)

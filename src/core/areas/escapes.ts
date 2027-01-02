@@ -17,7 +17,7 @@ import { TEAM } from '../data/control.ts'
 import { buildingsOf, doorOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, behindElectric, lastStep, breakOf, caseSeed, causesOf, foretold, goingOf, holdsOf, isOwed, moment, named, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { crossingsOn } from './crossings.ts'
 import { withDeeds } from './deeds.ts'
@@ -68,6 +68,10 @@ export function wireEnough(isle: Isle, area: HeartId, pen: number): boolean {
   return site !== undefined && (isle.outs > 0 || (isle.first !== undefined && !(isle.first.area === area && isle.first.pen === pen))) && stirsOf(site).find((s) => s.pen === pen)?.wireDoes === true
 }
 
+/** Months until another can go: none does so soon after the last. */
+const restOf = (isle: Isle, tick: number): number => (isle.outs > 0 ? Math.max(0, UNREST.rests - (tick - isle.lastOver) / MONTH_TICKS) : 0)
+/** For how many months an electric fence would hold one that goes for what it lacks (unrest.ts). */
+export const fencedFor = (isle: Isle, tick: number, area: HeartId, pen: number): number => Math.max(behindElectric(herdIn(isle, areaOf(isle, area)!, tick), pen), restOf(isle, tick))
 /** The storm that is told, over its zone. */
 export type StormOn = Storm & { readonly area: HeartId }
 export const stormOn = (isle: Pick<Isle, 'storms'>): StormOn | undefined => { const s = isle.storms?.now; return s?.area === undefined ? undefined : { ...s, area: s.area } }
@@ -100,7 +104,7 @@ const comes = new WeakMap<Isle, Comes>()
 function comesOn(isle: Isle, tick: number): Comes {
   const was = comes.get(isle)
   if (was?.tick === tick) return was
-  const rest = isle.outs > 0 ? Math.max(0, UNREST.rests - (tick - isle.lastOver) / MONTH_TICKS) : 0
+  const rest = restOf(isle, tick)
   const herds = herdsOf(isle, tick), soonest = (p: { readonly months: number; readonly near: number }, q: { readonly months: number; readonly near: number }): number => p.months - q.months || q.near - p.near
   const rested = <T extends { readonly months: number }>(g: T): T => (rest > 0 && g.months < rest ? { ...g, months: rest } : g)
   const firstOf = (all: typeof herds): NextOut | undefined => all.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]

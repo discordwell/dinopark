@@ -4,6 +4,7 @@
  */
 import { RIDE, type HeartId } from '../data/areas.ts'
 import type { FbPark } from '../frontback/park.ts'
+import { isStirred } from '../frontback/coasterRead.ts'
 import { FAR_WALK } from '../running/sights.ts'
 import type { Tried } from './acts.ts'
 import type { AreaReading, ResortReading } from './reading.ts'
@@ -18,6 +19,8 @@ export type Fault =
   | 'cuts' | 'riders'
   /** Few walk so far to it, it stands under the net, planes or guns are heard, or it is too far from the stables to carry anybody. */
   | 'walk' | 'dark' | 'loud' | 'grooms'
+  /** A ride drives it to its fence there. */
+  | 'trains'
   /** Two that breed, or would, do not. */
   | 'nests'
   /** A hotel whose rooms stand empty for its place, or that has nothing to look at. */
@@ -57,6 +60,7 @@ export function faultsOf(t: Ok, area: HeartId, own: number, whom?: number): read
     say('walk', row.walk < FAR_WALK)
     say('dark', row.dark)
     say('loud', row.loud !== null)
+    say('trains', isStirred(is.area.site, own))
     say('grooms', is.ride !== null && RIDE.saddles[pen.pen.species] !== undefined && pen.keeperSteps > RIDE.reach)
   }
   if (resort) { say('empty', roomsEmpty(resort)); say('blind', resort.views.length === 0) }

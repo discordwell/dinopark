@@ -22,7 +22,7 @@ import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt, type Place } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
-import { stirs } from '../frontback/coasterRead.ts'
+import { disturbs } from '../frontback/coasterRead.ts'
 import { cableBy } from '../frontback/overhead.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
 import { FITS_ASIDE, after, handNo, partNo } from './refusals.ts'
@@ -375,7 +375,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
     if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
     const comes = reading.answers.filter((a) => a.at > from - 1), shy = reading.quiet.find((q) => q.at > from - 1)
-    const stirred = comes.filter((a) => stirs(a) > 0)
+    const stirred = comes.filter(disturbs)
     if (hold.next === 'glass' && stirred.length) out.push(row(null, COASTER_HAND.stirs(namesOf(stirred.map((a) => a.name))), true))
     else if (hold.next === 'glass' && !comes.length && shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }

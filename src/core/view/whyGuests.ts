@@ -150,7 +150,7 @@ export function shortZoo(run: Run): readonly Short[] {
   for (const p of reading(park).pens) {
     const { id, name } = p.pen, it = (why: keyof typeof WHY_FEW, guests: number, ends: Ends = {}): void => { all.push({ why, guests, who: name, to: penTo(id), ...ends }) }
     const no = lacksOf(p, most), s = sightsOf(park).find((x) => x.pen === id)
-    if (no) it(no.why, no.whole ?? p.guests * no.share!, endsLack(park, id, no.why, no.why === 'hungry' ? feedWay(fedSays(run, p, run.offers !== null), Infinity) : null))
+    if (no) it(no.why, no.whole ?? p.guests * no.share!, endsLack(park, id, no.why, no.why === 'hungry' ? feedWay(fedSays(run, p, run.offers !== null), Infinity, park, id) : null))
     if (!s) continue
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).

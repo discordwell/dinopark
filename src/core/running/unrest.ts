@@ -11,7 +11,7 @@ import { BUILDING_SIDE, DAY } from '../data/frontBack.ts'
 import { statsOf } from '../data/genes.ts'
 import { createRng } from '../rng.ts'
 import type { Case, CaseKind } from '../control/state.ts'
-import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
+import { isStirred, trainStirs } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
 import { buildingsOf, keepersAt, penById, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
 import { lastSold } from '../frontback/sold.ts'
@@ -31,8 +31,6 @@ export interface Stirs {
   /** Wire alone holds it for good as long as it is fed: a strong fence would do nothing for it, in a storm either. Not so of the one that is owed the first escape, whom the ground knows. */
   readonly wireDoes: boolean
 }
-/** How much a ride has to stir one for it to count. */
-const STIRRED = 0.4
 
 const kept = new WeakMap<FbPark, readonly Stirs[]>()
 /** Every animal of a park that is in its pen, as it is kept. */
@@ -45,7 +43,7 @@ export function stirsOf(park: FbPark): readonly Stirs[] {
  * What he pays for ends the danger (the coordinating session, 2026-12-29: a stranger's stegosaurus stood "any time now. Electric fence already." with nothing left to do about it):
  * behind more than wire only one that is hungry or has a ride about it climbs, and against both of these he can do something.
  */
-function stirsAt(park: FbPark, pen: FbPen, hungry: boolean, stirred = stirredBy(park, pen.id) >= STIRRED): Stirs {
+function stirsAt(park: FbPark, pen: FbPen, hungry: boolean, stirred = isStirred(park, pen.id)): Stirs {
   const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, sideOf(pen)) <= DAY.controlWatchCells)
   const ate = isManeater(pen), lacks = hungry || stirred
   const { nature } = WILD[pen.species], calms = nature === 'hunter' || nature === 'tyrant' ? 0 : UNREST.calms
@@ -63,7 +61,7 @@ const holdsFor = ({ rise, top }: Pick<Stirs, 'rise' | 'top'>): number => (rise >
  * coaster's loop was out in 2.5 months, and not a word had been said (a player of 2027-01-01).
  */
 export function disturbedAt(park: FbPark, pen: FbPen, hungry: boolean): { readonly months: number; readonly calm: number } | null {
-  return stirredBy(park, pen.id) < STIRRED ? null : { months: holdsFor(stirsAt(park, pen, hungry)), calm: holdsFor(stirsAt(park, pen, hungry, false)) }
+  return !isStirred(park, pen.id) ? null : { months: holdsFor(stirsAt(park, pen, hungry)), calm: holdsFor(stirsAt(park, pen, hungry, false)) }
 }
 
 /** Unrest by pen; none of whoever is not in it. */
@@ -119,6 +117,11 @@ function goers(h: Herd): readonly Goer[] {
 }
 /** Months to the millionth: all that have waited out the rest after a break stand at the very same number, and the last digit of a sum had said who is next, one name in one step and another in the next (2 of 30 breaks, 2026-12-31). */
 const alike = (months: number): number => (Number.isFinite(months) ? Math.round(months * 1e6) : months)
+/** In how many months one goes that lacks something, with an electric fence round it from now on: so long that puts it off, and no more. */
+export function behindElectric({ park, unrest, named }: Pick<Herd, 'park' | 'unrest' | 'named'>, pen: number): number {
+  const s = stirsOf(park).find((x) => x.pen === pen)
+  return s && s.rise > 0 ? Math.max((UNREST.height.electric - (unrest.get(pen) ?? 0)) / s.rise, UNREST.named - (named.get(pen) ?? 0)) : Infinity
+}
 /** Everybody that will go as they are kept now, however far off, the soonest first. Each as if it were alone; after a break the others wait. */
 export const goingOf = (h: Herd): readonly Goes[] => goers(h).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
 /** Whom the Threat window names: those of them that may go within `UNREST.tells` months. */
