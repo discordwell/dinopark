@@ -72,7 +72,7 @@ function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | n
 }
 const quiets = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly priceM: number } | null>>()
 /** How many more rooms of a house are taken where it is moved to its best place in the zone, and what that costs; null where none are. */
-function quieter(isle: Isle, id: HeartId, resort: number, corner: number): { readonly rooms: number; readonly priceM: number } | null {
+export function quieter(isle: Isle, id: HeartId, resort: number, corner: number): { readonly rooms: number; readonly priceM: number } | null {
   let of = quiets.get(isle.areas)
   if (!of) quiets.set(isle.areas, (of = new Map()))
   const key = `${id}:${resort}`

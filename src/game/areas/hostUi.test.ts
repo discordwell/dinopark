@@ -8,6 +8,7 @@ import type { Isle } from '../../core/areas/state.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { LOUD, PLANES, RESORT } from '../../core/data/areas.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { SAY_ROOMS, createOfferSeek, hostAsk, hostBill, hostSwitch, offerRow, roomsHtml, seatsToo } from './hostUi.ts'
 
@@ -124,3 +125,13 @@ describe('the hotel manager', () => {
     expect(seatsToo(none.isle, none.out)).toBeNull()
   })
 })
+
+// "20 rooms empty: too close to hunting. Move the hotel" stood first on the card of a house among 520 rooms for 348 guests, and moved it had no guest more (2027-01-02).
+it('tells to move a house only while rooms are what guests want for, and where it has a quieter place', () => {
+  const offered = (isle: Isle): { readonly held: string; readonly moves: boolean }[] => { const r = readIsle(isle); return r.areas.flatMap((a) => a.resorts.filter((h) => !h.resort.given && h.loud).map((h) => ({ held: r.heldBy, moves: roomsHtml(isle, a, h).includes('moveResort') }))) }
+  const isle = firstWith(10, (n) => { const on = playIsle(n, landingZoo(n), 'squares', 8).isle; return offered(on).some((x) => x.held === 'wanted') ? { ...on, cashM: 1e6 } : null }, 24, 'a loud house among rooms enough')
+  expect(offered(isle).some((x) => x.moves)).toBe(false)
+  // Each of them alone beside the one that came with the land: rooms are wanted now, and it goes where it has more.
+  const few = isle.areas.flatMap((a) => a.resorts.filter((h) => !h.given).map((h): Isle => ({ ...isle, areas: isle.areas.map((x) => ({ ...x, resorts: x.resorts.filter((q) => q.given || (x.id === a.id && q.id === h.id)) })) })))
+  expect(few.flatMap(offered)).toContainEqual({ held: 'beds', moves: true })
+}, 60_000)
