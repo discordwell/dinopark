@@ -2,13 +2,9 @@
  * At night, what looks open is open, and what looks shut is shut (the four nights of 2027-01-01). Each on the first island that has what it is about; tools/play/openShut.ts looks for the next such place on all of a night's picture, which these do not draw.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { LandTunnel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { advanceBreach } from '../acts/breach.ts'
-import { playIsle } from '../areas/play.ts'
-import { landingZoo } from '../areas/zoo.ts'
 import { YARD } from '../data/yard.ts'
 import { PLAYER } from '../data/breach.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
@@ -16,53 +12,15 @@ import { HEIGHTS } from '../data/ground.ts'
 import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { roundStop, yourEye } from '../ground/sight.ts'
 import { below, fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
-import { goalsOf } from '../journey/areas.ts'
-import { cutJourney, layLeg, legAfter } from '../journey/legs.ts'
 import { groundOf } from '../land/ground.ts'
 import { onRectangle } from '../land/bodies.ts'
-import { firstWith } from '../testing/isleWith.ts'
-import { breachScenery } from '../view/firstPersonView.ts'
-import { surfacesOf } from '../../level/built.ts'
+import { goes, on, put, zoneWith } from '../testing/zonesLaid.ts'
+import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import { placed, planOf, surfacesOf } from '../../level/built.ts'
 import { openingPoint } from './opening.ts'
-import { pensIn } from './roomPlace.ts'
+import { inHisTunnel, pensIn, stairAt, tunnelWay } from './roomPlace.ts'
 import { goneNow } from './tide.ts'
 import { usableOf } from './usable.ts'
-
-/** The zones of an island's night as they are laid, each when it is asked for; an island with tunnels, on its eighteenth day. */
-const kept = new Map<number, readonly (() => BreachAct)[]>()
-function zonesOf(n: number): readonly (() => BreachAct)[] {
-  let zones = kept.get(n)
-  if (zones !== undefined) return zones
-  const { isle } = playIsle(n, landingZoo(n), 'sensible', 18, { keepers: 'tunnel' }), out: (() => BreachAct)[] = []
-  let j = cutJourney(isle)?.act.journey
-  while (j !== undefined) {
-    const at = j
-    let act: BreachAct | undefined
-    out.push(() => (act ??= layLeg(isle, at)))
-    const road = legAfter(isle, { ...at, done: [...at.done, at.seen.at(-1)!] }, 'road'), [to] = goalsOf(road)
-    j = to === undefined || to === 'town' ? undefined : legAfter(isle, road, to)
-  }
-  kept.set(n, (zones = out))
-  return zones
-}
-/** The first zone that has something, from an island where it was last found. */
-const zoneWith = <T>(from: number, has: (act: BreachAct) => T | null): { readonly act: BreachAct; readonly it: T } =>
-  firstWith(from, (n) => { for (const lay of zonesOf(n)) { const act = lay(), it = has(act); if (it !== null) return { act, it } } return null })
-
-/** He alone on that night, put somewhere, his face toward a place. */
-function put(act: BreachAct, at: Spot, to: Vec2): BreachAct {
-  const { feet: _f, up: _u, fell: _g, ...you } = act.breach.player
-  return { ...act, breach: { ...act.breach, opening: null, armed: true, phase: 'crossing', doorSince: null, holding: null, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...act.breach.headline, phase: 'away' }, player: { ...you, at: { x: at.x, z: at.z }, feet: at.y, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, stance: 'walk', underground: null, inside: null } } }
-}
-function goes(act: BreachAct, seconds: number, how: Partial<FirstPersonInput> | ((t: number) => Partial<FirstPersonInput>)): BreachAct {
-  for (let t = 0; t < seconds * 30; t++) {
-    const next = advanceBreach(act, { ...IDLE_INPUT, ...(typeof how === 'function' ? how(t) : how) })
-    if (!next.ok || next.state.act !== 'breach') return act
-    act = next.state
-  }
-  return act
-}
-const on = (level: BreachLevel, p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
 
 describe('what looks open is open, what looks shut is shut', () => {
   it('a round door has its leaf and is used from his tunnel, also where the animal of its pen stands in the house tonight', () => {
@@ -87,6 +45,10 @@ describe('what looks open is open, what looks shut is shut', () => {
     const inside = put(act, at(-10.9, 2), at(-14, 2)), { player } = inside.breach, eye = yourEye(level, player), stop = roundStop(level, eye, forward(player.yaw), 0, 4, goneNow(level, inside.breach))
     expect(stop.by === null || stop.by === 'ground' || !stop.by.id.startsWith('yard')).toBe(true)
     expect(fitsAt(w, at(-11.82, 2), groundAt(level, at(-11.82, 2)), PLAYER.radius, HEIGHTS.you.stand)).toBe(false)
+    // And over its lowest plank he climbs, as over the low rail of every other yard, out and in again (2027-01-02: it held him for half a minute).
+    const local = (p: Vec2): number => ((p.x - yard.at.x) * c - (p.z - yard.at.z) * s) / yard.scale, out = goes(inside, 4, { moveZ: 1 }), back = goes(put(out, on(level, out.breach.player.at), at(-10.9, 2)), 5, { moveZ: 1 })
+    expect(local(out.breach.player.at)).toBeLessThan(-12.1)
+    expect(local(back.breach.player.at)).toBeGreaterThan(-11.5)
   }, 120_000)
 
   it('at the foot and at the head of every stair of a zone’s houses he goes on', () => {
@@ -216,5 +178,58 @@ describe('what looks open is open, what looks shut is shut', () => {
     })
     const w = worldOf(act.level)
     for (const p of climbs.flatMap(along)) expect(fitsAt(w, p, p.y, PLAYER.radius, HEIGHTS.you.stand), `${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(true)
+  }, 120_000)
+
+  // The four nights of 2027-01-02.
+  it('a keepers’ door above the ground stands in a wall, and nobody walks through it', () => {
+    const above = ({ level }: BreachAct) => (level.rooms ?? []).flatMap((r) => r.ways).filter((w) => w.own === undefined && !inHisTunnel(level, w)), { act } = zoneWith(1264, (a) => (above(a).length > 0 ? true : null)), { level } = act
+    for (const { door } of above(act)) {
+      const u = scale(add(door.before, scale(door.at, -1)), 1 / distance(door.before, door.at)), from = add(door.at, scale(u, 2.5)), end = goes(put(act, on(level, from), door.at), 3, { moveZ: 1 }).breach.player.at
+      expect((door.at.x - end.x) * u.x + (door.at.z - end.z) * u.z, 'metres past its leaf').toBeLessThan(0.3)
+    }
+  }, 120_000)
+
+  it('an hotel’s doorway to its kitchen lets him through from either side, and the half door of its cage that holds him is there to be seen', () => {
+    const { act, it: hotel } = zoneWith(1264, (a) => a.level.houses?.houses.find((h) => h.plan === 'hotel') ?? null), { level } = act
+    const at = (x: number, z: number): Spot => on(level, placed(hotel, { x, z })), walls = planOf(hotel).parts.flatMap((p) => (p.k === 'wall' ? [p] : [])), side = walls.find((p) => p.a.x === 46 && p.b.x === 46 && p.from === 0 && (p.open ?? []).some((o) => p.a.z + o.at < 20))!
+    for (const o of side.open!.filter((x) => x.fill === 'open' && side.a.z + x.at < 20)) for (const s of [1, -1]) {
+      const z = side.a.z + o.at, end = goes(put(act, at(46 - s * 1.3, z), at(46 + s, z)), 2.5, { moveZ: 1 }).breach.player.at
+      expect(distance(end, at(46 - s * 1.3, z)), `through the doorway at ${z}`).toBeGreaterThan(2.4)
+    }
+    let half = 0
+    walls.forEach((p) => p.open?.forEach((o) => {
+      if (o.fill !== 'leaf') return
+      const long = distance(p.a, p.b), mid = add(p.a, scale({ x: (p.b.x - p.a.x) / long, z: (p.b.z - p.a.z) / long }, o.at)), leaf = at(mid.x, mid.z), { entities } = breachView(put(act, at(mid.x, mid.z + 2), leaf), [])
+      half++
+      expect(entities.some((e) => e.asset === 'built.mover' && e.variant === 9 && distance(e.at, leaf) < 1.2), 'the half door is drawn').toBe(true)
+    }))
+    expect(half).toBeGreaterThan(0)
+  }, 120_000)
+
+  it('under a ramp’s bars he goes as soon as his eye is clear of them, and one hold of E takes him up the ladder and has them up', () => {
+    const { act, it: m } = zoneWith(6, (a) => a.level.land?.below?.mouths.find((x) => a.level.rooms!.some((r) => r.ways.some((w) => w.own === undefined && distance(w.door.at, x.at) < 7))) ?? null), { level } = act, n = level.land!.below!.mouths.indexOf(m), share = (a: BreachAct): number => a.breach.rooms!.arches?.[n] ?? 0
+    const before = { ...add(m.at, scale(m.out, -1.2)), y: m.y }
+    // As far as three seconds of E had them as the players counted them, 0.853; with the 0.856 it took he was held by what hung a hand's breadth over his eyes.
+    let wound = put(act, before, m.at)
+    while (share(wound) < 0.83) wound = goes(wound, 1 / 30, { use: true })
+    expect(share(wound)).toBeLessThan(0.856)
+    const gone = goes(wound, 2, { moveZ: 1 }).breach.player.at
+    expect((gone.x - m.at.x) * m.out.x + (gone.z - m.at.z) * m.out.z, 'metres past the bars').toBeGreaterThan(1)
+    // And lower, where they hang before his eyes, they hold him.
+    const low = goes(goes(put(act, before, m.at), 2, (t) => ({ use: t > 0 })), 2, { moveZ: 1 }).breach.player.at
+    expect((low.x - m.at.x) * m.out.x + (low.z - m.at.z) * m.out.z).toBeLessThan(0)
+    const way = level.rooms!.flatMap((r) => r.ways).find((w) => w.own === undefined && distance(w.door.at, m.at) < 7)!, stair = stairAt(way), { feet: _f, ...down } = put(act, { ...way.at, y: 0 }, stair).breach.player
+    const held = goes({ ...act, breach: { ...put(act, { ...way.at, y: 0 }, stair).breach, player: { ...down, underground: way.id } } }, 12, { use: true })
+    expect(held.breach.player.underground).toBeNull()
+    expect(share(held)).toBe(1)
+  }, 120_000)
+
+  it('at the foot of a ladder he stands before its rungs and comes to no place behind them', () => {
+    const { act } = zoneWith(6, (a) => (a.level.rooms?.some((r) => r.ways.some((w) => w.own === undefined)) ? true : null))
+    for (const room of act.level.rooms!) for (const way of room.ways) for (const aside of [-0.5, 0, 0.5]) {
+      const u = tunnelWay(way), rungs = stairAt(way), from = add(way.at, add(scale(u, 1.4), { x: u.z * aside, z: -u.x * aside })), { feet: _f, ...you } = put(act, { ...from, y: 0 }, add(rungs, { x: u.z * aside, z: -u.x * aside })).breach.player
+      const end = goes({ ...act, breach: { ...put(act, { ...from, y: 0 }, rungs).breach, player: { ...you, underground: way.id } } }, 3, { moveZ: 1 }).breach.player.at
+      expect((end.x - rungs.x) * u.x + (end.z - rungs.z) * u.z, 'metres before the rungs').toBeGreaterThan(PLAYER.radius)
+    }
   }, 120_000)
 })

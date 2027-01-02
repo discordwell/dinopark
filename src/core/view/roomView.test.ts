@@ -118,7 +118,8 @@ describe('the rooms in the frame', () => {
         p = tick(p, {})
       }
       expect(seen_.filter((s, i) => i > 0 && s !== seen_[i - 1]), kind).toEqual([kind === 'down' ? 'below' : 'above'])
-      for (let i = 1; i < eyes.length; i++) expect(Math.abs(eyes[i]! - eyes[i - 1]!), `${kind}, tick ${i}`).toBeLessThan(0.35)
+      // As long as the stair is: this park's yard stands on a bank, and since 2027-01-02 the door in its wall is four metres up (0.35 till then, for a stair of eight metres; this one has ten).
+      for (let i = 1; i < eyes.length; i++) expect(Math.abs(eyes[i]! - eyes[i - 1]!), `${kind}, tick ${i}`).toBeLessThan(0.4)
     }
   })
 

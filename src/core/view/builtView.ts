@@ -17,6 +17,7 @@ import { PLAN_NAMES } from '../data/houses/names.ts'
 import { inArea, placed, planOf, turnOf } from '../../level/built.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
+import { halfDoorsShut } from '../breach/shutThings.ts'
 import { houseLampsOf, intoBeat, onTheBeat } from '../breach/wayLamps.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { yourEye } from '../ground/sight.ts'
@@ -142,6 +143,8 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
     const open = since < KEEPER_GATE.openSeconds ? 1 - since / KEEPER_GATE.openSeconds : 0
     out.push(entity(`mover:stall:${z}:${i}`, 'built.mover', on3(add(h.gate.at, scale({ x: exact.cos(h.gate.facing), z: -exact.sin(h.gate.facing) }, -M.stallDoor / 2)), groundAt(level, h.gate.at)), { facing: h.gate.facing + 1.5 * open, variant: 9 }))
   }))
+  // And the half doors with no stall behind them, which stay shut.
+  for (const d of halfDoorsShut(level)) if (distance(d.at, b.player.at) <= M.seenMetres) out.push(entity(`mover:half:${d.id}`, 'built.mover', on3(sub(d.at, scale(d.along, M.stallDoor / 2)), d.y), { facing: exact.atan2(-d.along.z, d.along.x), variant: 9 }))
   return out
 }
 const on3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)

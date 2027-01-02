@@ -328,8 +328,10 @@ function inYard(level: BreachLevel, laid: LaidByDay, yard: DayHouse, m: number, 
   const front = { x: Math.round(exact.sin(yard.facing)), z: Math.round(exact.cos(yard.facing)) }, into = { x: 0 - front.x, z: 0 - front.z }, his = new Set<number>([...laid.doors, ...laid.lane])
   const before = yard.cells.flatMap((c) => { const n = cellAt(cellX(c) + front.x, cellY(c) + front.z); return n === null || yard.cells.includes(n) ? [] : [n] }).sort((a, b) => Number(his.has(b)) - Number(his.has(a)) || a - b)
   for (const c of before) {
-    const mid = cellCentreWorld(c, m), hit = Array.from({ length: Math.ceil((1.5 * m) / 0.25) }, (_, i) => add(mid, scale(into, i * 0.25))).find((p) => level.geometry.colliders.some((q) => q.blocksMove && signedDistance(q.shape, p).distance < 0.45))
-    const d: DoorPlace | null = hit === undefined || distance(hit, mid) <= 1 ? null : { at: add(hit, scale(into, 0.35)), into, before: add(hit, scale(into, -0.6)) }
+    // Its own wall, and not the first thing on the way there: a door stood in a lamp post's place, seven metres before the house, in nothing (2027-01-02). What else there is leaves whoever comes to it his room.
+    const mid = cellCentreWorld(c, m), blocks = level.geometry.colliders.filter((q) => q.blocksMove), nearer = (p: Vec2, by: number, its: boolean): boolean => blocks.some((q) => q.id.startsWith(`day:${yard.key}:`) === its && signedDistance(q.shape, p).distance < by)
+    const hit = Array.from({ length: Math.ceil((1.5 * m) / 0.25) }, (_, i) => add(mid, scale(into, i * 0.25))).find((p) => nearer(p, 0.45, true))
+    const d: DoorPlace | null = hit === undefined || distance(hit, mid) <= 1 || nearer(add(hit, scale(into, -0.6)), 0.8, false) ? null : { at: add(hit, scale(into, 0.35)), into, before: add(hit, scale(into, -0.6)) }
     if (d !== null && comes(d)) return d
   }
   return null

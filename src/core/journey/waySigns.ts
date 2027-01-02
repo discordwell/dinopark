@@ -64,7 +64,7 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
     // Where there is room for it, a little farther on or back if there is none; and the first where nothing the gate is dressed with stands before it (seen on the page: a banner did).
     const found = [0, 3, -3, 6, -6, 9, -9, 12, -12].flatMap((by) => { const on = along(way.at, m + by); return on === null ? [] : SIGNS.off.flatMap((off) => [1, -1].map((side) => ({ on, at: add(on.at, scale({ x: -on.dir.z, z: on.dir.x }, side * off)) }))) }).find(({ on, at }) => {
       const across = { x: -on.dir.z, z: on.dir.x }, y = groundAt(level, at)
-      return [-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) && !level.geometry.colliders.some((c) => inTheWay(c, g + 2.4, 2) && nearTo(c, p, 0.4)) }) && !inTheTrainsRoom(level, at, SIGNS.half + 0.3, SIGNS.high) && signs.every((s) => distance(s.at, at) > 20) && gateFrame(level.way!, at).out > SIGNS.inside && (signs.length > 0 || (far ? clear(level, eye, { ...at, y: y + SIGNS.high - 0.4 }) : beforeTheGatesName(level.way!, at, 'banner')))
+      return Math.abs(y - groundAt(level, on.at)) < SIGNS.stands && [-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) && !level.geometry.colliders.some((c) => inTheWay(c, g + 2.4, 2) && nearTo(c, p, 0.4)) }) && !inTheTrainsRoom(level, at, SIGNS.half + 0.3, SIGNS.high) && signs.every((s) => distance(s.at, at) > 20) && gateFrame(level.way!, at).out > SIGNS.inside && (signs.length > 0 || (far ? clear(level, eye, { ...at, y: y + SIGNS.high - 0.4 }) : beforeTheGatesName(level.way!, at, 'banner')))
         // And whoever comes along the way reads it, from where he first can till he is at it.
         && [...new Set(SIGNS.readsAt.map((off) => Math.max(0, m - off)))].every((s) => readsFrom(level, along(way.at, s)!.at, { at, facing: faces(at) }))
     })
@@ -94,12 +94,13 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
 /** A place for a board in plain sight of whoever has come in by the area's gate: beside the way he will go, its face to him, and nothing before it that stands higher than his knee. Null: there is none. */
 function fromTheGate(level: BreachLevel, world: ReturnType<typeof worldOf>, way: readonly Spot[]): { readonly at: Vec2; readonly facing: number } | null {
   const { gate } = level.way!.town, F = SIGNS.fromTheGate, inside = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), eye = { ...inside, y: groundAt(level, inside) + HEIGHTS.you.stand - 0.15 }
-  const offWay = (p: Vec2): number => way.slice(1).reduce((least, b, i) => { const a = way[i]!, d = sub(b, a), t = Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / Math.max(1e-6, d.x * d.x + d.z * d.z))); return Math.min(least, distance(p, add(a, scale(d, t)))) }, Infinity)
+  const onWay = (p: Vec2): Vec2 => way.slice(1).reduce<Vec2>((near, b, i) => { const a = way[i]!, d = sub(b, a), t = Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / Math.max(1e-6, d.x * d.x + d.z * d.z))), q = add(a, scale(d, t)); return distance(p, q) < distance(p, near) ? q : near }, way[0]!)
   let best: { readonly at: Vec2; readonly facing: number; readonly cost: number } | null = null
   for (let turn = -F.aside; turn <= F.aside + 1e-9; turn += F.aside / 10) for (let off = F.near; off <= F.far; off += 1.5) {
-    const look = forward(gate.yaw + turn), at = add(inside, scale(look, off)), aside = offWay(at), cost = Math.abs(off - F.wants) * 0.4 + Math.max(0, aside - 3) + Math.abs(turn) * 4
+    const look = forward(gate.yaw + turn), at = add(inside, scale(look, off)), beside = onWay(at), aside = distance(at, beside), cost = Math.abs(off - F.wants) * 0.4 + Math.max(0, aside - 3) + Math.abs(turn) * 4
     if (aside < SIGNS.off[0]! - 0.6 || (best !== null && cost >= best.cost) || gateFrame(level.way!, at).out <= SIGNS.inside) continue
     const across = { x: -look.z, z: look.x }, y = groundAt(level, at)
+    if (Math.abs(y - groundAt(level, beside)) >= SIGNS.stands) continue
     if (![-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) })) continue
     if (!readsFrom(level, inside, { at, facing: exact.atan2(-look.x, -look.z) })) continue
     // Its foot and its top, and a hand's breadth to each side.

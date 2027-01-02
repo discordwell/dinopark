@@ -273,7 +273,7 @@ export type LampedMark = keyof typeof ROAD_LAMPS
  * it is, so far off its foot. The ribs over the road have the park's own name on them, its tubes dead.
  */
 export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stables: 'Mounting steps', hatchery: 'Hatchery flue', high: 'Weather mast', safari: 'Animal blind', aviary: 'Net mast', woods: 'Rope walk', works: 'Feed hopper' }
-export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
+export const MARK_BOARD = { /** So far off its thing stands the post of a pointer that reaches for it, farthest first (game/horror/signposts.ts: 2.6 m with the longest name, and the thing stands on legs wider than its foot), metres. */ off: [3.2, 2.6, 2] as readonly number[], room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
 /** R427: who walks there by night is his. Off: a night begun from then on has the pairs of each area's own kinds, by turns, as before 2026-12-27. */
 export const HIS_HUNTERS = { on: true, /** R431: the same ones come again. Off: a night begun from then on has others beside them that he does not know, where he owns too few. */ again: true } as { readonly on: boolean; readonly again: boolean }

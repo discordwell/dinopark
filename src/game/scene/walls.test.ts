@@ -20,8 +20,9 @@ describe('the picture and the walls', () => {
     expect(found.length, found.join('\n')).toBeLessThan(6)
   }, 120_000)
   it('agree in the keepers’ rooms and their tunnels', () => {
+    // In each of its three halls the edge of the pens' board, and the recess of half a metre between the terminal and what stands beside it, into which nobody goes: longer or shorter as the hall lies to its door (2027-01-02: one of them moved).
     const found = disagreements(act, 'below').places.filter((p) => p.size > 8).map((p) => `${p.kind} ${p.what} at ${p.at.x},${p.at.z} (${p.size})`)
-    expect(found.length, found.join('\n')).toBeLessThan(5)
+    expect(found.length, found.join('\n')).toBeLessThanOrEqual(6)
   }, 120_000)
   it('are read from the art as it is now', () => {
     expect(footprints() === readFileSync(new URL('../../core/data/footprints.ts', import.meta.url), 'utf8'), 'node tools/look/footprints.ts writes the table').toBe(true)

@@ -1,5 +1,8 @@
 /** 438, 405 (playtest far-9: the letters of far signs "flicker and garble", "mirrored at a distance"): from afar no stroke of a name is thinner than a line of the picture, from whichever side one comes. */
 import type { Mesh } from 'three'
+import { zoneWith } from '../../core/testing/zonesLaid.ts'
+import { breachScenery } from '../../core/view/firstPersonView.ts'
+import { groundAt } from '../../core/ground/world.ts'
 import { Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
@@ -56,5 +59,33 @@ it('a gate read from behind says where it leads from there, and not backwards', 
   expect([letters(gate!), letters(other!), Math.sign(gate!.scale.x)]).toEqual([count('Stables'), count('Range'), 1])
   names.frame(new Vector3(0, 1.6, -20), 0.1, false)
   expect([letters(gate!), letters(other!), Math.sign(gate!.scale.x)]).toEqual([count('The road'), count('Range'), -1])
+  names.dispose()
+})
+
+// 2027-01-02: "THE LANDING" over the gate to one who stood in the landing, and THE ROAD ten steps aside; told apart by the endless line through the gate.
+it('from all the ground of a landing its gate says where it leads, also from what of it lies past the gate’s line', () => {
+  const { act } = zoneWith(6, (a) => { const g = a.level.way?.town.gate, { min, max } = a.level.geometry.bounds; return a.level.called !== undefined && g !== undefined && Math.max(...[min, max, { x: min.x, z: max.z }, { x: max.x, z: min.z }].map((p) => Math.sin(g.yaw) * (p.x - g.at.x) + Math.cos(g.yaw) * (p.z - g.at.z))) > 40 ? true : null }), { level } = act, { gateNames } = breachScenery(level, act.park), { min, max } = level.geometry.bounds
+  const names = skyNames(gateNames!), gate = names.object.children[0] as Mesh, count = (says: string): number => lettered(says).position.length / 3, g = level.way!.town.gate
+  const yaw = { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }
+  let past = 0, t = 0
+  for (let x = min.x + 10; x < max.x; x += 30) for (let z = min.z + 10; z < max.z; z += 30) {
+    const beyond = yaw.x * (x - g.at.x) + yaw.z * (z - g.at.z), aside = Math.abs(yaw.z * (x - g.at.x) - yaw.x * (z - g.at.z))
+    // Right behind it he has gone through.
+    if (beyond > 0 && aside < 12) continue
+    if (beyond > 0) past++
+    names.frame(new Vector3(x, groundAt(level, { x, z }) + 1.6, z), (t += 0.1), false)
+    expect(gate.geometry.getAttribute('position').count, `from ${x}, ${z}`).toBe(count('The road'))
+  }
+  expect(past).toBeGreaterThan(5)
+  names.dispose()
+}, 120_000)
+
+// 2027-01-02: he crouched for four seconds: "failing current".
+it('no lit name goes out behind a dead one, however near that stands', () => {
+  const at = { to: 0, half: 0.1, low: 0.05, high: 0.09 }
+  expect(clearOnSky([{ ...at, away: 250, says: 'Resort' }, { ...at, away: 40, says: 'Caldera', dark: true }])).toEqual([true, false])
+  const names = skyNames([{ text: 'Resort', at: { x: 0, y: 0, z: 0 }, facing: 0, fails: false }, { text: 'Caldera', at: { x: 0, y: 0, z: 200 }, facing: 0, fails: false, dark: true }])
+  for (let k = 0; k < 6; k++) names.frame(new Vector3(0, 1.6, 245), k * 0.2, false)
+  expect((names.object.children[0] as Mesh).visible).toBe(true)
   names.dispose()
 })

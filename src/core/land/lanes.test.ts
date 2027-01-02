@@ -43,7 +43,11 @@ it('go on under the bridges of his walk: planks over them, up and down on foot, 
     const mid = middleOf(c), along = (over: boolean, d: number): { readonly x: number; readonly z: number } => ((walk === 5) === over ? { x: mid.x, z: mid.z + d } : { x: mid.x + d, z: mid.z })
     expect(surfaceKind(g, mid, LAND.cutMetres), `planks on ${c}`).toBe('planks')
     let feet = surfaceAt(g, along(true, -12).x, along(true, -12).z)
-    for (let d = -12; d <= 12; d += 0.25) { const y = footingAt(g, along(true, d), feet); expect(Math.abs(y - feet), `a step at ${d} over ${c}`).toBeLessThan(LAND.stepUp); feet = y }
+    // Up on to the planks, and not along under them: for three days every ramp ended 0.8 m short of them, and this was green (2027-01-02).
+    for (let d = -12; d <= 12; d += 0.25) { const y = footingAt(g, along(true, d), feet); expect(Math.abs(y - feet), `a step at ${d} over ${c}`).toBeLessThan(LAND.stepUp); feet = y; if (d === 0) expect(feet, `he is on the planks of ${c}`).toBeCloseTo(LAND.cutMetres) }
+    // As high with a riders' trail across the ramp on the level: it had that down at the average of the two, and nobody got on to the planks (2027-01-02, four ends of forty-nine).
+    const trail = [-20, 20].map((d) => [along(false, d).x + along(true, 9).x - mid.x, along(false, d).z + along(true, 9).z - mid.z, 0] as const), crossed = groundOf({ ...land, ways: [...land.ways, { id: 'ride:0', kind: 'track', half: LAND.ride.half, verge: LAND.verge.ride - LAND.ride.half, at: trail }] })
+    for (let d = 6; d <= 12; d += 0.5) expect(surfaceAt(crossed, along(true, d).x, along(true, d).z), `the ramp at ${d} over ${c}, a trail across it`).toBeCloseTo(surfaceAt(g, along(true, d).x, along(true, d).z), 1)
     expect(footingAt(g, mid, LAND.cutMetres) - LAND.deckThick).toBeGreaterThan(HEIGHTS.you.stand)
     for (let d = -12; d <= 12; d += 1) { const p = along(false, d); expect(Math.abs(footingAt(g, p, 0)), `the road at ${d} under ${c}`).toBeLessThan(0.3); expect(liesBy(land, 'drive', p), `gravel at ${d} under ${c}`).toBe(true) }
   }

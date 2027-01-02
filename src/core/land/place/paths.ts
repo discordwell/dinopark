@@ -80,6 +80,11 @@ export interface Paths {
 const JOINS = [1, 4, 8, 2] as const
 /** An arm toward a pen ends so far before its fence, metres: behind that its ground goes down. */
 const BEFORE_A_PEN = 1.2
+/**
+ * And one toward a bridge so far before its square: the ground is as level as the walk for so much round the end of it. Until 2027-01-02 that lay over the ramp of every bridge and had it down at the average of the two: all 64 ramps of
+ * twelve islands ended some 0.8 m under their planks, and nobody got on to one.
+ */
+const ROUND_ITS_END = LAND.half.walk + LAND.verge.walk
 
 /**
  * The guests' walk as the day paves it (R459; assets/looks/brochure/assets/ground.path.ts): straight from the middle of each of its squares to the middle of every other it goes on in, square at its corners, and an arm to the edge
@@ -98,7 +103,7 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
     SIDES.forEach(({ side, out: o }, k) => {
       const n = cellAt(cellX(c) + o.x, cellY(c) + o.z)
       if ((joins & JOINS[k]!) === 0 || (n !== null && paved.has(n))) return
-      const long = site.m / 2 - (n !== null && site.use[n] === 'pen' ? BEFORE_A_PEN : 0)
+      const long = site.m / 2 - (n !== null && site.use[n] === 'pen' ? BEFORE_A_PEN : n !== null && over.has(n) ? ROUND_ITS_END : 0)
       lay(out, cuts, streams, { id: `walk:${c}:${side}`, ...walk, arm: true }, [mid, { x: mid.x + o.x * long, z: mid.z + o.z * long }])
     })
   })
@@ -107,8 +112,8 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
 }
 
 const bridgeSquares = (site: Site): ReadonlySet<number> => new Set((site.day.bridges ?? []).flatMap(({ cell }) => (site.use[cell] === 'walk' ? [cell] : [])))
-/** Metres a bridge's planks lie over the back area under them; so far from the middle of its square the ground is up at them, and the planks end; half its ramp. */
-const BRIDGE = { high: LAND.cutMetres, planks: 5.4, half: 2 } as const
+/** Metres a bridge's planks lie over the back area under them; so far from the middle of its square the ground is up at them, and the planks end (the ground comes up from the road under it no steeper than one walks); half its ramp. */
+const BRIDGE = { high: LAND.cutMetres, planks: 6, half: 2 } as const
 /**
  * The bridges by which his walk goes over a back area, as by day (frontback/bridge.ts bridgesOf): the road runs on under it on the level, and the walk comes up on earth from the edge of the square to planks over the road. Their ways
  * have their own heights: they go in after `rolled`. (Till 2026-12-30 the walk lay across the gravel, and the road ended before it and began again behind it.)
@@ -120,7 +125,11 @@ export function layBridges(site: Site): Paths {
     if (!over.has(cell)) continue
     const mid = cellCentreWorld(cell, site.m), at = (o: Vec2, d: number): Vec2 => ({ x: mid.x + o.x * d, z: mid.z + o.z * d })
     const arms = SIDES.flatMap(({ side, out: o }, k) => ((joins.get(cell)! & JOINS[k]!) === 0 ? [] : [{ side, o, stays: (on & JOINS[k]!) !== 0 }])), far = (a: { readonly stays: boolean }): number => (a.stays ? site.m / 2 : BRIDGE.planks)
-    for (const { side, o, stays } of arms) if (!stays) out.ways.push({ id: `walk:over:${cell}/${side}`, kind: 'walk', half: BRIDGE.half, at: [point(at(o, site.m / 2), 0), point(at(o, BRIDGE.planks + 0.4), BRIDGE.high), point(at(o, BRIDGE.planks), BRIDGE.high)] })
+    for (const { side, o, stays } of arms) if (!stays) {
+      // From where the walk before it ends.
+      const n = cellAt(cellX(cell) + o.x, cellY(cell) + o.z), walks = n !== null && site.use[n] === 'walk' && !over.has(n)
+      out.ways.push({ id: `walk:over:${cell}/${side}`, kind: 'walk', half: BRIDGE.half, at: [...(walks ? [point(at(o, site.m / 2 + ROUND_ITS_END), 0)] : []), point(at(o, site.m / 2), 0), point(at(o, BRIDGE.planks + 0.4), BRIDGE.high), point(at(o, BRIDGE.planks), BRIDGE.high)] })
+    }
     const [a, b] = arms
     // Straight over it is one bridge; round a corner two, each on over the corner by its half.
     if (arms.length === 2 && a!.o.x + b!.o.x === 0 && a!.o.z + b!.o.z === 0) add(cell, 'whole', at(a!.o, far(a!)), at(b!.o, far(b!)))

@@ -22,7 +22,9 @@ const P = HEIGHTS.past
 const IN_A_HOUSE = /^built:.+:(box|cart|table|tableOver|bench|rack|bin|cage|wheels|sofa|porter|seats|urn|mounting|lounger|saddle|saddleBig|wardrobe|vending|barrier|log|lampPost):[\d.]+$/
 
 /** The low rail round a yard, on the ground: to his waist, and he climbs it (far-6, 3986 to 4022: a minute behind one with a red cross in full view, "his body stands half through it"). One round a floor higher up holds him. */
-const yardRail = (c: Pick<Collider, 'id' | 'band'>): boolean => c.band !== undefined && c.band.from < 0.1 && /^built:.+:rail:[\d.]+$/.test(c.id)
+const yardRail = (c: Pick<Collider, 'id' | 'band'>): boolean => c.band !== undefined && c.band.from < 0.1 && /^built:.+:rail:[\d.]+$/.test(c.id) || KEEPERS_RAIL.test(c.id)
+/** And the lowest plank of the fence round a keepers' yard (heights.ts `overAndUnder`). */
+const KEEPERS_RAIL = /^yard:rail:low:/
 
 /** Whether it only stands about: not what keeps a place shut. */
 export const standsAbout = (c: Pick<Collider, 'id' | 'band'>): boolean => yardRail(c) || /^(land:(?!chute|slip|end)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:|#rail/.test(c.id) || IN_A_HOUSE.test(c.id)

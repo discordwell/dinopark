@@ -352,6 +352,10 @@ function build(land: LandLevel): Ground {
   // A pen that stands level is level ground: guests look over its fence.
   land.pits.forEach((p) => { if (p.y === 0) over(p.box, 0, (k) => { out[k] = FAR; floor[k] = 0; pit[k] = -1; open[k] = 0 }) })
 
+  // A ramp up to a guests' bridge lies as it is laid, whatever goes by or across it on the level: a riders' trail had one down at the average of the two, and nobody got on to its planks (2027-01-02).
+  const ramp = new Uint8Array(n)
+  for (const w of land.ways) if (w.id.startsWith('walk:over:')) for (const s of stretchesOf(w.at)) if (s.ay > 0 || s.by > 0) for (let q = 0, end = along(s, w.half + 0.5); q < end; q++) ramp[near.k[q]!] = 1
+
   // ---- the top: level at each way, the spoil between them, the streams' beds
   for (const w of land.ways) {
     if (walled(w)) continue
@@ -364,8 +368,8 @@ function build(land: LandLevel): Ground {
       }
       continue
     }
-    const half = w.half + (w.verge ?? 0)
-    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - half), near.y[q]!)
+    const half = w.half + (w.verge ?? 0), its = w.id.startsWith('walk:over:')
+    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, half + REACH); q < end; q++) if (its || ramp[near.k[q]!] === 0) draws(near.k[q]!, max(0, near.d[q]! - half), near.y[q]!)
   }
   for (const p of land.pads) over(p.box, REACH, (k, x, z) => draws(k, max(0, outOfBox(p.box, p.round, x, z)), 0))
   for (const c of land.clearings) over({ min: c.at, max: c.at }, c.radius + REACH, (k, x, z) => {
@@ -387,7 +391,7 @@ function build(land: LandLevel): Ground {
   const { SQRT2 } = Math
   const under = (k: number, o: number, far: number): void => {
     const most = top[o]! + steepest[k]! * far
-    if (top[k]! > most) top[k] = most
+    if (top[k]! > most && ramp[k] === 0) top[k] = most
   }
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
     if (i > 0) under(k, k - 1, 1)
@@ -517,7 +521,8 @@ export interface Side {
 export function sidesOf(g: Shape, c: LandCrossing): readonly Side[] {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = sqrt(ux * ux + uz * uz)
-  const meets = g.land.crossings.filter((o) => o !== c)
+  // Well on the other, by its sides; and of the guests' bridges, which meet square at a corner, not at its very end: the outer side of the one runs along that, and stood open over the drop (2027-01-02).
+  const meets = g.land.crossings.flatMap((o) => (o === c ? [] : [less(o, 0.1, c.id.startsWith('walk:over:') ? 0.1 : 0)]))
   const B = LAND.boards
   const n = max(1, Math.round(l / 0.4))
   const out: Side[] = []
@@ -526,7 +531,7 @@ export function sidesOf(g: Shape, c: LandCrossing): readonly Side[] {
     let from = -1
     const kind = (i: number): 0 | 1 | 2 => {
       const p = at((i + 0.5) / n)
-      if (meets.some((o) => onCrossing({ ...o, half: o.half - 0.1 }, p.x, p.z) !== null)) return 0
+      if (meets.some((o) => onCrossing(o, p.x, p.z) !== null)) return 0
       const along = ((i + 0.5) / n) * l
       // Its ends lie on the banks, and are stepped on and off from any side; not where the bank has gone from beside them (two-2, 1329: off the rail's end into the lane).
       const beside = { x: p.x + (-uz / l) * 0.45 * s, z: p.z + (ux / l) * 0.45 * s }
@@ -756,6 +761,11 @@ export function surfaceAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'fl
   return s.out < 0 ? s.floor : s.top
 }
 
+/** A crossing without so much of it to either side, and so much at either end. */
+function less(c: LandCrossing, sides: number, ends: number): LandCrossing {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z], share = ends / sqrt(ux * ux + uz * uz)
+  return { ...c, a: { x: c.a.x + ux * share, z: c.a.z + uz * share }, b: { x: c.b.x - ux * share, z: c.b.z - uz * share }, half: c.half - sides }
+}
 /** Where a point lies on a crossing: its place along it (0 to 1) and across, or null off it. */
 export function onCrossing(c: LandCrossing, x: number, z: number): number | null {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]

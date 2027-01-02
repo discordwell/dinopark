@@ -19,7 +19,7 @@ import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { doorstepOf } from '../../level/geometry.ts'
 import { ARM, BINDING } from '../data/ownHands.ts'
-import { JOB } from '../data/breach.ts'
+import { JOB, PLAYER } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
 import { ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -167,6 +167,8 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
 /** The zone of the hall a way leads to (`PlayerState.underground`), or null. */
 export const zoneOfWay = (level: BreachLevel, id: PenId | null): number | null => wayOf(level, id)?.zone ?? null
 
+/** Nearer than this he stands on it, and it is before him however he is turned, metres. */
+const AT_HIS_FEET = 0.35
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
 
@@ -353,6 +355,8 @@ export function handIsAt(u: Usable): string {
  */
 const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['arch', 'lever', 'own', 'cable', 'brake', 'unasked'])
 export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind) || (u.kind === 'dinner' && u.part === 'lever')
+/** And what one hold goes on to all the same: up the ladder, and the bars of the ramp he then stands before, which are one way out (2027-01-02). */
+export const goesOnTo = (from: string, u: Usable): boolean => u.kind === 'arch' && from.startsWith('way:')
 /** 592: at which of them a tap does nothing. */
 export const wantsHold = (u: Usable): boolean => heldFor(u) || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
 
@@ -375,8 +379,9 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (b.hands.arm !== undefined && b.useHeld) return u
     found.push({ u, off: 0.9 * Math.PI })
   }
-  const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
-  if (pipe !== null) { const off = offLook(at, yaw, pipe), by = gap(pipe, at) <= KNOCKER.reach; if (off <= radians(by ? KNOCKER.round : ARM.lookDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off: by ? off * 0.3 : off }) }
+  // R389, 646: by the pipe his hand is on it, however he is turned; from farther off where he looks at it, across and up and down. What is nearer to him than that and in his look is before it (`best`): at the keepers' cupboard E knocked on a pipe 3.3 m away (2027-01-02).
+  const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b), toPipe = pipe === null ? 0 : offLook(at, yaw, pipe), byPipe = pipe !== null && gap(pipe, at) <= KNOCKER.reach
+  if (pipe !== null && (byPipe ? toPipe <= radians(KNOCKER.round) : exact.hypot2(toPipe, exact.atan2(pipe.y - PLAYER.eyeHeight, gap(pipe, at)) - b.player.pitch) <= radians(KNOCKER.looksDegrees))) found.push({ u: { kind: 'pipe', at: pipe }, off: byPipe ? toPipe * 0.3 : toPipe })
   const left = leftAt(level, b)
   // His face to the whole of it is enough: close by a large one the crank he turns goes out of his look and in again.
   if (left !== null) { const off = Math.min(offLook(at, yaw, left.at), offLook(at, yaw, level.finds![left.find]!.at)); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
@@ -392,7 +397,13 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const held = b.useHeld && (b.unasked?.share ?? 0) > 0, off = held ? -1 : offLook(at, yaw, his)
     if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'unasked', at: his }, off })
   }
-  const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
+  const best = (): Usable | null => {
+    const first = found.sort((x, y) => x.off - y.off)[0]
+    if (first?.u.kind !== 'pipe') return first?.u ?? null
+    // From beside it, what he looks at more than at the pipe; from farther than an arm, all that is in his look, and of what only answers (`locked`, its `off` turned round) as well.
+    const nearer = found.find(({ u, off }) => u.kind !== 'pipe' && u.kind !== 'arm' && (byPipe ? off < toPipe && off <= radians(ARM.lookDegrees) : off % Math.PI <= radians(ARM.lookDegrees)) && gap(at, u.at) < gap(at, first.u.at))
+    return (nearer ?? first).u
+  }
   /** 430: whole, and with a dressing in his coat: another is nothing he can use, and his hand shows him why. */
   const has = b.hurt === undefined && b.hands.roll === true
   // Behind everything that can be used (its `off` a half turn more).
@@ -410,6 +421,13 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (t.zone === undefined && level.heights !== undefined && !clear(level, yourEye(level, b.player), before)) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
   }
+  /** What lies loose, in a hall as in the open (2027-01-02: in a hall E was dead three times for cartridges under him; what is at his feet he is at, wherever he looks). */
+  const lies = (r: LooseRounds, p: Vec2, y: number): void => {
+    // 501 (playtest far-10, 2026-12-27, twenty seconds at a hall's first aid: "too far, too near, wrong thing (a drawer). MINDED"): hurt and with no dressing on him, his hand goes to that before a drawer beside it, and from as far round as it sees it.
+    // 600: and to the first lamp, which hangs on the wall by the ladder he has come down, before all else there.
+    const wants = (r.what === 'roll' && b.hurt !== undefined) || (r.what === 'lamp' && r.on !== undefined), far = gap(at, p), off = far < AT_HIS_FEET ? 0 : offLook(at, yaw, p)
+    if (far <= ARM.metres.rounds + (wants ? 0.3 : 0) && off <= radians(wants ? ARM.roomDegrees + 12 : ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: p.x, y, z: p.z } }, off: /* Behind what he has hold of already (-1). */ wants ? off * 0.1 - 0.5 : off })
+  }
   const nth = b.rooms === undefined ? null : archAt(level, b.player), ramp = nth === null ? undefined : level.land!.below!.mouths[nth]!
   if (ramp !== undefined && (b.rooms!.arches?.[nth!] ?? 0) < 1 && !(within(ramp, at) && opensToHim(level, b, ramp))) locked(shutBars(ramp))
   // R371: the bolt that went home behind him.
@@ -426,13 +444,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
       if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })
     }
     for (const r of looseNow(level, b)) if (has && r.what === 'roll' && r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id)) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z }, zone))
-    for (const r of looseNow(level, b)) {
-      if (r.zone === undefined || r.zone !== zone || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
-      // 501 (playtest far-10, 2026-12-27, twenty seconds at a hall's first aid: "too far, too near, wrong thing (a drawer). MINDED"): hurt and with no dressing on him, his hand goes to that before a drawer beside it, and from as far round as it sees it.
-      // 600: and to the first lamp, which hangs on the wall by the ladder he has come down, before all else there.
-      const wants = (r.what === 'roll' && b.hurt !== undefined) || (r.what === 'lamp' && r.on !== undefined), off = offLook(at, yaw, r.at)
-      if (gap(at, r.at) <= ARM.metres.rounds + (wants ? 0.3 : 0) && off <= radians(wants ? ARM.roomDegrees + 12 : ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: /* Behind what he has hold of already (-1). */ wants ? off * 0.1 - 0.5 : off })
-    }
+    for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && !(r.what === 'roll' && b.hands.roll === true)) lies(r, r.at, liesAt(level, r) + 0.05)
     return best()
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
@@ -444,21 +456,18 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const y = liesAt(level, r)
     if (r.zone !== undefined || b.hands.taken.includes(r.id) || y < feet - ARM.rounds.under || y > feet + ARM.rounds.over) continue
     if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: y + 0.05, z: r.at.z })); continue }
-    for (const p of [r.at, ...(r.his ?? [])]) {
-      const at3 = { x: p.x, y: y + (p === r.at ? 0.05 : 0.14), z: p.z }, far = gap(at, p), off = far < 0.35 ? 0 : offLook(at, yaw, p)
-      if (far > ARM.metres.rounds || off > radians(ARM.lookDegrees)) continue
-      found.push({ u: { kind: 'rounds', rounds: r, at: at3 }, off })
-    }
+    for (const p of [r.at, ...(r.his ?? [])]) lies(r, p, y + (p === r.at ? 0.05 : 0.14))
   }
   if (offTheGround(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
   if (b.player.jeep !== undefined) { const u = uses[0], door = u?.does === 'shut' && b.jeeps?.[u.id]?.comes === true /* R430: something comes: the door before his arm. */, arm = door ? undefined : found.find((x) => x.u.kind === 'arm'); return arm !== undefined ? arm.u : u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }
-  for (const u of uses) { const off = offLook(at, yaw, u.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'jeep', use: u, at: { x: u.at.x, y: groundAt(level, u.at) + u.high, z: u.at.z } }, off }) }
+  // Its door wherever he looks at the jeep (2027-01-02: by its rear flank, its open door in the middle of his look, E was dead and a raptor coming: what counted was the metal beside his hip); behind what he looks at himself.
+  for (const u of uses) { const own = offLook(at, yaw, u.at), most = radians(ARM.roomDegrees), off = own <= most || !('seen' in u) || u.seen === undefined ? own : Math.max(most, Math.min(...u.seen.map((p) => offLook(at, yaw, p)))); if (off <= most) found.push({ u: { kind: 'jeep', use: u, at: { x: u.at.x, y: groundAt(level, u.at) + u.high, z: u.at.z } }, off }) }
   for (const t of lockedOf(level)) if (t.zone === undefined) locked(t)
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)
-    const off = d < 0.35 ? 0 : offLook(at, yaw, u.at)
+    const off = d < AT_HIS_FEET ? 0 : offLook(at, yaw, u.at)
     const kept = u.kind === 'lever' && u.relay.id === pulling
     if (d <= metres * (kept ? 1.25 : 1) + 1e-9 && off <= radians(kept ? ARM.heldDegrees : ARM.lookDegrees)) found.push({ u, off: kept ? -1 : off })
   }

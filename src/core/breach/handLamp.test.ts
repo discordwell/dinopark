@@ -145,10 +145,11 @@ describe('the hand lamp', () => {
 
 // Playtest day-3, 239 and 254: "Rook is purple on the map, green on his door"; he took a kind's picture for his raptor's, and was wrong about who was out.
 describe('the animals over the doors', () => {
-  it('every pen of the zone has its tag on the board below, with its animal on it; a stall has its own', () => {
+  it('every pen of the zone has its tag on the board below, with its animal on it; a stall has its own, and one that is nobody\'s none', () => {
     for (const area of ['landing', 'hatchery', 'stables', 'aviary'] as const) {
       const { level } = laid.get(area)!, spots = nameSpots(level), beasts = spots.filter((s) => s.animal !== undefined)
-      for (const h of level.rooms!.at(-1)!.pens) expect(beasts.some((s) => s.pen === (h.whose?.pen ?? h.pen)), `${area} ${h.pen}`).toBe(true)
+      // One that is nobody's has no name (2027-01-02: it had a plate of the first kind, and was IN).
+      for (const h of level.rooms!.at(-1)!.pens) { const its = h.whose?.pen ?? h.pen; expect(beasts.some((s) => s.pen === its), `${area} ${h.pen}`).toBe(level.animals.some((a) => a.pen === its)) }
       const at = beasts.map((s) => [s.at.x, s.at.y, s.at.z, s.facing].map((n) => n.toFixed(2)).join())
       expect(new Set(at).size, area).toBe(at.length)
     }

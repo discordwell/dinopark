@@ -49,6 +49,24 @@ type Drive = ReturnType<typeof driving>
 const on = ({ road, jeep, heads }: Drive, arm: number): boolean => { const o = offLine(road.lines[arm]!, jeep().at); return o.d < 2.2 && heads(arm) < 0.5 && o.along > forkOf({ level: { road } } as BreachAct) + 8 }
 
 describe('the jeep goes where he steers', () => {
+  // 2027-01-02: it went on round the old way for 0.7 s, some 45 degrees, with two raptors coming.
+  it.each([-1, 1] as const)('the wheel answers the other hand at once (%i first), and let go of it goes where its nose points', (hand) => {
+    for (const act of roads) {
+      const d = driving(act, 0, forkOf(act) + 60, 0)
+      // Most of the way round: there the old way was kept to.
+      d.keys({ moveZ: 1, moveX: hand }, 4, () => d.heads(0) > 2.1)
+      expect(d.heads(0)).toBeGreaterThan(2.1)
+      // To the right its nose goes down in yaw.
+      const was = d.jeep().yaw
+      d.keys({ moveZ: 1, moveX: hand === 1 ? -1 : 1 }, 0.3)
+      expect(wrapAngle(d.jeep().yaw - was) * hand, 'radians to the other hand in a third of a second').toBeGreaterThan(0.2)
+      // A touch is a correction, and not all the way round again.
+      d.keys({ moveZ: 1 }, 4)
+      expect(Math.min(d.heads(0), d.heads(0, true))).toBeLessThan(0.3)
+      expect(d.off()).toBeLessThan(2.2)
+    }
+  })
+
   it.each([-1, 1] as const)('from standing, the wheel held over (%i), it comes round within the road and its banks in one go, and goes back the way it came', (hand) => {
     for (const act of roads) {
       const d = driving(act, 0, forkOf(act) + 60, 0)
