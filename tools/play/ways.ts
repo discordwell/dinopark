@@ -22,6 +22,8 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { roundOf } from '../../src/core/breach/animals/prowlRounds.ts'
+import { gateFrame } from '../../src/core/breach/gateWay.ts'
 import { looseNow } from '../../src/core/breach/looseRounds.ts'
 import { gunRounds } from '../../src/core/breach/ownHands.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -53,6 +55,10 @@ export function isleOf(seed: number, days: number): Isle {
   if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(`${file}.${process.pid}`, serialize(isle)); renameSync(`${file}.${process.pid}`, file) }
   return isle
 }
+
+/** One that hunts and is free to come to him is within 20 m of him, he above the ground: none that a pen keeps, and none that is on the other side of the zone's shut gate. */
+const comesNear = ({ level, breach: b }: BreachAct): boolean => b.player.underground === null && b.leaving === undefined &&
+  hunters(b).some((a) => distance(a.at, b.player.at) < 20 && roundOf(level, a.pack)?.pen === undefined && (level.way === undefined || gateFrame(level.way, a.at).out * gateFrame(level.way, b.player.at).out > 0))
 
 /** Not a live round in either gun, whatever his coat holds. */
 const clicks = (b: BreachState): boolean => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) === 0 }
@@ -88,7 +94,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
   const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, /** Ticks armed with both guns empty; loose rounds left lying, over all the legs. */ unloaded: 0, leftLying: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, /** In his tunnels: how often a pair followed him to a way in, one of it was in there, and it bit him there; how often one over a grate growled down at him. */ followed: 0, inThere: 0, bitThere: 0, growled: 0, /** Iron grates that gave under something heavy, that came down, and came down on him; holes he climbed by. */ gives: 0, brokeIn: 0, brokeOn: 0, climbed: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
-  let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+  const fresh = (): { ticks: number; hurts: number; saves: number; again: number; fired: number; found: number; near: number; came: number; lay: number } => ({ ticks: 0, hurts: 0, saves: 0, again: 0, fired: 0, found: 0, near: 0, came: has(act.breach), lay: lies(act) })
+  let leg = fresh()
   let atJeep: number | undefined
   /** Where the feet stand a minute: what is round him there, and the state itself, for the page (`?state=look-states/ways-WAY-SEED-n.json`). */
   let kept = 0
@@ -105,7 +112,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   }
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
-  const done = (): void => { const lying = leftLying(act); n.leftLying += lying; legs.push({ leg: name(act), lying, minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
+  const done = (): void => { const lying = leftLying(act); n.leftLying += lying; legs.push({ leg: name(act), lying, minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, saves: leg.saves, near: Math.round(leg.near / TICK_HZ), again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
   /** The minute of the night, and the leg, in which one of his men was heard of (menHeard.ts). */
   const men: string[] = []
   /** What he met in the areas' own ways down, how often he went in by one, and the seconds he was in them. */
@@ -131,7 +138,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
       if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}: ${how(e)}`) }
-      if (e.kind === 'guardSaves') { n.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}: ${how(e)}`) }
+      if (e.kind === 'guardSaves') { n.saves++; leg.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}: ${how(e)}`) }
       if (e.kind === 'hit' && (e as { hit: { takenBy?: string } }).hit.takenBy === 'player') {
         say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s killed by ${whose(e)}: ${how(e)}`)
         if (keep !== undefined) { mkdirSync(keep, { recursive: true }); [...past, act].forEach((a, k) => writeFileSync(`${keep}/ways-${way}-${seed}-dies${n.again}-${String((past.length - k) * 2).padStart(2, '0')}.json`, JSON.stringify(a))) }
@@ -171,6 +178,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     else if (inATunnel(act.level, b.player)) n.tunnel++
     else if (b.player.jeep !== undefined) n.jeep++
     if (hunters(b).some((a) => distance(a.at, b.player.at) < 20)) n.near++
+    if (comesNear(act)) leg.near++
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
     // Stuck: the scripted feet find no way on. What came before it counts, and the row says where.
     if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: ticks }
@@ -184,7 +192,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     act = nextLeg(isle, act)
     plays = player(way, trolley)
     stood = { at: act.breach.player.at, since: ticks }
-    leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+    leg = fresh()
   }
   done()
   return row(null)
