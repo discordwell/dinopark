@@ -166,7 +166,7 @@ for (const k of M.hold) await page.keyboard.up(k);
 // The clock runs on, unseen, till one is about to break out.
 let passed = 0;
 if (M.skip) {
-  const warned = () => page.evaluate(() => { const n = document.querySelector('.b-news'); return !!(window.__run ?? window.__areas)?.control() || (!!n && (n.classList.contains('warns') || n.classList.contains('alarm')) && ALARM_IN(n.textContent ?? '')); }).catch(() => true);
+  const warned = () => page.evaluate(() => { const n = document.querySelector('.b-news'), game = window.__run ?? window.__areas; return !game || !!game.control() || (!!n && (n.classList.contains('warns') || n.classList.contains('alarm')) && ALARM_IN(n.textContent ?? '')); }).catch(() => true);
   // While he has it stand nothing is asked whether it goes, and so none ever did: six months went by (2027-01-02).
   if (await page.evaluate(() => /^Pause/.test(document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? ''))) { await page.keyboard.press('1'); await go(3) }
   await page.evaluate(() => { window.ALARM_IN = (t) => /breaks? out|(is|are) out/.test(t) });

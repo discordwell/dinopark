@@ -5,14 +5,20 @@
  *   node tools/play/controlGames.ts isle SEED OUT.json.gz [--months=6] [--current=stables] [--calm]    an island of so many months on which nothing has got out yet; the fences of that zone are strong ones, and the next storm is overdue: it
  *                                                                                           comes as soon as one may, two months after the first escape; --calm: every animal is at rest as it begins, for nobody has been let out for half a year and the first went in the first second
  *   node tools/play/controlGames.ts great SEED OUT.json.gz [--before=120]                     so many seconds before the great evening
+ *   node tools/play/controlGames.ts case CASE.case.json.gz OUT.json.gz [--cash=0.3]            an island of worth.ts as it stood, and who gets out in it there goes in 23 s, behind wire, with people in the zone: whoever hears of a storm
+ *                                                                                           closes for it and has nothing to do, and with money he puts up a fence
  *
  * Each says what would come if the scripted player went on with it: who gets out, where, when. A stranger does other things, so it is no promise.
  */
-import { writeFileSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { playIsle, playOn } from '../../src/core/areas/play.ts'
 import type { IsleRun } from '../../src/core/areas/run.ts'
 import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import { dueOut } from '../../src/core/areas/escapes.ts'
+import { tickIsle } from '../../src/core/areas/run.ts'
+import { stirsOf } from '../../src/core/running/unrest.ts'
+import { unrestFor } from '../areas/goesSoon.ts'
 import { bigNow } from '../../src/core/areas/bigOne.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
@@ -86,4 +92,15 @@ if (what === 'zoo') {
   keeps(out, { at: 'island', isle: kept })
   const r = opened(kept)
   console.log(`${out}: island ${seed}, month ${month(r.tick)}, the great evening ${((on - r.tick) / S).toFixed(0)} s on, ${r.isle.outs} small ones before; ${r.isle.areas.map((a) => `${a.id} ${a.site.pens.length} pens ${buildingsOf(a.site, 'station').length} stations`).join('; ')}`)
-} else throw new Error('controlGames.ts zoo|isle|great SEED ...')
+} else if (what === 'case') {
+  const k = JSON.parse(gunzipSync(readFileSync(seedArg)).toString()) as { readonly area: HeartId; readonly case: Case; readonly game: string; readonly seed: number; readonly month: number }, [out] = more as [string], run = opened(k.game)
+  const areas = run.isle.areas.map((a) => (a.id !== k.area ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (k.case.pens.includes(p.id) ? { ...p, fence: 'wire' as const } : p)) } })), { site } = areas.find((a) => a.id === k.area)!
+  const unrest = k.case.pens.map((id) => { const stirs = stirsOf(site).find((s) => s.pen === id)!; return { area: k.area, pen: id, at: unrestFor({ cause: 'wire', pen: penById(site, id)!, stirs }, run.isle.seed, 1), since: run.tick - Math.round(0.6 * MONTH_TICKS) } })
+  const isle: Isle = { ...run.isle, areas, big: null, outs: 1, lastOver: run.tick - 3 * MONTH_TICKS, cashM: Number(flag('cash', '0.3')), first: undefined, unrest, storms: { n: 0, since: run.tick } }, text = encodeIsle({ run: { ...run, isle } }, 1)
+  const now = opened(text)
+  keeps(out, { at: 'island', isle: text })
+  let due = dueOut(now)
+  const from = now.tick
+  while (!due && now.tick < from + 2 * MONTH_TICKS) { tickIsle(now); due = dueOut(now) }
+  console.log(`${out}: island ${k.seed}, month ${month(from)}, ${due ? `${((now.tick - from) / S).toFixed(0)} s on, ${due.area}: ${who(areaOf(now.isle, due.area)!.site, due.case)}, road ${due.case.road} s` : 'nobody goes'}`)
+} else throw new Error('controlGames.ts zoo|isle|great|case ...')
