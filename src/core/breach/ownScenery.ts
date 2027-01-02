@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The player's own scenery on the one night (R287, R299; docs/design/round-13/night-uses.md): where he put it,
+ * Unit `breach-core`. The player's own scenery on the one night (R287, R299; notes/design/round-13/night-uses.md): where he put it,
  * to the metre, as things that stand. Laid in three steps by `withOneNight` (oneNight.ts):
  *
  * 1. `withOwnPieces`, before anything of the night: every piece is solid on the flat ground, so the rooms' masts, the hatches,

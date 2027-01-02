@@ -1,5 +1,5 @@
 /**
- * Round nineteen (stranger U, docs/play/first-half-u: "Holding E at a relay across a fence, with nothing happening,
+ * Round nineteen (stranger U, notes/play/first-half-u: "Holding E at a relay across a fence, with nothing happening,
  * inside a paddock with no gate", 124 s; "a bullet icon pointed at crates I could never reach"). On the nights of
  * parks the scripted players build (the follower and the careful first-timer, ten seeds each), a person walking
  * from where the night begins (a circle of PLAYER.radius, on a half-metre grid over the colliders) reaches every

@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The player's gondolas as they stand at night (R294; docs/design/round-13/night-uses.md): each from the posts he
+ * Unit `breach-core`. The player's gondolas as they stand at night (R294; notes/design/round-13/night-uses.md): each from the posts he
  * placed by day (`ParkState.own.lines`), its cable, its stations and its towers, and what of them is solid and what is stood on.
  * How it runs is ride.ts's. Nothing of it moves: a cabin is a number in the night's state, and never a solid.
  */

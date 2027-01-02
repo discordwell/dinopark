@@ -1,6 +1,6 @@
 /**
  * Unit `breach-animals`. R215 (the coordinating session's, 2026-12-21, reversible; `QUIET_SENDS` in src/core/data/breach.ts;
- * docs/design/round-9/quiet.md): the quiet sends a pair. A night's own pairs feed where they fed; a player lost off the
+ * notes/design/round-9/quiet.md): the quiet sends a pair. A night's own pairs feed where they fed; a player lost off the
  * short way walked past none of them for twenty minutes and heard nothing. Once nothing has been near you or awake to you
  * for `QUIET_SENDS.afterSeconds`, the sleeping pair with the shortest walk to you is roused (warning, as a shot rouses one: it
  * hisses where it stands), walks toward where you stood, searches `QUIET_SENDS.shortMetres` short of it and goes back to its

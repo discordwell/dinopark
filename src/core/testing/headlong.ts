@@ -1,5 +1,5 @@
 /**
- * The coordinating session's ruling R213 (2026-12-21; docs/play/night-step-41 and -43: two of three players ended their
+ * The coordinating session's ruling R213 (2026-12-21; notes/play/night-step-41 and -43: two of three players ended their
  * night pressed against a ground's fence they could not see, 77 m and 41 m from the last sensor): the headlong walker.
  * The scripted players of tools/play find their path, so they are never held; a person walks at what the map shows and
  * slides along what stops them. This walker heads for a place by its bearing, with the game's own walk (movePlayer: the

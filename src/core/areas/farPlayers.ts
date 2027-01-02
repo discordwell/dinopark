@@ -1,5 +1,5 @@
 /**
- * How a scripted player lays a gondola from one zone to another (docs/design/13, "From zone to zone"): he looks at the two zones between which most guests stay away for the road, draws from a station in
+ * How a scripted player lays a gondola from one zone to another (notes/design/13, "From zone to zone"): he looks at the two zones between which most guests stay away for the road, draws from a station in
  * the one over whatever zones of his lie on the way to a station in the other, and buys it where the hand says it pays. He sees what the hand shows (`tryAct`). Pure.
  */
 import { ROAD, type HeartId } from '../data/areas.ts'

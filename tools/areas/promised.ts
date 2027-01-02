@@ -1,4 +1,4 @@
-// What the zoo says is so, on the real page and beside how it was: each case of 2027-01-01 (docs/design/words.md) laid on a scripted player's zoo, its words printed and its picture taken.
+// What the zoo says is so, on the real page and beside how it was: each case of 2027-01-01 (notes/design/words.md) laid on a scripted player's zoo, its words printed and its picture taken.
 //   node tools/areas/promised.ts OUT --dist=NAME=DIR [--dist=NAME=DIR] [--only=visit,shield] [--jobs=3]      every case on every build: OUT/CASE-STEP.NAME.jpg, and what stood there in OUT/said.json
 //   node tools/areas/promised.ts OUT --sheet                                                                 the pairs side by side on OUT/sheet-N.jpg (ImageMagick)
 import { spawnSync } from 'node:child_process'

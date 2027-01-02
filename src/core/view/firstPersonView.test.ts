@@ -193,7 +193,7 @@ describe('the breach HUD', () => {
     expect(held.map((e) => [e.key, e.clip, e.clipTime])).toEqual([['held:hands', 'hold', share], ['held:rifle', 'hold', share]])
   })
 
-  // Look round thirty (stranger A, docs/play/nights-a n3-029: "Holding E from 1.5 m did nothing"; local-8: "the E only showed
+  // Look round thirty (stranger A, notes/play/nights-a n3-029: "Holding E from 1.5 m did nothing"; local-8: "the E only showed
   // from one side"): the kit's key on the lever's face was edge-on from the side. The lever's E is the screen's keycap over
   // the lever, held, the same from every side within reach, and no key is drawn on the lever itself.
   test('the lever\'s E stands over the lever from every side within reach, as a held key, and none is drawn on the lever', () => {
@@ -940,7 +940,7 @@ describe('the truce on screen', () => {
     expect(keyed(stepping, 'member:0')).toMatchObject({ at: { x: body.x, z: body.z }, clip: 'death', clipTime: 1 / 30 })
   })
 
-  // Found by the proof lane's stranger (docs/play/first-night, 2026-12-17): reading the map, a warning went unseen.
+  // Found by the proof lane's stranger (notes/play/first-night, 2026-12-17): reading the map, a warning went unseen.
   test('R81: a map the rules have knocked down hangs at the bottom of the frame until the key is let go', () => {
     const up = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] } }), [])
     const knocked = breachView(withBreach({ map: { raisedSeconds: 0, circle: null, notes: [], knocked: true } }), [])

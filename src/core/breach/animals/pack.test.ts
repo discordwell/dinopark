@@ -1,5 +1,5 @@
 /**
- * lane/pack, 2026-12-19: the second fight (docs/design/round-6/pack.md; 07 rule 18): a round before the leap wounds, one in
+ * lane/pack, 2026-12-19: the second fight (notes/design/round-6/pack.md; 07 rule 18): a round before the leap wounds, one in
  * the leap kills, the pair runs, keeps its distance in view and follows, and comes in only on easy prey, after its rise and a
  * second in the frame. Today's fight is untouched when the night has not chosen it.
  */
@@ -579,7 +579,7 @@ describe('a pair a station\'s door refuses', () => {
 })
 
 describe('easy prey', () => {
-  // Measured (docs/design/round-6/pack-table.md): with the whole hurt as easy prey a slow player's one hurt brought every
+  // Measured (notes/design/round-6/pack-table.md): with the whole hurt as easy prey a slow player's one hurt brought every
   // follower in again and again until it mended, 17 to 37 rises a night and 4 nights in 10 lost; 07's "when the player is hit".
   it('is the rifle empty, or the moment just after a hit, not the whole of a hurt', () => {
     const b = corridorBreachState()

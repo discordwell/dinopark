@@ -1,5 +1,5 @@
 /**
- * Regression (look round twenty-four, stranger S, docs/play/breach-s frame 171: "held M, and my hands came up empty,
+ * Regression (look round twenty-four, stranger S, notes/play/breach-s frame 171: "held M, and my hands came up empty,
  * with no map in them"): a map knocked down by a warning (R81) was drawn at the start of fp.map's clip, its sheet
  * lowered 0.58 m under the eye and out of the frame, while the hands' open palm stood in it holding nothing. R81 has it
  * hang at the bottom of the frame, in your hands.

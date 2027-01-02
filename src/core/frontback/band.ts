@@ -9,7 +9,7 @@
  * from the walk sleep all night; and the rounds follow the raptors there are, on racks away from the
  * door, an armoury's doubled, none more than the rifle holds (05 section 9 item 14).
  *
- * It began as `makeNight` of docs/design/round-3/synthesis/sim.mjs, step for step (the same walk
+ * It began as `makeNight` of notes/design/round-3/synthesis/sim.mjs, step for step (the same walk
  * graph, `BandSite`, read from the cut by `siteOf` or from a park file of the design round; the same
  * draws from the same seed; the same ties).
  */

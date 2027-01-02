@@ -1,5 +1,5 @@
 /**
- * A gondola from zone to zone, by the ground it goes over (docs/design/13, "From zone to zone"). It is kept once, with the island (`Isle.far`), its posts by the zones they stand in. Every rule of a
+ * A gondola from zone to zone, by the ground it goes over (notes/design/13, "From zone to zone"). It is kept once, with the island (`Isle.far`), its posts by the zones they stand in. Every rule of a
  * cable asks one ground of 30 by 20 squares, so the line is put before each of those it goes over by that one's own squares: a zone of his, or a piece of the island nobody has built on (`Under`). What
  * of it a zone has to know of lies in its site as `farLines`, made here and nowhere else (`derived`). Pure.
  */

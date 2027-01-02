@@ -186,7 +186,7 @@ const cueRows: readonly Row[] = [
   { id: 'hatch.open', sound: 'hatch.open', cue: ahead('hatch.open', 1, 1), seconds: 3, tells: 'It is open: a way down', event: 'hatchDown, hatchUp (before the ladder)', reach: 'at your hand', deserves: 3 },
   { id: 'ladder.climb', sound: 'ladder.climb', cue: mine('ladder.climb'), seconds: 4, tells: 'Climbing', event: 'hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt)', reach: 'you', deserves: 5 },
   { id: 'room.hum', sound: 'room.hum', cue: mine('room.hum'), seconds: 7, tells: 'Inside, with power', event: "the scene: below.inRoom (held; this row is six seconds of it)", reach: 'the room', deserves: 5 },
-  // R340, a jeep on the road (docs/design/12-the-night-across-the-island.md).
+  // R340, a jeep on the road (notes/design/12-the-night-across-the-island.md).
   { id: 'jeep.bell', sound: 'jeep.bell', cue: ahead('jeep.bell', 1, 6), seconds: 3, tells: 'A jeep stands there with its door open and its key in it', event: 'every 2.6 s within 55 m of one nobody has started', reach: '55 m', deserves: 3 },
   { id: 'jeep.door', sound: 'jeep.door', cue: ahead('jeep.door', 1, 1), seconds: 3, tells: 'In, or out', event: 'jeep in, out', reach: 'at your side', deserves: 4 },
   { id: 'jeep.fits', sound: 'jeep.fits', cue: ahead('jeep.fits', 1, 1), seconds: 3, tells: 'What it wanted is in it', event: 'jeep fits', reach: 'at your hands', deserves: 3 },
@@ -212,7 +212,7 @@ const cueRows: readonly Row[] = [
   { id: 'still.stops', sound: 'still.stops', cue: ahead('still.stops', 0.8, 3), seconds: 1, tells: 'And now it stops', event: 'once, as he comes to it', reach: 'at it', deserves: 3 },
   { id: 'still.record', sound: 'still.record', cue: ahead('still.record', 0.9, 3), seconds: 5, tells: 'It plays its record, for him', event: 'once he has wound it, half a minute', reach: 'far over the wet land', deserves: 3 },
   { id: 'still.again', sound: 'still.again', cue: ahead('still.again', 0.9, 3), seconds: 5, tells: 'And goes on', event: 'every other phrase of it', reach: 'far over the wet land', deserves: 3 },
-  // R434: what stands in the open land between the roads (docs/design/03).
+  // R434: what stands in the open land between the roads (notes/design/03).
   { id: 'field.hives', sound: 'field.hives', cue: ahead('field.hives', 0.8, 6), seconds: 3, tells: 'Hives, and they are at home', event: 'every 2.6 s', reach: '16 m', deserves: 2 },
   { id: 'field.coat', sound: 'field.coat', cue: ahead('field.coat', 0.8, 8), seconds: 2, tells: 'Something hangs there and moves', event: 'every 2.3 s', reach: '24 m', deserves: 3 },
   { id: 'field.washing', sound: 'field.washing', cue: ahead('field.washing', 1, 14), seconds: 2, tells: 'Somebody lived here', event: 'every 1.7 s', reach: '46 m', deserves: 3 },
@@ -231,7 +231,7 @@ const cueRows: readonly Row[] = [
   { id: 'field.irons', sound: 'field.irons', cue: ahead('field.irons', 0.8, 12), seconds: 1, tells: 'A saddle, and nobody in it', event: 'every 3.7 s', reach: '38 m', deserves: 4 },
   { id: 'field.gives', sound: 'field.gives', cue: ahead('field.gives', 0.8, 1.5), seconds: 1, tells: 'It lets me through', event: 'once, as he walks at it', reach: '40 m', deserves: 3 },
   { id: 'field.falls', sound: 'field.falls', cue: ahead('field.falls', 0.9, 3), seconds: 1, tells: 'And it has fallen to behind me', event: 'once, after him', reach: '40 m', deserves: 3 },
-  // R354, the areas' own keepers' halls and what happens in the tunnels (docs/design/12-the-night-across-the-island.md).
+  // R354, the areas' own keepers' halls and what happens in the tunnels (notes/design/12-the-night-across-the-island.md).
   { id: 'hall.warm', sound: 'hall.warm', cue: ahead('hall.warm', 1, 6), seconds: 5, tells: 'A warm room with many small lamps in it', event: 'the hatchery\'s hall, by itself', reach: 'in it', deserves: 2 },
   { id: 'hall.grain', sound: 'hall.grain', cue: ahead('hall.grain', 1, 6), seconds: 5, tells: 'Something still trickles in the pipes', event: 'the stables\' hall, by itself', reach: 'in it', deserves: 2 },
   { id: 'hall.wind', sound: 'hall.wind', cue: ahead('hall.wind', 1, 6), seconds: 6, tells: 'There is a hole to the sky somewhere', event: 'the high land\'s hall until the damper is shut', reach: 'in it', deserves: 2 },
@@ -359,7 +359,7 @@ const cueRows: readonly Row[] = [
   { id: 'jeep.claws', sound: 'jeep.claws', cue: ahead('jeep.claws', 0.9, 1), seconds: 1, tells: 'It tries the door', event: 'jeep claws', reach: '20 m', deserves: 2 },
   { id: 'jeep.fogs', sound: 'jeep.fogs', cue: ahead('jeep.fogs', 0.9, 1), seconds: 1, tells: 'Its nose is at the glass', event: 'jeep fogs', reach: 'you, in it', deserves: 2 },
   { id: 'jeep.glass', sound: 'jeep.glass', cue: ahead('jeep.glass', 1, 15), seconds: 3, tells: 'One of its lamps is gone', event: 'jeep dark', reach: '60 m', deserves: 3 },
-  // R294, what he built (docs/design/round-13/night-uses.md).
+  // R294, what he built (notes/design/round-13/night-uses.md).
   { id: 'cable.horn', sound: 'cable.horn', cue: ahead('cable.horn', 1, 3), seconds: 3, tells: 'The gondola is about to move, and everything near knows it', event: 'cable horn (the lever is home)', reach: '80 m, to an animal', deserves: 2 },
   { id: 'cable.starts', sound: 'cable.starts', cue: ahead('cable.starts', 1, 4), seconds: 3, tells: 'The motor runs', event: 'cable starts, wakes', reach: '45 m, to an animal', deserves: 3 },
   { id: 'cable.stops', sound: 'cable.stops', cue: ahead('cable.stops', 0.9, 4), seconds: 3, tells: 'The motor has stopped', event: 'cable stops', reach: 'the deck', deserves: 4 },
@@ -385,7 +385,7 @@ const cueRows: readonly Row[] = [
   { id: 'lift.lowers', sound: 'lift.lowers', cue: ahead('lift.lowers', 0.8, 3), seconds: 1, tells: 'He is let down', event: 'every 0.62 s in the shaft', reach: 'over you', deserves: 4 },
   { id: 'lift.lands', sound: 'lift.lands', cue: ahead('lift.lands', 1, 1), seconds: 2, tells: 'He is down', event: 'on the hall\'s floor', reach: 'the hall', deserves: 3 },
   { id: 'lift.thunder', sound: 'lift.thunder', cue: ahead('lift.thunder', 1, 40), seconds: 7, tells: 'That was lightning', event: 'half a second after it', reach: 'all of the area', deserves: 1 },
-  // R326, his coaster at night (docs/design/round-13/coaster-night.md).
+  // R326, his coaster at night (notes/design/round-13/coaster-night.md).
   { id: 'train.off', sound: 'train.off', cue: ahead('train.off', 1, 3), seconds: 3, tells: 'The brake has let go', event: 'coaster off', reach: 'far', deserves: 2 },
   { id: 'train.bell', sound: 'train.bell', cue: ahead('train.bell', 1, 5), seconds: 3, tells: 'The train is about to leave, as by day', event: 'every 1.25 s from the lever to the brake (trainView.ts coasterMoments)', reach: 'far', deserves: 2 },
   // R438, from its front seat.

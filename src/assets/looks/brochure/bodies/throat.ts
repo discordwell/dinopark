@@ -1,4 +1,4 @@
-/** The throat of a good mother (docs/design/11 section 4, brood): a loose fold of skin under the jaw, small and pink for one copy, a hanging red bag for two. */
+/** The throat of a good mother (notes/design/11 section 4, brood): a loose fold of skin under the jaw, small and pink for one copy, a hanging red bag for two. */
 import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import { tile, type Cut, type V } from '../ink.ts'

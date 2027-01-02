@@ -1,5 +1,5 @@
 /**
- * The builder's new core (docs/design/04-builder-core.md): the park's state and its geometry.
+ * The builder's new core (notes/design/04-builder-core.md): the park's state and its geometry.
  *
  * A park is a value. Every action in actions.ts copies it, changes the copy and returns it, so a
  * screen, a save and the scripted players can hold any number of parks at once. The typed arrays

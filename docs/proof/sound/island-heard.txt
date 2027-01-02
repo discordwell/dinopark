@@ -43,7 +43,7 @@
 #
 # Confusable (the day's table, tools/sound/table.ts day, same commit): see docs/proof/sound/day.md.
 #
-# What the stranger at the move heard (proofz, docs/play/move-z/README.md on main), each line mended or answered:
+# What the stranger at the move heard (proofz, notes/play/move-z/README.md on main), each line mended or answered:
 #   "Neither miss played a verdict sound. Only the meets did." (line 162; 45: "No sound for either miss.")
 #      Mended: a letter missed plays verdict.missed at the month's end; a miss the investors bridge ("2 more months, and
 #      $10M") plays verdict.bridge. Heard above at months 13 and 15; islandSound.test.ts "hears a letter missed".

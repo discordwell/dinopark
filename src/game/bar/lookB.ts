@@ -1,6 +1,6 @@
 /**
  * B, by Astra: the control desk of a rich man's resort in 1988. A petrol instrument strip, pale enamel keys, an amber lamp under whatever is pressed. The tray is its
- * drawer, a window an instrument taken out of it: a dark head, a light face. Its page is docs/design/round-15/bar/astra; its type there, Avenir Next, comes only with
+ * drawer, a window an instrument taken out of it: a dark head, a light face. Its page is notes/design/round-15/bar/astra; its type there, Avenir Next, comes only with
  * Macs, and Nunito Sans (open licence, beside its file) stands for it here.
  */
 import type { Look } from './look.ts'

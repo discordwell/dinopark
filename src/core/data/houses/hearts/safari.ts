@@ -1,5 +1,5 @@
 /**
- * The open range at night (docs/design/round-13/heart-houses.md): the lodge, the jeep yard and the gun room the player bought, on
+ * The open range at night (notes/design/round-13/heart-houses.md): the lodge, the jeep yard and the gun room the player bought, on
  * their own cells. Known in the dark by one steep black roof with horns on it, and by the only light that still shines
  * straight: a jeep's, left on. What nobody forgets hangs on the lodge's walls at the height of a face, row by row, eyes of
  * glass, with a window between each two; and something looks in at the windows.

@@ -1,5 +1,5 @@
 /**
- * The island as squares (R449; docs/design/13-the-park-builder.md, "The land"): "the island should be grid squares, and you will want to combine them into zones. There will be minimum
+ * The island as squares (R449; notes/design/13-the-park-builder.md, "The land"): "the island should be grid squares, and you will want to combine them into zones. There will be minimum
  * space requirements for some of these" (the owner, 2026-12-27). Every number of the land, as data: how large the island is, what a square costs, what each kind of zone wants. Every
  * number a [guess] unless it says otherwise.
  *
@@ -39,7 +39,7 @@ export const SQUARES: readonly number[] = Array.from({ length: GRID.w * GRID.h }
 /** What a square's ground is: rock, wood, dry plain, meadow, the shore. */
 export type SquareLand = Exclude<AreaSpec['land'], 'cliff'>
 /**
- * How the seed draws it, taken over from the first island (docs/design/07 section 4: scrub and forest far out, grass toward the town, high land in the middle): from so many squares from the
+ * How the seed draws it, taken over from the first island (notes/design/07 section 4: scrub and forest far out, grass toward the town, high land in the middle): from so many squares from the
  * town out, each ground up to its share of a draw, in order. `rim`: a square by the sea is shore this often. `rock`: so many patches of high land, of so many squares each, in these columns.
  * `alike`: this often a square has the ground of one beside it, so that woods and plains lie together.
  */

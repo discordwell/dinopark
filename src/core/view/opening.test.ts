@@ -249,7 +249,7 @@ describe('R41 the opening, beat by beat on screen', () => {
 })
 
 describe('R160, lane/actors round seventeen: no body lies in the night of a man the row does not hold', () => {
-  // Stranger W (docs/play/breach-w, f281): "in front of me lies a guard in a purple uniform in a pool of blood ... No portrait
+  // Stranger W (notes/play/breach-w, f281): "in front of me lies a guard in a purple uniform in a pool of blood ... No portrait
   // was X'd": a man the cut took (round nine's bodies by the kill) whose face R160 keeps out of the row. The cull is fewer
   // men, never a death shown: every man drawn lying is one whose face the row holds.
   test('every man drawn dead, from the cut to the map, is one the row holds', () => {

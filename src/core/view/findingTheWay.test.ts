@@ -1,5 +1,5 @@
 /**
- * What a player has to find by looking and listening, with no arrow and no mark (docs/play/one-1 to one-4, 2026-12-23): a signpost's words, a
+ * What a player has to find by looking and listening, with no arrow and no mark (notes/play/one-1 to one-4, 2026-12-23): a signpost's words, a
  * hatch in the dark of its pen, a way up out of a keepers' cut, an edge before the foot goes over it, and which keepers' room this is.
  * On the three test parks.
  */

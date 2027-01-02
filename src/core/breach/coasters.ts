@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The player's coasters as they stand at night (R326; docs/design/round-13/coaster-night.md): each from the track he laid by day
+ * Unit `breach-core`. The player's coasters as they stand at night (R326; notes/design/round-13/coaster-night.md): each from the track he laid by day
  * (`ParkState.coasters`): its rails, its station, the stair beside its first climb, what holds it up, and what of it is solid and what is
  * stood on. How its train runs is train.ts's. Nothing of it moves: a train is a number in the night's state, and never a solid; its gates keep him from it.
  *

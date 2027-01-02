@@ -1,4 +1,4 @@
-/** docs/design/13, "From zone to zone": a gondola from a station in one zone of his, over land that is not his, to a station in another: where it may go, what it does, and that it is kept, undone and sold whole. */
+/** notes/design/13, "From zone to zone": a gondola from a station in one zone of his, over land that is not his, to a station in another: where it may go, what it does, and that it is kept, undone and sold whole. */
 import { describe, expect, it } from 'vitest'
 import { ROAD, type HeartId } from '../data/areas.ts'
 import { LINE } from '../data/gondola.ts'

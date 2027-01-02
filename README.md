@@ -74,9 +74,10 @@ The pen accepts `look.html?view=<builder|eye-day|eye-breach|chase>&t=<seconds>`.
 
 ## Where to read more
 
-- [docs/design/01-mechanics.md](docs/design/01-mechanics.md): the rules, numbered, with the numbers behind them.
 - [docs/dev/architecture.md](docs/dev/architecture.md): how the code is laid out and why.
 - [docs/dev/headless.md](docs/dev/headless.md): driving the game from a script.
+
+A comment that names a path in `notes/` or a ruling (R1, R2, ...) means the working papers, which are not in this repository.
 
 ## License
 

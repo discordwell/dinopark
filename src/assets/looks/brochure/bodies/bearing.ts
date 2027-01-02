@@ -1,5 +1,5 @@
 /**
- * Temper, in how an animal carries itself at rest and at a walk (docs/design/11 section 4). A gentle one stands square and
+ * Temper, in how an animal carries itself at rest and at a walk (notes/design/11 section 4). A gentle one stands square and
  * loose, its tail hanging and its head turned to look; a fierce one leans over its forefeet, holds its weapon level and its
  * tail off the ground. Added to a pose already set; the clips a warning or an attack is told by are left as they are.
  */

@@ -1,5 +1,5 @@
 /**
- * The zones that live beside the one in view (R449, docs/design/13 "From zone to zone"): while the view is near enough for people to be seen on their feet, those of his in the window are drawn
+ * The zones that live beside the one in view (R449, notes/design/13 "From zone to zone"): while the view is near enough for people to be seen on their feet, those of his in the window are drawn
  * whole and alive, up to four with the one he is in, and only the rest are the pictures they were (areasScene.ts). Which they are, and who is about in each: its own animals and its own guests, as
  * the zone in view has them (areasGame.ts). A zone is at most three squares by two, so four of them fill a window at any height from which a guest is a guest.
  */

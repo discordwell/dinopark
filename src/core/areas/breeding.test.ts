@@ -1,4 +1,4 @@
-/** Breeding over the island as rules (docs/design/round-13/breeding.md; R290 to R293, R302 to R305). */
+/** Breeding over the island as rules (notes/design/round-13/breeding.md; R290 to R293, R302 to R305). */
 import { describe, expect, it } from 'vitest'
 import { BOARD, BREED, EGGS, HATCHERY, LAB, kindOf } from '../data/areas.ts'
 import { COPIES, bornCoat, lacksOf, shown, statsOf, type Genes, type Trait } from '../data/genes.ts'

@@ -1,5 +1,5 @@
 /**
- * Every word of breeding (docs/design/11 sections 4, 5 and 7; R290 to R293): a trait as a person sees it, what it does, the
+ * Every word of breeding (notes/design/11 sections 4, 5 and 7; R290 to R293): a trait as a person sees it, what it does, the
  * next step toward the animal he wants, and what the nurse says once of each new thing. No word for a gene, no letter, no
  * percentage; a trait is named only once it has been met.
  */
@@ -298,7 +298,7 @@ export const SAY_LAB = {
   jarFar: (what: string): string => `New DNA sample, ${what}: use it in a breeding zone.`,
   jarHere: (what: string): string => `New DNA sample, ${what}: the lab can add it to an egg.`,
   jarSent: (c: Copy): string => (c === 'pale' ? 'New DNA sample: glowing belly.' : `New DNA sample: ${COPY_NAME[c]}.`),
-  // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
+  // Owner's wording, 2026-12-17, kept verbatim (notes/owner-notes.md): what the laboratory says of itself.
   dart: OWNER_LINES.clone,
   extra: (what: string): string => `Bonus trait: ${what}.`,
   far: 'Buy a breeding zone to use the lab.',

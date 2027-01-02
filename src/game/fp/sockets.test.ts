@@ -39,7 +39,7 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
   })
 
-  // Look round twenty-one, stranger P (docs/play/breach-p): "the H" and the panel that "appears only after the first job"
+  // Look round twenty-one, stranger P (notes/play/breach-p): "the H" and the panel that "appears only after the first job"
   // were never learned in two nights. The door is in the corner from the night's door, its sockets empty, and no letter.
   it('stands from the door with its sockets empty and no H', () => {
     const door = createSockets(3).frame(jobs([false, false, false, false], 3), 0.1)!

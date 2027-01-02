@@ -1,6 +1,6 @@
 /**
  * Unit `ground`. What can be seen from one height to another: the one question hunters, lamps, rounds, the big animal and
- * hiding ask (`BreachLevel.heights`; docs/design/round-13/night-rules.md). A straight line from an eye to a point is broken by
+ * hiding ask (`BreachLevel.heights`; notes/design/round-13/night-rules.md). A straight line from an eye to a point is broken by
  * the ground it runs into, by a bridge's planks and a culvert's earth, and by whatever blocks sight and stands across it
  * between its underside and its top. Nothing else hides, whatever it is. R233 (2026-12-22): of a person three lines are drawn,
  * so a lamp post hides none of you and a kiosk's corner hides half.

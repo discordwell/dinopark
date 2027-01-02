@@ -1,5 +1,5 @@
 // Usage: node tools/look/horror-moments.ts <out dir> [--looks today,face] [--only control,door] [--park compact] [--more] [--coats] [--strip] [--cost]
-// The night's look (docs/design/round-12/night-look.md, round-13/night-face.md): the same eight moments of the map's night,
+// The night's look (notes/design/round-12/night-look.md, round-13/night-face.md): the same eight moments of the map's night,
 // photographed on the built page as today's night draws them and with its face on (`&face=one`, nightFace.ts). The moments are
 // staged from one scripted night on a test park, so a look is judged against the same second of the same night:
 //   control  the raptor in the control room            door   the door swung shut on it

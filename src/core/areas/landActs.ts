@@ -1,5 +1,5 @@
 /**
- * Land by the square (R449; docs/design/13, "The land"): what some squares cost and are large enough for, a zone bought on them, squares added to one, empty ones sold for half, a zone
+ * Land by the square (R449; notes/design/13, "The land"): what some squares cost and are large enough for, a zone bought on them, squares added to one, empty ones sold for half, a zone
  * named. The page's grid and the scripted players ask `landSays`; acts.ts does what comes of a click. Pure.
  */
 import { heartOf, kindOf, usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'

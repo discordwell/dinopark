@@ -1,10 +1,10 @@
 /**
  * 05 rule 6 (step 5): the lead points to a job, to a rack, and home once the shelter's door is open; and it offers the
- * next turn of the walkable way, never the straight line. Round sixteen (stranger P, docs/play/breach-p: "thirteen
+ * next turn of the walkable way, never the straight line. Round sixteen (stranger P, notes/play/breach-p: "thirteen
  * minutes to the first relay"; "the arrow took me to a rack when I was low"; "the arrow flips left, right, behind at a
  * barrier and fence for four minutes"): the job is the next by the night's order, round from the last pulled; a rack
  * only with the rifle dry; and the lead holds the way it chose round an obstacle. Stranger K
- * (docs/play/breach-k): "The edge-arrow points through fences and water: a 45 s loop back to the same rope, a
+ * (notes/play/breach-k): "The edge-arrow points through fences and water: a 45 s loop back to the same rope, a
  * run into the sea." On the three reference parks, a walker who heads only where the lead says reaches every
  * job, every rack and home without walking into anything.
  */
@@ -166,7 +166,7 @@ describe('the lead aims at least a stride off while the way goes on', () => {
   }
 })
 
-// Stranger O (docs/play/breach-o; look's ask of 2026-12-19, asks/gameplay.md): "the white pointer swings from ahead to
+// Stranger O (notes/play/breach-o; look's ask of 2026-12-19, asks/gameplay.md): "the white pointer swings from ahead to
 // behind after every run, so I circle." A person glances at the lead, then runs five seconds without looking: where he
 // stops, the lead still points on along the way he ran, not back past where it aimed.
 describe('a glance, then five seconds run blind: the lead still points on', () => {

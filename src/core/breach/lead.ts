@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. 05 rule 6 (step 5): the lead. Round sixteen (stranger P, docs/play/breach-p: "thirteen minutes to
+ * Unit `breach-core`. 05 rule 6 (step 5): the lead. Round sixteen (stranger P, notes/play/breach-p: "thirteen minutes to
  * the first relay"; "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
  * job"; "in neither night did the arrow take me round that ring in order"): the lead always names something the player
  * can act on now. The next job by the night's order (the band's tour, `doorRelaysOf`), going on round from the last

@@ -2,7 +2,7 @@
 
 Strangers at full speed heard `animal.die` "several times with nothing seen dying and the player not firing"
 (night-local-1, -2, on build 80d13720), `animal.feed` "which I did not read as animals" and `animal.tell` about a
-second before a death (stranger K, docs/play/breach-k).
+second before a death (stranger K, notes/play/breach-k).
 
 `node tools/sound/unseen.ts ref` plays the three reference parks with the night's two scripted players (skilled,
 firstTimer: six nights, the rules at lane/gameplay 530a6048), takes the cues the view really starts

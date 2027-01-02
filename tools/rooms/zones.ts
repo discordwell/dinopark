@@ -1,5 +1,5 @@
 // What the night of rooms makes of a park's pens (src/core/breach/zones.ts): each zone, its pens with how each spends the night, its
-// tunnels, and what could go wrong with them. home/rooms, 2026-12-22; docs/design/round-11/rooms.md quotes it.
+// tunnels, and what could go wrong with them. home/rooms, 2026-12-22; notes/design/round-11/rooms.md quotes it.
 //
 //   node tools/rooms/zones.ts [--built=60] [--places=compact,thin] [--seeds=1-5] [--brief]
 //     --built: parks the scripted builders made (src/core/testing/wayParks.ts), beside the test parks and islands

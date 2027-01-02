@@ -1,5 +1,5 @@
 /**
- * An animal of its own at night (R307, docs/design/round-13/bodies.md): the same record the day draws it by (core/data/genes.ts
+ * An animal of its own at night (R307, notes/design/round-13/bodies.md): the same record the day draws it by (core/data/genes.ts
  * `Look`), on the night's bodies (body.ts, beast.ts). Its build is its spine's rings, its crown is the day's own shape cut on
  * to its bones in the dark's inks, and its markings lie where they lie by day (brochure/bodies/markings.ts). From nine to twenty
  * metres it is known by its outline; its marking and its colours are for a lamp, or for when it is near.

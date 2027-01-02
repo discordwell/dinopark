@@ -1,6 +1,6 @@
 /**
  * The night across the island by seven ways of getting through it, on the same islands: what each costs, how many rounds each finds and needs, how often he
- * begins again (docs/play/wise-1's table; home/hunted, R372).
+ * begins again (notes/play/wise-1's table; home/hunted, R372).
  *
  *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns|never|sky|skies> <seed> [days=16] [minutes=120] [--trace] [--states=DIR] [--roads=DIR] [--from=FILE]
  *

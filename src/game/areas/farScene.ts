@@ -1,5 +1,5 @@
 /**
- * The gondolas from zone to zone (docs/design/13, "From zone to zone") as the page draws them: all of them by one scene, whole, in the island's own metres, in no zone's stage. So a cable goes over the
+ * The gondolas from zone to zone (notes/design/13, "From zone to zone") as the page draws them: all of them by one scene, whole, in the island's own metres, in no zone's stage. So a cable goes over the
  * line between two zones, and over the land between, without a break; from far off, where the other zones are pictures laid flat, it lies over those; and he who rides in a cabin from one zone into the
  * next has nothing made anew on the way.
  */

@@ -2,7 +2,7 @@
  * Which look the bar, its tray and its windows have: everything of them that is colour, type, edge, sign or sound is one `Look`, and another look is another of
  * these and nothing else. style.ts has the places and asks for a look's values by name; no other file of src/game/bar names a colour, a typeface, a picture or a sound.
  *
- * Two of them, to try and choose from (docs/design/round-15/bar): A, the white margin of the picture (lookA.ts), is what one meets; `?look=b` in the address shows B,
+ * Two of them, to try and choose from (notes/design/round-15/bar): A, the white margin of the picture (lookA.ts), is what one meets; `?look=b` in the address shows B,
  * the control desk (lookB.ts). The one the owner does not choose goes, and with it this choice. (2026-12-27)
  */
 import type { SoundCue } from '../../contract/view.ts'

@@ -140,7 +140,7 @@ node tools/play/quiet.ts --policy=replay:<shots/played.json> --places=compact --
 
 The scripted first-timer walks the short way and is out in about 14 minutes, so its nights do not show a quiet that a
 lost person meets. `lost` (`lost.ts`) is that same player, but after half its readings of the map it takes the way it
-faces wrong, as three agent playtesters did (`docs/play/night-step-41` to `-43`). `replay:` walks the path of a step-mode
+faces wrong, as three agent playtesters did (`notes/play/night-step-41` to `-43`). `replay:` walks the path of a step-mode
 night's own record (`op=played`), at the person's pace, fighting as the first-timer does.
 
 Each night is heard through the game's sound engine with no sound made. A row gives the longest stretch with no animal

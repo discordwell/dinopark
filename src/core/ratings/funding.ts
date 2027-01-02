@@ -306,7 +306,7 @@ export function missWhy(park: OpenPark, risk: RiskRecord, targetM: number): stri
  * operations have done, less the drill, plus the seat by the headline. The drill and the seat are
  * known from the moment the park could open, so the builder's gauge counts them too: it counted
  * them only once the park had run, and a third stranger saw $410M in the builder fall to $353M at
- * the first click of "Open the park" (R76; docs/play/first-timer, "The third play").
+ * the first click of "Open the park" (R76; notes/play/first-timer, "The third play").
  */
 export const ipoValueM = (park: ParkState, risk: RiskRecord): number => (isOpen(park) ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM)
 

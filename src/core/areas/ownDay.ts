@@ -1,5 +1,5 @@
 /**
- * A day of his own on the island (R388; docs/design/round-15/his-day.md). Whoever has grown rich there may hold one: he names it, says for whom it is, in
+ * A day of his own on the island (R388; notes/design/round-15/his-day.md). Whoever has grown rich there may hold one: he names it, says for whom it is, in
  * which of his areas, who goes round and on what, past which of his things, what goes up into the sky or out on the water, and which ride runs last. Its evening is
  * the zoo's last one (running/lastDay.ts), on his island. It is asked for by nobody, stands on no list, and each costs more than the last.
  *

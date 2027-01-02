@@ -4,7 +4,7 @@ import { instance, type Cut, type V, paper, red, tile } from './ink.ts'
 // The hold plays on the dead mechanism. Its one-second track is addressed
 // by restored share, including when the player lets go. Day stays at rest.
 /**
- * Look lane, round eleven (stranger F, docs/play/breach-f/165.jpg: "a relay with all five lamps lit can still not
+ * Look lane, round eleven (stranger F, notes/play/breach-f/165.jpg: "a relay with all five lamps lit can still not
  * be done"): how many of a box's `windows` are lit at a hold's `share`: one for each whole part held, so all are
  * lit only when the relay comes on, and the count agrees with the HUD's bar, marked in the same parts. They lit
  * at the part's start (a ceiling), and the last one lit with a sixth of the hold still to go.

@@ -1,6 +1,6 @@
 /**
  * What sets off a small break, whose fault a death in it was, what it does to the visitors, and the Maneater (R450, R451;
- * docs/design/round-15/small-break.md). Every length here is in months; `MONTH_TICKS` is the one line that says how long one is. What
+ * notes/design/round-15/small-break.md). Every length here is in months; `MONTH_TICKS` is the one line that says how long one is. What
  * happens on the control screen itself is control.ts's, in seconds. Measured by tools/play/unrest.ts.
  */
 import type { SpeciesId } from '../../contract/park.ts'

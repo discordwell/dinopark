@@ -1,5 +1,5 @@
 // R215 (2026-12-21): the quiet sends a pair. Three agent playtesters lost on the map's night heard nothing for 19 and 11
-// minutes on two test parks (docs/play/night-step-41, -43: "After 358 nothing made a sound"): every pair fed where it fed
+// minutes on two test parks (notes/play/night-step-41, -43: "After 358 nothing made a sound"): every pair fed where it fed
 // all night and nothing brought one to a player off the short way.
 import { describe, expect, it } from 'vitest'
 import type { Actor, ActorAttention, AnimalTickInput, BreachState } from '../../../contract/breach.ts'

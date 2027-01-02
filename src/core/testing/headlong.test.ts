@@ -1,5 +1,5 @@
 /**
- * The coordinating session's rulings R213 and R214 (2026-12-21; docs/play/night-step-41 and -43: two players held 6.8 and
+ * The coordinating session's rulings R213 and R214 (2026-12-21; notes/play/night-step-41 and -43: two players held 6.8 and
  * 5.3 minutes against a ground's fence on the side facing the sensor they walked for). The headlong walker (headlong.ts)
  * heads for a place by its bearing and turns along what stops it, knowing nothing of the level's gates. It is held where
  * the two players stood on the night before R214 and comes out of their grounds after it, and over the three test parks

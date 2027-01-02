@@ -1,5 +1,5 @@
 /**
- * The numbers of a small break (docs/design/round-15/small-break.md; R450, R451), played by src/core/control in world metres and tenths
+ * The numbers of a small break (notes/design/round-15/small-break.md; R450, R451), played by src/core/control in world metres and tenths
  * of a second. There are no dice in it: what is in reach and in line is hit, so that the seconds on the screen are true. Tuned by
  * tools/play/control.ts and by hand on the screen; a value the owner named is marked his.
  */

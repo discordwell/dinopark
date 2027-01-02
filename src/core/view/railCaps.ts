@@ -1,5 +1,5 @@
 /**
- * Look round twenty-six, step 1 (stranger U, docs/play/first-half-u: "Fences at night are invisible walls"; 68% of its
+ * Look round twenty-six, step 1 (stranger U, notes/play/first-half-u: "Fences at night are invisible walls"; 68% of its
  * night lost, 124 s of it in one paddock against rails it could not see): where a rail, a fence or a wall stops the
  * walk, a pale cap runs along it at the height the hand meets it (RAIL_CAP.tops), from the level's own colliders, so
  * what is drawn is what stops you and a gap in it is a gap. Each cap is one straight run, the colliders' pieces along

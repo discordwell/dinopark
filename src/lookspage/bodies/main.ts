@@ -1,5 +1,5 @@
 /**
- * Sheets of animals of their own (docs/design/round-13/bodies.md). Each square is one animal at the size in pixels the game
+ * Sheets of animals of their own (notes/design/round-13/bodies.md). Each square is one animal at the size in pixels the game
  * shows it: by day from a height in metres (`half`: 27, 90, 200) as its pen draws it, or in its card's window (`card=1`).
  *
  * `rows`: kinds, by commas. `of`: what each column has, by commas; a point joins traits and a name twice is two copies, as in

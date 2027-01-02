@@ -330,7 +330,7 @@ describe('the night animals', () => {
     expect(codes(a)).toBe(codes(b))
   })
 
-  // Round fifteen, step 4 (lane/pack's second fight, docs/design/round-6/pack.md: a turned pair "keeps keepMetres from you ...
+  // Round fifteen, step 4 (lane/pack's second fight, notes/design/round-6/pack.md: a turned pair "keeps keepMetres from you ...
   // and walks with you"): one walking or limping with its eyes on you keeps its head on you; one walking past does not.
   it('keeps the head of a pack hunter walking or limping with its eyes on you on you, and leaves one not looking its own', () => {
     const skullOff = (clip: EntityView['clip'], looking: boolean) => {
@@ -744,7 +744,7 @@ describe('the night animals', () => {
     expect(actors.pairs()).toHaveLength(1)
   })
 
-  // Lane/pack's cold read of its own frames (docs/design/round-6/pack-frames/wounded-008.png): "nothing says it was hurt rather
+  // Lane/pack's cold read of its own frames (notes/design/round-6/pack-frames/wounded-008.png): "nothing says it was hurt rather
   // than missed": the round's long white flash hid the stagger and the rules had it running from the next tick.
   it('plays Astra\'s struck where a round wounded a pack hunter, flashed only at its start, then turns it out after the rules\' run', () => {
     const actors = createActors()
@@ -1246,7 +1246,7 @@ describe('the night animals', () => {
     expect(offYou(12, 0, 0, 'charge')).toBeGreaterThan(80)
   })
 
-  // Stranger F (docs/play/breach-f/079.jpg): "I walked into one's head". The rules give an animal no room, so the drawing gives ground.
+  // Stranger F (notes/play/breach-f/079.jpg): "I walked into one's head". The rules give an animal no room, so the drawing gives ground.
   it('never stands the eye inside an animal: one you walk into is drawn moved straight away from you until you stand outside it', () => {
     const actors = createActors()
     actors.begin(view([]), 0)

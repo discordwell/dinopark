@@ -1,4 +1,4 @@
-// Sound nine (stranger S, docs/play/breach-s: "Pack chitter "ahead" 30 times in 4 s with no animal anywhere (compact 307
+// Sound nine (stranger S, notes/play/breach-s: "Pack chitter "ahead" 30 times in 4 s with no animal anywhere (compact 307
 // to 315)"): the most chitters the rules' events start in any 4 s of a night (packAlerted, leap), and the leaps that
 // came from out of your frame, by the scripted players on the test parks.
 //

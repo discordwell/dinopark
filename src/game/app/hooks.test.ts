@@ -124,7 +124,7 @@ describe('the session behind window.__dino', () => {
   })
 })
 
-// Look round twenty-five (stranger T, docs/play/breach-t finding 2: "Click the view to look around." was never seen at
+// Look round twenty-five (stranger T, notes/play/breach-t finding 2: "Click the view to look around." was never seen at
 // the door: the page opened paused, and the pause's line stood where it would be).
 describe('the one box over the view', () => {
   it('says how to look around until the mouse has first been held, and only then that the night waits', () => {

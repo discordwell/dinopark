@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. 05 rule 3 as the owner ruled it on 2026-12-19 (docs/owner-notes.md, "The guard who saves you"),
+ * Unit `breach-core`. 05 rule 3 as the owner ruled it on 2026-12-19 (notes/owner-notes.md, "The guard who saves you"),
  * one state machine: well, hurt, a man's scene, well again.
  *
  * The owner, 2026-12-19: "yes you can take a hit yourself." So a hit that lands on you well hurts you and no man is

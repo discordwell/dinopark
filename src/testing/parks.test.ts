@@ -7,7 +7,7 @@ import { buildPark, PLANS, renderPark, type ParkPlan } from './parks.ts'
 describe.each(Object.values(PLANS))('the $name fixture', (plan: ParkPlan) => {
   const park = buildPark(plan)
 
-  it('draws back as the map in docs/design/01-mechanics.md (service roads aside)', () => {
+  it('draws back as the map in notes/design/01-mechanics.md (service roads aside)', () => {
     const drawn = renderPark(park)
     for (const [row, text] of Object.entries(plan.map)) {
       const mine = drawn[Number(row)] ?? ''

@@ -1,5 +1,5 @@
 /**
- * The landing at night (docs/design/round-13/heart-houses.md): the hotel and the runway the island begins with, on their own
+ * The landing at night (notes/design/round-13/heart-houses.md): the hotel and the runway the island begins with, on their own
  * cells; and every resort the player built, which is the same house (its rooms are written once). Known in the dark by three
  * rows of dead windows with a tower over them, and by a wing against the sky. What nobody forgets is the lift: its doors shut on a
  * suitcase, open, and shut again, all night, and each time its light goes down the corridor and comes back.

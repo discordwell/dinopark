@@ -1,5 +1,5 @@
 /**
- * R231, R232, R233 (the coordinating session's, 2026-12-22, reversible; docs/design/round-11/prowl.md): how the map's night's
+ * R231, R232, R233 (the coordinating session's, 2026-12-22, reversible; notes/design/round-11/prowl.md): how the map's night's
  * hunters prowl under `&night=one`. Every number is a [guess] set by play and by tools/play/one-night.ts. Not `as const`, so a
  * tool can turn one for a run. The night without the switch reads none of it.
  */

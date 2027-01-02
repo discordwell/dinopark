@@ -1,6 +1,6 @@
 /**
  * The coordinating session's ruling B (2026-12-20, R195): passing near without seeing is not finding. A step-mode player
- * on sprawling (docs/play/night-step-22) passed within 30 m of the airstrip's pad walking past it; the first objective
+ * on sprawling (notes/play/night-step-22) passed within 30 m of the airstrip's pad walking past it; the first objective
  * turned eight seconds later with no wreck seen. What a player meets now: the airstrip turns when a wreck has stood in
  * their view for a moment (MAP_LIE.seen), or when they reach the radio.
  *

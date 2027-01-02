@@ -1,5 +1,5 @@
 /**
- * Every number of the gondola (docs/design/11-something-to-build.md section 2, R288). The rules that read them live in
+ * Every number of the gondola (notes/design/11-something-to-build.md section 2, R288). The rules that read them live in
  * src/core/frontback/line.ts and src/core/running/ride.ts; the words are src/core/view/lineWords.ts's.
  *
  * A length is in squares (24 m of the walked world), a height in metres of it. [11] is written in the design; everything
@@ -30,7 +30,7 @@ export const LINE = {
    */
   overHerd: 12,
   /**
-   * And from one high tower to another over land that is not his, on a line from one zone to another (docs/design/13, "From zone to zone"): two squares of the island and a little. Over
+   * And from one high tower to another over land that is not his, on a line from one zone to another (notes/design/13, "From zone to zone"): two squares of the island and a little. Over
    * his own land such a span is no longer than `reach` in all. Its middle hangs no lower than that of one over a herd.
    */
   beyond: 22,

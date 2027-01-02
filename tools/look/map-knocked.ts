@@ -1,5 +1,5 @@
 // Usage: node tools/look/map-knocked.ts <out dir> [--park exposed]
-// Look round twenty-four, step 5 (stranger S, docs/play/breach-s frame 171: "held M, and my hands came up empty, with no
+// Look round twenty-four, step 5 (stranger S, notes/play/breach-s frame 171: "held M, and my hands came up empty, with no
 // map in them"): the map held up, and held while a warning has knocked it down (R81, the rules' MapState.knocked), from
 // the built game at the park's door with the map taken and put down; saves raised.png and knocked.png.
 import { mkdir, writeFile } from 'node:fs/promises'

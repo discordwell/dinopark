@@ -1,5 +1,5 @@
 /**
- * What an animal of its own wears on its hide (docs/design/11 section 4; docs/design/round-13/bodies.md): stripes, spots, a
+ * What an animal of its own wears on its hide (notes/design/11 section 4; notes/design/round-13/bodies.md): stripes, spots, a
  * dark back or a mask, a red throat, a belly that shines. Each is worked out for every printed point from where that point
  * lies on the animal with its spine pulled straight, so a pattern runs on over neck, trunk and tail, never swims as it
  * walks, and is the same one in the plan's one-piece cut and on the night's body.

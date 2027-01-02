@@ -31,7 +31,7 @@ function withDrawing(seed: number, lines = false): { readonly park: FbPark; read
 }
 const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: xOf(n.cell) + 0.5, y: yOf(n.cell) + 0.5 })
 
-/** The first fresh player of the coaster stood twice before "No piece fits from here", at every height, for forty steps, and was not told why (docs/play/coaster-1). */
+/** The first fresh player of the coaster stood twice before "No piece fits from here", at every height, for forty steps, and was not told why (notes/play/coaster-1). */
 describe('laying a coaster never ends in a silence', () => {
   it('whoever clicks rings always has a ring to click, and a place where nothing could follow says why', () => {
     // From one station of zoo 5 no piece went on and nothing said so, when others had been asked before it: the next test (2027-01-01).

@@ -1,5 +1,5 @@
 /**
- * 05 rule 3 as the owner ruled it on 2026-12-19 (docs/owner-notes.md, "The guard who saves you"), one state machine:
+ * 05 rule 3 as the owner ruled it on 2026-12-19 (notes/owner-notes.md, "The guard who saves you"), one state machine:
  * well, hurt, a man's scene, well again. The owner, 2026-12-19: "yes you can take a hit yourself." A hit on you well
  * hurts you and spends no man; its striker and pack hold off YOU_HURT.spellSeconds. The owner, 2026-12-19: "there's a
  * sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead. Both die". A hit on you hurt is a
@@ -287,7 +287,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(distance(laid.man.at, turned.at)).toBeLessThan(9)
   })
 
-  // Round sixteen (stranger P, docs/play/breach-p: "the cross on his portrait came some seconds after the die sound";
+  // Round sixteen (stranger P, notes/play/breach-p: "the cross on his portrait came some seconds after the die sound";
   // "only once did I see the guard arrive before he died"): he comes from a side when one is open, the right first,
   // and his face is crossed when both are down, not at the hit.
   it('round sixteen: he comes in from the right when it is open, and is crossed only when both are down', () => {

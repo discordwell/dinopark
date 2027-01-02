@@ -1,7 +1,7 @@
 /**
  * Branded primitives. A brand exists only for the compiler: at run time an id is a plain number,
  * so every state that holds one survives JSON.stringify and JSON.parse unchanged. Ids follow
- * section 10 of docs/design/01-mechanics.md: small integers, stable from placement, never reused.
+ * section 10 of notes/design/01-mechanics.md: small integers, stable from placement, never reused.
  *
  * Make ids only through the constructors in `src/core/ids.ts` (or `as` in a test fixture).
  */

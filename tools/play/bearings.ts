@@ -15,7 +15,7 @@
 //    and walking straight on: `goes`, walking at once for WALK_UP seconds, how far the circle's middle went along your
 //    walk for each metre you walked (1 goes with you, 0 stands still); `set off`, standing SET_OFF_STAND seconds first
 //    (the circle closes) then walking WALK_UP seconds, the most the middle moved in one tick beyond your own step.
-// Added 2026-12-20 for the coordinating session's ruling E (docs/design/03-rulings-from-the-owner.md).
+// Added 2026-12-20 for the coordinating session's ruling E (notes/design/03-rulings-from-the-owner.md).
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import { BREACH_PROFILES, type BreachProfile } from '../../src/core/data/bot.ts'

@@ -1,5 +1,5 @@
 /**
- * The first half's fourth stranger (docs/play/fourth-half on lane/proof2, trunk 93b3a13): a
+ * The first half's fourth stranger (notes/play/fourth-half on lane/proof2, trunk 93b3a13): a
  * dilophosaurus demo, then the advisor's raptor and diplodocus. Replayed by the scripted first-timer
  * on the same choices: the pens are numbered 01, 02, 03 (they read 01, 03, 06), the advisor's
  * raptor gains in the hand once seen (it read -$13.0M), and no click moves the value without a cause

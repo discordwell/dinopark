@@ -1,5 +1,5 @@
 /**
- * Money, ratings and funding (docs/design/01-mechanics.md rules 4 to 8, 18 to 35, 57 to 60 and
+ * Money, ratings and funding (notes/design/01-mechanics.md rules 4 to 8, 18 to 35, 57 to 60 and
  * tables 3.1 to 3.3). Logic reads these by name and writes no number of its own.
  */
 import type { Gap, ValueCause } from '../../contract/ratings.ts'
@@ -94,7 +94,7 @@ export const GUESTS = {
   /**
    * R83: one price, whatever the park. It was $30 plus $1 per point of appeal, so appeal paid twice
    * (more guests, each paying more) and the value grew with the square of the park: one Series B
-   * rebuild multiplied a first-timer's park 2.75 times (docs/design/economy-account.md). Set where
+   * rebuild multiplied a first-timer's park 2.75 times (notes/design/economy-account.md). Set where
    * the careful park, which keeps its Series B in the bank, rings the bell at about the gate: $80
    * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it, and $80
    * again (R92) once R93's four days and R94's gentler plant-eaters brought fewer sirens, the base

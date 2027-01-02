@@ -1,5 +1,5 @@
 /**
- * Unit `scripted`, home/rooms, 2026-12-22 (docs/design/round-11/rooms.md): how a scripted player does a zone of the night of rooms: which
+ * Unit `scripted`, home/rooms, 2026-12-22 (notes/design/round-11/rooms.md): how a scripted player does a zone of the night of rooms: which
  * pen it goes in by, when, its hands at the gate, the wheel and the terminal, and which hatch it comes out of. The walk to a
  * zone, the fights and the racks are the breach bot's own (breachBot.ts), which asks this first. It reads the whole state, as every scripted
  * player does: it is for how long a zone takes, what it costs and whether each way in works, not for what a person would see.

@@ -48,7 +48,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(ownerMoment(end!, before)).toBe('underwhelmed')
   })
 
-  // Stranger L (docs/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
+  // Stranger L (notes/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
   // Copper, a dilophosaurus, brought "Underwhelmed? That's apex predators for you." The tyrannosaurus had stood
   // there since the day before; the line is the owner's for its arrival alone.
   it('is not said on a park the tyrannosaurus already stood in, whatever the click', () => {
@@ -141,7 +141,7 @@ describe('the morning after', () => {
   })
 })
 
-// Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
+// Stranger I (notes/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
 // scene is; the round was missed. Stranger R (round nineteen): the Tourist Board's letter named a tower in a round
 // that did not open it, and nothing on screen showed one. The letter of the round that opens towers says what makes
 // one and where it is made; no other letter names a tower.
@@ -366,7 +366,7 @@ describe('the guests the hand shows', () => {
     expect(found).toBe(1)
   })
 
-  // Round twenty-one, stranger U (docs/play/first-half-u frame 209): 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's
+  // Round twenty-one, stranger U (notes/play/first-half-u frame 209): 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's
   // ghost however many armouries stood, and she built three when the shut was the weapons. The ticket counts them.
   it("counts s.11's weapons on the large predator's ghost: held of needed", () => {
     let found = 0
@@ -422,7 +422,7 @@ describe('the guests the hand shows', () => {
 })
 
 describe('the ground a held thing fits on, kept between frames', () => {
-  // Stranger L (docs/play/morning-l, finding 4, day-stake-armed.jpg): with $0.8M he lifted Marrow (a move is
+  // Stranger L (notes/play/morning-l, finding 4, day-stake-armed.jpg): with $0.8M he lifted Marrow (a move is
   // $1.0M: it fits nowhere), put it back, took the Ice Age's stake, and was told "No room for a mammoth ground
   // on our land" beside the stakes it fitted by. The kept ground was the lifted pen's, under the same key.
   it('is the stake’s own after a lifted pen on the same park', () => {

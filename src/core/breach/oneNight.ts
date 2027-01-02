@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The one night (`&way=map&night=one`; R260 to R267; docs/design/round-13/one-night.md): what the night a
+ * Unit `breach-core`. The one night (`&way=map&night=one`; R260 to R267; notes/design/round-13/one-night.md): what the night a
  * player sneaks through is, laid at once at its cut or at the door. In this order, each reading what stands before it:
  *
  * 1. the map's night (mapNight.ts) with a keeper room under every zone in place of its sensors (zones.ts);

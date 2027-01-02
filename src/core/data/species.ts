@@ -1,5 +1,5 @@
 /**
- * Table 3.5 of docs/design/01-mechanics.md: the species. Every row carries its builder meaning and
+ * Table 3.5 of notes/design/01-mechanics.md: the species. Every row carries its builder meaning and
  * its breach meaning. Six species after ruling R1, seven with R50's diplodocus; the lab's compys are a pack row.
  */
 import type { PackSpec, SpeciesSpec } from '../../contract/catalog.ts'

@@ -1,5 +1,5 @@
 /**
- * BreachLevel: the contract between the two halves (docs/design/01-mechanics.md sections 2.9 to
+ * BreachLevel: the contract between the two halves (notes/design/01-mechanics.md sections 2.9 to
  * 2.12 and 10). `generateBreachLevel(park, risk, seed)` in src/level builds it from the park and
  * the risk record alone, and resolves every random draw into it: tie rolls, the cull, the strike
  * distances and the member-death rolls. The breach runtime draws nothing.

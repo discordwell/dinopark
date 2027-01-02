@@ -1,6 +1,6 @@
 /**
  * Unit `shell`. Where a sound was heard from, as a person hears it: the one wording the step-mode play tool prints
- * (tools/proof/hand.ts op=step and op=heard, taught by docs/play/HOW.md: `+0.27s animal.hiss loud 0.512 behind near`)
+ * (tools/proof/hand.ts op=step and op=heard, taught by notes/play/HOW.md: `+0.27s animal.hiss loud 0.512 behind near`)
  * and the sound tools count with (tools/sound/ears.ts), so the two never say the same thing two ways.
  *
  * 2026-12-20, the step tool's choice (Addendum 32): four quarters of 90 degrees round the way the player faces, from the

@@ -8,7 +8,7 @@ function gallery() {
     eager: true,
     import: 'default',
   })
-  const reference = new URL('../../../docs/play/breach-j/s05-h-door-lamps.jpg', import.meta.url).href
+  const reference = new URL('../../../docs/art/looks/brochure/ref/door-lamps.jpg', import.meta.url).href
   const chapters = ['Lever', 'Rack', 'Shelter', 'Ink', 'Heavy gun', 'Armoury', 'Keys', 'Wide']
   const labels = ['Front gate', 'Back gate', 'Yard', 'Lab', 'Station']
   const formats = ['320 × 180', '2× print', '1440 × 900']

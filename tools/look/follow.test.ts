@@ -52,7 +52,7 @@ function everyLead(night: BreachAct): readonly LeadPlace[] {
   return [...seen.values()]
 }
 
-// Round twelve, R126 (a) with its addition of 12:46Z, found by stranger H (docs/play/breach-h, finding 6): "the
+// Round twelve, R126 (a) with its addition of 12:46Z, found by stranger H (notes/play/breach-h, finding 6): "the
 // waypoint chevron often sat over empty ground or behind a wall, and I ran past it again and again with no
 // prompt"; round eleven's V hung over the walk's next bend and over the strongpoint's middle, ten metres inside
 // its walls.

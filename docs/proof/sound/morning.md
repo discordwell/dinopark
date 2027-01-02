@@ -1,6 +1,6 @@
 # The morning, heard (sound, round six, step 4)
 
-Stranger L (docs/play/morning-l, lane/proofl 0d7b7262) heard nothing in the builder, the morning included:
+Stranger L (notes/play/morning-l, lane/proofl 0d7b7262) heard nothing in the builder, the morning included:
 "not at 'To the morning', not on placing, not at a day's end, not at the day-late / MET / float cards, not at
 the pens mending". L played a build without sound five, which reached main in 17a45fa6. This table shows what
 each of L's moments plays now, and since when. The stand-in for an ear is the unit test named for each moment:

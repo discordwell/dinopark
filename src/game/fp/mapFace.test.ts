@@ -61,7 +61,7 @@ describe('the circle says how far (round eight)', () => {
     expect(gap(PLAYER.useRangeMetres).gap).toBeLessThanOrEqual(0)
   })
 
-  // Found by stranger H (docs/play/breach-h, finding 13, e-103 against e-162): "the map's zoom circle had covered the
+  // Found by stranger H (notes/play/breach-h, finding 13, e-103 against e-162): "the map's zoom circle had covered the
   // 3 and 4 marks, so I believed it had" counted. An errand still to do under the circle and past its zoomed reach
   // stands on the rim with its number; one done, or one the circle shows inside it, does not.
   it('puts every numbered errand the circle hides on its rim, with its number', () => {
@@ -242,7 +242,7 @@ describe('you over the ink', () => {
     expect(fills.at(-1)?.style).toBe(MAP_FACE.red)
   })
 
-  // Look round twenty-one, stranger P (docs/play/breach-p, "every mark nothing explained"): the thick blue line, the
+  // Look round twenty-one, stranger P (notes/play/breach-p, "every mark nothing explained"): the thick blue line, the
   // circle-with-flag mark and the other blue ink were never learned in two nights. Only what is the picture of a thing
   // the night shows is inked: the jobs, the shelter's door, the lead's chevron and you.
   it('inks no route, no ring where you wake, no hut and no note', () => {

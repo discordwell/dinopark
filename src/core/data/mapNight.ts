@@ -1,5 +1,5 @@
 /**
- * The map's night (R173 to R175; docs/design/08-finding-your-way-out.md sections 2 to 4): its one table of constants.
+ * The map's night (R173 to R175; notes/design/08-finding-your-way-out.md sections 2 to 4): its one table of constants.
  * Every number here is marked with whose it is: [his side's start] is 08's (the owner's side's filling, "a start to
  * tune"); [guess] is this lane's, where 08 gives none. Each says its undo. Read only under `BreachState.way` 'map'.
  */
@@ -581,7 +581,7 @@ export const OVERHEAD = {
  * night, the second. The island of areas has an aviary once the cliffs are ours (R275); every other night is a storm night.
  */
 export const RADIO = {
-  // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
+  // The owner, 2026-12-19 22:45Z (notes/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
   aviary: 'Oh we had to turn back',
   storm: 'The storm is just too nasty.',
   /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
@@ -619,7 +619,7 @@ export const lockdownLine = (rooms = false, at: 'town' | 'airfield' = 'airfield'
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.
  */
 export const LESSON = {
-  // The owner, 2026-12-19 (docs/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
+  // The owner, 2026-12-19 (notes/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
   // for word): his line, kept as he wrote it.
   line: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.",
   // R186 (1), Addendum 31 (the owner, 2026-12-20: "Map tutorial should say to press M to bring up the map."): on its own

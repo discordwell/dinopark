@@ -1,5 +1,5 @@
 /**
- * The breach at run time (docs/design/01-mechanics.md sections 2.9 to 2.13 and 10): state, the
+ * The breach at run time (notes/design/01-mechanics.md sections 2.9 to 2.13 and 10): state, the
  * per-tick input and the events a tick emits. `advanceBreach(act, input)` steps it at 30 Hz.
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
@@ -272,7 +272,7 @@ export interface Actor {
    */
   readonly planted?: number
   /**
-   * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
+   * lane/pack, 2026-12-19 (the second fight, notes/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
    * animal's pair has turned from you: it runs (`run`), keeps its distance in view and follows (`keep`), rises on easy prey
    * (`rise`, its warning) and comes in (`in`), each since tick `since`. R162 (1): its mate killed, it goes where you see it
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
@@ -1375,7 +1375,7 @@ export interface AnimalTickResult {
 }
 
 /**
- * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md): what a turned pair does, for the view and the sound
+ * lane/pack, 2026-12-19 (the second fight, notes/design/round-6/pack.md): what a turned pair does, for the view and the sound
  * to hang on.
  * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
  * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in

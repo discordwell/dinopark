@@ -1,5 +1,5 @@
 // The hatchery's pieces (data/areas.ts HEART.hatchery), front to +Z as hearts.ts draws, its eggs, and its young. The
-// design model's drawing, chosen over the session's in the game (docs/design/round-13/heart-hatchery.md).
+// design model's drawing, chosen over the session's in the game (notes/design/round-13/heart-hatchery.md).
 import { Group, type Object3D } from 'three'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'

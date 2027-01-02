@@ -1,5 +1,5 @@
 /**
- * The night across the island (docs/design/12-the-night-across-the-island.md; R339 to R343): the big night as a journey through
+ * The night across the island (notes/design/12-the-night-across-the-island.md; R339 to R343): the big night as a journey through
  * the areas the player lives in, an area, a road, an area, to the town. Each leg is a level of the one night (`BreachLevel`), one at a
  * time; what goes on from leg to leg is here (`Journey`), beside the night's own state, and what he carries (src/core/journey/carry.ts).
  *

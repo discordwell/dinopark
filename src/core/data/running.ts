@@ -1,5 +1,5 @@
 /**
- * Every number of the running zoo (R245, R246, R441; docs/design/13-the-park-builder.md, "Time"): one clock from the first
+ * Every number of the running zoo (R245, R246, R441; notes/design/13-the-park-builder.md, "Time"): one clock from the first
  * month to the last on the island, guests who come, walk, look, buy, tire and leave along it, and the parties' asks as dates
  * on it. Every length is in months, or a share of one. The rules that read them live in src/core/running; the stars, prices,
  * breakouts and the Act stay frontBack.ts's.

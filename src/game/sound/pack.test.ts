@@ -1,5 +1,5 @@
 /**
- * Sound twelve, the second fight heard (lane/pack's events on main since da426c94; docs/design/round-6/pack.md): a pair
+ * Sound twelve, the second fight heard (lane/pack's events on main since da426c94; notes/design/round-6/pack.md): a pair
  * hunter your round hurt cries on its drawn buckle, its pair is heard running where it turned, settling at its distance,
  * and rising on easy prey, each where it is; a follower is heard as one while its pair keeps its distance, and only then.
  */

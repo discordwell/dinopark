@@ -1,4 +1,4 @@
-// The one night (`&night=one`; docs/design/round-13/night-rules.md): what it does to a player, by how he plays.
+// The one night (`&night=one`; notes/design/round-13/night-rules.md): what it does to a player, by how he plays.
 //
 // Nights played natively (nightPlay.ts, the page's own session) by a scripted player: `sneak` (src/core/scripted/sneakBot.ts:
 // looks, waits, crosses), `runner` (the first-timer, running whenever he can), `shoot` (gunner.ts: upright, and shoots what he sees with the rounds he finds), `stand` (stand.ts: now and again he puts a wall at his back and shoots what comes), or any of batch.ts's (firstTimer, skilled..).

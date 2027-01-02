@@ -1,5 +1,5 @@
 /**
- * The zoo that runs, played by the scripted builders at a person's pace over many seeds (docs/design/round-12/
+ * The zoo that runs, played by the scripted builders at a person's pace over many seeds (notes/design/round-12/
  * running-days.md): when each party's ask is met, what comes in and goes out, how many guests see what they came for,
  * how often something is worth doing and how long nothing is.
  *

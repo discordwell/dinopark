@@ -1,5 +1,5 @@
 /**
- * The breach's opening scene (rulings R41, R51, R52; docs/design/01-mechanics.md rules 61 to 67 as
+ * The breach's opening scene (rulings R41, R51, R52; notes/design/01-mechanics.md rules 61 to 67 as
  * amended). Every park's command center has the same inside: a domed room with the console, and a
  * tunnel at the back that ends in a door. The plan is in metres in its own frame: `v` runs inward
  * from the door along the tunnel's axis, `u` to the right of a person walking in. The level places

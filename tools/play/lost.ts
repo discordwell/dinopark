@@ -1,5 +1,5 @@
 // R215 (round nine, the quiet): two scripted players for the map's night that walk as the three agent playtesters of
-// docs/play/night-step-41 to -43 did, where the scripted first-timer walks the short way and ends in about 14 minutes.
+// notes/play/night-step-41 to -43 did, where the scripted first-timer walks the short way and ends in about 14 minutes.
 //
 // - `lost`: the scripted first-timer (src/core/scripted/breachBot.ts, its fights, racks and map reading), except that after
 //   a share of its readings it takes the map's fan the wrong way, as the three did ("I misread the facing wedge many

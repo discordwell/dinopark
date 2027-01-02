@@ -3,7 +3,7 @@
  * (src/core/data/words.ts) is introduced. The test door's parks are played to their ending by the scripted first-timer and read by
  * the night's eye (tools/nightEye.ts). A word or a picture on the night's screen that no row claims and nobody has
  * judged fails; a row nothing introduces must be in KNOWN_UNEXPLAINED with its lane, and leaves it when it is
- * introduced or leaves the screen. docs/design/words.md is the list for people.
+ * introduced or leaves the screen. notes/design/words.md is the list for people.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { ANIMAL_NAMES } from '../src/core/data/frontBack.ts'
@@ -13,7 +13,7 @@ import { REFERENCE_PARK_NAMES } from '../src/core/testing/referenceParks.ts'
 import { waitingAtTheDoor, watchNight, type NightGlimpse, type WatchedNight } from './nightEye.ts'
 
 /**
- * Why a row fails. The night's (docs/design/words.md, "Introduced, for the night"): `no-intro`, nothing on the night's
+ * Why a row fails. The night's (notes/design/words.md, "Introduced, for the night"): `no-intro`, nothing on the night's
  * screen introduces it; `should-leave`, it stands for nothing the player can use, or a ruling takes it out.
  */
 type Reason = 'no-intro' | 'should-leave'
@@ -26,7 +26,7 @@ type Lane = 'builder' | 'look' | 'gameplay' | 'sound' | 'actors' | 'browser'
  * out: the check fails while a mended entry is still listed, and on a row nothing introduces that is not listed.
  */
 const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly reasons: readonly Reason[] }>> = {
-  // The night's words (round three: the five accounts of docs/design/words.md).
+  // The night's words (round three: the five accounts of notes/design/words.md).
   caught: { lane: 'look', reasons: ['no-intro'] },
   'nobody-left': { lane: 'gameplay', reasons: ['no-intro'] },
   helicopter: { lane: 'gameplay', reasons: ['no-intro'] },
@@ -108,7 +108,7 @@ describe('the words check', () => {
       }
     }
     expect([...unjudged].map(([word, where]) =>
-      `${JSON.stringify(word)} is not judged (the night on the test door's ${where}). If a first-timer knows what it means there, add it to WORDS_JUDGED; if not, add a night row to COINED (both in src/core/data/words.ts) and its line to docs/design/words.md`)).toEqual([])
+      `${JSON.stringify(word)} is not judged (the night on the test door's ${where}). If a first-timer knows what it means there, add it to WORDS_JUDGED; if not, add a night row to COINED (both in src/core/data/words.ts) and its line to notes/design/words.md`)).toEqual([])
   })
 
   it('shows the night no picture nobody has judged', () => {
@@ -116,7 +116,7 @@ describe('the words check', () => {
     const unjudged = new Map<string, string>()
     for (const n of nights) for (const g of n.frames) for (const m of g.marks) if (!claimed.has(m.mark) && !unjudged.has(m.mark)) unjudged.set(m.mark, `${n.park}, ${g.at.toFixed(0)} s`)
     expect([...unjudged].map(([mark, where]) =>
-      `${mark} is on the night's screen and nobody has judged it (the test door's ${where}; tools/nightEye.ts names it). If it stands for no rule a player must learn, add it to PICTURES_JUDGED; if it does, give it a night row in COINED (both in src/core/data/words.ts) and its line in docs/design/words.md, and if nothing introduces it, list it in KNOWN_UNEXPLAINED with its lane`)).toEqual([])
+      `${mark} is on the night's screen and nobody has judged it (the test door's ${where}; tools/nightEye.ts names it). If it stands for no rule a player must learn, add it to PICTURES_JUDGED; if it does, give it a night row in COINED (both in src/core/data/words.ts) and its line in notes/design/words.md, and if nothing introduces it, list it in KNOWN_UNEXPLAINED with its lane`)).toEqual([])
   })
 
   it('knows every night row nothing introduces, with its lane, and each is still on the night’s screen', () => {
@@ -130,12 +130,12 @@ describe('the words check', () => {
       const gone = row.introduced?.by.filter((id) => id !== ITSELF && !marks.has(id)) ?? []
       const unexplained = row.introduced === null || (!leaving && gone.length > 0)
       if (unexplained && !known)
-        problems.push(`${row.id}: nothing on the night's screen introduces it${gone.length ? ` (its introduction ${gone.join(', ')} is not on the night's screen)` : ''}. Introduce it, or list it in KNOWN_UNEXPLAINED (tools/words.test.ts) with its lane and say so in docs/design/words.md`)
+        problems.push(`${row.id}: nothing on the night's screen introduces it${gone.length ? ` (its introduction ${gone.join(', ')} is not on the night's screen)` : ''}. Introduce it, or list it in KNOWN_UNEXPLAINED (tools/words.test.ts) with its lane and say so in notes/design/words.md`)
       if (known && !leaving && !unexplained)
-        problems.push(`${row.id} is introduced now: take it out of KNOWN_UNEXPLAINED (tools/words.test.ts) and mark its row introduced in docs/design/words.md`)
+        problems.push(`${row.id} is introduced now: take it out of KNOWN_UNEXPLAINED (tools/words.test.ts) and mark its row introduced in notes/design/words.md`)
       const unseen = NIGHT_UNSEEN.includes(row.id)
       if (known && !shown.has(row.id) && !unseen)
-        problems.push(`${row.id} is no longer on the night's screen: take it out of KNOWN_UNEXPLAINED (tools/words.test.ts) and mark its row in docs/design/words.md`)
+        problems.push(`${row.id} is no longer on the night's screen: take it out of KNOWN_UNEXPLAINED (tools/words.test.ts) and mark its row in notes/design/words.md`)
       if (unseen && shown.has(row.id)) problems.push(`${row.id} is on the night's screen now: take it out of NIGHT_UNSEEN (tools/words.test.ts) and out of words.md's holes`)
     }
     expect(problems).toEqual([])
@@ -157,7 +157,7 @@ describe('the words check', () => {
       }
     }
     expect([...unjudged].map(([word, where]) =>
-      `${JSON.stringify(word)} is not judged (the map's night on the test door's ${where}). If a first-timer knows what it means there, add it to MAP_NIGHT_WORDS_JUDGED (src/core/data/words.ts) and its line to docs/design/words.md`)).toEqual([])
+      `${JSON.stringify(word)} is not judged (the map's night on the test door's ${where}). If a first-timer knows what it means there, add it to MAP_NIGHT_WORDS_JUDGED (src/core/data/words.ts) and its line to notes/design/words.md`)).toEqual([])
   })
 
   it("shows the map's night's said lines, names and lesson, so the check above reads them", () => {

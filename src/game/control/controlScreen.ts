@@ -1,5 +1,5 @@
 /**
- * The control screen (docs/design/round-12/control-screen.md): the chair turns from the builder to it, a small escape is
+ * The control screen (notes/design/round-12/control-screen.md): the chair turns from the builder to it, a small escape is
  * played on it, and the chair turns back.
  *
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),

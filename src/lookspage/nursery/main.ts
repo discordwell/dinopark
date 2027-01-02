@@ -1,5 +1,5 @@
 /**
- * The nursery on its grass as the island's camera has it (docs/design/round-13/breeding.md): `half` metres of half
+ * The nursery on its grass as the island's camera has it (notes/design/round-13/breeding.md): `half` metres of half
  * height (27 to 250), `x`, `z` the point looked at, `turn` quarter turns; with eggs on both tables, three young ones, a keeper,
  * and beside it a pen's worth of grass, the hatchery's hall and a resort for scale (`alone=1`: none of them).
  */

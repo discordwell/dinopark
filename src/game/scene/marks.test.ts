@@ -153,7 +153,7 @@ describe('the lead to a rack', () => {
   })
 })
 
-// Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7): "The guiding arrow takes three
+// Look round twenty-two (three players at full speed, notes/play/night-local-5 to -7): "The guiding arrow takes three
 // forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
 // kept switching sides. When I turned toward it, it moved away." The lead is one arrow in one place that turns there.
 describe('the one arrow', () => {
@@ -173,7 +173,7 @@ describe('the one arrow', () => {
   const reads = (m: LeadMark) => (Math.atan2(m.ux, m.uy) * 180) / Math.PI
   const home = { x: ((LEAD_ONE.x + 1) / 2) * W, y: ((LEAD_ONE.y + 1) / 2) * H }
 
-  // Stranger Q (docs/play/breach-q finding 3: "Every chevron I found was half hidden behind the portraits or the H
+  // Stranger Q (notes/play/breach-q finding 3: "Every chevron I found was half hidden behind the portraits or the H
   // panel"): the V over a place high in the frame, and the way-out sign with it, stay below the HUD's band at the top
   // (the faces row and the corner sign end above device y 0.7 at every frame size).
   it('keeps the V and its sign below the faces row and the corner sign, however high its place stands', () => {
@@ -376,7 +376,7 @@ describe('the one arrow', () => {
   })
 })
 
-// Look round twenty-five (stranger T, docs/play/breach-t finding 11: "The sky arrow sits behind world objects. Walls,
+// Look round twenty-five (stranger T, notes/play/breach-t finding 11: "The sky arrow sits behind world objects. Walls,
 // banners and poles hide it."): the lead was added to the frame's light, so a lit wall washed it out and its sign's dark
 // plate let the world show through. It is written over everything, last, with a dark ring round it.
 describe('the lead is never behind the world', () => {

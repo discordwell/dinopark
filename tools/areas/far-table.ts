@@ -1,4 +1,4 @@
-// What a gondola from zone to zone is worth (docs/design/13, "From zone to zone"): each island played twice by a scripted player, with such lines and without; and in the one without, at a third, two thirds and
+// What a gondola from zone to zone is worth (notes/design/13, "From zone to zone"): each island played twice by a scripted player, with such lines and without; and in the one without, at a third, two thirds and
 // the end of the time, what the best line he finds between any two of its zones would cost and bring, by how many steps the road between them has.
 //   node tools/areas/far-table.ts [seeds 1-20] [months 36] [player squares] [--set=ROAD.line=0.95]
 // `LINES=3,0.5,1,0.05,0.01` in front of it: other numbers: a station, a low and a high tower, a square of its cable, and a cabin a month, $M. An island is a process of its own, as many at once as there are cores.

@@ -1,5 +1,5 @@
 /**
- * Unit `level`: `generateBreachLevel` (section 4 of docs/design/01-mechanics.md, rules 61 to 79,
+ * Unit `level`: `generateBreachLevel` (section 4 of notes/design/01-mechanics.md, rules 61 to 79,
  * R11) on the document's parks, and section 9's level with its injected draws.
  * Pending until the unit lands: flip LIVE.
  */
@@ -451,7 +451,7 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
   })
 
-  // R82, found by the stranger's night (docs/play/first-night, finding 4): a careful park showed a small
+  // R82, found by the stranger's night (notes/play/first-night, finding 4): a careful park showed a small
   // raptor standing over a gallimimus. The bite is always the dome-breaker's, on something smaller.
   test('R82: the bite outside is the headline taking something smaller than itself, in every park', () => {
     for (const plan of Object.values(PLANS)) {

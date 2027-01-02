@@ -1,6 +1,6 @@
 /**
  * Unit `breach-animals`. R231 to R233 (2026-12-22): the one night's pairs of hunters, those of its pens with them, prowl
- * (src/contract/prowl.ts, docs/design/round-11/prowl.md, round-13/night-rules.md). `thinkProwl` steps what each pair knows from its own two animals'
+ * (src/contract/prowl.ts, notes/design/round-11/prowl.md, round-13/night-rules.md). `thinkProwl` steps what each pair knows from its own two animals'
  * eyes and ears; `prowlOn` moves one animal while its pair is not coming at you. A pair that is sure of you is the night's own
  * hunter (step.ts: it stalks, shows itself, growls and leaps) until it has lost you, and then it searches.
  */

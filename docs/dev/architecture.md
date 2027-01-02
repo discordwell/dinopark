@@ -1,7 +1,7 @@
 # Dinopark architecture
 
-The rules are `docs/design/01-mechanics.md` (on branch `lane/design`; rule numbers below are its
-section 2, r1 to r94) and the rulings R1 to R16 in `docs/design/drafts/judges/rulings.md`. This
+The rules are `notes/design/01-mechanics.md` (on branch `lane/design`; rule numbers below are its
+section 2, r1 to r94) and the rulings R1 to R16 in `notes/design/drafts/judges/rulings.md`. This
 document says where each rule lives in code, what the data looks like and why, and who builds
 what. The types in `src/contract` are the contract; everything else is built against them.
 

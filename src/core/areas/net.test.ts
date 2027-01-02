@@ -1,4 +1,4 @@
-/** The cliffs' net as rules (R275, docs/design/round-13/heart-cliffs.md): what it covers, holds, shows and costs, and what it does to all that stands under it or beside it. */
+/** The cliffs' net as rules (R275, notes/design/round-13/heart-cliffs.md): what it covers, holds, shows and costs, and what it does to all that stands under it or beside it. */
 import { describe, expect, it } from 'vitest'
 import { NET, WISHES } from '../data/areas.ts'
 import type { Terrain } from '../../contract/park.ts'

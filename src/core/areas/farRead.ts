@@ -1,5 +1,5 @@
 /**
- * What a gondola from zone to zone shows and brings (docs/design/13, "From zone to zone"): today's reading of a ride (frontback/rideSight.ts, line.ts) over its whole length, each stretch by what lies under
+ * What a gondola from zone to zone shows and brings (notes/design/13, "From zone to zone"): today's reading of a ride (frontback/rideSight.ts, line.ts) over its whole length, each stretch by what lies under
  * it, a zone of his or land nobody has, and then weighed as one ride: a second of a kind counts half whichever zone it lives in, and a long way over nothing new is dull. Places are in squares of the
  * island. Pure.
  */

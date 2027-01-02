@@ -1,5 +1,5 @@
 /**
- * Round twenty-one, stranger U (docs/play/first-half-u, frame 348): a stray "=" stood before "The night took" on the
+ * Round twenty-one, stranger U (notes/play/first-half-u, frame 348): a stray "=" stood before "The night took" on the
  * float card. The letter's note is a strip of the sheet's paper laid over its two ruled lines, and it began 4 px right
  * of where they start, so their ends showed. The note's paper starts where the rules do, on every party's sheet.
  */

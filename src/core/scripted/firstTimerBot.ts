@@ -187,7 +187,7 @@ function sprawlingJoin(state: SeedAct | BuildAct, plan: FollowerPlan): BuilderCo
     .filter((c) => c.shownM > 0 && c.costM <= cash)
     .sort((a, b) => b.shownM - a.shownM)[0]
   // A first-timer's habit: it does not look past the join to the move it would make next, so a join
-  // can take the ground that move wanted (R85, measured in docs/design/economy-account.md).
+  // can take the ground that move wanted (R85, measured in notes/design/economy-account.md).
   return loop?.command ?? null
 }
 

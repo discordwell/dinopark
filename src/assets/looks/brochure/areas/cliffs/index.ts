@@ -1,5 +1,5 @@
 // The cliffs (R275), drawn by the design model; the session's own hand stood beside it until both had been seen in the
-// game (docs/design/round-13/heart-cliffs.md, "Two hands"). The net's shape and its inks are the session's.
+// game (notes/design/round-13/heart-cliffs.md, "Two hands"). The net's shape and its inks are the session's.
 import { flyer } from './flyer.ts'
 import { gorge, opening, perches, rim } from './gorge.ts'
 import { lookout, mast } from './lookout.ts'

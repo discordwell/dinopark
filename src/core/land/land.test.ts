@@ -1,5 +1,5 @@
 /**
- * The land by rule (src/contract/land.ts; docs/design/round-13/land-by-rule.md) on the three test parks' one night: where feet
+ * The land by rule (src/contract/land.ts; notes/design/round-13/land-by-rule.md) on the three test parks' one night: where feet
  * stand and what stops them, what is seen over the ground, that everywhere the night sends a player can be got to and out of
  * again, and that each zone's three ways across it can be walked and leave nobody long without something to get behind.
  */

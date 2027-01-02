@@ -1,5 +1,5 @@
 /**
- * R157 (3), from stranger S's seven presses of E that did nothing (docs/play/breach-s, compact: "the back of a relay
+ * R157 (3), from stranger S's seven presses of E that did nothing (notes/play/breach-s, compact: "the back of a relay
  * twice, a post and a pillar under the mark, a drum, and a booth twice"; frame 112): a job answers E from any side
  * within reach, facing it or not, and the E keycap shows wherever E will work and nowhere else. Walked on a ring of
  * bearings and distances round every job of the three reference parks, at every spot a person can stand: the keycap

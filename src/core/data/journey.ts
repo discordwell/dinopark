@@ -1,5 +1,5 @@
 /**
- * The night across the island (R339 to R343; docs/design/12-the-night-across-the-island.md): its one table of constants, read only
+ * The night across the island (R339 to R343; notes/design/12-the-night-across-the-island.md): its one table of constants, read only
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 

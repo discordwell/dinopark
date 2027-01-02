@@ -228,7 +228,7 @@ export const FLINCH = {
 } as const
 
 /**
- * Sound eleven, the second fight (lane/pack, docs/design/round-6/pack.md; the brief: followers "behind and to the sides at
+ * Sound eleven, the second fight (lane/pack, notes/design/round-6/pack.md; the brief: followers "behind and to the sides at
  * distance: a player must be able to count them with eyes shut, roughly, and know they are not attacking"). Each follower
  * (`Actor.turned.phase` 'keep') now and then gives a low, slow chuckle where it stands: `clicks` clicks at
  * `clicksPerSecond`, the hunt's chitter slowed and lowered (`clickHz`, its clicks falling to `fall` of it) over a purr in
@@ -806,7 +806,7 @@ export const SAVE_SOUND = {
 } as const
 
 /**
- * Sound seven (stranger M, docs/play/breach-m finding 7: "Running into the lake or a barrier runs in place with no bump
+ * Sound seven (stranger M, notes/play/breach-m finding 7: "Running into the lake or a barrier runs in place with no bump
  * or sound"; 30 s lost): a step that goes nowhere, at your feet: the boot stopped short and scuffing (`scuff`), your
  * body knocking against what is there (`knock`), your kit jolted on you (`kit`). Not a footstep, which only walking makes.
  */

@@ -1,7 +1,7 @@
 /**
  * The nursery a player builds in any area (R291), front to +Z on 72 by 72 metres: the lamp room along the back, its roof folded so
  * that the eggs are seen, and the yard before it. The design model's drawing, chosen over the session's
- * (docs/design/round-13/breeding.md).
+ * (notes/design/round-13/breeding.md).
  */
 import { hut, lamp, table } from './hatchery.ts'
 import { Cut, blue, cream, glass, gold, ink, lime, paper, PI, red } from '../ink.ts'

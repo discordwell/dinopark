@@ -1,8 +1,8 @@
 /**
- * Look round thirty, step 1 (stranger A, docs/play/nights-a: "Nothing is said in words: I found e for ammo, hold E for a
+ * Look round thirty, step 1 (stranger A, notes/play/nights-a: "Nothing is said in words: I found e for ammo, hold E for a
  * bolt, pressing right into the box ... all by guessing"; the owner: "tutorials should only be as intrusive as
  * necessary"): each thing done with a key shows its key at the thing the first time it can be done, and never once it
- * has been done (docs/design/words.md, "The night's verbs").
+ * has been done (notes/design/words.md, "The night's verbs").
  */
 import { describe, expect, test } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'

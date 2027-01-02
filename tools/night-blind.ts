@@ -1,5 +1,5 @@
 // Usage: node tools/night-blind.ts [--parks compact,sprawling,exposed] [--seeds 0-0] [--minutes 20] [--trace 5] [--json] [--animals] [--look 3] [--err 20] [--world [--nolamps]]
-// Round eighteen, step 1 (R157; stranger S, docs/play/breach-s: lost 65% of compact and 41% of exposed "behind an arrow
+// Round eighteen, step 1 (R157; stranger S, notes/play/breach-s: lost 65% of compact and 41% of exposed "behind an arrow
 // that your scripted walkers follow to every job in seconds"): the measure of the way is a walker that knows no nav
 // graph. It reads what the screen shows (breachView, the scene's createLead, the keycaps), turns its heading toward the
 // lead's arrow at most LEAD_ONE.swingDegrees a second as the drawn arrow does, and walks that way until something solid

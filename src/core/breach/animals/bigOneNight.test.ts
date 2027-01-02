@@ -1,5 +1,5 @@
 // R219 to R221 (2026-12-22): the opening's animal is about on the map's night, answers each sensor, crosses the way ahead
-// and hunts the walk to the gate. Three agent playtesters met it in the first minute and never again (docs/play/night-step-51
+// and hunts the walk to the gate. Three agent playtesters met it in the first minute and never again (notes/play/night-step-51
 // to -53: "It never came. I waited for it all night."): on compact it stood in its pen 300 m and more from every sensor,
 // and two of the three test parks had none though a triceratops was loose on each.
 import { describe, expect, it } from 'vitest'

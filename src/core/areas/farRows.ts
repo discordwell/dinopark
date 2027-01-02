@@ -1,5 +1,5 @@
 /**
- * What the gondolas from zone to zone do for the zones they join (docs/design/13, "From zone to zone"): who goes on from one to the other, and who comes to ride. Those who come to ride are counted in
+ * What the gondolas from zone to zone do for the zones they join (notes/design/13, "From zone to zone"): who goes on from one to the other, and who comes to ride. Those who come to ride are counted in
  * the zones it has a station in, the same number in each, and so is what it costs to run: nothing of it is counted twice. Pure.
  */
 import { PEN, ROAD, type HeartId } from '../data/areas.ts'

@@ -1,4 +1,4 @@
-/** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
+/** The island of areas as rules (notes/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import { HEARTS, LOUD, RANGE, RESORT, RIDE, heartOf } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'

@@ -1,5 +1,5 @@
 /**
- * What is set where a night's way is emptiest (R343, 2026-12-24; a playtester's four walks of more than a minute "with nothing in them", docs/play/far-3): a battery lamp still
+ * What is set where a night's way is emptiest (R343, 2026-12-24; a playtester's four walks of more than a minute "with nothing in them", notes/play/far-3): a battery lamp still
  * burning by a pushchair on its side, a set somebody left playing, a flare that has just been lit, a balloon tied under the one lamp that stands alone. Seen or heard from
  * a long way off, so that he decides whether to go; as he comes to it one thing happens; and it is over. Few, each in its own place, and each kind once in a whole night, so that there is
  * no saying what comes when. None of it is an animal, and none is explained.

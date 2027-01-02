@@ -1,5 +1,5 @@
 /**
- * The cliffs at night (docs/design/round-13/heart-houses.md): the gorge the player bought, and every rock, mast and lookout he
+ * The cliffs at night (notes/design/round-13/heart-houses.md): the gorge the player bought, and every rock, mast and lookout he
  * stood about it. Known in the dark by the masts, white, over everything. The gorge is dug two floors down and is walked through
  * from end to end; what is left of the net lies over it in folds. What nobody forgets hangs on its north wall halfway down the
  * keepers' boards: what looked like folded sacking turns its head. The hatch is at the foot of them, in the only light down there.

@@ -1,5 +1,5 @@
 /**
- * The acts of a gondola from zone to zone (docs/design/13, "From zone to zone"): laid whole or changed, dressed, sold, and the last of it taken back, by today's rules of a line (frontback/lineAct.ts) on
+ * The acts of a gondola from zone to zone (notes/design/13, "From zone to zone"): laid whole or changed, dressed, sold, and the last of it taken back, by today's rules of a line (frontback/lineAct.ts) on
  * every ground it goes over. Stations and towers stand on land of his; the cable goes over anything it does not strike. Pure.
  */
 import { CABIN_KINDS, LINE, LINE_CABINS } from '../data/gondola.ts'

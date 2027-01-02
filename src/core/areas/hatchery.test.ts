@@ -1,4 +1,4 @@
-/** The hatchery as rules (R277, R278; docs/design/round-13/heart-hatchery.md): who sees whom, eggs, young, coats, the road. */
+/** The hatchery as rules (R277, R278; notes/design/round-13/heart-hatchery.md): who sees whom, eggs, young, coats, the road. */
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'

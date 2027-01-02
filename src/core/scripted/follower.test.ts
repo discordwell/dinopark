@@ -2,7 +2,7 @@
  * R67: a player who does only what the advisor says, in the order it says it, reaches the first
  * bell with a park worth at least two thirds of what the IPO needs, and the stations the
  * regulation needs take about a tenth of the value between them. The first-timer who followed
- * trunk's advisor reached it at $7.8M against $355M (docs/design/economy-account.md).
+ * trunk's advisor reached it at $7.8M against $355M (notes/design/economy-account.md).
  */
 import { describe, expect, it } from 'vitest'
 import type { GameState, IpoAct } from '../../contract/game.ts'

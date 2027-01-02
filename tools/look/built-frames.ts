@@ -1,5 +1,5 @@
 // Usage: node tools/look/built-frames.ts <url> <outDir> [seconds] < eyes.txt
-// Round eleven, the built world (docs/design/round-11/world-levels.md): opens a night at the test door, lets it run
+// Round eleven, the built world (notes/design/round-11/world-levels.md): opens a night at the test door, lets it run
 // `seconds` (default 16: past the guard's post's scene), and photographs it from each eye given on stdin, one a line:
 // `name x z yaw [y] [pitch] [wait seconds first]` (yaw 0 faces north, a quarter turn left is 1.571; y 1.65 standing).
 // Hands and gun are left out unless BUILT_HELD=1. Prints each frame's draw calls and triangles; with BUILT_TIME=20 also the milliseconds a

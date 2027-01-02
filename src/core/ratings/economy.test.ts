@@ -1,5 +1,5 @@
 /**
- * R67 and R69, from the first-timer's play of trunk (docs/design/economy-account.md): a pen nobody
+ * R67 and R69, from the first-timer's play of trunk (notes/design/economy-account.md): a pen nobody
  * sees does not take the headline, a loss is not multiplied, the IPO valuation is never below zero,
  * a viewing point put on a finished walk never breaks it, and the board's card names the animal
  * that closes a large gap.

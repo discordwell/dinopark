@@ -1,5 +1,5 @@
 // Usage: node tools/look/glance.ts [compact|sprawling|exposed]... [--every 1] [--minutes 12] [--hands .audit/r22/hands.json] [--animals] [--dead 10]
-// Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "It kept switching sides. When I
+// Look round twenty-two (three players at full speed, notes/play/night-local-5 to -7: "It kept switching sides. When I
 // turned toward it, it moved away."; "The floor arrow sitting right under the rifle and the flare, so 'straight on'
 // looked like 'no arrow'."). From just outside the door with the map taken (follow.ts start), a walker that sees only
 // the lead's mark as the frame draws it (marks.ts createLeadMark, on the print's 320 x 180 grid) and, every `--every`

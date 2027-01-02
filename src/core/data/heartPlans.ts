@@ -1,5 +1,5 @@
 /**
- * What comes with a zone he buys (docs/design/13, "The land": a house for each kind), as plans that are fitted onto its squares (src/core/squares/heart.ts): each a block of houses with the
+ * What comes with a zone he buys (notes/design/13, "The land": a house for each kind), as plans that are fitted onto its squares (src/core/squares/heart.ts): each a block of houses with the
  * ways between them, in cells from the block's own north-west corner. The night knows each house by its key (data/houses/hearts). Until he lays them
  * himself. Data.
  */

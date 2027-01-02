@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. Over the ground and what is on it (R294; docs/design/round-13/night-uses.md): on a station's deck, up a tower, in a
+ * Unit `breach-core`. Over the ground and what is on it (R294; notes/design/round-13/night-uses.md): on a station's deck, up a tower, in a
  * cabin. Several of the night's rules ask only where somebody stands on the plan: whether he is in a station, in a pen, at a
  * hatch, within a large animal's reach. For who is aloft each of them asks here first. Nobody is on a night with nothing to
  * climb: a footbridge over a cut, a pen's wall and a house's upper floor over plain ground are no higher than this, or stand over none of those.
