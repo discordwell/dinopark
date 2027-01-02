@@ -1585,9 +1585,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const { escape } = run, out = escape && !control ? escape.case : null, pens = (out?.pens ?? goesAt.pens).flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
     if (!first || control) return null
-    const rain = out ? out.rain : nextNow(run)?.storm === true, comes = out && controls ? controls.comesAs(out) : comesHere(rain), said_ = controls?.soonAt(run.park, first.id, comes) ?? null, soon = said_ && !said_.outruns ? said_.seconds : null, names = pens.map((p) => p.name)
-    if (said_ === null) controls?.worksOutAt(run.park, [first.id], () => comes)
-    if (out) return { names, says: IS_OUT(names, whyAll(out.whys), soon), out: true, at: outAt()[0] ?? null }
+    const names = pens.map((p) => p.name)
+    if (out) return { names, says: IS_OUT(names, whyAll(out.whys)), out: true, at: outAt()[0] ?? null }
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
     const held_ = heldOut.next(), next = nextNow(run), whys = held_ ? held_.who.case.whys ?? [] : next ? causesOf(next) : []
     return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(held_ ? (held_.at - run.tick) / RUN_CLOCK.ticksASecond : outIn(run)), whyAll(whys)), at: middle }
@@ -1985,9 +1984,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
     if (free) {
       const all = comingNow(run), of = threatens.isOpen() ? (all.length ? all : park.pens.map((p) => ({ pen: p.id }))).map((g) => g.pen) : inspecting !== null ? [inspecting] : []
-      of.some((pen) => controls?.worksOutAt(park, [pen], () => comesHere(all.some((g) => g.pen === pen && g.storm))))
+      // For the very park it is asked of (`guardsAt`): worked out for the one that is drawn, with his purse in it, it was never found, and only the first had its seconds, from the line in the bar (2027-01-02).
+      of.some((pen) => controls?.worksOutAt(run.park, [pen], () => comesHere(all.some((g) => g.pen === pen && g.storm))))
     }
-    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt, stationHelps, guardsWait) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt, stationHelps, guardsWait), cashM: cashOf(run), storm: ((s) => s && { ...s, guards: guardsAt(run.storms!.now!.pen, true) })(stormIn(run)), noneYet: run.met.length === 0, later: laterFirst(), last: lastSays(run.ended) } : null, seconds)
+    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt, stationHelps, guardsWait) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt, stationHelps, guardsWait), cashM: cashOf(run), storm: stormIn(run), noneYet: run.met.length === 0, later: laterFirst(), last: lastSays(run.ended) } : null, seconds)
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
     const comes = furtherRow(run)

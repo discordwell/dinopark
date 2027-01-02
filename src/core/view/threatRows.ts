@@ -115,8 +115,8 @@ export const THREAT_WORDS = {
   and: 'and',
   /** Nobody may go within two months. Before the first of all, which always comes, it is not said that the fences hold (a stranger of 2026-12-30 read both, and could not say whether his animals were safe). */
   calm: (first: boolean, later: Later | null = null): string => `${asHead(CALM(first, later))}.`,
-  /** In place of a list of ticks, once there is nothing left to do. */
-  done: (guards: number | null): string => `All done${guards === null ? '' : `: ${GUARDS_NEED(guards)}`}.`,
+  /** In place of a list of ticks, once there is nothing left to do. How soon guards are there stood here too, "All done: guards need 11 s": one took them for on their way, and let the 17 seconds of his warning go by (2027-01-02). It stands in the row of whoever goes, as of all others. */
+  done: 'All done.',
   /** Under that, of each pen: its fence. `enough`: a strong one would do no more; but wire holds none that is hungry. */
   stands: ({ fenced, enough, lacks }: Pick<ThreatRow, 'fenced' | 'enough' | 'lacks'>): string => (fenced ? 'Electric fence' : enough && !lacks ? 'Wire holds it' : 'Wire fence'),
   /** Beside the one that goes next. */

@@ -16,8 +16,6 @@ const both = (names: readonly string[]): string => names.join(' and ')
 export const ANY_TIME = 'any time now'
 /** Whole seconds, as the control screen counts them (look.ts `saidIn`): the promise and what it shows are one number. */
 export const wholeSeconds = (seconds: number): number => Math.ceil(seconds - 1e-9)
-/** `seconds`: till the first of them can fire at it, by its number on the control screen; Infinity: no road leads there. */
-export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) ? `guards in ${wholeSeconds(seconds)} s` : 'no road for guards')
 /** Seconds alone; none where no road leads there. */
 export const secondsSay = (seconds: number): string => (Number.isFinite(seconds) ? String(wholeSeconds(seconds)) : '–')
 /** Of a station in the hand: in how many seconds guards are at a pen now and then; the most of it in words; and where it helps nobody. */
@@ -26,15 +24,15 @@ export const SOONER_SAYS = {
   at: (who: string, now: number, then: number): string => `Guards at ${who}: ${SOONER_SAYS.nowThen(now, then)}`,
   none: 'Guards nowhere sooner',
 } as const
-/** The same while nothing is out yet: "Guards in 52 s" was read as if they drove already (two of three who saw the window alone, 2026-12-31). */
-export const GUARDS_NEED = (seconds: number): string => (Number.isFinite(seconds) ? `guards need ${wholeSeconds(seconds)} s` : GUARDS_IN(seconds))
+/** `seconds`: till the first of them can fire at it, by its number on the control screen; Infinity: no road leads there. "Guards in 52 s" was read as if they drove already (two of three who saw the window alone, 2026-12-31). */
+export const GUARDS_NEED = (seconds: number): string => (Number.isFinite(seconds) ? `guards need ${wholeSeconds(seconds)} s` : 'no road for guards')
 /** One reason for all of them, or none is said. */
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')
 /** While it goes for its fence and is in its pen yet: in amber. "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale. */
 export const BREAKS_OUT = (names: readonly string[], seconds: number | null, why: Cause | null): string => `${both(names)} ${names.length > 1 ? 'break' : 'breaks'} out ${seconds === null ? ANY_TIME : `in ${Math.max(1, wholeSeconds(seconds))} s`}${because(why)}.`
-/** Once it is out: in red. `guards`: null while it is not worked out. They wait for his click: "Guards in 35 s. Click here." was read as if they drove already (a player of 2026-12-31). */
-export const IS_OUT = (names: readonly string[], why: Cause | null = null, guards: number | null = null): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out${because(why)}. ${CLICK}${guards === null ? '' : `: ${GUARDS_IN(guards)}`}.`
+/** Once it is out: in red, who, why, and that a press leads on. How soon guards could be there stood here as well, "Click here: guards in 25 s", and six of ten players pressed it to send them, which it does not (2027-01-02): the control screen has that number, beside what sends them. */
+export const IS_OUT = (names: readonly string[], why: Cause | null = null): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out${because(why)}. ${CLICK}.`
 /** Where a press leads somewhere. */
 export const CLICK = 'Click here'
 

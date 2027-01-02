@@ -40,7 +40,11 @@ describe('the news in the bar at 1280', () => {
     for (const look of ['A', 'B'] as const) for (const l of [THREAT_WARNS([NAME], 'fence'), THREAT_WARNS([NAME, SECOND], 'fence')]) expect(linesOf(l, newsText(newsField(1280) - LOOKS[look].edges, false) - NEWS_ACT, LOOKS[look].news), `${look}: ${l}`).toBeLessThanOrEqual(2)
   })
   it('the alarm as well, over two of them', () => {
-    for (const look of ['A', 'B'] as const) for (const why of Object.keys(CAUSE_IS) as Cause[]) for (const who of why === 'first' ? [[NAME]] : [[NAME], [NAME, SECOND]]) for (const l of [`${BREAKS_OUT(who, 14, why)} ${CLICK}.`, `${BREAKS_OUT(who, null, why)} ${CLICK}.`, IS_OUT(who, why, 42)]) expect(rows(look, 'alarm', l), `${look}: ${l}`).toBeLessThanOrEqual(2)
+    for (const look of ['A', 'B'] as const) for (const why of Object.keys(CAUSE_IS) as Cause[]) for (const who of why === 'first' ? [[NAME]] : [[NAME], [NAME, SECOND]]) for (const l of [`${BREAKS_OUT(who, 14, why)} ${CLICK}.`, `${BREAKS_OUT(who, null, why)} ${CLICK}.`, IS_OUT(who, why)]) expect(rows(look, 'alarm', l), `${look}: ${l}`).toBeLessThanOrEqual(2)
+  })
+  // 2027-01-02: "Click here: guards in 25 s", and six of ten pressed it to send them.
+  it('the red one says who, why and that a press leads on, and promises nobody', () => {
+    for (const why of Object.keys(CAUSE_IS) as Cause[]) expect(IS_OUT(['Ruby'], why)).toBe(`Ruby is out: ${CAUSE_IS[why]}. ${CLICK}.`)
   })
   it('has the field that was measured on the page', () => { expect([newsField(1400), newsField(1280)]).toEqual([370, 326]) })
 
