@@ -1,0 +1,1 @@
+var e=class extends Error{what;constructor(e){super(`not implemented: ${e}`),this.name=`NotImplemented`,this.what=e}},t=t=>t instanceof e||t instanceof Error&&t.name===`NotImplemented`;export{t};

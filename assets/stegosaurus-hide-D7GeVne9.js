@@ -1,0 +1,1 @@
+var e=new URL(`stegosaurus-hide-B0gic6pl.png`,import.meta.url).href;export{e as default};

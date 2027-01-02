@@ -1,0 +1,1 @@
+var e={cry:{level:.44,hz:640,spread:.24,breaksTo:.62,longSeconds:.55,shortSeconds:.17,gapSeconds:.07,after:[0,3],raspHz:34,rasp:.55,formants:[1350,2700,4100],formantQ:5,breath:.16},plunge:{level:.62,seconds:.5,fromHz:5200,toHz:420,drops:9,dropsOver:.55},everySeconds:[3.5,9],fromHalfM:330};export{e as t};

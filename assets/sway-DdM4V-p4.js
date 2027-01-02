@@ -1,0 +1,1 @@
+import{cd as e}from"./roomPlace-e0XSF009.js";import{u as t}from"./exactMath-BwokqQv8.js";var n={hold:[9,.35],board:[2.6,.28]};function r(r,i){let[a,o]=e[r]??e.dead,s=n[r];if(s===void 0)return{across:a*t(i*o),along:a*.6*t(i*o*.83+1)};let[c,l]=s,u=Math.max(0,i)/c,d=a*(l+(1-l)/(1+u+u*u/2+u*u*u/6));return{across:d*t(i*o),along:d*.6*t(i*o*.83+(r===`board`?0:1))}}export{r as t};

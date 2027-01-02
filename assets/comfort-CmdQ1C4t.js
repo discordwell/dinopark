@@ -1,0 +1,1 @@
+var e={shake:1,flash:1};export{e as t};

@@ -1,0 +1,1 @@
+export{t as lookStock}from"./press-gljM2jHW.js";

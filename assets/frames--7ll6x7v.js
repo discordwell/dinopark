@@ -1,0 +1,1 @@
+import{t as e}from"./evenly-BYgptPVy.js";var t=new Set;function n(e){let n=e instanceof Error?`${e.name}: ${e.message}`:String(e);t.has(n)||(t.add(n),reportError(e))}function r(t,r=()=>!1){let i=0,a=o=>{if(!r()){try{if(e.due(o))try{t(o)}finally{e.done()}}catch(e){n(e)}r()||(i=requestAnimationFrame(a))}};return i=requestAnimationFrame(a),()=>cancelAnimationFrame(i)}export{r as t};

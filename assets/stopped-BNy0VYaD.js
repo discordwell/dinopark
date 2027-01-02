@@ -1,0 +1,1 @@
+var e=0,t=0,n=()=>e>0,r=0,i=()=>r>0;function a(){r++;let e=!0;return()=>{e&&(e=!1,r--)}}var o=()=>e>0&&t===0;function s(n=!1){e++,n||t++;let r=!0;return()=>{r&&(r=!1,e--,n||t--)}}export{a,s as i,n,i as r,o as t};

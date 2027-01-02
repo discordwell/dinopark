@@ -1,0 +1,1 @@
+function e(e,t,n,r=null){let i=e.compile(t,n,r);return new Promise(t=>{let n=()=>{for(let t of i){let{currentProgram:n}=e.properties.get(t);(n===void 0||n.isReady())&&i.delete(t)}i.size===0?t():setTimeout(n,10)};e.extensions.has(`KHR_parallel_shader_compile`)?n():setTimeout(n,10)})}export{e as t};

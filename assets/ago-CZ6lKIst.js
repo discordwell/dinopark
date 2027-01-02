@@ -1,0 +1,1 @@
+function e(e){let t=Math.floor(e/6e4),n=(e,t)=>`${e} ${t}${e===1?``:`s`} ago`;return t<1?`just now`:t<60?n(t,`minute`):t<2880?n(Math.floor(t/60),`hour`):n(Math.floor(t/1440),`day`)}export{e as t};

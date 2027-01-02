@@ -1,0 +1,1 @@
+import"./moon-dBvmOsOc.js";import{at as e}from"./roomPlace-Bs5EMtFz.js";import{F as t}from"./build-CEAn4HIp.js";import{r as n}from"./hearts-YxPAw6mS.js";var r=[t(`building.heart`,(t,r)=>n(t,e[r]??`barn`))];export{r as t};

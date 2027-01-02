@@ -1,0 +1,1 @@
+var e=new URL(`relay-after-BUQpqGS2.png`,import.meta.url).href;export{e as default};

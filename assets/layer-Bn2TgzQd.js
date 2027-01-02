@@ -1,0 +1,1 @@
+function e(e){let t=Object.assign(document.createElement(`div`),{className:`overlay front`});return t.style.zIndex=String(e),t}function t(e,t){t(),document.elementFromPoint(e.clientX,e.clientY)?.closest(`.b-bar button`)?.click()}export{t as n,e as t};

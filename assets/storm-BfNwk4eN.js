@@ -1,0 +1,1 @@
+var e={every:9,apart:4,told:.5,lasts:.12,goes:.35,empties:.15,takes:{zoo:.46,zone:.24},first:{within:1,from:3,by:6}};export{e as t};

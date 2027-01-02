@@ -1,0 +1,1 @@
+export{t as assetLights,n as getAsset,r as isPlaceholder,i as listAssets,a as registerAssets}from"./registry-BwUbziUT.js";

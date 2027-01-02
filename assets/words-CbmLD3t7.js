@@ -1,0 +1,1 @@
+import{m as e}from"./settings-N6p2d18V.js";var t=()=>e().words,n=t=>`${Math.round(t/e().words*100)/100}px`,r=t=>t.offsetWidth*e().words,i=t=>t.offsetHeight*e().words;export{t as i,i as n,r,n as t};

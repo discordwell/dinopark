@@ -1,0 +1,16 @@
+import{n as e,r as t,t as n}from"./move-CEnxfQwL.js";import{c as r,i,l as a,r as o}from"./letters-CsobNurH.js";import{a as s,c,d as l,f as u,h as d,l as f,m as p,n as m,o as h,p as g,r as _,s as v}from"./print-DXjAQjMF.js";/* empty css              */var y=l(m,`M21 9H48V19Q47 27 35 31Q22 27 21 19Z`,1.8)+l(g,`M24 12H45L43 18 40 24 38 16H31L29 24 26 20ZM32 16H37L34 20Z`)+v(m,2.6,`M8 35H15M11.5 35V46M18.5 35V46M18.5 41H25M25 35V46M29 46V35H34Q39 38 34 41H29M33 41L36 46M46 35H40V46H46M40 41H45M49 46L52 35H54L57 46M50 43H56M58 35H65M61.5 35V46`),b=(e,t)=>{let n=(e-.5)*2.35;return[106+t*Math.sin(n),43-t*.85*Math.cos(n)].map(e=>+e.toFixed(2)).join(` `)},x=[d,`#92c962`,s].map((e,t)=>l(`none`,`M`+b(t/3,36)+`A36 30.6 0 0 1 `+b((t+1)/3,36),6,e)).join(``)+Array.from({length:13},(e,t)=>v(f,t%3?1.35:2.4,`M`+b(t/12,t%3?29:26)+`L`+b(t/12,32))).join(``),S=l(g,`M9 2H141Q148 2 148 10V46Q148 54 141 54H9Q2 54 2 46V10Q2 2 9 2Z`,3)+v(c,1.4,`M6 11Q6 6 11 6H66`)+l(m,`M69 48V20Q69 7 88 7H125Q144 7 144 20V48Z`,2)+_(s,12,18,2.6,1.5)+_(s,58,18,2.6,1.5)+y+x+v(f,2,`M75 40H81M132 40H138M135 37V43`);function C(e){let t=Number.isFinite(e)?Math.min(1,Math.max(0,e)):0;return p(150,56,S+l(f,`M`+b(t-.67,3.6)+`L`+b(t,34)+`L`+b(t+.67,3.6)+`Z`)+v(f,2.4,`M106 43L`+b(t,34))+_(s,106,43,5.4,2.3)+_(h,105,42,1.7))}var w=p(36,36,l(`#89c667`,`M1 28 17 21 35 28 19 35Z`,1.8)+l(m,`M5 29V2H10V5H34V9H10V29Z`,1.9)+v(f,2,`M16 9V14M29 9V14`)+l(u,`M12 12H33V25H12Z`,1.8)+v(m,1.8,`M25 15H22Q18 15 20 18L24 19Q27 22 23 22H20M22 14V23`)+_(s,15.5,18.5,1)+_(s,29,18.5,1));function T(s){let c=document.body;if(c.style.cssText=`height:100vh;display:grid;align-content:center;gap:54px;color:#123849;background:#236571;font:16px Arial,sans-serif`,s===`letters`)c.style.gridTemplateColumns=`repeat(3, 352px)`,c.style.justifyContent=`center`,c.innerHTML=[`first`,`shut`,`notice`,`lobby`,`lease`,`resort`].map((n,i)=>{let o=[`founders`,`welfare`,`ministry`,`ministry`,`tourism`,`tourism`][i];return`<article class="letter">${a(o)}
+        <div class="seal">${r(o)}</div>
+        <div style="left:96px;top:17px;width:216px;height:136px">${t(n)}</div>
+        ${n===`lobby`?`<div style="left:25px;top:115px;width:36px;height:36px">`+e+`</div>`:``}
+        </article>`}).join(``);else if(s===`calendar`)c.innerHTML=[0,4,8,12].map(e=>`<div style="display:flex;gap:36px;justify-content:center;align-items:center">
+      <div style="width:216px">${t(`notice`,e)}</div>
+      ${[e,e+1,e+2,e+3].filter(e=>e<=12).map(e=>`<div style="width:132px">`+n(e)+`</div>`).join(``)}
+    </div>`).join(``);else if(s===`strip`){let e=[0,.25,.5,.75,1],t=`welfare`;c.innerHTML=e.map(e=>`<div style="display:flex;gap:24px;justify-content:center;align-items:center">
+      <article class="strip">${a(t,!0)}<div class="seal">${r(t)}</div>
+      <strong>The Animal Welfare Board</strong><div class="demand">Keep every animal fed.</div>
+      <div class="guests">${i}224 <span>/ 440</span></div>
+      <div class="date">${o(t)}<b>BY DAY</b><span>3</span></div></article>
+      <div style="width:150px">${C(e)}</div>
+      <div style="width:75px">${C(e)}</div>
+      <div style="background:#fff5d5;padding:6px;border-radius:6px;width:48px">${w}</div>
+    </div>`).join(``)}}export{T as paper};

@@ -1,0 +1,1 @@
+var e=new URL(`dome-B96MlrSW.png`,import.meta.url).href;export{e as default};

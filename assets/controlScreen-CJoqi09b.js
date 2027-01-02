@@ -1,0 +1,1 @@
+import{c as e,l as t,t as n}from"./soon-B1dgtJ6R.js";import{n as r,r as i,t as a}from"./controlScreen-CUGPZn8g.js";export{n as comesAs,i as createEnding,a as openControl,r as readyControl,e as soonAt,t as worksOutAt};

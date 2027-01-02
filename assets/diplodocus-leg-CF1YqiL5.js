@@ -1,0 +1,1 @@
+var e=new URL(`diplodocus-leg-qo-hMY_R.png`,import.meta.url).href;export{e as default};

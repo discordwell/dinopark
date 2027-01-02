@@ -1,0 +1,1 @@
+export{t as lookStock}from"./press-Dwv5K-tW.js";
