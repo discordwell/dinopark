@@ -6,12 +6,30 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { caseOf } from './cases.ts'
 import { asCaught, clearNow } from './clearing.ts'
 import { ringOf } from './crowd.ts'
-import { giveOrder, startEscape, stepEscape } from './escape.ts'
+import { giveOrder, startEscape, stepEscape, takes } from './escape.ts'
 import { loose } from './state.ts'
 
 const PARKS: readonly FbPark[] = REFERENCE_PARK_NAMES.map((n) => referencePark(n).park)
 
 describe('the button that clears', () => {
+  // It was lit for the first two and a half seconds of any hunter's escape, in a zone with nobody in it, and answered a press with a dull "no" (2027-01-02).
+  it('is lit where a press does something and nowhere else, from the first tick on', () => {
+    const said = new Set<string>()
+    for (const park of PARKS) for (const kind of ['hunter', 'runner', 'first', 'large'] as const) for (const empty of [false, true]) {
+      const c = caseOf(park, kind, 3)
+      if (!c) continue
+      const e = startEscape(park, { ...c, ...(empty ? { empty: true as const } : {}) })
+      for (let t = 0; t < ticks(4); t++) {
+        const { to, grey } = clearNow(e)
+        expect(to === null, `${kind} ${empty} ${t}`).toBe(grey !== null)
+        if (to) expect(takes(e, { kind: 'clear', at: to.at })).toBe(true)
+        else said.add(`${kind}${empty ? ', empty' : ''}: ${typeof grey === 'string' ? grey : 'harmless'}`)
+        if (t === 0 && !empty && (kind === 'hunter' || kind === 'large')) expect(to, `${kind}, as the glass comes up`).not.toBeNull()
+        stepEscape(e)
+      }
+    }
+    expect([...said].filter((x) => /empty|runner/.test(x)).sort()).toEqual(['first, empty: nobody', 'hunter, empty: nobody', 'large, empty: nobody', 'runner, empty: harmless', 'runner: harmless'])
+  })
   it('is never for one that is stopped before it can have anybody, also where that was clicked last; and nobody dies of it', () => {
     let caught = 0, left = 0
     for (const park of PARKS) for (const seed of [1, 2, 3, 4]) {

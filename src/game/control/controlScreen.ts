@@ -537,7 +537,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const can = inside() && !big, { to: next, grey } = clearing(), to = can ? next : null
     if ((beat === 'fetch' || beat === 'bill') && e.beasts.some((b) => b.fate === 'carried')) picture.fetch(k, e, (fetched = beat === 'fetch' ? Math.min(t, FETCH.all) : fetched), clock)
     else picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? clearRing.of(e, clearing()).ring : null, wonNow(), asks())
-    bar.sync(e, held ?? chosen(), armsNow(), !can || (to === null && e.beasts.some((b) => loose(b) && b.mood === 'wake')) ? null : to ? { by: e.beasts[to.beast]!.name } : grey, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])), stopsIn())
+    bar.sync(e, held ?? chosen(), armsNow(), !can ? null : to ? { by: e.beasts[to.beast]!.name } : grey, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])), stopsIn())
     bar.calls(calls())
   }
   paint()
