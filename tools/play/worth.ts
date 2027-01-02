@@ -1,6 +1,7 @@
 /**
  * What a choice on the control screen is worth, by the rules alone: sixty escapes, each played on by the same few hands, by the best orders a search finds, and by the best that do without one kind of order.
  *
+ *   node tools/play/worth.ts parks DIR [--part=1/4]                 the parks they happen in: zoos and islands of scripted builders, kept in the middle of each month
  *   node tools/play/worth.ts make DIR [--part=1/4]                  the sixty (`PLAN`): a zoo or an island of a scripted builder as it stood, and who gets out in it. Every kind of animal; a third in a storm; a third with no station more
  *                                                                  than stood there, a third with one as near to the gate as there is ground for, a third with one as far off
  *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400]      every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
@@ -32,9 +33,10 @@ import { resultOf, type EscapeResult } from '../../src/core/control/result.ts'
 import { about, armed, loose, type Case, type Escape, type Order } from '../../src/core/control/state.ts'
 import { MONTH_TICKS } from '../../src/core/data/breaks.ts'
 import { HUNT, WILD, ticks } from '../../src/core/data/control.ts'
+import { CELL_WORLD_METRES } from '../../src/core/data/scale.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { act } from '../../src/core/frontback/actions.ts'
-import { N, TURNS, animalPriceM, buildingsOf, doorOf, penById, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
+import { N, TURNS, animalPriceM, buildingsOf, doorOf, penById, xOf, yOf, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
 import { cellMiddle } from '../../src/core/control/ground.ts'
 import { encodeIsle, openIsle } from '../../src/core/keep/isleKeep.ts'
 import { keepZoo, openZoo, type ZooKept } from '../../src/core/keep/zooKeep.ts'
@@ -64,13 +66,15 @@ const many = (of: Readonly<Partial<Record<SpeciesId, number>>>): SpeciesId[] => 
   while ([...left.values()].some((n) => n > 0)) for (const [s, n] of left) if (n > 0) { all.push(s); left.set(s, n - 1) }
   return all
 }
-const PLAN: readonly { readonly where: Where; readonly species: SpeciesId; readonly rain: boolean; readonly station: Station; readonly two: boolean }[] = ([
-  ['zoo', many({ velociraptor: 5, dilophosaurus: 5, triceratops: 4, stegosaurus: 3, gallimimus: 3, diplodocus: 2, tyrannosaurus: 2 })],
-  ['isle', many({ velociraptor: 7, dilophosaurus: 7, tyrannosaurus: 6, gallimimus: 5, triceratops: 4, diplodocus: 4, stegosaurus: 3 })],
-] as const).flatMap(([where, all]) => all.map((species) => ({ where, species }))).map((x, i) => ({
-  // Weather and station go round apart from the kinds; of what hunts every third has another with it, as in two of five escapes of a scripted island.
-  ...x, rain: createRng(i).fork('rain').next() < 1 / 3, station: (['none', 'near', 'far'] as const)[createRng(i).fork('station').int(3)]!, two: (WILD[x.species].nature === 'hunter' || x.species === 'tyrannosaurus') && createRng(i).fork('two').next() < 1 / 3,
-}))
+const PLAN: readonly { readonly where: Where; readonly species: SpeciesId; readonly rain: boolean; readonly station: Station; readonly two: boolean; /** The how manyeth of its kind there: each has an island or a zoo of its own, as far as they go round. */ readonly nth: number }[] = ([
+  // No scripted zoo has a tyrannosaur or a diplodocus, and a station cannot be built in one: there the lab's guards come, and nobody else.
+  ['zoo', many({ velociraptor: 5, dilophosaurus: 4, triceratops: 4, stegosaurus: 3, gallimimus: 2 })],
+  ['isle', many({ velociraptor: 9, dilophosaurus: 8, tyrannosaurus: 8, gallimimus: 6, triceratops: 4, diplodocus: 4, stegosaurus: 3 })],
+] as const).flatMap(([where, all]) => all.map((species, i) => ({ where, species, i }))).map(({ where, species, i }, n, list) => {
+  const hunts = WILD[species].nature === 'hunter' || WILD[species].nature === 'tyrant', nth = list.slice(0, n).filter((x) => x.where === where && x.species === species).length
+  // Weather and station go round apart from each other and from the kinds; of what hunts every third has another with it, as in two of five escapes of a scripted island.
+  return { where, species, rain: (i + Math.floor(i / 3)) % 3 === 1, station: where === 'zoo' ? 'none' as const : (['none', 'near', 'far'] as const)[i % 3]!, two: hunts && nth % 3 === 1, nth }
+})
 
 interface Kept { readonly n: number; readonly where: Where; readonly seed: number; readonly month: number; readonly area?: HeartId; readonly case: Case; readonly who: readonly SpeciesId[]; readonly station: Station; /** Metres in a line from the gate to the nearest station, or null. */ readonly stationM: number | null; readonly game: string }
 const nameOf = (n: number): string => String(n + 1).padStart(2, '0')
@@ -79,17 +83,28 @@ const keptAt = (n: number): Kept => JSON.parse(gunzipSync(readFileSync(join(dir,
 class Enough extends Error {}
 const until = (play: (stop: () => never) => void): void => { try { play(() => { throw new Enough() }) } catch (e) { if (!(e instanceof Enough)) throw e } }
 
-/** One station more, as near to a place as there is ground for it, or as far off. */
-function withStation(how: Station, from: Spot, builds: (corner: number, turn: Turn) => FbPark | null): FbPark | null {
-  if (how === 'none') return null
-  let best: { readonly d: number; readonly park: FbPark } | null = null
-  for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
-    const park = builds(corner, turn), b = park && buildingsOf(park, 'station').at(-1)
-    if (!b) continue
-    const d = far(cellMiddle(doorOf(b)), from)
-    if (!best || (how === 'near' ? d < best.d : d > best.d)) best = { d, park }
-  }
-  return best?.park ?? null
+/** The parks: so many zoos by each of three builders in turn, from their fifth month on, and so many islands from their seventh. In the middle of a month there are people in every zone. */
+const ZOOS = 24, ISLES = 12, MIDDLE = 0.4
+const BUILDERS: readonly Builder[] = ['follower', 'optimiser', 'careful']
+const parkFile = (where: Where, seed: number, month: number): string => join(dir, `park-${where}-${String(seed).padStart(2, '0')}-${String(month).padStart(2, '0')}.json.gz`)
+function parksOf(where: Where, seed: number): void {
+  const [from, to] = where === 'zoo' ? [5, 14] : [7, 15], keep = (month: number, text: string): void => writeFileSync(parkFile(where, seed, month), gzipSync(text))
+  if (existsSync(join(dir, `park-${where}-${String(seed).padStart(2, '0')}.done`))) return
+  let next = from
+  const due = (tick: number): boolean => next <= to && tick >= (next - 1 + MIDDLE) * MONTH_TICKS
+  if (where === 'zoo') until((stop) => playRunning(seed, BUILDERS[seed % 3]!, { days: to + 1, leaves: true, onTick(r) { if (next > to) stop(); if (due(r.tick) && r.parties.length > 0 && !r.escape) keep(next++, JSON.stringify(keepZoo({ run: r, entries: null }))) } }))
+  else until((stop) => playIsle(seed, landingZoo(seed), 'squares', to, { desk: 'first-timer', keepers: 'back', onTick(r) { if (next > to) stop(); if (due(r.tick) && !r.escape) keep(next++, encodeIsle({ run: r }, 1)) } }))
+  writeFileSync(join(dir, `park-${where}-${String(seed).padStart(2, '0')}.done`), '')
+  console.log(`${where} ${seed}: months ${from} to ${next - 1}`)
+}
+const parkFiles = (where: Where): { readonly file: string; readonly seed: number; readonly month: number }[] => readdirSync(dir).sort().flatMap((f) => { const m = new RegExp(`^park-${where}-(\\d\\d)-(\\d\\d)\\.json`).exec(f); return m ? [{ file: join(dir, f), seed: Number(m[1]), month: Number(m[2]) }] : [] })
+
+/** One station more, as near to a place as there is ground for it, or as far off: the first that can be built, tried in that order. */
+function withStation<T>(how: 'near' | 'far', from: Spot, builds: (corner: number, turn: Turn) => T | null): T | null {
+  const middle = (corner: number): Spot => ({ x: (xOf(corner) + 1) * CELL_WORLD_METRES, y: (yOf(corner) + 1) * CELL_WORLD_METRES })
+  const all = Array.from({ length: N }, (_, corner) => ({ corner, d: far(middle(corner), from) })).sort((p, q) => (how === 'near' ? p.d - q.d : q.d - p.d))
+  for (const { corner } of all) for (const turn of TURNS) { const built = builds(corner, turn); if (built) return built }
+  return null
 }
 /** Who goes with it: the nearest other that hunts, else anybody near by. */
 function beside(park: FbPark, pen: number, may: (pen: number) => boolean): number | null {
@@ -99,53 +114,37 @@ function beside(park: FbPark, pen: number, may: (pen: number) => boolean): numbe
 const stationM = (field: FbPark, pen: number): number | null => { const all = buildingsOf(field, 'station').map((b) => far(cellMiddle(doorOf(b)), gateOf(field, pen).out)); return all.length ? Math.round(Math.min(...all)) : null }
 
 function make(n: number): void {
-  const want = PLAN[n]!, seedOf = (k: number): number => 1 + ((n * 7 + k) % 40)
-  for (let k = 0; k < 40; k++) {
-    const seed = seedOf(k), caseSeed = createRng(seed).fork(`worth:${n}`).int(2147483648)
+  const want = PLAN[n]!, files = parkFiles(want.where), seeds = [...new Set(files.map((f) => f.seed))], turns = createRng(n).fork('park')
+  const from = (seed: number): number => (seeds.indexOf(seed) - want.nth * 5 + 10 * seeds.length) % seeds.length
+  for (const { file, seed, month } of files.map((f) => ({ f, at: from(f.seed) + turns.next() })).sort((a, b) => Math.floor(a.at) - Math.floor(b.at) || a.at - b.at).map((x) => x.f)) {
+    const text = gunzipSync(readFileSync(file)).toString(), caseSeed = createRng(seed).fork(`worth:${n}`).int(2147483648)
+    if (!text.includes(`"${want.species}"`)) continue
     if (want.where === 'zoo') {
-      const month = 5 + ((n + k) % 9)
-      let run: Run | null = null
-      until((stop) => playRunning(seed, (['follower', 'optimiser', 'careful'] as Builder[])[n % 3]!, { days: month + 2, leaves: true, onTick(r) { if (!run && r.tick >= (month + 0.4) * MONTH_TICKS && r.parties.length > 0 && !r.escape) { run = r; stop() } } }))
-      if (!run) continue
-      const r = run as Run, pens = r.park.pens.filter((p) => p.species === want.species && leadsOut(r.park, p.id))
+      const r = openZoo(JSON.parse(text) as ZooKept)!.run, pens = r.park.pens.filter((p) => p.species === want.species && leadsOut(r.park, p.id))
       if (!pens.length) continue
       const pen = pens[caseSeed % pens.length]!.id, other = want.two ? beside(r.park, pen, (id) => leadsOut(r.park, id)) : null
       if (want.two && other === null) continue
       if (want.station !== 'none') {
-        const park = withStation(want.station, gateOf(r.park, pen).out, (corner, turn) => { const out = act({ ...r.park, cashM: 500 }, { type: 'building', kind: 'station', corner, turn }); return out.ok ? out.park : null })
+        const park = withStation<FbPark>(want.station, gateOf(r.park, pen).out, (corner, turn) => { const out = act({ ...r.park, cashM: 500 }, { type: 'building', kind: 'station', corner, turn }); return out.ok ? out.park : null })
         if (!park) continue
         setPark(r, { ...park, cashM: r.park.cashM })
       }
       const c = breakOf(r.park, other === null ? [pen] : [pen, other], caseSeed, want.rain)
-      writes({ n, where: 'zoo', seed, month, case: c, who: c.pens.map((id) => penById(r.park, id)!.species), station: want.station, stationM: stationM(r.park, pen), game: JSON.stringify(keepZoo({ run: r, entries: null })) })
-      return
+      return writes({ n, where: 'zoo', seed, month, case: c, who: c.pens.map((id) => penById(r.park, id)!.species), station: want.station, stationM: stationM(r.park, pen), game: JSON.stringify(keepZoo({ run: r, entries: null })) })
     }
-    const month = 7 + ((n + k) % 9), r = playIsle(seed, landingZoo(seed), 'squares', month, { desk: 'first-timer', keepers: 'back' }).run
-    // In the middle of a month there are people in every zone.
-    for (let i = 0; i < 0.4 * MONTH_TICKS && !r.escape; i++) tickIsle(r)
-    const at = r.isle.areas.flatMap((a) => { const field = fieldOf(a); return a.site.pens.filter((p) => p.species === want.species && leadsOut(field, p.id)).map((p) => ({ area: a.id, pen: p.id })) })
-    if (!at.length || r.escape) continue
+    const r = openIsle(text)!.run, at = r.isle.areas.flatMap((a) => { const mine = a.site.pens.filter((p) => p.species === want.species); if (!mine.length) return []; const field = fieldOf(a); return mine.filter((p) => leadsOut(field, p.id)).map((p) => ({ area: a.id, pen: p.id })) })
+    if (!at.length) continue
     const { area, pen } = at[caseSeed % at.length]!, field = (): FbPark => fieldOf(areaOf(r.isle, area)!), other = want.two ? beside(areaOf(r.isle, area)!.site, pen, (id) => leadsOut(field(), id)) : null
     if (want.two && other === null) continue
     if (want.station !== 'none') {
-      const rich = { ...r.isle, cashM: 500 }
-      let found: IsleRun['isle'] | null = null, least: number | null = null
-      const from = gateOf(field(), pen).out
-      withStation(want.station, from, (corner, turn) => {
-        const out = areaAct(rich, { do: 'site', area, action: { type: 'building', kind: 'station', corner, turn } }, r.tick)
-        if (!out.ok) return null
-        const { site } = areaOf(out.isle, area)!, d = far(cellMiddle(doorOf(buildingsOf(site, 'station').at(-1)!)), from)
-        if (least === null || (want.station === 'near' ? d < least : d > least)) { least = d; found = out.isle }
-        return site
-      })
+      const rich = { ...r.isle, cashM: 500 }, found = withStation<IsleRun['isle']>(want.station, gateOf(field(), pen).out, (corner, turn) => { const out = areaAct(rich, { do: 'site', area, action: { type: 'building', kind: 'station', corner, turn } }, r.tick); return out.ok ? out.isle : null })
       if (!found) continue
-      r.isle = withArea({ ...(found as IsleRun['isle']), cashM: r.isle.cashM }, areaOf(found as IsleRun['isle'], area)!)
+      r.isle = withArea({ ...found, cashM: r.isle.cashM }, areaOf(found, area)!)
     }
     const pens = other === null ? [pen] : [pen, other], site = areaOf(r.isle, area)!.site, c: Case = { ...breakOf(site, pens, caseSeed, want.rain), ...roadFor(r.isle, area, pen) }
-    writes({ n, where: 'isle', seed, month, area, case: c, who: pens.map((id) => penById(site, id)!.species), station: want.station, stationM: stationM(field(), pen), game: encodeIsle({ run: r }, 1) })
-    return
+    return writes({ n, where: 'isle', seed, month, area, case: c, who: pens.map((id) => penById(site, id)!.species), station: want.station, stationM: stationM(field(), pen), game: encodeIsle({ run: r }, 1) })
   }
-  throw new Error(`no park of forty has number ${n + 1}: ${JSON.stringify(want)}`)
+  console.log(`${nameOf(n)}: no park has ${JSON.stringify(want)}`)
 }
 function writes(k: Kept): void {
   writeFileSync(join(dir, `${nameOf(k.n)}.case.json.gz`), gzipSync(JSON.stringify(k)))
@@ -428,9 +427,10 @@ function table(): void {
   console.log(`\nWhich orders change it, in how many of the ${d.length}: ${kinds.map((x) => `${x} ${d.filter((y) => y.rows.some((r) => r.tells.includes(x))).length} (better in ${d.filter((y) => y.rows.some((r) => r.better.includes(x))).length})`).join(', ')}`)
 }
 
-if (mode === 'make') { mkdirSync(dir, { recursive: true }); for (const n of mine()) if (!existsSync(join(dir, `${nameOf(n)}.case.json.gz`))) make(n) }
-else if (mode === 'play') for (const runs of flag('runs', '45').split(',').map(Number)) for (const n of mine()) play(n, runs, Number(flag('tries', '400')))
-else if (mode === 'decides') for (const n of mine()) decides(n)
+if (mode === 'parks') { mkdirSync(dir, { recursive: true }); ([...Array.from({ length: ISLES }, (_, i) => ['isle', i + 1]), ...Array.from({ length: ZOOS }, (_, i) => ['zoo', i + 1])] as [Where, number][]).filter((_, i) => i % parts === part - 1).forEach(([w, seed]) => parksOf(w, seed)) }
+else if (mode === 'make') { for (const n of mine()) if (!existsSync(join(dir, `${nameOf(n)}.case.json.gz`))) make(n) }
+else if (mode === 'play') { for (const runs of flag('runs', '45').split(',').map(Number)) for (const n of mine()) play(n, runs, Number(flag('tries', '400'))) }
+else if (mode === 'decides') { for (const n of mine()) decides(n) }
 else if (mode === 'table') table()
-else throw new Error('worth.ts make|play|decides|table DIR')
+else throw new Error('worth.ts parks|make|play|decides|table DIR')
 void about
