@@ -444,7 +444,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   }
   // R369: where one pair walks a place it is empty for a minute at a time, and where none fits its doors, all night (a player of dilophosaurs alone: his barns and his
   // nest houses). Such a round is walked outside the walls it was laid in, by the nearest pair that has none, which looks in where the others would have stood.
-  // In an area he comes to by road that is a few steps inside its gate, and not the middle of the square that has the gate: that lay behind the wall the gate stands in as often as not, and 33 of 286 pairs ate and slept in the
+  // In an area he comes to by road that is a few steps inside its gate, and not the middle of the square that has the gate: that lay behind the wall the gate stands in as often as not, and 81 of 517 pairs on 24 islands ate and slept in the
   // walled yard, where neither he nor they got to the other (newcomers B and C, 2027-01-02; from 2026-12-27, when the gate had its wall).
   const gate = level.byRoad === true ? level.way?.town.gate : undefined, comesIn = gate === undefined ? door : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), start: Spot = { ...comesIn, y: groundAt(level, comesIn) }
   // What each size gets to from there, the big one's only where there is a big one: a flood of the whole site.

@@ -28,11 +28,11 @@ export const SHUT_CAR = {
   from: { coming: 45, looking: 14, by: 5.5 }, lamp: 3,
   /** It is over after so long, by the night's own draw; where one is alone, after so long. A pair that has not got there by then has other things to do. */
   lasts: { two: [15, 25], one: [12, 17] }, late: 22,
-  /** They trot up to it, and go the last of it at a walk. */
   /** One that goes round it keeps so far off its sides. */
   round: 0.4,
   /** From farther off than this from where it is to stand it faces the way it goes, and not the car. */
   faces: 1.2,
+  /** They trot up to it, and go the last of it at a walk. */
   pace: { trots: 3.6, walks: 1.35, last: 7, /** Beside it, from one place to the next, and up on to the bonnet. */ steps: 1.7, hops: 6.5 },
   /** Going, the one that was on the bonnet makes off so far; the other as far as `looksBack`, where it turns its head to the car for so long; and then both are gone, so far. */
   goes: { first: 16, looksBack: 7, looks: 1.7, off: 42 },
