@@ -19,7 +19,8 @@ import { cashOf, type Run } from '../running/state.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { farEnds, goodSpot } from './goodSpot.ts'
+import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
+import { LEAST_LINE_M } from '../frontback/lineAct.ts'
 import { purseOf, soonM } from './noWords.ts'
 import { fedSays, feedWay } from './fedSays.ts'
 import type { Way } from './penReason.ts'
@@ -131,6 +132,11 @@ export function bestRound<T extends { readonly guests: number }>(pens: readonly 
   const all = [...pens].sort((a, b) => b.guests - a.guests).slice(0, ROUNDS_ASKED).flatMap((pen) => { const o = offer(pen); return o && o.guests > 0 ? [{ pen, offer: o }] : [] })
   return all.sort((a, b) => b.offer.guests - a.offer.guests)[0] ?? null
 }
+/** Who is told to press that a pen is too far to walk to had read no price, and had a gondola for $12.5M in his hand with $4.5M (2027-01-02). */
+const endsFar = (park: FbPark, id: number): Ends & { readonly to?: string } => {
+  const by = farEnds(park, id)
+  return by === null ? {} : { to: penTo(id), ...(by === 'gondola' ? { priceM: LEAST_LINE_M, from: true } : { priceM: moveSpot(park, id)!.priceM }) }
+}
 /** What ends a lack of a pen costs, by its card's own line. */
 export const endsLack = (park: FbPark, pen: number, why: PenLoss, feeds: Way | null): Ends => {
   if (why === 'hungry') return feeds ? { priceM: feeds.priceM, ...(feeds.from ? { from: true } : {}) } : {}
@@ -155,7 +161,7 @@ export function shortZoo(run: Run): readonly Short[] {
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
     // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
     const lost = s.guests * (1 - wordShare(walk))
-    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...(farEnds(park, id) ? { to: penTo(id) } : {}) })
+    if (lost > 0.5) all.push({ why: 'far', guests: lost, who: name, ...endsFar(park, id) })
     if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
   }
   const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)

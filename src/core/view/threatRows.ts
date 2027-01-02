@@ -7,12 +7,12 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { FB_BUILDING, FB_FENCE, MOVE } from '../data/frontBack.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { buildingsOf, openTo, penById, type FbPark, type FbPen } from '../frontback/park.ts'
-import { comingNow, fencedFor, laterNow, nextNow, pensByFence, wireEnough } from '../running/escapes.ts'
+import { comingNow, heldFor, laterNow, nextNow, pensByFence, wireEnough } from '../running/escapes.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
 import { MONTH_TICKS } from '../data/breaks.ts'
 import { closingM, type Storm } from '../running/storm.ts'
-import { stirsOf, wireDoes, type Goes, type Restless } from '../running/unrest.ts'
+import { stirsOf, wireDoes, type Done, type Goes, type Restless } from '../running/unrest.ts'
 import { PART_NAME } from './fbWords.ts'
 import { reading } from '../frontback/hand.ts'
 import { wayOut, type Way } from './penReason.ts'
@@ -57,6 +57,8 @@ export interface ThreatRow {
   readonly waits?: boolean
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** Of one that lacks something: the months until it goes behind it. */ readonly holds?: number; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
+  /** Of one that wire does not hold, whatever it has: an electric fence holds it longer than what it lacks would. */
+  readonly fenceFirst?: boolean
   readonly fenced: boolean
   /** While what helps cannot be had yet, a security station for the first of all, else an electric fence: when there will be (jobs-3, the one job of fifteen not done: the handbook spoke of one, and no window had it). */
   readonly later?: string | undefined
@@ -130,16 +132,17 @@ export const THREAT_WORDS = {
 
 /** Taken up for want of a road, it is told to where. */
 export const toRoad = (cashM: number): Way => wayOut('move', THREAT_WORDS.toRoad, MOVE.priceM, cashM, {}, true)
-/** Whether an electric fence only puts it off: what ends it stands before that, on every sign of it. */
+/** Whether an electric fence only puts it off: what ends it stands before that, on every sign of it (`fenceFirst`: nothing does alone, and the fence does more). */
 export const putsOff = (r: Pick<ThreatRow, 'lacks' | 'fence'>): boolean => (r.lacks === 'feed' || r.lacks === 'move') && r.fence?.holds !== undefined
 /**
  * What the window says of an animal, and what can be done: `goes` is null for one that stays, and `own.then` says that it goes later than the window names. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
  * was gone, and nobody heard any more that she was not fed).
  */
-export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'never' | 'next' | 'enough' | 'holds' | 'guards' | 'waits' | 'then'>, ways: WaysOut, fencedFor: () => number): ThreatRow => {
+export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'never' | 'next' | 'enough' | 'holds' | 'guards' | 'waits' | 'then'>, ways: WaysOut, heldFor: (done: Done) => number): ThreatRow => {
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = goes?.storm && why !== 'hungry' ? 'station' : why === undefined ? null : ENDS[why]
+  const way = lacks && ways(lacks), once = way && goes && (lacks === 'feed' || lacks === 'move') ? heldFor(lacks) : Infinity, fence = own.fence && goes && (lacks === 'feed' || lacks === 'move') ? heldFor('fence') : undefined
   return {
-    ...own, lacks, way: lacks && ways(lacks), ...(own.fence && goes && (lacks === 'feed' || lacks === 'move') ? { fence: { ...own.fence, holds: fencedFor() } } : {}), ...(own.guards === Infinity ? { road: ways('road') } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
+    ...own, lacks, way: way && Number.isFinite(once) ? { ...way, brings: THREAT_WORDS.holds(once) } : way, ...(fence === undefined ? {} : { fence: { ...own.fence!, holds: fence }, ...(once < fence ? { fenceFirst: true } : {}) }), ...(own.guards === Infinity ? { road: ways('road') } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
     when: goes && !own.then ? (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)) : null, soon: goes !== null && !own.then && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
     why: why === undefined || why === 'strong' || (goes?.storm && why !== 'hungry') ? null : asHead(CAUSE_IS[why]),
   }
@@ -182,5 +185,5 @@ export function rowOf(run: Run, pen: number, guards: GuardsAt = () => null, soon
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const goes = comingNow(run).find((g) => g.pen === pen) ?? null, late = laterNow(run).find((g) => g.pen === pen), unfenced = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !unfenced ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
   const house = stationLater(run), later = goes?.why !== 'first' && !goes?.storm ? unfenced : house ?? undefined
-  return p ? threatRow(run.park, p, goes ?? late ?? null, { key: String(pen), where: null, fence, later, ...(house === null ? { never: true } : {}), next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, goes?.storm === true), waits: waits(pen, goes?.storm === true), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen), ...(late ? { then: whenSays(late.months) } : {}) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen)), () => fencedFor(run, pen)) : null
+  return p ? threatRow(run.park, p, goes ?? late ?? null, { key: String(pen), where: null, fence, later, ...(house === null ? { never: true } : {}), next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, goes?.storm === true), waits: waits(pen, goes?.storm === true), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen), ...(late ? { then: whenSays(late.months) } : {}) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen)), (done) => heldFor(run, pen, done)) : null
 }

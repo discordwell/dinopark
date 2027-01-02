@@ -13,7 +13,7 @@ import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { saysOf, soonIn, stationHelps } from '../../core/areas/soonOn.ts'
-import { comingOn, fencedFor, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
+import { comingOn, heldFor, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { closingM, isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
@@ -158,7 +158,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   return threatRow(site!, p, comingOn(isle, r.tick).find(is) ?? late ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
     next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen), ...(late ? { then: whenSays(late.months) } : {}),
-  }, waysOn(isle, areaOf(isle, area)!, pen), () => fencedFor(isle, r.tick, area, pen))
+  }, waysOn(isle, areaOf(isle, area)!, pen), (done) => heldFor(isle, r.tick, area, pen, done))
 }
 
 const fenced = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof fencing>>>()

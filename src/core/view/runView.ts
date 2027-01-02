@@ -696,7 +696,7 @@ const mayGo = (goes: ThreatRow, when: string, cashM: number, storm: StormRow | n
   const closes: Way | null = when === THREAT_WORDS.inIt && storm && !storm.shut ? { action: 'closes', data: {}, says: THREAT_WORDS.close, brings: THREAT_WORDS.closing(storm.closingM), priceM: 0 } : null
   const road = goes.guards !== Infinity, fence = goes.fence && (!goes.lacks || putsOff(goes)) ? { ...wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM), ...(goes.fence.holds === undefined ? {} : { brings: THREAT_WORDS.holds(goes.fence.holds) }) } : null
   // What ends it first, then what puts it off, as in the window: the fence that would have held him five months more lay folded away at the foot of his card, under two that did nothing (2027-01-02).
-  const ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : null, [first, then] = [ends, fence].filter((w) => w !== null)
+  const ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : null, [first, then] = (goes.fenceFirst ? [fence, ends] : [ends, fence]).filter((w) => w !== null)
   return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: first ?? null, ...(then ? { then } : {}), ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: first ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : closes && ends === closes ? { room: { text: THREAT_WORDS.may(when, goes.why, null), way: closes } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === first?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */

@@ -117,10 +117,17 @@ function goers(h: Herd): readonly Goer[] {
 }
 /** Months to the millionth: all that have waited out the rest after a break stand at the very same number, and the last digit of a sum had said who is next, one name in one step and another in the next (2 of 30 breaks, 2026-12-31). */
 const alike = (months: number): number => (Number.isFinite(months) ? Math.round(months * 1e6) : months)
-/** In how many months one goes that lacks something, with an electric fence round it from now on: so long that puts it off, and no more. */
-export function behindElectric({ park, unrest, named }: Pick<Herd, 'park' | 'unrest' | 'named'>, pen: number): number {
-  const s = stirsOf(park).find((x) => x.pen === pen)
-  return s && s.rise > 0 ? Math.max((UNREST.height.electric - (unrest.get(pen) ?? 0)) / s.rise, UNREST.named - (named.get(pen) ?? 0)) : Infinity
+/** What is done for one that lacks something: an electric fence round it, its food, or other ground, where it is fed and no ride is about it. */
+export type Done = 'fence' | 'feed' | 'move'
+/**
+ * In how many months it goes all the same once that is done; Infinity where it is held for good then. Behind wire neither food nor ground holds one of a kind that wire does not hold: "Move $3.9M" stood first for Ranger by a coaster, and from calm
+ * ground he was out in the same month (2027-01-02).
+ */
+export function heldWith({ park, unrest, named, owed }: Pick<Herd, 'park' | 'unrest' | 'named' | 'owed'>, pen: number, done: Done): number {
+  const was = stirsOf(park).find((x) => x.pen === pen), p = penById(park, pen)
+  if (!was || !p) return Infinity
+  const s = done === 'fence' ? { ...was, top: UNREST.height.electric } : stirsAt(park, p, false, done === 'move' ? false : undefined), rise = pen === owed && done !== 'fence' ? Math.max(s.rise, s.top / UNREST.owed) : s.rise
+  return rise > 0 ? Math.max((s.top - (unrest.get(pen) ?? 0)) / rise, UNREST.named - (named.get(pen) ?? 0)) : Infinity
 }
 /** Everybody that will go as they are kept now, however far off, the soonest first. Each as if it were alone; after a break the others wait. */
 export const goingOf = (h: Herd): readonly Goes[] => goers(h).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
