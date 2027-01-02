@@ -10,7 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { PairMind } from '../../contract/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
-import { HEIGHTS } from '../data/ground.ts'
+import { PLAYER } from '../data/breach.ts'
 import { LAND } from '../data/land.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { ARCH } from '../data/room.ts'
@@ -44,8 +44,11 @@ export const outOf = (b: Pick<BreachState, 'tide'>): ReadonlySet<number> | undef
 }
 const sets = new WeakMap<readonly number[], ReadonlySet<number>>()
 
-/** Whether the bars of an arch, wound up so far, hang over the head of whoever stands under them. At 88 % they were out of his sight and held him all the same (2027-01-01). */
-export const barsOverHim = (share: number): boolean => share * (1 - ARCH.left) * LAND.tunnel.high >= HEIGHTS.you.stand + 0.05
+/**
+ * Whether the bars of an arch, wound up so far, are out of his sight as he looks ahead: he goes under them then, his head drawn in by a hand's breadth. At 88 % they held him all the same (2027-01-01), and at 85 %, which three seconds of E
+ * make of them, they still did, 4 cm over his head (2027-01-02).
+ */
+export const barsOverHim = (share: number): boolean => share * (1 - ARCH.left) * LAND.tunnel.high >= PLAYER.eyeHeight + 0.05
 
 const leaves = new WeakMap<object, readonly string[]>()
 /** The leaves of the town's gate, by their names among what is solid: all of it that lies in its gap. */
@@ -75,7 +78,9 @@ const closedLeaves = (level: Pick<BreachLevel, 'land'>, closed: readonly PenId[]
 /** The area as the last sensor leaves it. */
 function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
   const T = level.tide!, room = level.rooms![z]!, gate = level.way!.town.gate.at, until = tickOf(b.tick + ticks(LONG))
-  const free = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack === null ? level.animals.find((x) => x.pen === a.pen)?.state !== 'held' && keptPenOf(level, a) === null : ((r) => r !== undefined && r.pen === undefined)(roundOf(level, a.pack)))
+  // What stands in a pen that is whole and shut stays in it (2027-01-02: of two such pens the gallimimus were gone as the wires came out, and the keepers' board had them IN).
+  const shutIn = (a: Actor): boolean => level.rooms!.some((r) => r.pens.some((h) => h.pen === a.pen && h.fence === 'whole' && h.hold !== 'out'))
+  const free = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack === null ? level.animals.find((x) => x.pen === a.pen)?.state !== 'held' && keptPenOf(level, a) === null && !shutIn(a) : ((r) => r !== undefined && r.pen === undefined)(roundOf(level, a.pack)))
   // A crested one before a raptor: it is the taller, and known by its head from behind.
   const hunters = b.actors.filter((a) => a.pack !== null && free(a)), one = T.stands === undefined ? undefined : (hunters.find((a) => a.kind === 'dilophosaurus') ?? hunters[0])
   const out = b.actors.filter((a) => free(a) && a.id !== one?.id).map((a) => a.id), gone = new Set<number>(out)

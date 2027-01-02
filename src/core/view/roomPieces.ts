@@ -8,13 +8,14 @@
  * (roomPlace.ts tunnelLegs, laid by zones.ts tunnelsOf).
  */
 import type { AssetName } from '../../contract/asset-names.ts'
+import type { Actor } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HallWay, PenNight, RoomLevel, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
 import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
-import { depthUnder, hallFacing, hallKind, hallPoint, tunnelLegs } from '../breach/roomPlace.ts'
+import { depthUnder, hallFacing, hallKind, hallPoint, penGround, tunnelLegs } from '../breach/roomPlace.ts'
 import { TUBS } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -114,23 +115,32 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
 const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
-/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out. */
-export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
+/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out. `actors`: where the night's animals are; without them the tags say what the pens were laid with. */
+export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null, actors?: readonly Actor[]): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
     if (f.kind !== 'board') return []
     // An animal that stands in the house has one tag, and the pen it stands in by day none.
     const pens = room.pens.filter((h) => h.vacant !== true), u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(pens.length)
-    return pens.map((h, i) => {
-      const at = on(f.at, u, (i - (pens.length - 1) / 2) * TAG.apart * size)
-      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
+    return pens.flatMap((h, i) => {
+      // A stall that is nobody's own has its tag while something stands in it, of that one's kind: it had a second Gallimimus in it, IN (2027-01-02).
+      const own = ownOf(level, h), is = standsIn(level, h, actors), plate = own === undefined ? is?.kind : own.species
+      if (plate === undefined) return []
+      const at = on(f.at, u, (i - (pens.length - 1) / 2) * TAG.apart * size), there = h.hold !== 'out' && (actors === undefined || is !== undefined)
+      return [entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, Math.max(0, (PLATES as readonly string[]).indexOf(plate)), h.pen), clip: there || (h.pen as number) === home ? 'dead' : 'on' })]
     })
   })
 }
 
-/** Whether what is kept in a pen is there, as its keepers' board has it. */
-const atHome = (h: PenNight): boolean => h.hold !== 'out'
+/** Whose pen it is. */
+const ownOf = (level: Pick<BreachLevel, 'animals'>, h: PenNight): BreachLevel['animals'][number] | undefined => level.animals.find((a) => a.pen === h.pen)
+/** Who stands in a pen now, or lies there, of those that live, sleep or eat in it. */
+function standsIn(level: BreachLevel, h: PenNight, actors: readonly Actor[] | undefined): Actor | undefined {
+  if (actors === undefined || (h.stall === undefined && ownOf(level, h) === undefined)) return undefined
+  const { min, max } = penGround(level, h)
+  return actors.find((a) => (a.pack === null ? a.pen === h.pen : a.pack === h.keeps?.pack) && a.at.x > min.x - 1 && a.at.x < max.x + 1 && a.at.z > min.z - 1 && a.at.z < max.z + 1)
+}
 
 /** The doors of a room, each as far up as `up` says (RoomsNight.doors). */
 export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', plates?: readonly number[]): EntityView[] {
@@ -153,7 +163,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       const f = facing + turn, [c, s] = [exact.cos(f), exact.sin(f)]
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
-    const pens = new Map(room.pens.filter((h) => h.vacant !== true).map((h) => [h.pen as number, h]))
+    const pens = new Map(room.pens.filter((h) => h.vacant !== true && ownOf(level, h) !== undefined).map((h) => [h.pen as number, h]))
     /** The animal whose door it is: a stall's own, not the one that sleeps in it tonight. */
     const beast = (pen: number, e: EntityView, [x, y, z, side]: readonly [number, number, number, number], turn = 0, lit = true): void => {
       hang(pens.get(pen)!.whose?.pen ?? pen, e.at, e.facing, turn === Math.PI ? x : e.asset === ART.tunnel ? -x : x, y, z, side, side, turn)
