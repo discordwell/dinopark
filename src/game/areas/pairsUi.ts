@@ -42,6 +42,17 @@ export function pairsHtml(rows: readonly NewPair[] | null, only: boolean, cashM:
     `<button data-b="pairGo" data-v="${keyOf(p)}" ${p.priceM > cashM ? unpaid(p.priceM) : ''}><i>${p.two.map((o) => animalHead(o.species, o.coat ?? null, o.genes)).join('')}</i><span>${p.two.map((o) => esc(o.name)).join(', ')}<small>${esc(what(p))}</small></span><span class="pr">${money(p.priceM)}</span></button>`).join('') || `<div class="dim">${PAIR_SAYS.none}</div>`}</div>`
 }
 
+/** Something of the island that is looked for while the page draws, a few milliseconds of a frame: what came of it, or null till it is known; anew when anything there has changed, and till then what was known. */
+export function createSeek<T>(ms: number, now: () => number = () => performance.now()): { look(isle: Isle, key: string, seeks: () => Generator<void, T>): T | null } {
+  let of: { readonly areas: Isle['areas']; readonly crates: Isle['crates']; readonly key: string } | null = null, steps: Generator<void, T> | null = null, found: T | null = null
+  return {
+    look(isle, key, seeks) {
+      if (of?.areas !== isle.areas || of.crates !== isle.crates || of.key !== key) { if (of?.key !== key) found = null; of = { areas: isle.areas, crates: isle.crates, key }; steps = seeks() }
+      for (const end = now() + ms; steps; ) { const s = steps.next(); if (s.done) { steps = null; found = s.value } else if (now() >= end) break }
+      return found
+    },
+  }
+}
 /** Milliseconds of a frame it may take: some hundred in all, while he waits for the list and nothing on the page moves. */
 const MS = 20
 export interface PairSeek { /** The pairs as they are now, or null while they are looked for: anew when anything on the island has changed. */ look(isle: Isle, only: number | null): readonly NewPair[] | null }

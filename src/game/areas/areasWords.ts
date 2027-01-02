@@ -9,7 +9,7 @@ import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import { FITS_ASIDE, NO_WHY } from '../../core/view/refusals.ts'
-import type { RideReading, Sight } from '../../core/areas/ride.ts'
+import { crossingsCost, type RideReading, type Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
@@ -22,6 +22,11 @@ import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
 import { isSolid, linesHere, type FbPen } from '../../core/frontback/park.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { roomLacks, type BroodReading } from '../../core/areas/hatchery.ts'
+import { THREAT_WORDS } from '../../core/view/threatRows.ts'
+import { BREEDS_IN } from './breedWords.ts'
+import { TAKEN, nestsFull } from './broodWords.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
@@ -44,8 +49,6 @@ export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The isl
 export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
 export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
-/** Under a letter whose number is only passed by those who have come for an evening of his own (D324). */
-export const HOME_AFTER = 'Evening guests do not count for the goal.'
 /** Under a letter's stamp; `month`: the one they wait for, from 1 of the calendar. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, month: number) => string>> = {
   met: (paid) => `${paid}.`,
@@ -149,8 +152,6 @@ export const WISH_SHORT_NOW = (wish: WishId, at: Where, zone: string): string =>
 export const WISH_HAS = (wish: WishId, have: number, need: number | null, trail: Pick<RideReading, 'sights' | 'crossings'> | null): string =>
   need === null ? '' : wish === 'loopClear' && trail ? `: ${Math.min(need, trail.sights.length)} of ${need} sights, ${SAY.crossings(trail.crossings)}` : `: ${Math.floor(have)} of ${need}${wish === 'calls' ? ' kinds' : ''}`
 /** The tools' shelves, as their tabs say. */
-/** The percent of its riders that a trail loses by so many crossings (core/areas/ride.ts). */
-const fewerBy = (crossings: number): number => Math.round(Math.min(0.8, RIDE.crossing * crossings) * 100)
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Buildings', range: 'Fields', loop: 'Trail', net: 'Net', young: 'Babies', garden: 'Garden', rides: 'Rides' }
 /** What is in hand is the one that makes the tower asked for: whose ground the gold is. */
 export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): string => {
@@ -160,6 +161,8 @@ export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): stri
 
 /** Beside what is in hand: how many more or fewer it would bring to the island; more of them may want to than there are rooms and seats for. */
 export const COME = (n: number): string => (n < 0 ? `${-n} fewer ${n === -1 ? 'guest' : 'guests'}` : `+${n} ${n === 1 ? 'guest wants' : 'guests want'} to come`)
+/** Of a house: how many more find a room. */
+export const STAY = (n: number): string => `+${n} ${n === 1 ? 'guest' : 'guests'}`
 /** Why rooms of a house stand empty, the reason with the most of them, and how many; null where none does for a fault of its place. */
 export const EMPTY_ROOMS = (area: Area, h: ResortReading): { readonly n: number; readonly why: string } | null => {
   if (!h.joined) return { n: h.beds, why: 'no path' }
@@ -222,12 +225,16 @@ const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
 /** Less than is written as a tenth is said in thousands: "+$0.0M a month" would be no reason to sell anything. */
 export const LOSES = (netM: number): string => `: ${Math.abs(netM) < 0.05 ? `${netM < 0 ? '-' : '+'}${small(Math.abs(netM))}` : moneyDelta(netM)} a month`
+/** No ground for a second one that it would breed with: beside the hand, and where a design names two that nothing brings together. */
+export const NO_MATE = 'No room for a mate.'
+/** Why none would breed with it there: too little land for its kind, a nursery that has its pairs, or no ground. */
+export const noMate = (area: Area, species: SpeciesId, b: BroodReading | null): string => ((plots) => (plots !== null ? `${capped(BREEDS_IN(plots))}.` : b && nestsFull(b) ? `${capped(TAKEN(b))}.` : NO_MATE))(roomLacks(area, species))
 export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; /** What a press on it does, as it is said there (areasGame.ts `Deed`). */ readonly deed?: number; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
- * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.
+ * `mates`: its kind, where he breeds that, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.
  */
-export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: { readonly name: string; /** What it is for: guards that are there sooner, and no food. */ readonly guards: boolean } | null = null): RoomSays => {
+export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates: SpeciesId | null = null, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: { readonly name: string; /** What it is for: guards that are there sooner, and no food. */ readonly guards: boolean } | null = null): RoomSays => {
   const nothing = asked && `No place here suits ${low(asked.from)}.`
   if (asked?.none) {
     if (f.both) return { text: `${capped(inWords(called(f.both)))} has room for both ${it} and ${asked.other}.`, button: null, good: false }
@@ -235,9 +242,9 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
     return { ...rest, text: rest.good ? nothing! : `${nothing} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && (needs !== null || whom !== null) && best.way.fed === 0, { netM = 0 } = best?.way.tried ?? {}, poor = netM <= -COSTS_M
-  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? 'No room for a mate.' : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
+  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? noMate(area, mates, best.way.tried.after.areas.find((a) => a.area.id === area.id)?.brood ?? null) : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
   if (makes) {
-    const m = money(makes.priceM), nobody = needs !== null && Math.round(makes.brings) < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
+    const m = money(makes.priceM), n = Math.round(makes.brings), nobody = n < 0 ? `, ${THREAT_WORDS.fewer(-n)}` : needs !== null && n < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.
     const name = makes.what === 'crate' ? area.site.pens.find((p) => p.id === makes.id)?.name ?? 'it' : '', does = makes.what === 'crate' ? `Pack ${name} in a crate` : makes.what === 'yard' ? 'Build a keeper yard' : SAY.moves(THING(area, makes.id))
     return { text: `${lives}${asked ? `To suit ${low(asked.from)}:` : makes.what === 'yard' ? `To feed ${it} here:` : `To make room for ${it}:`}`, button: `${does} ${m}${nobody}`, good: false }
@@ -330,6 +337,8 @@ export const SAY = {
   /** On the tiles of the build tab, before anything teaches it the hard way. */
   stationDoes: `Guards catch escaped animals. ${HAND_SAYS.monthly(HOLD.station, null)}.`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
+  /** How many hunters he keeps in a field: over the two small buttons, and with the number on the one that sets what its herd feeds. */
+  keepMost: 'Keep at most',
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
   /** Safety, where a predator in the hand takes from it. */
@@ -389,7 +398,7 @@ export const SAY = {
   /** Beside a new trail in his hand from its first square, where one runs there: it was gone, and no word had said so, before or after; and "Finished: $1.7M" had become "$0.5M" (a newcomer, 2026-12-31). */
   replaces: 'Replaces the old trail; its squares are free',
   /** What they cost, in one wording on its sign, in its window, as it is drawn and where a ride would cross it. They are counted by the squares crossed, and one path may cross it three times: not "6 paths cross it". */
-  fewRiders: (n: number): string => `${SAY.crossings(n)}: ${fewerBy(n)}% fewer riders`,
+  fewRiders: (r: Parameters<typeof crossingsCost>[0], more?: number): string => ((n) => `${SAY.crossings(more ?? r.crossings)}${n < 1 ? '' : `: ${n}% fewer riders`}`)(Math.round(crossingsCost(r, more) * 100)),
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the riding trail',
   /** Over what was just set down, while the clock stands (R359). */

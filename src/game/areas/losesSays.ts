@@ -9,7 +9,8 @@ import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { idleLookouts } from '../../core/areas/net.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
-import { moveHelps, type Spared } from '../../core/areas/moveHelps.ts'
+import type { Spared } from '../../core/areas/faults.ts'
+import { moveHelps } from '../../core/areas/moveHelps.ts'
 import { helpsWith, hurtBy, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
 import { fedSays } from '../../core/view/fedSays.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -18,7 +19,8 @@ import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { money } from '../builder/panels.ts'
 import { ANIMAL_NOTE, ANIMAL_PLURAL, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
-import { STATION_SAYS } from './stationSays.ts'
+import { WHY_FEW } from '../../core/view/whyWords.ts'
+import { STATION_SAYS, seenBy } from './stationSays.ts'
 
 export const LOSES_SAYS = {
   kind: (from: string): string => `Takes guests from ${from}: same kind`,
@@ -36,7 +38,7 @@ function nestsSay(a: AreaReading, id: number): string {
 /** The reason in words; null for what has none that anybody could do something about. */
 function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
   const r = readIsle(isle), a = r.areas.find((x) => x.area.id === t.area)!, row = a.pens.find((p) => p.pen === t.id)
-  if (t.kind === 'station') return STATION_SAYS.safety(a.rating).replace(/\.$/, '')
+  if (t.kind === 'station') return ((seen) => (seen.length ? WHY_FEW.works(seen) : STATION_SAYS.safety(a.rating).replace(/\.$/, '')))(seenBy(isle, a, t.id))
   switch (l?.why) {
     case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
     case 'danger': return LOSES_SAYS.danger(a.rating)

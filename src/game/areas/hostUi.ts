@@ -5,6 +5,7 @@
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { areaAct, tryAct, type Tried } from '../../core/areas/acts.ts'
 import { hostSees, planesDueM } from '../../core/areas/host.ts'
+import { quieter } from '../../core/areas/whyFew.ts'
 import { findOffer, hasFor, maySpeakOfBeds, newResort, wantsResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
 import { OUT_OF_HEARING, readIsle, type AreaReading, type ResortReading } from '../../core/areas/reading.ts'
 import { areaOf, inWords, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
@@ -101,8 +102,10 @@ function worthOf(isle: Isle, area: HeartId, r: ResortReading): { readonly rooms:
 export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string {
   const out: string[] = [], name = a.area.site.pens.find((p) => p.id === r.bellows)?.name
   if (!r.joined) out.push(`<div class="bad">${SAY_ROOMS.path}</div>`)
-  // What empties rooms for its place is ended by another: the line takes the house up, where it can be.
-  const placed = (says: string): string => (r.resort.given ? `<div class="bad">${esc(says)}</div>` : `<div class="r"><button class="bad helps" data-a="moveResort" data-id="${r.resort.id}">${esc(`${says}. ${SAY_ROOMS.move}`)} &#9656;</button></div>`)
+  // What empties rooms for its place is ended by another: the line takes the house up, where there is a quieter one, and rooms are what guests want for. "20 rooms empty. Move the hotel" stood first on the card of a house among 520 rooms for 348
+  // guests, and moved it had no guest more (2027-01-02).
+  const moves = !r.resort.given && readIsle(isle).heldBy === 'beds' && quieter(isle, a.area.id, r.resort.id, r.resort.corner) !== null
+  const placed = (says: string): string => (!moves ? `<div class="bad">${esc(says)}</div>` : `<div class="r"><button class="bad helps" data-a="moveResort" data-id="${r.resort.id}">${esc(`${says}. ${SAY_ROOMS.move}`)} &#9656;</button></div>`)
   if (r.loud) out.push(placed(r.loud === 'strip' ? SAY_ROOMS.strip(r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise)))
   if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
   if (r.loud === 'strip' || r.spotters) {

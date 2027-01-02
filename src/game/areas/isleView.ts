@@ -13,12 +13,13 @@ import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { saysOf, soonIn, stationHelps } from '../../core/areas/soonOn.ts'
-import { comingOn, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
+import { comingOn, heldFor, laterOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { closingM, isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
-import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
+import { staying } from '../../core/areas/ownDay.ts'
+import { HOME_AFTER } from '../../core/view/ownDayView.ts'
 import { lastDayOf, partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
@@ -36,21 +37,22 @@ import { FINE, animalView, worksSays, type AnimalView, type HeldBack, type Calen
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF, whenSays } from '../../core/view/runWords.ts'
-import { stationWay, stormRow, threatRow, type Later, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
+import { stationWay, stormRow, threatRow, toRoad, type Later, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
 import { feedWay, fedSays, moveWay } from '../../core/view/fedSays.ts'
 import { lent } from '../../core/areas/site.ts'
 
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
+import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
 
-export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why it is not met by those who are here. */ readonly says?: string }
+export interface IsleAsk { readonly ask: number; readonly byDay: number; /** How many of those who are here it counts. */ readonly counted: number; /** Why that is not all of them. */ readonly says?: string }
 /** What the letter that counts guests asks for. */
 export function askOf(isle: Isle): IsleAsk | null {
   const l = letterNow(isle)
   if (!l) return null
-  // In the month of an evening of his own there are more here than it asks for, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
-  const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
-  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: HOME_AFTER } : {}) }
+  // In the month of an evening of his own there are more here than it counts, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324). And the bar had filled its
+  // stripe with all of them, "240, goal 225", while the letter counted 198 (two islands of 2027-01-02, $51M and $69M paid for a parade that could not meet it).
+  const counted = staying(isle)
+  return { ask: l.ask, byDay: isle.letter.by, counted, ...(counted < isle.guests ? { says: HOME_AFTER } : {}) }
 }
 
 /** The months gone by as bars of who stayed at the end of each, this one's so far with what the next planes would make it, and the letter's date. */
@@ -60,7 +62,7 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   return Array.from({ length: days }, (_, i): CalendarDay => {
     const day = from + i, met = isle.letter.decided.find((d) => d.day === day)
     return {
-      day, guests: day === today ? isle.guests : isle.nights.find((n) => n.day === day)?.beds ?? null, expected: day === today ? comingTo(r) : null,
+      day, guests: day === today ? staying(isle) : isle.nights.find((n) => n.day === day)?.beds ?? null, expected: day === today ? comingTo(r) : null,
       stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, opens: null, due: day === due ? LETTERS[isle.letter.open]!.id : null, asked: partyMark(isle, day),
     }
   })
@@ -145,7 +147,7 @@ export const fenceRowsOn = (r: IsleRun): readonly ThreatRow[] => pensByFence(r.i
 /** What helps an animal of a zone, by what ends what drives it. */
 const waysOn = (isle: Isle, area: Area, pen: number): WaysOut => (by) => {
   const { cashM } = isle, read = by === 'feed' ? readIsle(isle).areas.find((a) => a.area.id === area.id)?.site.pens.find((p) => p.pen.id === pen) : undefined
-  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area) }, read, true, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : null
+  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area) }, read, true, cashM), cashM, lent(area), pen) : null : by === 'move' ? moveWay(lent(area), pen, cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : by === 'road' ? toRoad(cashM) : null
 }
 /** The Threat window's rows, for whoever it names or has named: with what a fence does to who comes, which is worked out while the window is open. */
 export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {
@@ -156,7 +158,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   return threatRow(site!, p, comingOn(isle, r.tick).find(is) ?? late ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
     next, guards: saysOf(soon), waits: soon === null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen), ...(late ? { then: whenSays(late.months) } : {}),
-  }, waysOn(isle, areaOf(isle, area)!, pen))
+  }, waysOn(isle, areaOf(isle, area)!, pen), (done) => heldFor(isle, r.tick, area, pen, done))
 }
 
 const fenced = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof fencing>>>()
@@ -179,12 +181,14 @@ function tooSafeWith(isle: Isle, of: readonly Goes[]): boolean {
   const f = fencedAll(isle, of[0]!.area, of.map((g) => g.pen))
   return f !== null && f.then > f.now && f.more < 0
 }
+/** How many more guests something brings that stands: while rooms or seats hold them back, those who find one, and not all who would like to come. "+9" stood on a tower with every room taken, and none came (2027-01-02). */
+const stayMore = (t: Extract<ReturnType<typeof tryAct>, { ok: true }>): number => (t.before.heldBy === 'wanted' ? t.wanted : t.guests)
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
 export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
   const out = tryAct({ ...isle, cashM: TOWER.priceM[1] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
   if (!out.ok) return null
   const t = out.after.areas.find((a) => a.area.id === area)!.site.towers.find((q) => q.pen === id)
-  return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
+  return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(stayMore(out)) } : null
 }
 
 /** One that runs loose on a range (R425), as the same card says it: where it is and who looks after it. It has no pen, and nothing is said of one. */

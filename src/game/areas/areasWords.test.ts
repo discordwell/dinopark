@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
+import { landIsle } from '../../core/areas/acts.ts'
+import { areaOf } from '../../core/areas/state.ts'
 import { roomOf } from '../../core/areas/net.ts'
 import { NET } from '../../core/data/areas.ts'
 import { cellOf } from '../../core/frontback/park.ts'
-import { ANIMAL_NOTE, FLYERS_SAY, HUNT_SAYS, MAST_BRINGS, SAY, WISH_HAS } from './areasWords.ts'
+import { ANIMAL_NOTE, FLYERS_SAY, HUNT_SAYS, MAST_BRINGS, ROOM_SAYS, SAY, WISH_HAS } from './areasWords.ts'
 
 // 32, 45 of the strangers' pictures, 2026-12-29: with 14 pteranodons "110 squares of net" stood behind the number, a mast was for sale beside it, and both would have paid for one that brings nobody.
 test('a mast says that it makes room for nobody exactly where the net has room for as many as a zone may have', () => {
@@ -27,7 +29,10 @@ test('counts say what they count', () => {
   expect(WISH_HAS('loopClear', 0, 4, null)).toBe(': 0 of 4')
   expect(WISH_HAS('calls', 1, 2, null)).toBe(': 1 of 2 kinds')
   expect(WISH_HAS('pair', 0, null, null)).toBe('')
-  expect([SAY.fewRiders(1), SAY.fewRiders(6)]).toEqual(['1 path crossing: 12% fewer riders', '6 path crossings: 72% fewer riders'])
+  const crossed = (crossings: number, saddles: number) => SAY.fewRiders({ crossings, wanted: 40 * (1 - 0.12 * crossings), saddles })
+  expect([crossed(1, 99), crossed(6, 99)]).toEqual(['1 path crossing: 12% fewer riders', '6 path crossings: 72% fewer riders'])
+  // While the animals carry no more than come all the same nobody is lost: "24% fewer riders" was said of a longer trail, and $6M given up for it (2027-01-02).
+  expect([crossed(2, 20), crossed(2, 35), SAY.fewRiders({ crossings: 1, wanted: 35.2, saddles: 99 }, 1)]).toEqual(['2 path crossings', '2 path crossings: 13% fewer riders', '1 path crossing: 14% fewer riders'])
   expect([0, 1, 13].map((keep) => HUNT_SAYS(true, { names: 'raptors', keep }, 1.4).split(',')[0])).toEqual(['Hunters shoot all raptors', 'Hunters shoot all but 1 raptor', 'Hunters shoot all but 13 raptors'])
 })
 
@@ -44,4 +49,13 @@ test('the morning after says apart whom the night’s card named and whom the cu
   expect(SAY.morning([man('Reyes', true)])).toMatch(/ Reyes died as the night began\.$/)
   expect(SAY.morning([man('Okafor'), man('Vance')])).toMatch(/ Okafor and Vance died\.$/)
   expect(SAY.morning([])).toMatch(/fences\.$/)
+})
+
+// 2027-01-02: "Move Low Tide $1.0M, no extra guests", to make room for one in the hand: it cost nine.
+test('says of what makes room how many guests it costs, and never that it brings none more where it costs some', () => {
+  const isle = landIsle(3, { cashM: 900, crates: [] }), area = areaOf(isle, 'landing')!, { id } = area.resorts[0]!
+  const button = (brings: number, needs: number | null): string => ROOM_SAYS('Nell', area, () => '', { best: null, elsewhere: null, makes: { act: { do: 'pullDown', area: 'landing', resort: id }, what: 'move', id, to: null, priceM: 1, then: null as never, brings } }, needs).button!
+  expect([button(-9.1, 3), button(-9.1, null), button(-1, 3)].map((b) => b.split(', ')[1])).toEqual(['−9 guests', '−9 guests', '−1 guest'])
+  expect(button(0.2, 3)).toMatch(/, no extra guests$/)
+  expect(button(6, 3)).not.toMatch(/guest/)
 })

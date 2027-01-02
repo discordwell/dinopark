@@ -1,11 +1,12 @@
 /** Whether an animal is fed, and what would feed it: the first line of its card, and the way out that every place offers where it is said that one is hungry. */
-import { FB_BUILDING, MOVE, ROUNDS } from '../data/frontBack.ts'
+import { FB_BUILDING, ROUNDS } from '../data/frontBack.ts'
 import { drawsOf } from '../running/sights.ts'
 import type { Run } from '../running/state.ts'
-import { isLane, penEnds } from '../frontback/park.ts'
+import { isLane, penEnds, type FbPark } from '../frontback/park.ts'
 import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
 import { feedingTunnelM, type TunnelsHide } from '../frontback/serves.ts'
 import { BUTTON, PART_NAME } from './fbWords.ts'
+import { moveSpot } from './goodSpot.ts'
 import { wayOut, type Way } from './penReason.ts'
 import { PEN_SAYS, WAY_NAMES } from './runWords.ts'
 import { yardToFeed } from './yardSpot.ts'
@@ -32,8 +33,8 @@ export function fedSays({ park }: Pick<Run, 'park'>, r: PenReading, house: boole
   return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
 }
 
-/** The same as a button; null while it only waits for keepers, and for one that is fed. */
-export const feedWay = (fed: Fed, cashM: number): Way | null =>
-  fed.is || fed.waits ? null : fed.digs ? wayOut('digs', WAY_NAMES.tunnel, fed.digs.priceM, cashM, { of: fed.digs.ids.join() }) : fed.cure === 'yard' ? wayOut('feeds', PART_NAME.yard, FB_BUILDING.yard.priceM, cashM, { cure: 'yard' }, true) : fed.cure === 'move' ? moveWay(cashM) : null
-/** Taken up to stand elsewhere, where only that helps. */
-export const moveWay = (cashM: number): Way => wayOut('move', BUTTON.moveSure, MOVE.priceM, cashM, {}, true)
+/** The same as a button; null while it only waits for keepers, for one that is fed, and where nothing would feed it. */
+export const feedWay = (fed: Fed, cashM: number, park: FbPark, pen: number): Way | null =>
+  fed.is || fed.waits ? null : fed.digs ? wayOut('digs', WAY_NAMES.tunnel, fed.digs.priceM, cashM, { of: fed.digs.ids.join() }) : fed.cure === 'yard' ? wayOut('feeds', PART_NAME.yard, FB_BUILDING.yard.priceM, cashM, { cure: 'yard' }, true) : fed.cure === 'move' ? moveWay(park, pen, cashM) : null
+/** Taken up to stand elsewhere, where there is ground that helps: to the place that is gold in the hand then, and at its price. */
+export const moveWay = (park: FbPark, pen: number, cashM: number): Way | null => ((at) => at && wayOut('move', BUTTON.moveSure, at.priceM, cashM))(moveSpot(park, pen))

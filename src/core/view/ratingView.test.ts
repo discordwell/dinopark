@@ -33,6 +33,9 @@ describe('what takes points from the rating', () => {
   it('is nothing at a hundred, and else each reason with its points, the largest first, which make up what is missing', () => {
     expect(lost(day([100, 0]))).toEqual([])
     expect(lost(day([80, 3, 17]))).toEqual([{ why: 'full', says: 'Too crowded: a', points: 17, to: ['0'] }, { why: 'far', says: 'Too far to walk: a', points: 3, to: ['0'] }])
+    // 2027-01-02: a coaster and two gondolas were "3 pens", and one sought the crowded pen for them from picture 17 to 51.
+    const some = (who: readonly (readonly [name: string, ride: boolean])[]) => ratingLost([{ today: day(...who.map((_, i): readonly [number, number, number] => [40, 0, 9 - i])), past: [] }], (_, id) => ({ name: who[id]![0], ride: who[id]![1] }))[0]!.says
+    expect([some([['The Big One', true]]), some([['The Big One', true], ['The High Line', true]]), some([['Ruby', false], ['The Big One', true], ['The High Line', true]])]).toEqual(['Too crowded: The Big One', 'Too crowded: 2 rides', 'Too crowded: Ruby, 2 rides'])
     // Of several pens the worst is gone to first.
     expect(lost(day([40, 0, 1], [40, 0, 9], [10, 0]))).toEqual([{ why: 'full', says: 'Too crowded: 2 pens', points: 10, to: ['1', '0'] }])
     for (let n = 1; n < 40; n++) {

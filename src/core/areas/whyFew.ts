@@ -9,8 +9,10 @@ import { costsOn, handServed } from './servedOn.ts'
 import { animalName } from '../view/fbWords.ts'
 import { soonM, type Purse } from '../view/noWords.ts'
 import { ratingLost, type RatingLoss } from '../view/ratingView.ts'
-import { nameOrGone, roomHelps } from '../view/runView.ts'
+import { nameOrGone } from '../view/runView.ts'
+import { roomHelps } from '../view/roomHelps.ts'
 import { penById } from '../frontback/park.ts'
+import { isRide } from '../frontback/rides.ts'
 import type { Run } from '../running/state.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
@@ -29,7 +31,7 @@ import { drawsStill, shownIn } from './variety.ts'
 export type IsleWhy = PenLoss | 'kinds' | 'animals' | 'room' | 'far' | 'loud' | 'beds' | 'empty' | 'seats' | 'road' | 'danger' | 'dull' | 'crossed'
 
 /** What a press leads to, as one word: a pen, a house, the trail or the ground of a zone (areasGame.ts). */
-export type IsleGoes = { readonly area: HeartId; readonly kind: 'pen' | 'resort' | 'loop' | 'zone'; readonly id: number }
+export type IsleGoes = { readonly area: HeartId; readonly kind: 'pen' | 'ride' | 'resort' | 'loop' | 'zone'; readonly id: number }
 export const goesTo = (g: IsleGoes): string => `${g.kind}|${g.id}|${g.area}`
 export function goesFrom(text: string): IsleGoes { const [kind, id, area] = text.split('|') as [IsleGoes['kind'], string, HeartId]; return { area, kind, id: Number(id) } }
 
@@ -66,6 +68,22 @@ function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | n
     while (!s.done) s = steps.next()
     const t = s.value?.way.tried
     of.set(id, (out = t && t.wanted > 0 ? { brings: t.wanted, priceM: t.priceM } : null))
+  }
+  return out
+}
+const quiets = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly priceM: number } | null>>()
+/** How many more rooms of a house are taken where it is moved to its best place in the zone, and what that costs; null where none are. */
+export function quieter(isle: Isle, id: HeartId, resort: number, corner: number): { readonly rooms: number; readonly priceM: number } | null {
+  let of = quiets.get(isle.areas)
+  if (!of) quiets.set(isle.areas, (of = new Map()))
+  const key = `${id}:${resort}`
+  let out = of.get(key)
+  if (out === undefined) {
+    const steps = bestOf({ ...isle, cashM: LENT_M }, id, { part: { resort: true }, ignore: resort, act: (area, c, turn) => ({ do: 'resort', area, corner: c, turn, moving: resort }) }, SOUGHT, corner, true)
+    let s = steps.next()
+    while (!s.done) s = steps.next()
+    const t = s.value?.way.tried
+    of.set(key, (out = t && t.rooms >= 1 ? { rooms: t.rooms, priceM: t.priceM } : null))
   }
   return out
 }
@@ -109,15 +127,16 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
   if (r.heldBy !== 'wanted') {
     const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
-    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else.
-    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given ? [] : [{ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }]))).sort((p, q) => q.n - p.n)[0]
-    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, empty.n), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
-    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
+    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else; nor of one that has no quieter ground: it had led to such a house, and
+    // kept a new hotel, which would have helped, out of the list (2027-01-02).
+    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => { const q = h.resort.given || h.beds - h.rooms <= 0 ? null : quieter(isle, a.area.id, h.resort.id, h.resort.corner); return q ? [{ area: a.area.id, id: h.resort.id, ...q }] : [] })).sort((p, q) => q.rooms - p.rooms)[0]
+    if (empty) out.push({ why: 'empty', guests: Math.min(roomy, empty.rooms), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }), priceM: empty.priceM })
+    out.push({ why: 'beds', guests: roomy - (empty?.rooms ?? 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
     return out
   }
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
-    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity) : null)) }) })
+    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area) }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity, lent(a.area), pen.id) : null)) }) })
     out.push(...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })
@@ -138,7 +157,8 @@ export function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | nu
   const key = `${area}:${pen}`
   if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
   const costs = of.get(key)!
-  return roundOffer(costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
+  // While rooms or seats hold them back those who find one, and not all who would come.
+  return roundOffer(costs && costs.tried.before.heldBy !== 'wanted' ? { ...costs, guests: costs.tried.guests } : costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
 }
 
 /** Every pen of his, of all his zones. */
@@ -149,6 +169,6 @@ export function pensOn(isle: Isle): readonly PenLine[] {
 
 /** What takes points from the island's rating, over all its zones. */
 export const ratingIsle = (runs: ReadonlyMap<HeartId, { readonly run: Run }>): readonly RatingLoss[] => ratingLost([...runs].map(([area, { run }]) => ({ area, run, today: run.today, past: run.past })), ({ area, run }, id, why) => {
-  const name = nameOrGone(run, id), to = (kind: 'pen' | 'zone'): string => goesTo({ area, kind, id })
-  return why === 'full' && roomHelps(run.park, id) ? { name, to: to(penById(run.park, id) ? 'pen' : 'zone') } : why === 'far' && penById(run.park, id) ? { name, to: to('pen') } : { name }
+  const it = { name: nameOrGone(run, id), ride: isRide(run.park, id) }, to = (kind: 'pen' | 'ride'): string => goesTo({ area, kind, id })
+  return why === 'full' && roomHelps(run.park, id) ? { ...it, to: to(it.ride ? 'ride' : 'pen') } : why === 'far' && penById(run.park, id) ? { ...it, to: to('pen') } : it
 })

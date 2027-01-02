@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { keepZoo, openZoo } from '../../src/core/keep/zooKeep.ts'
 import { tickRun } from '../../src/core/running/step.ts'
-import { keptGame } from './twoRules/harness.ts'
+import { gameIn } from './twoRules/harness.ts'
 
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
 const out = resolve(args.find((a) => !a.startsWith('--')) ?? 'shots/asRead'), games = resolve(flag('games', 'boat-in/games')), only = flag('only', '').split(',').filter(Boolean), BUILDS = [['before', resolve(flag('before', 'dist-before'))], ['after', resolve(flag('after', 'dist'))]] as const
@@ -25,7 +25,7 @@ const words = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].fi
 const open = () => page.evaluate(() => [...document.querySelectorAll('.run-animal,.b-win,.ar .card,.dp-panel.run-card')].filter((x) => x.offsetWidth > 30).map((x) => (x.querySelector('input')?.value ?? '') || x.innerText.trim().split('\\n')[0]).join(', ') || 'no card');
 `
 interface Scene { readonly fault: string; readonly title: string; readonly game: string; readonly js: string; /** Another game made of it first. */ readonly makes?: (file: string, to: string) => void; readonly args?: () => unknown }
-const secondTrack = (): unknown => { const c = (JSON.parse(keptGame(join(games, 'A/games/0371.json.gz')).text) as { run: { park: { coasters: { station: unknown; track: unknown[] }[] } } }).run.park.coasters[1]!; return { station: c.station, before: c.track.slice(0, Math.floor(c.track.length * 0.6)), after: [] } }
+const secondTrack = (): unknown => { const c = (JSON.parse(gameIn(join(games, 'A/games/0371.json.gz')).text) as { run: { park: { coasters: { station: unknown; track: unknown[] }[] } } }).run.park.coasters[1]!; return { station: c.station, before: c.track.slice(0, Math.floor(c.track.length * 0.6)), after: [] } }
 /** The zoo run on over its first goal, when the keepers come, and put away as the page puts it away. */
 function afterKeepers(file: string, to: string): void {
   const all = JSON.parse(gunzipSync(readFileSync(file)).toString()) as Record<string, string>, key = Object.keys(all).filter((k) => /^dinopark\.game/.test(k)).sort((a, b) => JSON.parse(all[b]!).savedAt - JSON.parse(all[a]!).savedAt)[0]!, game = JSON.parse(all[key]!) as { stands: { zoo: unknown } }, { run } = openZoo(game.stands.zoo as never)!

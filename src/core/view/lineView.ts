@@ -22,10 +22,10 @@ import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt, type Place } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
-import { stirs } from '../frontback/coasterRead.ts'
+import { disturbs } from '../frontback/coasterRead.ts'
 import { cableBy } from '../frontback/overhead.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { FITS_ASIDE, after, handNo, partNo } from './refusals.ts'
+import { FITS_ASIDE, NO_WHY, after, handNo, partNo } from './refusals.ts'
 import { NO_ROOM_FOR, roomLost } from './roomFor.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { animalName } from './fbWords.ts'
@@ -338,17 +338,19 @@ function glassRows(park: FbPark, hold: Hold, aim: Aim): HandRow[] {
   return [row(TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, TUNNEL.priceM.mouths + (t.to - t.from) * TUNNEL.priceM.square)), ...(t.place.kind === 'pen' && !t.place.lives ? [row(TUNNEL_HAND.empty)] : []), ...(things.length ? [row(TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
 }
 export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | 'flower' | null; readonly text: string; readonly bad: boolean; readonly own?: true }
+/** As `handNo`; with the tallest pylon in the hand nothing is higher ("Too low here: go higher.", 2027-01-02). */
+const lineNo = (hold: Hold, code: Refusal['code']): string | null => (hold.next === 'high' && (code === 'low' || code === 'house') ? NO_WHY.over : handNo(code, true))
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes, cashM: number): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
-  if (aim.off) return [aim.fault ? row(null, aim.fault.code === 'span' ? TOO_FAR(LINE.beyond) : partNo(park, aim.fault) ?? handNo(aim.fault.code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true) : row(null, LINE_HAND.onward)]
+  if (aim.off) return [aim.fault ? row(null, aim.fault.code === 'span' ? TOO_FAR(LINE.beyond) : partNo(park, aim.fault) ?? lineNo(hold, aim.fault.code) ?? noSays(park, null, aim.fault, NO_PURSE), true) : row(null, LINE_HAND.onward)]
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.of !== undefined) return [row(null, stuckSays(park, hold.posts, aim.of, aim.fault), true)]
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true), ...(aim.would ? [row(null, LINE_HAND.gold)] : [])]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? (hold.next === 'station' && stationsFor(park, hold).length ? [row(null, LINE_HAND.goldSquares)] : []) : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
-    return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationsFor(park, hold).length > 0 || (stationSpots(park, ownOf(hold), hold.posts).length > 0 ? null : false)), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? lineNo(hold, code) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? (hold.next === 'station' && stationsFor(park, hold).length ? [row(null, LINE_HAND.goldSquares)] : []) : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
+    return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? lineNo(hold, code) ?? noSays(park, null, aim.fault, NO_PURSE), stationsFor(park, hold).length > 0 || (stationSpots(park, ownOf(hold), hold.posts).length > 0 ? null : false)), true)]
   }
   const posts = withAim(hold.posts, aim), priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]
@@ -375,7 +377,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
     if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
     const comes = reading.answers.filter((a) => a.at > from - 1), shy = reading.quiet.find((q) => q.at > from - 1)
-    const stirred = comes.filter((a) => stirs(a) > 0)
+    const stirred = comes.filter(disturbs)
     if (hold.next === 'glass' && stirred.length) out.push(row(null, COASTER_HAND.stirs(namesOf(stirred.map((a) => a.name))), true))
     else if (hold.next === 'glass' && !comes.length && shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }

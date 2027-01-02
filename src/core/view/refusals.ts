@@ -2,6 +2,7 @@
  * Why something cannot be done: one table for the whole game (2026-12-28; there had been seventeen, with a thousand words in them). What is wrong, and then what to do, if anything helps.
  * What stands in the way is red on the ground, and named: "Something is in the way." was all that was said beside the hand (2026-12-31). `taken` is for what has no name.
  */
+import { LAND } from '../data/frontBack.ts'
 import { LINE } from '../data/gondola.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import { plotOf } from '../frontback/park.ts'
@@ -61,8 +62,9 @@ export const bare = (no: string): string => no.replace(/\.$/, '')
 export const after = (no: string): string => { const t = bare(no); return t.charAt(0).toLowerCase() + t.slice(1) }
 
 /** Where the ground has something of its own to say of that (park.ts About `others`); null for any other refusal, and where it has not. This file is the zoo's as well, and knows nothing of what may say so. */
-export const partNo = (park: { readonly about?: { readonly others?: readonly (string | null)[] } | undefined }, r: Pick<Refusal, 'code'> & { readonly cell?: number }): string | null =>
-  (r.code === 'parcel-closed' && r.cell !== undefined && r.cell >= 0 ? park.about?.others?.[plotOf(r.cell)] ?? null : null)
+export const partNo = (park: { readonly bought?: number; readonly about?: { readonly others?: readonly (string | null)[] } | undefined }, r: Pick<Refusal, 'code'> & { readonly cell?: number }): string | null =>
+  // In the zoo with every plot bought nothing more will ever be his: "Not your land yet." stood there, and he looked for the sign that sells it (2027-01-02).
+  (r.code !== 'parcel-closed' ? null : park.about === undefined ? ((park.bought ?? 0) >= LAND.plots.length ? NO_WHY.land : null) : r.cell !== undefined && r.cell >= 0 ? park.about.others?.[plotOf(r.cell)] ?? null : null)
 
 /** Beside what is in hand, for a refusal that needs nothing but its code; `turned`: every way round was tried. Null where noWords.ts has more to say. */
 export function handNo(code: Refusal['code'], turned = false): string | null {

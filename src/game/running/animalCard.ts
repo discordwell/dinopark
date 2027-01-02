@@ -270,9 +270,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     // What it may do and why, with the button that ends it right under it: "May escape any time now: hungry." had stood there with nothing to press (2026-12-31).
     rooms.goes ??= mayGo?.[0]?.room
     // That no road leads there comes into the room that was kept for the seconds.
-    const { goes: room } = rooms, [first, road] = mayGo ?? [], rows = room && first && road ? [{ text: `${first.text} ${road.text}`, way: first.way ?? road.way }, ...(first.way && road.way ? [{ text: '', way: road.way }] : [])] : mayGo ?? []
+    const { goes: room } = rooms, [first, road] = mayGo ?? [], rows: NonNullable<AnimalView['mayGo']> = room && first && road ? [{ ...first, text: `${first.text} ${road.text}`, way: first.way ?? road.way }, ...(first.way && road.way ? [{ text: '', way: road.way }] : [])] : mayGo ?? []
     const button = (way: Way | null, kept: Way | null): string => ((w) => (w ? `<button data-action="helps" ${way ? '' : 'style="visibility:hidden" disabled '}${wayHtml(w)}</button>` : ''))(way ?? kept)
-    const goes = !mayGo ? '' : rows.map(({ text, way }, i) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${roomHtml(esc(text), i ? undefined : room?.text)}</span>${button(way, i ? null : room?.way ?? null)}</div>`).join('')
+    const goes = !mayGo ? '' : rows.map(({ text, way, then }, i) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${roomHtml(esc(text), i ? undefined : room?.text)}</span>${button(way, i ? null : room?.way ?? null)}${then ? button(then, null) : ''}</div>`).join('')
     const wants = visit ? `<div class="run-out mayGo"${hid(v.visit)}><span>${esc(visit.text)}</span>${button(visit.way, null)}</div>` : ''
     return `${goes}${wants}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
   }

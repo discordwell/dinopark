@@ -10,7 +10,7 @@ import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, openTo, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
-import { advice, type Advice, type Need } from '../frontback/players.ts'
+import { mayHave, advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { choiceOf, costsIn, servedBy, taken, type Choice } from '../frontback/serves.ts'
@@ -617,7 +617,8 @@ export const THEMES: readonly Tag[] = (['grazer', 'hunter', 'large', 'cretaceous
 export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number } | null {
   const front = penEnds(pen).front
   if (front < 0) return null
-  const best = THEMES.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
+  // Of a theme that this ground can ever have: "1 more kind of predator in view" stood there, and the zoo is never sold a third (2027-01-02).
+  const best = THEMES.filter((tag) => mayHave(park).filter((s) => FB_SPECIES[s].tags.includes(tag)).length >= SCENE_SPECIES).map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
   return best.have >= SCENE_SPECIES ? null : best
 }
 

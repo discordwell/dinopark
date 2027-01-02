@@ -3,8 +3,10 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
 import { USE } from '../../core/data/squares.ts'
+import { BREEDS_IN } from './breedWords.ts'
 import { isHunter, roomLacks, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import { alwaysSeen, type Watched } from '../../core/areas/hideFrom.ts'
 import type { Area, Clutch } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
@@ -34,9 +36,9 @@ const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (t
 const SAVED = (first: SpeciesId): string => `The last incubator is kept for a ${animalName(first).toLowerCase()}`
 
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
-const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
+export const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
 /** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
-const SMALL = (a: AreaReading, species: SpeciesId): string => `they need a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} plots`
+const SMALL = (a: AreaReading, species: SpeciesId): string => BREEDS_IN(roomLacks(a.area, species) ?? USE.hatchery.least)
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
 /** Of one that hunts, where the babies see it; and of a pair one that hunts sees. */
@@ -95,8 +97,10 @@ export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] =>
 /** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard; `noRow`: nothing one could lay there would shut it out and leave every two of a kind in sight of each other. */
 export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean, noRow: boolean): Line => {
   const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the predators in the field', whom = of === null ? 'the nursery' : name(of)
-  return !open ? good(`Hides ${whom} from ${name(hunter)}`) : noRow ? bad(`This cannot hide ${whom} from ${name(hunter)}: move one`) : bad(`${name(hunter)} can still see ${whom}`)
+  return !open ? good(`Hides ${whom} from ${name(hunter)}`) : noRow ? bad(`This cannot hide ${whom} from ${name(hunter)}`) : bad(`${name(hunter)} can still see ${whom}`)
 }
+/** Of two that nothing one could lay between frees: who it is that sees which of them, and what would. */
+export const ALWAYS_SEES = (a: AreaReading, w: Pick<Watched, 'hunter' | 'of'>): string => `${whoIs(a, w.hunter)} always sees ${w.of === null ? 'the nursery' : whoIs(a, w.of)}: too near, move one`
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'Build on the marked squares' }
 
@@ -106,7 +110,7 @@ export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.broo
 export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
-    : p.why === 'hunter' ? bad(NOT_BREEDING(whoIs(a, hunted!.hunter!), whoIs(a, hunted!.pen)))
+    : p.why === 'hunter' ? bad(((w) => (w ? ALWAYS_SEES(a, w) : NOT_BREEDING(whoIs(a, hunted!.hunter!), whoIs(a, hunted!.pen))))(alwaysSeen(a, p.pens)))
       : p.why === 'hungry' ? bad(`Not breeding: ${a.site.pens.filter((x) => p.pens.includes(x.pen.id) && !x.kept).map((x) => x.pen.name).join(' and ')} without food or path`) : p.why === 'lamps' ? bad('Waiting for an incubator') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('You stopped them breeding') : bad(`Not breeding: ${TAKEN(a.brood!)}`)
 }
 

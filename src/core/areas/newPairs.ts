@@ -136,6 +136,13 @@ export function* newPairs(poor: Isle, only: number | null = null): Generator<voi
   const steps = (p: NewPair): number => (p.two.length < 2 ? 4 : p.goes.length + Number(p.makes !== null)), loses = new Map(out.map((p) => [p, p.goes.reduce((n, g) => n + ('buys' in g ? 0 : comeFor(isle, g)), 0)]))
   return out.sort((p, q) => steps(p) - steps(q) || FB_SPECIES[q.species].priceM - FB_SPECIES[p.species].priceM || Math.round(p.priceM * 10) - Math.round(q.priceM * 10) || loses.get(p)! - loses.get(q)!)
 }
+/** Whether a zone with a nursery has ground where one of this kind would breed with the one he has as that stands, or two of them, whoever is bought or brought there. In small steps as well. */
+export function* hasGround(poor: Isle, species: SpeciesId, have: number | null): Generator<void, boolean> {
+  if (have !== null && (yield* newPairs(poor, have)).length > 0) return true
+  const isle: Isle = { ...poor, cashM: LENT_M }, hand = takenUp(isle, { buys: species }, 'landing')!.hand
+  for (const { area } of readIsle(isle).areas) if (hasNest(isle, area.id) && roomLacks(area, species) === null && (yield* bestOf(isle, area.id, hand, FIRST))?.way.mate === 1) return true
+  return false
+}
 /** The same at once, for the tests. */
 export function newPairsOf(isle: Isle, only: number | null = null): readonly NewPair[] {
   const steps = newPairs(isle, only)

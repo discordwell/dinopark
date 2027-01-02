@@ -52,7 +52,7 @@ export function newsLines({ NAME, SECOND, MAN, KIND, SPECIES }: Names): Lines {
     first: [FIRST_LINE.animal(SPECIES), FIRST_LINE.open, FIRST_STAR_IS(NAME), RUN_FIRST.debt, RUN_FIRST.slide, THREAT_IS, OWN_WAY.says, LAB_CLICKED, LIT_GROUND, LAND_FIRST, CLOSING_LINE, PACK_READY],
     threat: [...Object.values(THREAT_ALOUD).flatMap((says) => [says([NAME]), says([NAME, SECOND])]), STORM_ALOUD],
     stars: [STAR_EARNED[1](NAME), STAR_EARNED[2](NAME), STAR_EARNED[3](NAME)],
-    lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).flatMap((by) => [HEDGE_FIRST(NAME, by, 1), HEDGE_FIRST(NAME, by, 3)]), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].flatMap((months) => [HAMMER_SAYS(NAME, months, true), HAMMER_SAYS(NAME, months, false)])],
+    lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.bowl(NAME, false), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).flatMap((by) => [HEDGE_FIRST(NAME, by, 1), HEDGE_FIRST(NAME, by, 3)]), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].flatMap((months) => [HAMMER_SAYS(NAME, months, true), HAMMER_SAYS(NAME, months, false)])],
     towers: TAGS.filter((t) => t !== 'colossal').flatMap((tag) => [TOWER_MOVE(NAME, tag), TOWER_TURN(NAME, tag), TOWER_WORDS.next(KIND, tag)]),
     keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), LANES_LAID([NAME], [SECOND]), LANES_LAID([NAME, SECOND], [NAME, SECOND]), LANES_LAID([], [NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
     draw: [SHORT_DRAW(crowd, crowd, ''), SHORT_DRAW(crowd, crowd, WHY_LINE.far(NAME)), SHORT_DRAW(crowd, crowd, WOULD_BRING(KIND, 280))],

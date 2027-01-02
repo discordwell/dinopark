@@ -5,13 +5,14 @@
  * to be had. It is worked out over what an animal was born with alone, as a person would with a pencil.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { CLUTCH, HATCHERY, type HeartId } from '../data/areas.ts'
+import { CLUTCH, HATCHERY, LAB, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
 import { TRAITS, chances, childOf, copiesOf, eggsMay, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { powDyadic } from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
+import { roomLacks } from './hatchery.ts'
 import { hasJar, hasLab, mayNudge, nudged, written } from './laboratory.ts'
 import type { Clutch, Isle, Want } from './state.ts'
 
@@ -63,14 +64,16 @@ function donorOf(isle: Isle, trait: Trait, copy: Copy): Donor | null {
   }).sort((x, y) => y.have.length - x.have.length || y.n - x.n)
   return rows[0] ? { species: rows[0].species, have: rows[0].have, from: rows[0].from } : null
 }
+/** Whether one of this kind can ever have it, by breeding or from the laboratory: a belly that glows is no kind's by nature, and comes to the lab from one order alone. What cannot be had is no wish to draw. */
+export const canHave = (isle: Pick<Isle, 'bred'>, species: SpeciesId, [trait, copy]: Asked): boolean => ofItsKind(species, trait).includes(copy) || hasJar(isle.bred, [trait, copy]) || KINDS.some((s) => ofItsKind(s, trait).includes(copy))
 /** What is nearest to hand first; the laboratory's before the dealer's once the hatchery is ours. */
 const EASE = (lab: boolean): readonly Missing['from'][] => (lab ? ['sale', 'sent', 'jar', 'kind', 'other'] : ['sale', 'sent', 'kind', 'jar', 'other'])
 /** One the plan counts on: an animal of his, or an egg he has kept, which has no name yet but whose it is; and the days until it can lay. */
 export type Planned = Omit<Owned, 'at'> & { /** What it gives its young: its colours as it wears them (`givesOf`). */ readonly gives: Genes; readonly at: Owned['at'] | { readonly kind: 'egg'; readonly area: HeartId; readonly key: number }; readonly wait: number }
 export type Step =
   | { readonly kind: 'here'; readonly who: Planned }
-  /** Fewer than two of the kind. */
-  | { readonly kind: 'two' }
+  /** Fewer than two of the kind, and no egg of theirs: who there is, and what the two would not have between them either. */
+  | { readonly kind: 'two'; readonly have: Planned | null; readonly besides: Missing | null }
   | { readonly kind: 'missing'; readonly what: Missing }
   /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then.with`, or, with nobody named there, to another like it. */
   | { readonly kind: 'pair'; readonly a: Planned; readonly b: Planned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Planned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null; /** What the laboratory would see to for the pair's next clutch (R293), and how many eggs it is one of then. */ readonly help: { readonly what: Asked; readonly oneIn: number } | null; /** All of it at once is a long wait: the eggs of theirs that have more of it than anybody here. */ readonly nearer?: { readonly oneIn: number; readonly has: number; readonly of: number } | null }
@@ -163,16 +166,21 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
     .sort((x, y) => ease.indexOf(x.from) - ease.indexOf(y.from))
   // What one click brings comes first; else the rest of it is bred meanwhile.
   const gap = missing[0] ?? null, want = Object.fromEntries(Object.entries(whole).filter(([t]) => !missing.some((m) => m.trait === t))) as Genes
+  // The laboratory adds to an egg, and an egg wants two: of a white triceratops it was said that the lab can make one, to one who had a single brown one; $114.8M later there was none (2027-01-02).
+  const two: Step = { kind: 'two', have: own[0] ?? null, besides: gap }, eggs = (): boolean => isle.areas.some((a) => a.brood?.clutches.some((c) => c.species === species))
+  if (gap && (gap.from === 'jar' || gap.from === 'other') && own.length < 2 && !eggs()) return two
   if (gap && (gap.from === 'sale' || !named(want).length || own.some((o) => lacksOf(want, o.genes) === 0))) return { kind: 'missing', what: gap }
-  if (own.length < 2) return { kind: 'two' }
+  if (own.length < 2) return two
   let best: { step: Step; eggs: number } | null = null
   // How far one is from it: the copies it lacks, and more for each thing it has no copy of at all, which no mate like it could give.
   const far = (g: Genes): number => lacksOf(want, g) + 1.5 * named(want).filter((t) => copiesOf(want, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
   const least = Math.min(...own.map((o) => far(o.gives)))
   const mates = (g: Genes, not: readonly Planned[]): { with: Planned; share: number } | null => own.filter((o) => !not.includes(o)).map((o) => ({ with: o, share: shareMet(want, g, o.gives) })).reduce<{ with: Planned; share: number } | null>((x, y) => (y.share > (x?.share ?? 0) ? y : x), null)
+  // Of two pairs whose eggs are as good the one that stands together where it can breed: another was named, and had to go to a zone with no room for it, while two stood beside each other there (2027-01-02).
+  const near = (x: Planned, y: Planned): number => { const a = x.at.kind === 'pen' && y.at.kind === 'pen' && x.at.area === y.at.area ? isle.areas.find((z) => z.id === (x.at as { area: HeartId }).area) : undefined; return a?.brood && roomLacks(a, species) === null ? 0 : 0.001 }
   const offer = (step: Step, eggs: number): void => { if (!best || eggs < best.eggs - 1e-9) best = { step, eggs } }
   own.forEach((a, i) => own.slice(i + 1).forEach((b) => {
-    const late = Math.max(a.wait, b.wait) * EGGS_A_DAY
+    const late = Math.max(a.wait, b.wait) * EGGS_A_DAY + near(a, b)
     const p = shareMet(want, a.gives, b.gives)
     if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null, besides: gap, help: null }, 1 / p + late)
     for (const o of outcomes(want, a.gives, b.gives)) {
@@ -231,8 +239,11 @@ export function daysLeft(isle: Isle, want: Want): number | null {
   for (const t of named(goal)) for (const copy of new Set(copiesOf(goal, t))) {
     if (copy === null || own.some((o) => copiesOf(o.gives, t).includes(copy))) continue
     // One click brings a carrier of it, some two days off.
-    if (whence(isle, want.species, t, copy).from === 'other') return null
-    herd.push({ g: { [t]: t === 'coat' ? [null, copy] : [copy, null] } as Genes, wait: 2 })
+    const { from } = whence(isle, want.species, t, copy)
+    if (from === 'other') return null
+    // What the laboratory adds is in an egg, which has to be laid first, hatch and grow up; and where there are no two to lay it, one more is bought.
+    herd.push({ g: { [t]: t === 'coat' ? [null, copy] : [copy, null] } as Genes, wait: from === 'jar' ? HATCHERY.seasonDays + HATCHERY.hatchDays + LAB.writeDays + HATCHERY.growDays : 2 })
+    if (from === 'jar' && own.length < 2 && herd.length === own.length + 1) herd.push({ g: {}, wait: 2 })
   }
   if (herd.length < 2) return null
   const key = `${JSON.stringify(goal)}|${herd.map((h) => `${JSON.stringify(h.g)}${Math.round(h.wait * 2)}`).sort().join()}`, known = aheads.get(key)
