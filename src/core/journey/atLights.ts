@@ -87,12 +87,13 @@ export function labelsOf(lies: Lies, land: LandLevel, taken: readonly Vec2[]): r
     const text = s.kind === 'mark' ? MARK_NAMES[(s.look?.of ?? s.of) as LampedMark] : undefined
     if (text === undefined) return []
     const o = lies.lines.map((l) => ({ l, o: offLine(l, s.at) })).sort((a, b) => a.o.d - b.o.d)[0]!, road = pointAlong(o.l, o.o.along), to = unit(sub(road.at, s.at)), base = exact.atan2(to.x, to.z)
-    // From the side of the road first: so its face is to whoever comes along that.
-    for (const off of MARK_BOARD.off) for (const turn of [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
-      const at = add(s.at, scale({ x: exact.sin(base + turn), z: exact.cos(base + turn) }, s.radius + off))
-      if (lies.lines.some((l) => offLine(l, at).d < ROAD_LIES.half + MARK_BOARD.room) || taken.some((p) => distance(p, at) < 2.6) || land.stands.some((q) => q !== s && distance(q.at, at) < q.radius + (q.half ?? 0) + MARK_BOARD.room) || land.lamps.some((l) => distance(l.at, at) < 1.5)) continue
+    /** How far its face is turned to him nine metres before it on his way, and beside it: from both of them it is read. */
+    const reads = (at: Vec2, to: number): number => [-9, 0].reduce((n, m) => { const eye = pointAlong(o.l, Math.max(0, o.o.along + m)).at; return n + Math.abs((eye.x - at.x) * exact.cos(to) - (eye.z - at.z) * exact.sin(to)) / Math.max(1e-6, distance(eye, at)) }, 0)
+    for (const off of MARK_BOARD.off) {
+      const free = [0.8, -0.8, 1.2, -1.2, 0.3, -0.3, 1.7, -1.7].map((turn) => add(s.at, scale({ x: exact.sin(base + turn), z: exact.cos(base + turn) }, s.radius + off))).filter((at) => !(lies.lines.some((l) => offLine(l, at).d < ROAD_LIES.half + MARK_BOARD.room) || taken.some((p) => distance(p, at) < 2.6) || land.stands.some((q) => q !== s && distance(q.at, at) < q.radius + (q.half ?? 0) + MARK_BOARD.room) || land.lamps.some((l) => distance(l.at, at) < 1.5)))
+      if (free.length === 0) continue
       // It is drawn as a pointer, and points at its thing: along the road half of them pointed away from it, and he never learnt that the tower beside the board was the blind (2027-01-02).
-      return [{ at, text, to: exact.atan2(s.at.x - at.x, s.at.z - at.z) }]
+      return [free.map((at) => ({ at, text, to: exact.atan2(s.at.x - at.x, s.at.z - at.z) })).reduce((p, q) => (reads(q.at, q.to) > reads(p.at, p.to) + 1e-9 ? q : p))]
     }
     return []
   })
