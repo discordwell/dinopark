@@ -104,8 +104,10 @@ async function ask(game: string, file: string | null, part: string, n: number): 
     if (late()) { rows.push({ game, part, scene: name, where: 'window', what: 'out of time', from: '', list: '', says: 'it was not asked at all' }); return }
     await clear()
     if (!(await set())) return
-    await page.mouse.move(size.width * 0.5, size.height * 0.4); await walks([[size.width * 0.5, size.height * 0.4, 0.5]])
-    const list = (await seen()).filter((s) => s.live && wants(s) && !/^b-bar\|b=(book:menu|clock)/.test(s.key)), own = (s: Seen): boolean => s.where === 'hand' || (s.where === 'sign' && tool !== null) || s.key.includes('=co-home')
+    // Looked for with the pointer over the middle, and with something in the hand from two places more: what stands there may hang on the ground under it.
+    const found = new Map<string, Seen>()
+    for (const [fx, fy] of tool === null ? [[0.5, 0.4]] as const : [[0.5, 0.4], STARTS[3]!, STARTS[8]!]) { const at = [Math.round(size.width * fx), Math.round(size.height * fy)] as const; await page.mouse.move(at[0], at[1]); await walks([[...at, 0.5]]); for (const s of await seen()) if (!found.has(s.key)) found.set(s.key, s) }
+    const list = [...found.values()].filter((s) => s.live && wants(s) && !/^b-bar\|b=(book:menu|clock)/.test(s.key)), own = (s: Seen): boolean => s.where === 'hand' || (s.where === 'sign' && tool !== null) || s.key.includes('=co-home')
     list.push(...list.splice(0, (n * 5) % Math.max(1, list.length)))
     const first = (s: Seen): number => (s.where === 'painted' ? 2 : own(s) ? 1 : 0)
     list.sort((a, b) => first(b) - first(a))
