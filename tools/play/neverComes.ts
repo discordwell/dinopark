@@ -7,7 +7,7 @@
  *   node tools/play/neverComes.ts --read=ROWS.txt [--all]
  *
  * Each island once, its builder and its player by turns; three take some minutes. Three lists: what came in none of the nights, in fewer than one of ten, and more than ten times a night. Beside each of the first stands why
- * (neverWhy.ts): it waits for something rare, it is another night's, or nobody has said: that is the one to look at, for its cause may be gone. `--all`: how often each came, in how many of the nights.
+ * (neverWhy.ts): it waits for something rare or for a person's hand, or it is another night's. Two lines stand before them, and those are to be looked at: what was not even there on any leg of any night (thereTonight.ts), and what nobody has said why. `--all`: how often each came, in how many of the nights.
  * Advice: it ends well whatever it finds. A sound counts as it would be heard, by the game's own engine without a sound made (silent.ts); a thing as it is drawn within 30 metres of him, in his storey.
  */
 import { execFile } from 'node:child_process'
@@ -42,7 +42,7 @@ import { eveningOf, landed } from './pageNightFrom.ts'
 import { keptIsle } from './tunnelDoors.ts'
 import { player, type Way } from './waysPlayer.ts'
 import { WHY } from './neverWhy.ts'
-import { thereOn } from './thereTonight.ts'
+import { KNOWS, thereOn } from './thereTonight.ts'
 import { lineName, nameOfEvent, WRITTEN, type List } from './writtenFor.ts'
 
 const flag = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
@@ -169,11 +169,14 @@ function say(rows: readonly Row[]): void {
   const all = (Object.keys(WRITTEN) as List[]).flatMap((list) => WRITTEN[list]().map((name) => ({ list, name, key: `${list} ${name}` }))), nights = (key: string): number => rows.filter((r) => (r.came[key] ?? 0) > 0).length, mean = (key: string): number => rows.reduce((s, r) => s + (r.came[key] ?? 0), 0) / n
   /** In how many nights it was there to be had: itself, or whatever it is a part of. */
   const there = (key: string): number => rows.filter((r) => [key, key.replace(/ \w+=.*$/, ''), key.replace(/^(scene \w+) .*$/, '$1')].some((k) => (r.there?.[k] ?? 0) > 0)).length
-  const why = (key: string): string | undefined => WHY.find(([of]) => of.test(key))?.[1] ?? (there(key) > 0 ? 'it was there, and none of these players does it or came to it' : undefined)
+  const was = rows.some((r) => r.there !== undefined), absent = (key: string): boolean => was && KNOWS.test(key) && there(key) === 0
+  const why = (key: string): string | undefined => (absent(key) ? undefined : WHY.find(([of]) => of.test(key))?.[1] ?? (there(key) > 0 ? 'it was there, and none of these players does it or came to it' : undefined))
   console.log(`${n} nights (${rows.filter((r) => r.ended === 'town').length} to the morning), ${all.length} things written`)
-  const never = all.filter((x) => nights(x.key) === 0), unsaid = never.filter((x) => why(x.key) === undefined)
-  console.log(`\nNEVER: ${never.length}; ${unsaid.length} of them nobody has said why:`)
-  for (const x of unsaid) console.log(`  ${x.key}`)
+  const never = all.filter((x) => nights(x.key) === 0), gone = never.filter((x) => absent(x.key)), unsaid = never.filter((x) => !absent(x.key) && why(x.key) === undefined)
+  console.log(`\nNEVER: ${never.length}`)
+  // Of a kind of which there are many a few nights have not each one; of which not one was there, that has gone altogether.
+  console.log(`  AND IT WAS THERE ON NO LEG OF ANY NIGHT: ${gone.length}${gone.length === 0 ? '' : `: ${gone.map((x) => x.key).join(', ')}`}`)
+  console.log(`  AND NOBODY HAS SAID WHY: ${unsaid.length}${unsaid.length === 0 ? '' : `: ${unsaid.map((x) => x.key).join(', ')}`}`)
   const by = new Map<string, string[]>()
   for (const x of never) { const w = why(x.key); if (w !== undefined) by.set(w, [...(by.get(w) ?? []), x.key]) }
   for (const [w, of] of [...by].sort((a, b) => b[1].length - a[1].length)) console.log(`  ${w}: ${of.join(', ')}`)

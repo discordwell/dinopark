@@ -14,8 +14,11 @@ import { namedWords } from './writtenFor.ts'
 
 const LEFT = namedWords('LeftKind')
 
+/** The names this can say something of: where one of them was there on no leg of any night, no reason holds for it. */
+export const KNOWS = /^(event (unasked|hallHold|hallDone|behind what|chest|bottle|punched|way way|trolley|tunnel|dinner|pipeKnocked|cable|coaster|grateGives|grateGroans|growlsDown|breaksIn|climbsHole|find what|handled|jeep|townOwes|radio|wrecksFound|lockdown at=airfield|guardSaves)|line (shout|lost|gone|you\.(wreck|roads|gates))|scene (place|shut|field|passing|dear|home)|tide (one|he|it))\b/
+
 /** Of a leg as he comes into it. */
-export function thereOn({ level, journey }: BreachAct): readonly string[] {
+export function thereOn({ level, journey, breach: b }: BreachAct): readonly string[] {
   const out: string[] = [], room = level.rooms?.[0], plan = room === undefined ? undefined : planOf(room), { road } = level, lines = level.own?.lines ?? []
   if (level.unasked !== undefined) out.push(`event unasked what=${level.unasked.what}`, 'event unasked')
   if (room !== undefined) {
@@ -32,6 +35,8 @@ export function thereOn({ level, journey }: BreachAct): readonly string[] {
   }
   // The airfield of the landing, with its radio and its wrecks.
   if (level.byRoad !== true && level.way !== undefined && level.road === undefined) out.push('event radio', 'event wrecksFound', 'event lockdown at=airfield', 'line you.wreck', 'line you.roads', 'line you.gates')
+  // Whoever of his men is with him by now.
+  if (b.withYou.length > 0) out.push('event guardSaves', 'line shout.', 'line lost.', 'line gone.')
   if (level.hallPipe !== undefined) out.push('event pipeKnocked')
   if (lines.length > 0) out.push('event cable')
   if ((level.own?.coasters?.length ?? 0) > 0) out.push('event coaster')
