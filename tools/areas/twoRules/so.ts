@@ -160,10 +160,11 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
     }
     // The same on his card, and nothing of it under the fold.
     await clear(asked); await again(page); await book(asked, 'guests'); await press(asked, `.b-win .b-pen[data-b="to:${area ? `pen|${pen}|${area}` : pen}"]`); await step(1.5)
+    // That one is not fed has the first line of every card, wherever food stands among what holds it.
     // A fence that is all there is to do stands at the foot of his card as on every other's.
     const over = await offersIn(asked, '.run-animal .run-fed .no[data-action], .run-animal .run-out.mayGo button', '.run-animal .paper'), lines = over.length ? over : (await offersIn(asked, '.run-animal .do [data-action="fence"]', '.run-animal .paper')).map((o) => ({ ...o, seen: true })), card = lines.map((o) => ({ ...o, kind: o.kind === 'helps' ? 'fence' : o.kind })), kinds = (all: readonly Offer[]): string => all.filter((o) => !(storm && o.kind === 'closes')).map((o) => (['digs', 'feeds', 'yard', 'tunnel'].includes(o.kind) ? 'feed' : o.kind)).join(' > ')
     if (await shows(asked, '.run-animal')) {
-      row('threat, the card', 'offers the same', kinds(win) === kinds(card) ? '' : 'other', `${r.name}, ${what}: window ${kinds(win) || 'nothing'} (${win.map((o) => o.says).join(' | ')}), card ${kinds(card) || 'nothing'} (${card.map((o) => o.says).join(' | ')})`)
+      row('threat, the card', 'offers the same', (/hungry/i.test(what) ? kinds(win).split(' > ').sort().join() === kinds(card).split(' > ').sort().join() : kinds(win) === kinds(card)) ? '' : 'other', `${r.name}, ${what}: window ${kinds(win) || 'nothing'} (${win.map((o) => o.says).join(' | ')}), card ${kinds(card) || 'nothing'} (${card.map((o) => o.says).join(' | ')})`)
       for (const o of card) { const w = win.find((x) => x.kind === o.kind); if (w && w.priceM !== null && o.priceM !== null) row('threat, the card', 'at the same price', Math.abs(w.priceM - o.priceM) < 0.06 && w.from === o.from ? '' : 'other', `${r.name}: "${w.says}", "${o.says}"`) }
       const fold = card.filter((o) => !o.seen)
       if (card.length) row('threat, the card', 'nothing that helps is folded away', fold.length ? 'mute' : '', `${r.name}: ${fold.map((o) => o.says).join(' | ')}`)
