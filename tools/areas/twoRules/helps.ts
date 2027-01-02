@@ -118,12 +118,14 @@ const holdsGondola = (page: Asked['page']): Promise<boolean> => page.evaluate(()
 /** Metres to a square. */
 const M = 24
 /** With a gondola's station in the hand, led to the ground by a pen: a line from there to where more can walk to that pen, as the hand would lay it, by the rules; false where none can be laid. */
-async function laysGondola({ page, step }: Asked): Promise<boolean> {
+async function laysGondola({ page, step }: Asked, pen?: number): Promise<boolean> {
   const park: FbPark = { ...(await parkOf(page)), cashM: 1e4 }, at = await page.evaluate(() => (window as Hooked).__run!.viewNow()), middle = (p: LinePost): { readonly x: number; readonly y: number } => postAt(p)
-  const from = stationSpots(park).map((s) => ({ s, off: Math.hypot(middle(s.post).x * M - at.x, middle(s.post).y * M - at.z) })).sort((a, b) => a.off - b.off)[0]?.s.post
+  const from = (pen === undefined ? null : stationBy(park, pen)?.post) ?? stationSpots(park).map((s) => ({ s, off: Math.hypot(middle(s.post).x * M - at.x, middle(s.post).y * M - at.z) })).sort((a, b) => a.off - b.off)[0]?.s.post
   if (!from) return false
+  // For one animal's line by how many can walk to it, and for the window's by all who come.
+  const of = (on: FbPark): number => (pen === undefined ? drawsOf(on) : walkTo(on, pen) + drawsOf(on) * 1e-6)
   let best: { readonly posts: readonly LinePost[]; readonly draws: number } | null = null
-  for (const t of stationsTaken(park, [from], false, -1)) { const posts = [from, ...t.way, t.post], out = act(park, { type: 'line', do: 'lay', id: null, posts, ring: false, set: { open: true } }), draws = out.ok ? drawsOf(out.park) : 0; if (draws > (best?.draws ?? drawsOf(park))) best = { posts, draws } }
+  for (const t of stationsTaken(park, [from], false, -1)) { const posts = [from, ...t.way, t.post], out = act(park, { type: 'line', do: 'lay', id: null, posts, ring: false, set: { open: true } }), draws = out.ok ? of(out.park) : 0; if (draws > (best?.draws ?? of(park))) best = { posts, draws } }
   if (!best) return false
   await purse({ page, step } as Asked, 900)
   await page.keyboard.press('Escape'); await step(0.3)
@@ -152,7 +154,7 @@ async function laysGondolaOn(asked: Asked): Promise<boolean> {
 /** Whether a place on the ground is gold: something is in the hand for it. */
 const goldOn = (page: Asked['page']): Promise<boolean> => page.evaluate(() => { const w = window as Hooked; return ((w.__areas ?? w.__run)!.washes() as readonly { colour: string | number; opacity: number }[]).some((x) => String(x.colour) === '#ffb928' && x.opacity > 0.5) })
 /** Does all that the press offers. How far it came. `lifted`: that press took a thing up. */
-async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, says: string): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
+async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, says: string, pen?: number): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
   const { page, step } = asked, via: string[] = []
   let up = lifted
   for (let k = 0; k < 4; k++) {
@@ -167,7 +169,7 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
     }
     if (up || await shown(page, HELD) || await garden(page) || (k === 0 && /^Too far/.test(says) && await goldOn(page))) {
       via.push('hand')
-      if ((await holdsGondola(page)) && (await (isle ? laysGondolaOn(asked) : laysGondola(asked)))) continue
+      if ((await holdsGondola(page)) && (await (isle ? laysGondolaOn(asked) : laysGondola(asked, pen)))) continue
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
       await atBest(asked, isle, isle ? undefined : KINDS.find((s) => / yet\b|^One more/.test(says) && says.toLowerCase().includes(animalName(s).toLowerCase())))
       // To another zone the map glides a while before the sign that sets it down stands there.
@@ -237,7 +239,9 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (await shown(page, '.run-leave')) return tell('', 'asks whether he goes to the island')
   // A ride's own card has its trains and cabins, and how many people wait: one more of them is the help.
   if (/^Too crowded/.test(t.says) && await shown(page, '.run-ride')) { const more = await shown(page, '.run-ride [data-action="trains"][data-by="1"]:not([disabled]), .run-ride [data-action="cabins"][data-by="1"]:not([disabled])'); return tell(more ? '' : 'leads', more ? 'one more train or cabin' : 'no room for one more') }
-  const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
+  // A ride that loses money is sold by its card.
+  if (t.at === 'money table' && /Sell/.test(t.says) && await shown(page, '.run-ride [data-action="sell"]:not([disabled])')) return tell('', 'its card sells it')
+  const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says, t.at === 'card' ? t.pen?.pen : undefined)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
   if (how !== 'done') return /^Paths cross/.test(t.says) && /path crossings/.test(via) ? tell('', 'the card of the trail shows where they are') : /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : how === 'leads' && !isle && /No fence stops the first escape/.test(via) ? tell('', 'nothing is to be had against the first in the zoo, and the window it leads to says so') : tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`

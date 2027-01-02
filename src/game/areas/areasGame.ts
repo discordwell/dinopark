@@ -3455,12 +3455,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Of pens that are too far to walk to, first those a gondola spares it, then those that other ground does; no others. One is worked out a picture. */
   const farHelped = (to: readonly string[]): readonly string[] | undefined => {
     const lines: string[] = [], moves: string[] = []
+    let busy = false
     for (const at of to) {
       const { area, id } = goesFrom(at), site = areaOf(r.isle, area)?.site
       if (!site) continue
       if (!farBy.get(site)?.has(id)) { if (farLooked) continue; farLooked = true }
       if (lineFor(area, id)) lines.push(at)
-      else if (movesClear(r.isle, area, id, 'walk')) moves.push(at)
+      else if (!busy) { const is = movesClear(r.isle, area, id, 'walk'); if (is) moves.push(at); busy = is === null }
     }
     return lines.length + moves.length ? [...lines, ...moves] : undefined
   }
@@ -3470,8 +3471,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const helpedFirst = (row: Short): Short => {
     if (row.key === 'far' && row.to) return ((to) => ({ ...row, to, ...(to?.[0] && ((g) => lineFor(g.area, g.id))(goesFrom(to[0])) ? { priceM: LEAST_LINE_M, from: true as const, ...(LEAST_LINE_M > r.isle.cashM + 1e-9 ? { dear: true as const } : {}) } : {}) }))(farHelped(row.to))
     if (row.key !== 'loud' || !row.to) return row
-    for (const [i, to] of row.to.entries()) { const { area, id } = goesFrom(to), is = movesClear(r.isle, area, id, 'loud'); if (is === null) break; if (is) return i ? { ...row, to: [to, ...row.to.filter((t) => t !== to)] } : row }
-    return row
+    // And is no button where no ground spares any of them: "Too noisy: Greta" led to a card with nothing to press (2027-01-02).
+    const to: string[] = []
+    for (const t of row.to) { const { area, id } = goesFrom(t), is = movesClear(r.isle, area, id, 'loud'); if (is === null) break; if (is) to.push(t) }
+    return { ...row, to: to.length ? to : undefined }
   }
   /** Why a pen has not three stars, in the words of its card. */
   let lessOf: { readonly areas: Isle['areas']; readonly by: Map<string, AnimalView | null> } | null = null
