@@ -43,7 +43,7 @@ import { drawBelow } from '../../src/game/scene/below.ts'
 import { createLand } from '../../src/game/scene/land.ts'
 import { drawCoasters } from '../../src/game/scene/coasterNight.ts'
 import { drawTunnels } from '../../src/game/scene/tunnelNight.ts'
-import { surfacesOf } from '../../src/level/built.ts'
+import { placed as ownPlace, planOf, surfacesOf } from '../../src/level/built.ts'
 import { allClear, gatesOut, stoodAt } from './getsOff.ts'
 import { depthUnder } from '../../src/core/breach/roomPlace.ts'
 import { drawnStills, GROUND, landAt, LEAVES, placed, SOFT, solidOf, soupOf, type Soup } from './wallsOf.ts'
@@ -61,13 +61,25 @@ export const LOOK = {
   pushes: 1.6, past: 0.6,
   /** A round: how far it is followed from each place (he stands everywhere, so what is farther is another place's), and how much sooner than at anything drawn it ends. */
   round: 2.8, short: 0.7,
+  /** A doorway no lower and no narrower than this is one: he is sent through it from so far before it to so far behind. */
+  door: { high: 1.25, wide: 0.75, from: 1.15, past: 0.7 },
+  /** A bridge: he is sent on to it from so far before its end (the first place where he stands), and is on it with his feet no lower under its planks than this. */
+  planks: { from: [7, 5, 3.5, 2.5], under: 0.3 },
+  /** A floor drawn so far over his feet he stands in: more than the tread of a stair that the rules have as a slope. */
+  sunk: 0.46,
+  /** He sees nothing from where of sixteen looks so many end within so many metres. */
+  blind: { of: 13, metres: 1.3 },
   /** From how far a hand is asked for, and how near the thing itself what is before it may be (its own leaf). */
   reach: 3.1, own: 0.3,
 } as const
 
 export type List = 'open' | 'shut'
-/** `open`: seen open, and he is stopped (`walk`, `stair`, `sinks`) or a round is (`round`). `shut`: seen solid, and he walks through (`walk`), something hangs in his tunnel (`hangs`), his hand reaches through (`hand`), an animal's body stands out through it (`body`). */
-export type How = 'walk' | 'stair' | 'sinks' | 'round' | 'hangs' | 'hand' | 'body'
+/**
+ * `open`: seen open, and he is stopped (`walk`, `stair`, `sinks`) or a round is (`round`); a doorway that is drawn open and lets no body through, for it is some hands' breadths too narrow (`narrow`); planks drawn as the way on that nobody gets up
+ * on, or a floor that is drawn over his feet (`floor`). `shut`: seen solid, and he walks through (`walk`), and behind it he sees nothing (`behind`); something hangs in his tunnel (`hangs`), his hand reaches through (`hand`), an animal's
+ * body stands out through it (`body`).
+ */
+export type How = 'walk' | 'stair' | 'sinks' | 'round' | 'narrow' | 'floor' | 'behind' | 'hangs' | 'hand' | 'body'
 export interface Find { readonly list: List; readonly how: How; /** What is drawn there, or what stops him. */ readonly what: string; readonly at: Spot; /** Where he looks from there. */ readonly to: Spot; readonly metres: number; /** Of that find's places, how many. */ readonly places: number; /** It was so only with what opens standing open. */ readonly opened?: true }
 /** What his hand works, where it lies; `before`: where one stands at it, for what has one side alone. */
 interface Thing extends Spot { readonly before?: Vec2 }
@@ -83,10 +95,11 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
   { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
-  { list: 'shut', what: /^hall: keeper\.way\.bay/, why: 'the boards over the nest’s own passage, a metre and a half up: he goes stooped in it' },
+  { list: 'shut', how: 'walk', what: /^hall: keeper\.way\.bay/, why: 'the boards over the nest’s own passage, a metre and a half up: he goes stooped in it' },
   { list: 'shut', what: /^prop\.flags/, why: 'flags on a string, over his head on the level and before his face on a bank; their posts hold him' },
   { list: 'shut', what: / \[over a sill\]$/, why: 'what is left of the glass in a broken pane: he climbs in over its sill (555)' },
   { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
+  { list: 'open', how: 'floor', what: /^he stands in built\.mover/, why: 'the same cases, which he shoves on' },
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
@@ -158,6 +171,11 @@ class Patch {
   name(k: number): string {
     const tile = nameOf.get(this.tile[k]!)
     return `${this.names[this.of[k]!]}${tile === undefined ? '' : ` (${tile})`}`
+  }
+  /** Whether one could stand on a triangle: it lies all but level, and is no sliver of an edge. */
+  lies(k: number): boolean {
+    const t = this.at, i = k * 9, e = [0, 1, 2].map((a) => t[i + 3 + a]! - t[i + a]!), f = [0, 1, 2].map((a) => t[i + 6 + a]! - t[i + a]!), up = e[2]! * f[0]! - e[0]! * f[2]!, l = Math.hypot(e[1]! * f[2]! - e[2]! * f[1]!, up, e[0]! * f[1]! - e[1]! * f[0]!)
+    return l > 0.2 && Math.abs(up) / l > 0.9
   }
   /** Each triangle once that lies over the box of the plan between two corners, till `each` says enough. */
   private around(x0: number, z0: number, x1: number, z1: number, each: (k: number) => boolean | void): boolean {
@@ -430,10 +448,12 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   took('walked')
   for (const room of level.rooms ?? []) inTheHall(room)
   stairs()
+  doorways()
+  bridges()
   const had = new Set(marks.map((m) => `${m.list}|${m.how}|${m.what}|${Math.round(m.at.x)},${Math.round(m.at.z)}`)), first = marks.length
-  // What opens, standing open: a yard's bars wound up, and all but up; the great gates.
+  // What opens, standing open: a yard's bars wound up, and up so far that they are out of his sight; the great gates.
   const mouths = land?.below?.mouths ?? [], ways = gatesOut(level).map((g) => g.at)
-  if (act.breach.rooms !== undefined && mouths.length > 0) for (const up of [0.88, 1]) walked({ ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms, arches: mouths.map(() => up) } } }, mouths.map((m) => m.at))
+  if (act.breach.rooms !== undefined && mouths.length > 0) for (const up of [0.83, 0.88, 1]) walked({ ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms, arches: mouths.map(() => up) } } }, mouths.map((m) => m.at))
   if (act.breach.mapNight !== undefined && ways.length > 0) walked(allClear(act), ways)
   const opened = marks.splice(first).filter((m) => !had.has(`${m.list}|${m.how}|${m.what}|${Math.round(m.at.x)},${Math.round(m.at.z)}`))
   took('halls, stairs, opened')
@@ -483,13 +503,16 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       // A bank no higher than his waist he gets up on.
       if (hit !== null && !(patch.name(hit.k).startsWith('land') && hit.y < floorAt(w, { x: p.x + d.x * (LOOK.apart * hit.share + 0.35), z: p.z + d.z * (LOOK.apart * hit.share + 0.35) }, y + HEIGHTS.clamber.metres) + 0.2)) {
         const through = { x: p.x + (to.x - p.x) * hit.share, z: p.z + (to.z - p.z) * hit.share }, what = drawnAs(patch, hit.k, through)
-        if (!MEANT.some((x) => x.list === 'shut' && (x.how ?? 'walk') === 'walk' && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: 'walk', what, at: p, to: { ...through, y: hit.y } })
+        if (!MEANT.some((x) => x.list === 'shut' && (x.how ?? 'walk') === 'walk' && x.what.test(what)) && once(`shut|${what}|${n}|${Math.round(through.x)},${Math.round(through.z)}`, () => { const went = sent(night, p, d, 0.9, false, LOOK.apart * hit.share + 0.25); /* What he has got up on he goes over, and not through. */ return went.on >= LOOK.apart * hit.share + 0.2 && went.rose < hit.y - y - 0.1 })) marks.push({ list: 'shut', how: blind(patch, { x: through.x + d.x * 0.35, z: through.z + d.z * 0.35, y: high }) ? 'behind' : 'walk', what, at: p, to: { ...through, y: hit.y } })
       } else if (under !== null) {
         // ---- what hangs into his tunnel over his head, that is none of its own
         const over = patch.across(p, to, y + LOOK.knee, Math.min(under.roof, tunnelAt(land?.below, to.x, to.z, y)?.roof ?? Infinity) - 0.12, 0, (k) => foreign(patch, k))
         if (over !== null) marks.push({ list: 'shut', how: 'hangs', what: drawnAs(patch, over.k, p), at: p, to: { x: p.x + d.x * LOOK.apart * over.share, z: p.z + d.z * LOOK.apart * over.share, y: over.y } })
       }
     }
+    // ---- a floor that is drawn over his feet
+    const over = patch.ray({ ...p, y: y + 0.95 }, { ...p, y: y + LOOK.sunk }, 0, (k) => patch.cls[k] !== 1 && patch.lies(k))
+    if (over.k !== -1) marks.push({ list: 'open', how: 'floor', what: `he stands in ${patch.name(over.k)}`, at: p, to: { x: p.x + 0.5, z: p.z, y: y + 0.95 - over.metres } })
     if (Math.round(p.x / LOOK.apart - 0.5) % 2 === 0) shootsAndReaches(p, patch, night, things)
   }
   /** Whether what is drawn in a tunnel is none of its own. */
@@ -558,14 +581,52 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       }
     }
   }
+  /** Whether he sees nothing from there but what is before his nose. */
+  function blind(patch: Patch, p: Spot): boolean {
+    const eye = { ...p, y: p.y + LOOK.eyes }
+    return ROUNDS.filter((d) => patch.ray(eye, { x: eye.x + d.x * LOOK.blind.metres, z: eye.z + d.z * LOOK.blind.metres, y: eye.y }, 1).k !== -1).length >= LOOK.blind.of
+  }
+  /** Each doorway of the houses that is drawn open and reaches the floor: from either side, in its middle and by its sides, upright and stooping, does one of his tries come through? Only where he can stand on both sides of it. */
+  function doorways(): void {
+    const D = LOOK.door
+    for (const h of level.houses?.houses ?? []) planOf(h).parts.forEach((part) => {
+      if (part.k !== 'wall') return
+      const long = Math.hypot(part.b.x - part.a.x, part.b.z - part.a.z), u = { x: (part.b.x - part.a.x) / long, z: (part.b.z - part.a.z) / long }, along = { x: part.a.x, z: part.a.z }, origin = ownPlace(h, along), turned = ownPlace(h, { x: along.x + u.x, z: along.z + u.z }), on = { x: turned.x - origin.x, z: turned.z - origin.z }, d: Vec2 = { x: -on.z, z: on.x }
+      for (const o of part.open ?? []) {
+        if (o.fill !== 'open' || o.from > 0.1 || o.to - o.from < D.high || o.width < D.wide) continue
+        const mid = { x: origin.x + on.x * o.at, z: origin.z + on.z * o.at }
+        if (!near(mid)) continue
+        const place = (s: 1 | -1, off: number): Spot | null => { const p = { x: mid.x - d.x * s * D.from + on.x * off, z: mid.z - d.z * s * D.from + on.z * off }, y = floorAt(w, p, part.from + 0.2); return Math.abs(y - part.from) < HEIGHTS.step && fitsAt(w, p, y, PLAYER.radius, HEIGHTS.you.crouch) ? { ...p, y } : null }
+        // Straight before it; and where something stands there, beside that, and aslant.
+        const wide = Math.max(0, o.width / 2 - PLAYER.radius - 0.04), sides = ([1, -1] as const).map((s) => { const by = (offs: readonly number[]) => offs.flatMap((off) => { const p = place(s, off); return p === null ? [] : [{ p, s, off }] }), straight = by([0, wide, -wide]); return straight.length > 0 ? straight : by([0.6, -0.6, 0.85, -0.85, 1.1, -1.1]) })
+        if (sides.some((its) => its.length === 0)) continue
+        const comes = sides.flat().some(({ p, s, off }) => [0, wide, -wide, off].filter((q) => Math.abs(q) <= wide).some((q) => { const x = mid.x + d.x * s * D.past + on.x * q - p.x, z = mid.z + d.z * s * D.past + on.z * q - p.z, far = Math.hypot(x, z), to = { x: x / far, z: z / far }; return sent(act, p, to, 2.6, false, far).on >= far - 0.02 || sent(act, p, to, 4, false, far, true).on >= far - 0.02 }))
+        const { p, s } = sides[0]![0]!
+        if (!comes) marks.push({ list: 'open', how: 'narrow', what: `doorway of ${h.plan}, ${o.width.toFixed(1)} m wide`, at: p, to: { x: p.x + d.x * s, z: p.z + d.z * s, y: p.y + 1.1 } })
+      }
+    })
+  }
+  /** Each bridge, from either end that is no other's: he goes at it along its line, and is on its planks. */
+  function bridges(): void {
+    for (const c of land?.crossings ?? []) for (const [a, b] of [[c.a, c.b], [c.b, c.a]] as const) {
+      if (!near(a) || land!.crossings.some((o) => o !== c && [o.a, o.b].some((e) => Math.hypot(e.x - a.x, e.z - a.z) < 4))) continue
+      const long = Math.hypot(b.x - a.x, b.z - a.z), d = { x: (b.x - a.x) / long, z: (b.z - a.z) / long }, on = Math.min(1.5, long / 2)
+      const tries = LOOK.planks.from.flatMap((m): Spot[] => { const p = { x: a.x - d.x * m, z: a.z - d.z * m }, y = groundAt(level, p); return fitsAt(w, p, y, PLAYER.radius, HEIGHTS.you.stand) ? [{ ...p, y }] : [] })
+      if (tries.length === 0 || tries.some((p) => { const from = Math.hypot(a.x - p.x, a.z - p.z), went = sent(act, p, d, (from + on) / PLAYER.walk + 1.5, false, from + on); return went.on >= from + on - 0.05 && went.feet > c.upper - LOOK.planks.under })) continue
+      const before = { x: a.x - d.x * 0.5, z: a.z - d.z * 0.5 }, y = groundAt(level, before)
+      marks.push({ list: 'open', how: 'floor', what: `planks of ${c.id.replace(/:?\d+/g, '').replace(/:(whole|north|east|south|west)$/, '')}, ${Math.max(0, c.upper - y).toFixed(1)} m over the way to them`, at: { ...before, y }, to: { ...b, y: c.upper } })
+    }
+  }
   /** A hall and its passages, its doors open: what of it is drawn where he stands, and where he is stopped by nothing drawn. */
   function inTheHall(room: ZoneRoom): void {
     const seenFrom = (at: Vec2, id: ZoneRoom['ways'][number]['id']): readonly EntityView[] => breachView({ ...act, breach: { ...act.breach, opening: null, rooms: { ...act.breach.rooms!, doors: room.ways.map(() => 1) } as never, player: { ...act.breach.player, at, inside: null, underground: id } } }, []).entities.filter((e) => e.asset.startsWith('keeper.'))
     const first = room.ways[0]
-    if (first === undefined || act.breach.rooms === undefined || (only !== undefined && !near(room.room.at))) return
+    if (first === undefined || act.breach.rooms === undefined || ![room.room.at, ...room.ways.flatMap((h) => [h.at, h.mouth])].some(near)) return
     const all = new Map<string, EntityView>()
     for (const e of seenFrom(room.room.at, first.id)) if (e.asset !== 'keeper.door') all.set(e.key, e)
     for (const h of room.ways) for (const e of seenFrom(h.mouth, h.id)) if (e.asset !== 'keeper.door' || Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5) all.set(e.key, e)
+    // And at the foot of each stair, which a long way of an area's own has far from its mouth.
+    for (const h of room.ways) for (const e of seenFrom(h.at, h.id)) if (e.asset !== 'keeper.door' && !all.has(e.key)) all.set(e.key, e)
     const pieces = [...all.values()].map(pieceOf), floor = [...all.values()].find((e) => e.key.endsWith(':floor'))?.at.y ?? -ROOM.floorDepthMetres - depthUnder(level, room)
     const ends = [...room.ways.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
     const [x0, x1, z0, z1] = [Math.min(...ends.map((p) => p.x)) - 2, Math.max(...ends.map((p) => p.x)) + 2, Math.min(...ends.map((p) => p.z)) - 2, Math.max(...ends.map((p) => p.z)) + 2], A = LOOK.apart / 2
@@ -573,16 +634,18 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       let patch: Patch | null = null
       for (let x = gx; x < Math.min(x1, gx + G); x += A) for (let z = gz; z < Math.min(z1, gz + G); z += A) {
         const p = { x, z, y: floor }
-        if (!clearBelow(room, p)) continue
+        if (!near(p) || !clearBelow(room, p)) continue
         stood++
         patch ??= new Patch(gx, gz, floor - 0.5, floor + 3.5, pieces)
         for (const d of [DIRS[0]!, DIRS[2]!, DIRS[4]!, DIRS[6]!]) {
           const q = { x: x + d.x * A, z: z + d.z * A }
-          if (room.ways.some((h) => Math.hypot(h.at.x - p.x, h.at.z - p.z) < STAIR_FOOT)) continue
-          if (!clearBelow(room, q)) { if (patch.inBox(p, d, A + LOOK.ahead, LOOK.aside, floor + LOOK.knee, floor + LOOK.head) === null) marks.push({ list: 'open', how: 'walk', what: 'the hall', at: p, to: { ...q, y: floor + 1.1 } }); continue }
+          const foot = room.ways.some((h) => Math.hypot(h.at.x - p.x, h.at.z - p.z) < STAIR_FOOT)
+          if (!clearBelow(room, q)) { if (foot) continue; if (patch.inBox(p, d, A + LOOK.ahead, LOOK.aside, floor + LOOK.knee, floor + LOOK.head) === null) marks.push({ list: 'open', how: 'walk', what: 'the hall', at: p, to: { ...q, y: floor + 1.1 } }); continue }
           if (d.x < 0 || d.z < 0) continue
           const hit = patch.across(p, q, floor + LOOK.knee, floor + LOOK.head)
-          if (hit !== null) marks.push({ list: 'shut', how: 'walk', what: `hall: ${patch.name(hit.k)}`, at: p, to: { ...q, y: hit.y } })
+          // Past it, on either side, a blind end: what he has gone through is before what he came for.
+          const ends = (from: Vec2, s: 1 | -1): boolean => !clearBelow(room, { x: from.x + s * d.x * LOOK.blind.metres, z: from.z + s * d.z * LOOK.blind.metres })
+          if (hit !== null) marks.push({ list: 'shut', how: ends(q, 1) || ends(p, -1) ? 'behind' : 'walk', what: `hall: ${patch.name(hit.k)}`, at: p, to: { ...q, y: hit.y } })
         }
       }
     }
