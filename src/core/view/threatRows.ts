@@ -57,7 +57,7 @@ export interface ThreatRow {
   readonly waits?: boolean
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** Of one that lacks something: the months until it goes behind it. */ readonly holds?: number; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
-  /** Of one that wire does not hold, whatever it has: an electric fence holds it longer than what it lacks would. */
+  /** Of one by a ride that wire does not hold on calm ground either: an electric fence holds it longer than a move. Food comes first all the same: it brings guests as well, and has the first line of the card. */
   readonly fenceFirst?: boolean
   readonly fenced: boolean
   /** While what helps cannot be had yet, a security station for the first of all, else an electric fence: when there will be (jobs-3, the one job of fifteen not done: the handbook spoke of one, and no window had it). */
@@ -142,7 +142,7 @@ export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<T
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = goes?.storm && why !== 'hungry' ? 'station' : why === undefined ? null : ENDS[why]
   const way = lacks && ways(lacks), once = way && goes && (lacks === 'feed' || lacks === 'move') ? heldFor(lacks) : Infinity, fence = own.fence && goes && (lacks === 'feed' || lacks === 'move') ? heldFor('fence') : undefined
   return {
-    ...own, lacks, way: way && Number.isFinite(once) ? { ...way, brings: THREAT_WORDS.holds(once) } : way, ...(fence === undefined ? {} : { fence: { ...own.fence!, holds: fence }, ...(once < fence ? { fenceFirst: true } : {}) }), ...(own.guards === Infinity ? { road: ways('road') } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
+    ...own, lacks, way: way && Number.isFinite(once) ? { ...way, brings: THREAT_WORDS.holds(once) } : way, ...(fence === undefined ? {} : { fence: { ...own.fence!, holds: fence }, ...(lacks === 'move' && once < fence ? { fenceFirst: true } : {}) }), ...(own.guards === Infinity ? { road: ways('road') } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
     when: goes && !own.then ? (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)) : null, soon: goes !== null && !own.then && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
     why: why === undefined || why === 'strong' || (goes?.storm && why !== 'hungry') ? null : asHead(CAUSE_IS[why]),
   }
