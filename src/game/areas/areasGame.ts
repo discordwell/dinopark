@@ -132,6 +132,7 @@ import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { isleLetters, islePages, isleWhen, lostKey } from './isleBar.ts'
+import { createHeldOut } from '../../core/running/heldOut.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { largest, type Short } from '../../core/view/whyGuests.ts'
@@ -740,7 +741,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let warned = -9, leansAt = 0
   const warnNow = (): void => {
     const storm = stormTold(r), told = `storm:${storm?.on}`
-    if (storm && !said.has(told)) { said.add(told); return say(storm.area, () => (r.escape ? null : stormTold(r)?.warns ?? null), 14, undefined, undefined, 'Head keeper') }
+    if (storm && !said.has(told) && !onTest() && !heldOut.next()) { said.add(told); return say(storm.area, () => (r.escape ? null : stormTold(r)?.warns ?? null), 14, undefined, undefined, 'Head keeper') }
     const t = threatOf(r)
     if (!t?.warns || !t.at || r.isle.day < warned + 2 || said.has(`warns:${t.why}`)) return
     said.add(`warns:${t.why}`)
@@ -976,15 +977,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const comes = (): void => {
     if (r.escape || r.cut) return
     if (ofMonth(r.tick) === 0) start.onSoon?.(r, false)
+    const due = (holds: boolean): void => { const goes = heldOut.due(dueOut(r), holds, r.tick); if (goes) enterNow({ tick: r.tick, kind: 'out', ...goes }) }
     // While he sits in a ride of his nothing breaks out.
-    if (seat.on()) return
+    if (seat.on()) return due(true)
     if (bigNow(r)) { enterNow({ tick: r.tick, kind: 'big' }); return }
-    if (own.keepsPeace(clock)) return
     // As in the zoo, a test ride comes home first.
-    if (lines.has(active) && lines.now().testing()) return
-    const due = dueOut(r)
-    if (due) enterNow({ tick: r.tick, kind: 'out', ...due })
+    due(own.keepsPeace(clock) || onTest())
   }
+  const heldOut = createHeldOut<NonNullable<ReturnType<typeof dueOut>>>((w) => { const site = areaOf(r.isle, w.area)?.site; return site !== undefined && w.case.pens.every((id) => penById(site, id) !== undefined) }), onTest = (): boolean => lines.has(active) && lines.now().testing()
   const runClock = (seconds: number): number => {
     const ticks = rate()
     if (!isleRuns(r)) { owed = 0; return 0 }
@@ -2039,7 +2039,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const goesNow = (): HudView['alarm'] => {
     if (goesAt.tick !== r.tick || goesAt.of !== r.isle) {
       const was = goesAt.who
-      goesAt = { tick: r.tick, of: r.isle, who: r.escape || r.cut || control || seat.on() || own.keepsPeace(clock) ? null : nearOnIsle(r) }
+      goesAt = { tick: r.tick, of: r.isle, who: r.escape || r.cut || control || seat.on() || own.keepsPeace(clock) || onTest() ? null : ((h) => (h ? { area: h.who.area, pens: h.who.case.pens } : nearOnIsle(r)))(heldOut.next()) }
       // As each of them begins, not only the first of a row: Louie went at the fastest speed while the bar had just spoken of Daisy (2026-12-29).
       if (goesAt.who && (was?.area !== goesAt.who.area || was.pens[0] !== goesAt.who.pens[0])) { speed = 0; passing = null }
     }
@@ -2052,7 +2052,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), saysOf(soon)), out: true, at: outAt()[0] ?? null }
     const middle = middleOf(who.area, who.pens[0]!)
     // What his own press has just done is read first: "Daisy breaks out any time now" stood there before and after Archie was sold.
-    return { names, ...(answered && line$?.text === answered.text && clock < answered.till ? { waits: true as const } : {}), says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
+    return { names, ...(answered && line$?.text === answered.text && clock < answered.till ? { waits: true as const } : {}), says: ((h) => (h ? BREAKS_OUT(names, atSpeed((h.at - r.tick) / RUN_CLOCK.ticksASecond), whyAll(h.who.case.whys ?? [])) : BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next)))))(heldOut.next()), at: middle && scene.toScreen(middle.x, middle.z, 14) }
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),

@@ -16,7 +16,7 @@ import { LOOKS } from './trueLooks.ts'
 import { pageHand, type Hand } from './pageHand.ts'
 
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or, [first = 'out/true', ...rest] = args.filter((a) => !a.startsWith('--'))
-export type Look = { readonly game: string; readonly does: (h: Hand) => Promise<void>; /** What of the page is read, and seen. */ readonly reads: string; readonly part?: string }
+export type Look = { readonly game: string; /** Animals get out by themselves. */ readonly live?: true; readonly does: (h: Hand) => Promise<void>; /** What of the page is read, and seen. */ readonly reads: string; readonly part?: string }
 
 async function one(page: Page, out: string, name: string, look: Look, says: boolean): Promise<void> {
   const h = pageHand(page)
@@ -48,7 +48,7 @@ if (first === 'sheet') {
       try {
         await page.addInitScript(keepPointerInPage); await page.addInitScript(stillPage, true)
         await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [g.store, g.text] as const)
-        await page.goto(`${url}/?headless=1&kept=1&seed=1${g.where === 'isles' ? '&areas=1' : '&day=run&escape=none'}`)
+        await page.goto(`${url}/?headless=1&kept=1&seed=1${g.where === 'isles' ? '&areas=1' : `&day=run&played=careful${look.live ? '' : '&escape=none'}`}`)
         await one(page, out, name, look, args.includes('--text'))
       } catch (e) { console.log(`${name} ${look.game} BROKE OFF ${String(e).slice(0, 400)}`) }
       await context.close()

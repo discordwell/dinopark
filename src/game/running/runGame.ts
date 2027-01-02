@@ -168,6 +168,7 @@ import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { ratingOf, ratingZoo } from '../../core/view/ratingView.ts'
 import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
+import { createHeldOut } from '../../core/running/heldOut.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherStill } from '../../core/view/furtherWords.ts'
 import { COMFORTS, lacksNearest } from '../../core/running/further.ts'
@@ -1564,7 +1565,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const goesNow = (): HudView['alarm'] => {
     if (goesAt.tick !== run.tick || goesAt.of !== run.park) {
       const was = goesAt.pens
-      goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape ? [] : nearInZoo(run) }
+      // While a ride is on its test run nobody gets out, and nobody is counted down.
+      goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape || rides.testing() ? [] : heldOut.next()?.who.case.pens ?? nearInZoo(run) }
       if (goesAt.pens.length && was[0] !== goesAt.pens[0]) { speed = 0; passing = null }
     }
     const { escape } = run, out = escape && !control ? escape.case : null, pens = (out?.pens ?? goesAt.pens).flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
@@ -1573,16 +1575,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (said_ === null) controls?.worksOutAt(run.park, [first.id], () => comes)
     if (out) return { names, says: IS_OUT(names, whyAll(out.whys), soon), out: true, at: outAt()[0] ?? null }
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
-    const next = nextNow(run)!
-    return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(outIn(run)), whyAll(causesOf(next))), at: middle }
+    const held_ = heldOut.next(), next = nextNow(run), whys = held_ ? held_.who.case.whys ?? [] : next ? causesOf(next) : []
+    return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(held_ ? (held_.at - run.tick) / RUN_CLOCK.ticksASecond : outIn(run)), whyAll(whys)), at: middle }
   }
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => ((run.tick - run.lastOver) / RUN_CLOCK.ticksASecond < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
+  const heldOut = createHeldOut<{ readonly case: Case }>((w) => w.case.pens.every((id) => penById(run.park, id) !== undefined))
   const escapes = (): void => {
-    // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
-    if (run.escape || options.escape === 'none' || rides.testing()) return
+    if (run.escape || options.escape === 'none') return
     const due = options.escape ? askedFor(options.escape) : dueEscape(run)
-    if (due) take({ tick: run.tick, kind: 'out', case: due })
+    // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
+    const goes = heldOut.due(due && { case: due }, rides.testing(), run.tick)
+    if (goes) take({ tick: run.tick, kind: 'out', case: goes.case })
   }
   const finish = (result: EscapeResult): void => {
     const were = result.animals.map(({ pen }) => penById(run.park, pen))
@@ -2184,7 +2188,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332); a storm before that.
     const storm = run.storms?.now, told = `storm:${storm?.on}`
-    if (storm && !storm.went && !run.escape && silent() && !saidOnce.has(told)) voice.say(() => (stormIn(run) ? STORM_ALOUD : null), FB_VIEW.reactSeconds * 2.5, () => { saidOnce.add(told) })
+    if (storm && !storm.went && !run.escape && !rides.testing() && !heldOut.next() && silent() && !saidOnce.has(told)) voice.say(() => (stormIn(run) ? STORM_ALOUD : null), FB_VIEW.reactSeconds * 2.5, () => { saidOnce.add(told) })
     else if (!run.escape && silent()) {
       const t = threatView(run)
       // Counted as said when it has stood to be read: in the whole zoo by hand Nettle went on the eighth day and nobody had been told.
