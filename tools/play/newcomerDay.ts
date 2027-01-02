@@ -167,6 +167,8 @@ for (const k of M.hold) await page.keyboard.up(k);
 let passed = 0;
 if (M.skip) {
   const warned = () => page.evaluate(() => { const n = document.querySelector('.b-news'); return !!(window.__run ?? window.__areas)?.control() || (!!n && (n.classList.contains('warns') || n.classList.contains('alarm')) && ALARM_IN(n.textContent ?? '')); }).catch(() => true);
+  // While he has it stand nothing is asked whether it goes, and so none ever did: six months went by (2027-01-02).
+  if (await page.evaluate(() => /^Pause/.test(document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? ''))) { await page.keyboard.press('1'); await go(3) }
   await page.evaluate(() => { window.ALARM_IN = (t) => /breaks? out|(is|are) out/.test(t) });
   while (passed < 6 * 1080 && !(await warned())) { await page.evaluate(() => (window.__run ?? window.__areas).skip(20)); passed += 20; await go(1) }
   await go(10);
@@ -413,8 +415,8 @@ function hands(): void {
     if (overNow() !== null) return words('Your time with the game is over. Play no further: write what the park is like, and what you were about to do.')
     if (seen >= PICTURES) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
     const out = rows().at(-1)?.truth.control === true, asked = args as Move
-    const all = rows(), last = all.findLastIndex((l) => l.truth.control), idle = all.length - 1 - last
-    const m = await moved(out ? { ...asked, seconds: Math.min(OUT, Number(asked.seconds ?? 1)) } : asked, helper, !out && SKIPS > 0 && idle >= SKIPS && !all.slice(last + 1).some((l) => l.passed)), left = PICTURES - ++seen
+    const all = rows(), last = all.findLastIndex((l) => l.truth.control || l.passed !== undefined), idle = all.length - 1 - last
+    const m = await moved(out ? { ...asked, seconds: Math.min(OUT, Number(asked.seconds ?? 1)) } : asked, helper, !out && SKIPS > 0 && idle >= SKIPS), left = PICTURES - ++seen
     return [...m.pictures.map(jpeg), ...words(`${m.says}\n${m.row.truth.control ? `While this lasts no move of yours is longer than ${OUT} seconds.\n` : ''}(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
 }
