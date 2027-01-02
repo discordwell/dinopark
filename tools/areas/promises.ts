@@ -7,7 +7,7 @@
  *        an arrow or is a button, and changes nothing on the page. A line is pressed with nothing open and with the inbox open.
  * why    Whatever is less than it could be, at which of its signs is no reason told? Of an animal with fewer stars than can be had, or hungry: its card, its tab "Pen", its stars on the card, its sign in the park, its row in the Guests
  *        window. Of a house with empty rooms: its card. Of everything grey: what the pointer says of it.
- * laid   One of each thing that can be laid is laid with the mouse, a third of them in each game (--every: all; --things=hedge,trail: those): how many pictures after the click most of its ground is bare, with neither the plan from his hand nor the thing on it, and when the thing itself stands. --keep=DIR keeps the pictures.
+ * laid   One of each thing that can be laid is laid with the mouse, a third of them in each game (--every: all; --things=hedge,trail: those; --tell: each press), a tower, a field, a gondola and a coaster, which want a place of their own or several presses, where the rules would have them (`byRules`): how many pictures after the click most of its ground is bare, with neither the plan from his hand nor the thing on it, and when the thing itself stands. --keep=DIR keeps the pictures.
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -16,17 +16,27 @@ import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { runnerImport } from 'vite'
 import { readIsle } from '../../src/core/areas/reading.ts'
+import { tryAct } from '../../src/core/areas/acts.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
+import { LENT_M, lent } from '../../src/core/areas/site.ts'
+import { areaOf } from '../../src/core/areas/state.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { RIDE, areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { ROSTER } from '../../src/core/data/risk.ts'
+import { act, type Action } from '../../src/core/frontback/actions.ts'
+import { comesHome } from '../../src/core/frontback/coasterWay.ts'
 import { reading } from '../../src/core/frontback/hand.ts'
-import { penEnds, sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { stationSpots } from '../../src/core/frontback/lineAct.ts'
+import { H, N, TURNS, W, cheb, endsOf, penEnds, sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { TOWER } from '../../src/core/data/frontBack.ts'
+import { createRng } from '../../src/core/rng.ts'
+import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { animalName } from '../../src/core/view/fbWords.ts'
 import { mostStars } from '../../src/core/view/whyGuests.ts'
 import type { newsLines as Said } from '../../src/game/bar/newsLines.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
+import { stepFor } from '../../src/gfx/rigs/iso.ts'
 import { driveBuild, stillPage } from '../drive.ts'
 
 type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks }
@@ -374,7 +384,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const some = flag('things', '').toLowerCase().split(',').filter(Boolean), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some.length === 0 || some.some((w) => t.name.toLowerCase().includes(w)))).filter((_, i) => some.length > 0 || args.includes('--every') || i % 3 === Number(third) % 3)
   for (const t of wanted) {
     await bare(); await rich(); await view(t.sign === 'garden' ? 90 : 170)
-    let set = false
+    let set = false, seenBare = ''
     for (const [vx, vz] of [[0, 0], [90, 60], [-90, -60], [120, -90]] as const) {
       if (set) break
       await bare(); await view(t.sign === 'garden' ? 90 : 170, vx, vz)
@@ -382,6 +392,13 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
         await press(`.b-sign[data-sign="${t.sign}"]:not(.on)`); await step(0.2)
         if (t.leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), t.leaf); await step(0.2) }
         return page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].find((x) => JSON.stringify({ a: x.dataset.a, action: x.dataset.action, id: x.dataset.id, v: x.dataset.v }) === k); b?.click(); return b !== undefined }, t.key)
+      }
+      const rules = /tower|range|"id":"(coaster:)?lay"/.test(t.key) ? await byRules(page, on, zone, t.key, takes_, async (at, wide) => { seenBare = await bareAt(at, wide) }) : undefined
+      if (rules !== undefined) {
+        set = true
+        if (rules === null || typeof rules === 'string') { tell(t.name, rules ?? 'the rules know no place for it here', true, 'not laid'); break }
+        if (!(await watched(t.name, rules.says, seenBare, rules.p, rules.last, rules.wide))) tell(t.name, `the last press laid nothing: ${rules.says.slice(0, 80)}`, false, 'not laid')
+        break
       }
       if (!(await takes_())) break
       await step(0.3)
@@ -403,6 +420,102 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     if (!set) tell(t.name, 'no place found for it', true, 'not laid')
     await draws(false)
   }
+}
+/** What wants a place that few squares have, or more than one press: found by the rules, every press but the last one made with the mouse, and the last handed back to be watched. `bareAt`: the ground there, before anything is in the hand. Null: there is none here, or the page took one of the presses otherwise. */
+async function byRules(page: Page, on: On, zone: HeartId | null, key: string, takes: () => Promise<boolean>, bareAt: (p: { x: number; y: number }, wide: number) => Promise<void>): Promise<{ readonly p: { x: number; y: number }; readonly last: () => Promise<void>; readonly says: string; readonly wide: number } | string | null> {
+  const { step, over, press, words } = on, isle = zone ? await on.isle() : null, park: FbPark = { ...(isle && zone ? lent(areaOf(isle, zone)!) : await on.park()), cashM: 900 }, s = zone ? areaSpec(zone) : { x: 0, z: 0 }
+  const does = (action: Action): Promise<boolean> => page.evaluate(([id, a]) => { const w = window as Hooked; return w.__areas ? w.__areas.act({ do: 'site', area: id as HeartId, action: a as Action }) : w.__run!.act(a as Action) }, [zone, action] as const)
+  /** The ground about a square in the middle of the window, `half` metres of it up and down; the zoo's map glides there. */
+  const view = async (c: number, half: number): Promise<void> => {
+    if (zone) { await page.evaluate(([id, x, z, h]) => { const g = (window as Hooked).__areas!; g.enter(id as HeartId); g.look({ x: x as number, z: z as number, half: h as number }) }, [zone, s.x + (xOf(c) + 0.5) * M, s.z + (yOf(c) + 0.5) * M, half] as const); return step(0.4) }
+    const near = stepFor(half)
+    // It glides nearer, and never farther off: that he does with the wheel.
+    await page.mouse.move(640, 300)
+    for (let n = 0; n < 24 && (await page.evaluate(() => (window as Hooked).__run!.viewNow().half)) < half * 0.9; n++) { await page.mouse.wheel(0, 240); await page.waitForTimeout(60); await step(0.3) }
+    await page.evaluate((n) => (window as Hooked).__run!.look(0, 0, n), near); await step(2.5)
+    await page.evaluate(([x, z, n]) => { const g = (window as Hooked).__run!, v = g.viewNow(); g.look(x! - v.x, z! - v.z, n!) }, [(xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M, near] as const); await step(2.5)
+  }
+  const spot = (c: number): Promise<{ x: number; y: number }> => page.evaluate(([cell, x, z]) => { const w = window as Hooked; return w.__areas ? w.__areas.pageOf(x!, z!) : w.__run!.screenAt(cell!) ?? { x: -1, y: -1 } }, [c, s.x + (xOf(c) + 0.5) * M, s.z + (yOf(c) + 0.5) * M] as const)
+  const hand = (): Promise<string> => words('.ar .tip,.run-hand,.fb-hand,.over-hand'), down = async (): Promise<void> => { await page.mouse.down(); await page.evaluate(() => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(1 / 30) }); await page.mouse.up() }
+  const button = (sel: string) => async (): Promise<void> => { const at = await on.boxOf(sel); if (at) { await page.mouse.move(at.x, at.y); await down() } }
+  const middle = (cells: readonly number[]): number => Math.round(cells.reduce((n, c) => n + yOf(c), 0) / cells.length) * W + Math.round(cells.reduce((n, c) => n + xOf(c), 0) / cells.length)
+  if (/tower/.test(key)) {
+    // Three kinds with their platforms close together: those he has, or three more laid by the rules.
+    const may = (p: FbPark): number | undefined => p.pens.find((q) => !q.tower && act(p, { type: 'tower', id: q.id }).ok)?.id, kinds = ['gallimimus', 'stegosaurus', 'triceratops'] as const, his = zone ? new Set(areaOf(isle!, zone)!.site.squares ?? [0, 1, 2, 3, 4, 5]) : null
+    const cells = Array.from({ length: N }, (_, k) => (k * 151 + 47) % N).filter((c) => !his || his.has(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10)))
+    const three = (p: FbPark, k: number, by: number | null, laid: readonly Action[]): readonly Action[] | null => {
+      if (may(p) !== undefined) return laid
+      if (k === kinds.length) return null
+      let tried = 0
+      for (const corner of cells) for (const turn of TURNS) {
+        const species = kinds[k]!, { front } = endsOf(corner, sideOf({ species }), turn), a: Action = { type: 'pen', species, corner, turn, fence: 'wire' }
+        if (tried > 6 || front < 0 || (by !== null && cheb(front, by) > TOWER.view[0])) continue
+        const out = act(p, a)
+        if (!out.ok) continue
+        tried++
+        const all = three({ ...out.park, cashM: 900 }, k + 1, by ?? front, [...laid, a])
+        if (all) return all
+      }
+      return null
+    }
+    const laid = three(park, 0, null, [])
+    if (!laid) return null
+    for (const a of laid) await does(a)
+    const now: FbPark = { ...(zone ? lent(areaOf(await on.isle(), zone)!) : await on.park()), cashM: 900 }, id = may(now), pen = now.pens.find((p) => p.id === id)
+    if (!pen) return 'the three stand, and the rules know no tower there'
+    const at = penEnds(pen).front
+    await on.bare(); await view(at, 150); await bareAt(await spot(at), 220)
+    if (!(await takes())) return 'its tile is gone'
+    await step(0.3); await over(await spot(at)); await step(0.2)
+    return { p: await spot(at), last: down, says: await hand(), wide: 220 }
+  }
+  if (/range/.test(key) && isle && zone) {
+    const rich: Isle = { ...isle, cashM: LENT_M }, sizes = [[8, 6], [6, 8], [7, 5], [5, 7], [6, 5], [5, 6], [5, 5]] as const
+    const rect = sizes.flatMap(([w, h]) => Array.from({ length: N }, (_, c) => c).filter((c) => xOf(c) + w <= W && yOf(c) + h <= H).map((from) => ({ from, to: from + (h - 1) * W + w - 1 }))).find((r) => tryAct(rich, { do: 'range', area: zone, range: null, ...r }).ok)
+    if (!rect) return null
+    const at = middle([rect.from, rect.to])
+    await view(at, 170); await bareAt(await spot(at), 320)
+    if (!(await takes())) return 'its tile is gone'
+    const [p, q] = [await spot(rect.from), await spot(rect.to)]
+    await step(0.3); await over(p); await page.mouse.down(); await step(0.1); await page.mouse.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.2); await page.mouse.move(q.x, q.y); await step(0.4)
+    return { p: await spot(at), last: () => page.mouse.up(), says: await hand(), wide: 320 }
+  }
+  if (/"id":"lay"/.test(key)) {
+    const near = (posts: readonly { readonly what: string; readonly corner?: number; readonly cell?: number }[]): number[] => posts.map((p) => p.corner ?? p.cell!)
+    const line = Array.from({ length: 10 }, (_, k) => goodLine(park, createRng(k + 1), 60, 0)).flatMap((l) => (l?.type === 'line' && l.do === 'lay' && !l.ring && l.posts.every((p) => p.what !== 'mouth') ? [l.posts] : [])).sort((p, q) => p.length - q.length)[0]
+    if (!line) return null
+    const cells = near(line)
+    await view(middle(cells), 230); if (args.includes('--tell') && !zone) console.log(`posts ${cells.join()}, the view over ${middle(cells)}: ${JSON.stringify(await page.evaluate(() => (window as Hooked).__run!.viewNow()))}, ${JSON.stringify(await spot(middle(cells)))}`); await bareAt(await spot(cells.at(-1)!), 260)
+    if (!(await takes())) return 'its tile is gone'
+    await step(0.3)
+    for (const [k, p] of line.entries()) {
+      if (k > 0) { await press(`[data-action="next"][data-next="${p.what === 'station' ? 'station' : p.what === 'mast' && p.high ? 'high' : 'low'}"]`); await step(0.2) }
+      await over(await spot(cells[k]!)); await step(0.2); await down(); await step(0.3)
+      if (args.includes('--tell')) console.log(`post ${k + 1}, a ${p.what} on ${cells[k]!}, at ${JSON.stringify(await spot(cells[k]!))}: ${await hand()}`)
+    }
+    const says = await hand()
+    await step(0.8)
+    return (await on.boxOf('.run-ride [data-action="build"]')) ? { p: await spot(cells.at(-1)!), last: button('.run-ride [data-action="build"]'), says, wide: 260 } : `its plan is not whole: ${says}`
+  }
+  if (/"id":"coaster:lay"/.test(key)) {
+    const room = (c: number): number => Array.from({ length: N }, (_, k) => k).filter((k) => park.kind[k] === 0 && Math.hypot(xOf(k) - xOf(c), yOf(k) - yOf(c)) < 9).length
+    const all = stationSpots(park).map(({ post }) => post).filter((p) => comesHome(park, { corner: p.corner, turn: p.turn, door: p.door, flip: false })).sort((p, q) => room(q.corner) - room(p.corner)).filter((_, i) => i % 5 === 0).slice(0, 4)
+    let said = ''
+    for (const { corner } of all) {
+      await on.bare(); await view(corner, 200); await bareAt(await spot(corner), 300)
+      if (!(await takes())) return 'its tile is gone'
+      await step(0.3); await over(await spot(corner)); await step(0.2); await down(); await step(0.3)
+      said = await hand()
+      const round = Array.from({ length: N }, (_, c) => (c * 151 + 47) % N).filter((c) => { const d = Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)); return d > 3 && d < 8 && park.kind[c] === 0 }).slice(0, 30), home = '[data-action="co-home"]', yes = '[data-action="co-yes"]'
+      for (const c of round) { if (await on.boxOf(home)) break; await over(await spot(c)); await step(0.15); if (/Finished|From \$/.test(await hand())) { await down(); await step(0.3) } }
+      await press(home); await step(0.6)
+      said = await hand()
+      if (!/cannot finish|dead end/i.test(said) && (await on.boxOf(yes))) return { p: await spot(corner), last: button(yes), says: said, wide: 300 }
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await step(0.3)
+    }
+    return all.length ? `its track finds no way home: ${said}` : null
+  }
+  return null
 }
 const middleOf = async (on: On, id: HeartId): Promise<readonly [number, number]> => { const a = (await on.isle()).areas.find((x) => x.id === id)!, q = a.site.squares ?? [0, 1, 2, 3, 4, 5], s = areaSpec(id); return [s.x + (q.reduce((n, k) => n + (k % 3) + 0.5, 0) / q.length) * 240, s.z + (q.reduce((n, k) => n + Math.floor(k / 3) + 0.5, 0) / q.length) * 240] }
 
