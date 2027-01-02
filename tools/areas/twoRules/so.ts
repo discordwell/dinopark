@@ -33,6 +33,7 @@ import { MONTH_TICKS } from '../../../src/core/running/clock.ts'
 import { areaSpec, type HeartId } from '../../../src/core/data/areas.ts'
 import type { Asked, Hooked } from './harness.ts'
 import { groundOf } from './helps.ts'
+import { watchedNow } from '../../../src/core/areas/hideFrom.ts'
 import { again, clear, isleOf, keep, parkOf, press, sumIn, text } from './page.ts'
 import { purse } from './prices.ts'
 
@@ -201,8 +202,10 @@ async function wish(asked: Asked): Promise<void> {
       await press(asked, '.b-sign[data-sign="animals"]:not(.on)'); await step(0.3)
       if (!(await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools .tile[data-a="hold"]')].find((x) => x.dataset.v?.includes(`"species":"${s}"`) && x.dataset.v.includes('"kind":"pen"')); b?.click(); return b !== undefined }, species))) continue
       if (!(await waits(asked, '.ar .just .room', 48))) continue
-      const room = await text(page, '.ar .just'), said = /Room for a mate/.test(room)
-      if (said || /No room for a mate|zone of \d+ plots/.test(room)) row('a wish', '"Room for a mate"', said === breedingPairsOn(isle, species, a.id) ? '' : 'false', `${species} over ${a.id}, ${a.squares?.length ?? 6} plots: "${room.slice(0, 90)}"`)
+      const room = await text(page, '.ar .just'), said = /Room for a mate/.test(room), none = /No room for a mate/.test(room)
+      // That there is none is said of the gold place, and another may have it: asked of that one.
+      const gold = none ? await page.evaluate(() => (window as Hooked).__areas!.washes().filter((x) => x.colour === '#ffb928' && x.opacity > 0.8 && x.cells.length > 3).flatMap((x) => [...x.cells])) : [], corner = gold.length ? Math.min(...gold) : undefined
+      if (said || none || /zone of \d+ plots/.test(room)) row('a wish', '"Room for a mate"', said === breedingPairsOn(isle, species, a.id, corner) ? '' : 'false', `${species} over ${a.id}, ${a.squares?.length ?? 6} plots: "${room.slice(0, 90)}"`)
     }
   }
   await clear(asked); await again(page)
@@ -214,7 +217,8 @@ async function walls(asked: Asked): Promise<void> {
   const { page, step, row } = asked, isle = await isleOf(page)
   await purse(asked, 900); await keep(page)
   for (const a of readIsle(isle).areas) {
-    const hid = (i: Isle): number => readIsle(i).areas.find((x) => x.area.id === a.area.id)!.brood?.pairs.filter((p) => p.why === 'hunter').length ?? 0, watched = a.brood?.pairs.filter((p) => p.why === 'hunter') ?? []
+    /** Pairs that one which hunts looks on at, and the young in the yard as one more. */
+    const hid = (i: Isle): number => ((x) => (x.brood?.pairs.filter((p) => p.why === 'hunter').length ?? 0) + Number(watchedNow(x).some((w) => w.of === null)))(readIsle(i).areas.find((x) => x.area.id === a.area.id)!), watched = a.brood?.pairs.filter((p) => p.why === 'hunter') ?? []
     if (!watched.length) continue
     const names = (ids: readonly number[]): string => ids.map((id) => a.area.site.pens.find((p) => p.id === id)?.name).join(', ')
     /** Pairs that the marks of one kind did free. */
