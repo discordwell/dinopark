@@ -621,7 +621,7 @@ function createPage(overlay: HTMLElement): BarPage {
     const c = v.closing
     if (!c) return []
     return [{
-      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
+      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length + c.packing.ahead.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
       answers: [
         { what: 'list', says: PACK_WORDS.title },
         ...(c.lobby ? [{ what: 'lobby', says: `${MOVE_WORDS.lobby} ${money(c.lobby.priceM)}`, sure: SURE(money(c.lobby.priceM)), ...(c.lobby.affordable ? {} : { no: unpaid(c.lobby.priceM) }) }] : []),

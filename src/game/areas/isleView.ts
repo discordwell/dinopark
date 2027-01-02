@@ -181,12 +181,14 @@ function tooSafeWith(isle: Isle, of: readonly Goes[]): boolean {
   const f = fencedAll(isle, of[0]!.area, of.map((g) => g.pen))
   return f !== null && f.then > f.now && f.more < 0
 }
+/** How many more guests something brings that stands: while rooms or seats hold them back, those who find one, and not all who would like to come. "+9" stood on a tower with every room taken, and none came (2027-01-02). */
+const stayMore = (t: Extract<ReturnType<typeof tryAct>, { ok: true }>): number => (t.before.heldBy === 'wanted' ? t.wanted : t.guests)
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
 export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
   const out = tryAct({ ...isle, cashM: TOWER.priceM[1] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
   if (!out.ok) return null
   const t = out.after.areas.find((a) => a.area.id === area)!.site.towers.find((q) => q.pen === id)
-  return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
+  return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(stayMore(out)) } : null
 }
 
 /** One that runs loose on a range (R425), as the same card says it: where it is and who looks after it. It has no pen, and nothing is said of one. */

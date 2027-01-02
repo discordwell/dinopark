@@ -596,6 +596,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** A pull that it broke into goes on from where it was with his next press. */
   let pullWaits = false
   const handBusy = (): boolean => handFull() || pressing || clock - pointedAtTime < HAND_RESTS
+  /** The one of the six he has spoken to goes to this animal. */
+  const sendsTo = (to: FbPen): void => { const one = yard.spoken()!; if (to.carer === one || doAct({ type: 'carer', id: to.id, who: one })) { yard.goes(run, one, to.id); sound?.play('ui.place', 0.7) } }
   const screen = mountFbScreen({ stage, overlay, signs }, {
     pick(cell) {
       // Pressed before one got out, and let go after: it is still set down.
@@ -621,9 +623,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (who !== null) { yard.speaks(who === one ? null : who); asked = null; inspecting = null; rides.close(); sound?.play('ui.pick', 0.6); return }
         if (one !== null) {
           const to = penById(run.park, signed ?? run.park.owner[cell] ?? -1)
-          if (!to) return void yard.speaks(null)
-          if (to.carer === one || doAct({ type: 'carer', id: to.id, who: one })) { yard.goes(run, one, to.id); sound?.play('ui.place', 0.7) }
-          return
+          return to ? sendsTo(to) : void yard.speaks(null)
         }
       }
       // The page lies open: an animal pressed is the one on it (R411). And the page at the gate, pressed, is laid open.
@@ -789,6 +789,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     nameSign(pen, badge) {
       if (!building() || held) return
+      // "Click me, then an animal.": its name is the animal too, and had opened its card to be written in (2027-01-02).
+      const to = yard.here() && yard.spoken() !== null ? penById(run.park, pen) : undefined
+      if (to) return sendsTo(to)
       // One card at a time: a ride's stood on beside it, and over its cross in a small window.
       rides.close()
       inspecting = pen

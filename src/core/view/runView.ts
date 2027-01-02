@@ -71,7 +71,7 @@ import { farEnds, goodSpot, moveSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
-import { handNo } from './refusals.ts'
+import { handNo, partNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
@@ -783,7 +783,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
       return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
     }
-    const why = handNo(r.code, anyWay)
+    const why = partNo(park, r) ?? handNo(r.code, anyWay)
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])

@@ -1,6 +1,18 @@
 /** Where the four of 2027-01-02 were misled: how each place is come to in the kept game, and what is read there (trueShots.ts). By the number of the report. */
+import { groundOf } from '../../src/core/areas/site.ts'
+import type { Area } from '../../src/core/areas/state.ts'
+import { W } from '../../src/core/frontback/park.ts'
+import { isleOfKept, keptGame } from './keptGames.ts'
 import type { Look } from './trueShots.ts'
 import type { Hooked } from './twoRules/harness.ts'
+
+/** The middle square of a field, or of a station, in the first zone that is so. */
+function zoneCells(game: string, is: (a: Area) => boolean, of: 'range' | 'station'): number {
+  const a = isleOfKept(keptGame('boat-in/games', game)).isle.areas.find(is)!
+  if (of === 'station') return a.site.buildings.find((b) => b.kind === 'station')!.corner + W + 1
+  const cells = groundOf(a, a.ranges.find((r) => r.pack)!.id)!.cells
+  return cells[cells.length >> 1]!
+}
 
 export const LOOKS: Readonly<Record<string, Look>> = {
   '1a': { game: 'D407', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-guests, .b-win .figure, .b-win .figure ~ p', part: '.b-bar, .b-win' },
@@ -29,4 +41,16 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   '12a': { game: 'D138', does: async (h) => { await h.stops(); await h.tray('animals', 'animals'); await h.press('.ar .tools .tile', 'Nell'); await h.waits('.ar .just .room', 40) }, reads: '.ar .just', part: '.ar .just' },
   // In the hand for a photographer who wants him beside Daisy.
   '12b': { game: 'D377', does: async (h) => { await h.stops(); await h.card('Bruno'); await h.press('.run-animal [data-action="move"]'); await h.waits('.ar .just .room', 40) }, reads: '.ar .just', part: '.ar .just' },
+  // On the field with the raptors: a square of it that none of its named ones stands on.
+  '11': { game: 'C458', does: async (h) => { await h.stops(); await h.on('safari1@3,3', zoneCells('C458', (a) => a.ranges.some((r) => r.pack), 'range')) }, reads: '.ar .card', part: '.ar .card' },
+  '13': { game: 'C254', does: async (h) => { await h.stops(); await h.tray('rides') }, reads: '.b-news, .fb-pal', part: '.b-bar, .fb-pal' },
+  '16': { game: 'B482', does: async (h) => { await h.stops(); await h.tray('animals'); await h.step(4) }, reads: '.fb-pal', part: '.fb-pal' },
+  '19': { game: 'C529', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
+  '21': { game: 'C667', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
+  '22b': { game: 'C467', does: async (h) => { await h.stops(); await h.on('townroad1@1,5', zoneCells('C467', (a) => a.id.startsWith('townroad'), 'station')) }, reads: '.ar .card', part: '.ar .card' },
+  '22c': { game: 'B437', does: async (h) => { await h.stops(); await h.card('Greta') }, reads: '.run-animal .run-count', part: '.run-animal' },
+  '25e': { game: 'B551', does: async (h) => { await h.stops(); await h.book('inbox') }, reads: '.b-win .b-letter', part: '.b-win' },
+  '6': { game: 'C64', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
+  '2': { game: 'D50', does: async (h) => { await h.stops(); await h.press('.b-bar [data-b="book:menu"]'); await h.press('.b-win [data-b="handbook"]'); await h.step(1); await h.press('button, a, summary', /zoo.s last year/); await h.step(1) }, reads: '.handbook li, .hb li, [class*="handbook"] li', part: '[class*="handbook"]' },
+  '18': { game: 'D75', does: async (h) => { await h.stops(); await h.book('inbox') }, reads: '.b-win .b-letter.open', part: '.b-win' },
 }

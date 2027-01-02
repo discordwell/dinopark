@@ -156,7 +156,8 @@ export function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | nu
   const key = `${area}:${pen}`
   if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
   const costs = of.get(key)!
-  return roundOffer(costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
+  // While rooms or seats hold them back those who find one, and not all who would come.
+  return roundOffer(costs && costs.tried.before.heldBy !== 'wanted' ? { ...costs, guests: costs.tried.guests } : costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
 }
 
 /** Every pen of his, of all his zones. */

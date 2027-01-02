@@ -1,5 +1,7 @@
 /** A hand on the page for a tool that looks one thing up in a kept game: it presses, points and reads, and lets the page's own clock run a little after each. */
 import type { Page } from 'playwright'
+import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { xOf, yOf } from '../../src/core/frontback/park.ts'
 import type { Hooked } from './twoRules/harness.ts'
 
 export interface Hand {
@@ -10,9 +12,8 @@ export interface Hand {
   /** Presses the first of these that can be seen, with the words in it where some are given; false where there is none. */
   press(selector: string, words?: string | RegExp): Promise<boolean>
   key(k: string): Promise<void>
-  /** The pointer on a square of the ground, which the view goes to first. */
-  at(cell: readonly [number, number], area?: string): Promise<void>
-  click(): Promise<void>
+  /** A square of a zone of the island pressed, which the view goes to first. */
+  on(area: HeartId, cell: number): Promise<void>
   /** One of the signs of the bar, and a leaf of its tray. */
   tray(sign: string, leaf?: string): Promise<void>
   book(name: 'inbox' | 'money' | 'guests' | 'goals'): Promise<void>
@@ -47,11 +48,14 @@ export function pageHand(page: Page): Hand {
     page, step, press, text,
     stops: async () => { await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined); await step(1); if (await page.evaluate(() => { const w = window as Hooked; return w.__areas ? !(w.__areas as unknown as { paused?: () => boolean }).paused?.() : true })) await page.keyboard.press('Space'); await step(0.3) },
     key: async (k) => { await page.keyboard.press(k); await step(0.2) },
-    at: async ([x, y], area) => {
-      const p = await page.evaluate(([cx, cy, a]) => { const w = window as Hooked; if (w.__areas) { const g = w.__areas as unknown as { corner?: (a: string) => { x: number; z: number } }; void g; return null } return w.__run!.screenAt((cy as number) * 30 + (cx as number)) }, [x, y, area ?? ''] as const)
-      if (p) { await page.mouse.move(p.x - 4, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.3) }
+    on: async (area, cell) => {
+      const s = areaSpec(area), x = s.x + (xOf(cell) + 0.5) * 24, z = s.z + (yOf(cell) + 0.5) * 24
+      await page.evaluate(([id, a, b]) => { const g = (window as Hooked).__areas!; g.enter(id as HeartId); g.look({ x: a as number, z: b as number, half: 150 }) }, [area, x, z] as const)
+      await step(1)
+      const p = await page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [x, z])
+      await page.mouse.move(p.x - 4, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.3)
+      await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.8)
     },
-    click: async () => { await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.4) },
     tray: async (sign, leaf) => { await press(`.b-sign[data-sign="${sign}"]:not(.on)`); if (leaf) await press(`.b-pages [data-b="page:${leaf}"]:not(.on)`); await step(0.3) },
     book: async (name) => { await press(`.b-bar [data-b="book:${name}"]:not(.on)`); await step(0.4) },
     card: async (name) => { await h.book('guests'); const ok = await press('.b-win .b-pen', name); await step(1.2); return ok },

@@ -904,7 +904,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'given': {
         const text = givenComes(h.given, h.name), at = placeOf(h.given)
         if (text) say(null, text, 8)
-        if (text && at) leads(text, () => find(at.area, at.pen))
+        // What has come for the garden lies there, and not with the animal it is of.
+        if (text && h.given.kind === 'museum') leads(text, () => opensTray('garden'))
+        else if (text && at) leads(text, () => find(at.area, at.pen))
         break
       }
       case 'fetched': {
