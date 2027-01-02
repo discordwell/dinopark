@@ -113,8 +113,8 @@ export function groundOf(park: FbPark): Ground {
   for (const p of park.pens) {
     const ends = penEnds(p)
     stub(ends.front, p.corner, sideOf(p), true)
-    // One that is fed by a tunnel has no way at its back: the bit of road there lay alone, the truck made for it, and the page said no road led to it (2026-12-31).
-    if (!p.tunnel) stub(ends.back, p.corner, sideOf(p), false)
+    // One that is fed by a tunnel has no way at its back, nor has one that no staff path reaches: the bit of road there lay alone, the truck made for it, and the page said no road led to it (2026-12-31, 2027-01-02).
+    if (!p.tunnel && ends.back >= 0 && park.laneParent[ends.back]! >= -1) stub(ends.back, p.corner, sideOf(p), false)
   }
   for (const b of park.buildings) stub(doorOf(b), b.corner, 2, b.kind === 'visitorCenter' || b.kind === 'shelter')
   // Clumps of trees on open ground with nothing built on it, by the map's seed: never on the way of anything laid.
