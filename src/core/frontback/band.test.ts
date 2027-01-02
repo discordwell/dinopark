@@ -196,7 +196,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
   })
 })
 
-// R172 (1) (the owner's, 2026-12-19: fights are the band's unit; the thin island's first fight came at a median
+// R172 (1) (the coordinating session's, 2026-12-19: fights are the band's unit; the thin island's first fight came at a median
 // 1004 s and "the night is mostly walking"): a place that owns its night and holds few hunters walks no farther than its
 // pairs fill, a pair each `metresPerFight`, down to `walkFloorM`; a place with hunters to spare keeps its walk.
 describe('R172 (1): the walk as long as its fights', () => {

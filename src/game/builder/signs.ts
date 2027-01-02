@@ -4,6 +4,7 @@
  */
 import type { Rect } from './boxPlace.ts'
 import { px, tall, wide, words } from '../front/words.ts'
+import { heldOver, towards, type HeldOver } from '../../core/view/heldOver.ts'
 
 export interface Wanted {
   /** Left and top of its own place, in pixels of the page, and its size. */
@@ -101,10 +102,14 @@ export interface Signs {
   readonly px: typeof px
 }
 
+/** The pointer, for all the signs of the page. */
+let mouse: Spot | null = null
+if (typeof window !== 'undefined') for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, (e) => { mouse = { x: e.clientX, y: e.clientY } }, { capture: true })
+
 /** Pixels kept from the window's edge. */
 const EDGE = 6
 export function createSigns(): Signs {
-  let added: { readonly el: HTMLElement; readonly sign: Sign }[] = [], stands: Rect[] = [], animals: Rect[] = [], lie: readonly Rect[] = []
+  let added: { readonly el: HTMLElement; readonly sign: Sign }[] = [], stands: Rect[] = [], animals: Rect[] = [], lie: readonly Rect[] = [], way: HeldOver | null = null
   const asides = new WeakMap<HTMLElement, Spot>(), sizes = new WeakMap<HTMLElement, { readonly of: string; readonly w: number; readonly h: number }>()
   /** Its size, measured again only when something else is written on it, or the words are another size, or its typeface has come. */
   const sizeOf = (el: HTMLElement): { readonly w: number; readonly h: number } => {
@@ -121,13 +126,16 @@ export function createSigns(): Signs {
     set(panels) {
       const all = added.map((a, i) => ({ ...a, i })).sort((a, b) => a.sign.rank - b.sign.rank || a.i - b.i)
       const wants = all.map(({ el, sign: { at, by = { x: 0.5, y: 1 }, about, within } }): Wanted => { const { w, h } = sizeOf(el); return { x: at.x - by.x * w, y: at.y - by.y * h, w, h, ...(about ? { about } : {}), ...(within === undefined ? {} : { within }) } })
-      // One that can be pressed stays where it is while the pointer is on it, and the rest gives way: "Build here" had gone aside from under the pointer as the hand's box came up beside it.
-      const under = all.findIndex(({ el }) => asides.has(el) && el.matches(':hover') && getComputedStyle(el).pointerEvents !== 'none'), last = under < 0 ? null : asides.get(all[under]!.el)!, kept = last && { x: wants[under]!.x + last.x, y: wants[under]!.y + last.y }, box = (p: Spot, { w, h }: Wanted): Rect => ({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h })
-      const rest = wants.map((w, i) => (i === under ? { ...w, w: 0, h: 0 } : w))
-      const to = setApart(rest, [...panels, ...stands, ...(kept ? [box(kept, wants[under]!)] : [])], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
+      // One that can be pressed stays where it is while the pointer is on it, or on its way to it (core/view/heldOver.ts), and the rest gives way: "Build here" had gone aside from under the pointer as the hand's box came up beside it, and
+      // on the way there as well (tools/areas/asRead.ts on island 3, 2027-01-02).
+      const box = (p: Spot, { w, h }: Wanted): Rect => ({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h }), stood = all.map(({ el }, i): Spot | null => { const last = asides.get(el); return last ? { x: wants[i]!.x + last.x, y: wants[i]!.y + last.y } : null })
+      way = heldOver(way, 'signs', mouse, true, stood.flatMap((p, i) => (p ? [box(p, wants[i]!)] : [])), performance.now() / 1000)
+      const kept = stood.map((p, i) => (p && (all[i]!.el.matches(':hover') || (way?.going && towards(way.from, way.at, box(p, wants[i]!)))) && getComputedStyle(all[i]!.el).pointerEvents !== 'none' ? p : null)), held = kept.flatMap((p, i) => (p ? [box(p, wants[i]!)] : []))
+      const rest = wants.map((w, i) => (kept[i] ? { ...w, w: 0, h: 0 } : w))
+      const to = setApart(rest, [...panels, ...stands, ...held], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
       const now: Rect[] = [...stands]
       for (const [i, { el, sign }] of all.entries()) {
-        const p = i === under ? kept : to[i]!, want = wants[i]!, away = p === null
+        const p = kept[i] ?? to[i]!, want = wants[i]!, away = p === null
         if (el.hasAttribute('data-away') !== away) el.toggleAttribute('data-away', away)
         if (!p) { asides.delete(el); continue }
         const dx = Math.round(p.x - want.x), dy = Math.round(p.y - want.y), translate = dx || dy ? `${px(dx)} ${px(dy)}` : ''
@@ -138,7 +146,7 @@ export function createSigns(): Signs {
       }
       lie = now
       // It has its place in the next picture before all others.
-      added = []; stands = kept ? [box(kept, wants[under]!)] : []; animals = []
+      added = []; stands = held; animals = []
     },
     get stands() { return stands },
     get animals() { return animals },

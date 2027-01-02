@@ -12,11 +12,13 @@ import { HEART, type HeartSpec } from '../data/areas.ts'
 import { ANIMAL_NAMES, FB_SPECIES } from '../data/frontBack.ts'
 import { squareAt } from '../data/squares.ts'
 import { act, defaultName, namedFrom } from '../frontback/actions.ts'
-import { KIND, N, TURNS, cellOf, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
+import { KIND, N, TURNS, cellOf, isLane, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { playRunning } from '../running/play.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { enter, replay, runs, tickRun, type Entry } from '../running/step.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { encodeIsle, openIsle } from './isleKeep.ts'
 import { fitted } from './keep.ts'
 import { ZOO_NAMES_BEFORE } from './oldNames.ts'
@@ -53,6 +55,17 @@ describe('a zoo written down and read back', () => {
     expect(parts(text(back.run), text(run))).toBeNull()
     for (let i = 0; i < 2 * DAY_TICKS; i++) { tickRun(run); tickRun(back.run) }
     expect(parts(text(back.run), text(run))).toBeNull()
+  })
+
+  // A newcomer's zoo of 2027-01-02: the keepers' first paths leave out a pen they cannot reach, and opening the zoo laid 13 squares to it all the same.
+  it('has no staff path more than it was left with, where the first ones go to a pen and not to another', () => {
+    const run = firstWith(4, (seed) => {
+      const { run } = playRunning(seed, 'optimiser', { days: 1, post: 'waits' })
+      while (!hasKeepers(run.park)) tickRun(run)
+      const led = run.park.pens.map((p) => p.tunnel === true || isLane(run.park.kind[penEnds(p).back]!))
+      return led.includes(false) && led.includes(true) ? run : null
+    }, 24, 'a pen with a staff path beside one that has none')
+    for (const kept of [file(run), older(file(run))]) expect(parts(text(openZoo(kept)!.run), text(run))).toBeNull()
   })
 
   it('goes on under other rules from where it stood, with its log at an end', () => {

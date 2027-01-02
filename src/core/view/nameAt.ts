@@ -2,7 +2,7 @@
 const escaped = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const nameAt = (text: string, name: string): number => (name === '' ? -1 : text.search(new RegExp(`(?<![\\p{L}\\d])${escaped(name)}(?![\\p{L}\\d])`, 'u')))
 /** A tray that a line names, by its page: "New under Rides: a coaster." was one more line in the zoo that led nowhere (2026-12-30). */
-const TRAYS = [[/\b(under|[Ss]ee) Rides\b/, 'rides'], [/\bunder Garden\b/, 'garden']] as const
+const TRAYS = [[/\b(under|[Ss]ee) Rides\b/, 'rides'], [/\b(under|New in) Garden\b/, 'garden']] as const
 export const trayNamed = (text: string): 'rides' | 'garden' | null => TRAYS.find(([says]) => says.test(text))?.[1] ?? null
 /** "Tracker may escape soon. Click the shield for a stronger fence." went to Tracker's card in the zoo, where nothing helped (2026-12-31): a line that names the shield, or says who may escape and no more, leads to its window, which has for each what ends its danger. */
 export const toShield = (text: string): boolean => /\bClick the shield\b|\bmay escape soon\b/.test(text)

@@ -60,10 +60,19 @@ export function rideUnder(park: FbPark, at: Ground, mpp: number): RideUnder | nu
   }
   return best
 }
+/** Whose platform or viewing tower he sees there, and how high up he sees it. */
+export function standUnder(park: FbPark, at: Ground): RideUnder | null {
+  let best: RideUnder | null = null
+  for (const p of park.pens) {
+    const { front } = penEnds(p), x = xOf(front) + 0.15, y = yOf(front) + 0.15, up = front < 0 ? null : met({ x0: x * M, x1: (x + 0.7) * M, z0: y * M, z1: (y + 0.7) * M, high: p.tower ? TOWER_M : PLATFORM_M }, at.x, at.z)
+    if (up !== null && (!best || up > best.up)) best = { id: p.id, up }
+  }
+  return best
+}
 /** The same of the zoo, where no house and no platform stands before it there. */
 export function zooRideUnder(park: FbPark, at: Ground, mpp: number): RideUnder | null {
   const ride = rideUnder(park, at, mpp)
   if (!ride) return null
   const hides = (x: number, y: number, side: number, high: number): boolean => (met({ x0: x * M, x1: (x + side) * M, z0: y * M, z1: (y + side) * M, high }, at.x, at.z) ?? -1) > ride.up
-  return park.buildings.some((b) => hides(xOf(b.corner), yOf(b.corner), 2, HOUSE_M)) || park.pens.some((p) => { const { front } = penEnds(p); return front >= 0 && hides(xOf(front) + 0.15, yOf(front) + 0.15, 0.7, p.tower ? TOWER_M : PLATFORM_M) }) ? null : ride
+  return park.buildings.some((b) => hides(xOf(b.corner), yOf(b.corner), 2, HOUSE_M)) || (standUnder(park, at)?.up ?? -1) > ride.up ? null : ride
 }

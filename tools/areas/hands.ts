@@ -1072,10 +1072,11 @@ await driveBuild(6000, async (page, url) => {
       const money = async (): Promise<number> => (await isle()).cashM
       /** A button of the card, pressed with the mouse as a hand does: what it says; null: there is none, or something lies over it. */
       const button = async (sel: string): Promise<string | null> => {
+        // Brought into sight, and a picture drawn: the strip over what is cut off at the card's foot moves with the next one (bar/wholeLines.ts).
+        await page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.scrollIntoView({ block: 'nearest' }), sel); await step(0.05)
         const at = await page.evaluate((s) => {
           const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)
           if (!b) return null
-          b.scrollIntoView({ block: 'nearest' })
           const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
           return { x, y, says: b.innerText.trim().replace(/\s*\n\s*/g, ' '), free: b.contains(document.elementFromPoint(x, y)) }
         }, sel)

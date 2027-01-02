@@ -21,6 +21,9 @@ export function offWindow(window: { readonly width: number; readonly height: num
   return seen ? null : spots[0] ?? null
 }
 
+/** Which of the three the edge points to: a tower's ground or the best place, which stand there for as long as the thing is in the hand; and only with neither of them the nearest that takes what he holds over ground that does not, for that is another at each square he crosses. */
+export const edgeOf = <T>(towers: readonly T[], best: readonly T[], nearest: readonly T[]): readonly T[] => [towers, best, nearest].find((all) => all.length > 0) ?? []
+
 const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355);z-index:3}
 .dp-edge b{position:absolute;top:50%;left:36px;transform:translateY(-50%);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid var(--b-sign-gold);white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}.dp-edge.right b{left:auto;right:36px}.dp-edge.through{pointer-events:none}.dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
 /** Whether one of the page's marks points to ground that is off the window. */

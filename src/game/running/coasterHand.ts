@@ -132,8 +132,12 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (next) homeSeek.look(park, half, [next])
     return on.filter((n) => homeSeek.knows(park, half, [n]) === false)
   }
-  /** What the track in hand will cost brought home from where it is, $M, as it was found last; null till one is known. */
-  let wholeM: number | null = null
+  /**
+   * What the track in hand will cost brought home from where it is, or from the ring he points at, $M; null till that is known. `sumOf`: the track it is the sum of. Another has none till its own is found: the sum of a ring he had gone by
+   * stood on beside his track, $101M for one of $49.2M (a newcomer, 2027-01-02).
+   */
+  let wholeM: number | null = null, sumOf = ''
+  const trackOf = (h: CoasterHold, add: readonly TrackNode[]): string => `${h.of?.id}:${h.station?.corner}.${h.station?.turn}.${h.station?.flip}:${h.brakes}:${h.after.length}:${[...h.before, ...add].map((n) => `${n.cell}.${n.way}.${n.up}.${n.glass}`).join()}`
   /** He has had one in hand since the zoo was opened. */
   let tried = false
   /** What he held before *Bring it home* gave pieces up for a way: there again if he thinks better of it. */
@@ -171,8 +175,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (key === aimKey && aimPark === park && aimHold === hold) return aim
     aimKey = key; aimPark = park; aimHold = hold
     if (homing) {
-      const on = groundOf(park, hold), way = on && hold.station ? cheapestHome(park, hold, on) : null
-      return (aim = { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' }, asked: true })
+      // The same way home as on the station, and as the sum beside it is of: "Finished: $44.9M" stood by the button, and it asked $47.1M (tools/areas/asRead.ts, 2027-01-02).
+      const on = groundOf(park, hold), best = on && hold.station ? homeNow(park, hold, on) : null
+      return (aim = { station: null, add: best?.add ?? [], ...(best?.back ? { back: best.back } : {}), closes: best !== null, fault: best ? null : { code: 'half-track' }, asked: true })
     }
     const to = aimCoaster(park, hold, p!)
     // On a ring that leads to where the glass gets in the track is laid as without it, and the glass stays in the hand.
@@ -541,7 +546,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
 
   const wish = (by: number): void => {
     const up = Math.max(COASTER.up.least, Math.min(COASTER.up.most, hold.wish + by))
-    if (up === hold.wish) return
+    // At its end: the height stands between the two keys.
+    if (up === hold.wish) return host.play('ui.refuse', 0.6)
     setHold({ wish: up })
     host.play('ui.click', 0.35)
   }
@@ -711,7 +717,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       let under = ''
       if (inHand && hold.station) {
         // Offered from the station on, as soon as a way home is known.
-        const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0 || wholeM !== null)
+        const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0 || (on !== null && homeSeek.knows(on.park, halfOf(hold, on), []) === true))
         under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<kbd>${esc(KEY.trackDown)}</kbd></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<kbd>${esc(KEY.trackUp)}</kbd></button></div>` +
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
           `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<br><small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}</small></button>` +
@@ -766,8 +772,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       if (hold.before.length) { setHold({ before: lessOne(hold.before) }); test = null; host.play('ui.click', 0.7) } else if (hold.station && !hold.of) { setHold({ station: null }); host.play('ui.click', 0.7) } else leave()
       return true
     },
+    steps() {
+      if (!homing) return false
+      goHome(false)
+      return true
+    },
     putDown() {
-      if (homing) { goHome(false); return true }
+      tool.steps()
       if (!inHand) return false
       leave()
       return true
@@ -816,19 +827,18 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     close: putAway,
     hand() {
       if (!inHand) return null
-      const a = aimNow(), park = host.park()
-      if (!a) return null
-      const held = laidOn(a), on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(held, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
-      const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
+      const a = aimNow(), park = host.park(), held = a ? laidOn(a) : hold, on = groundOf(park, hold), all = a && on && hold.station ? wholeOf(halfOf(held, on), a.add) : null
       // No way home from what lies: what undoes it is said as well. Else of the piece he points at, before it lies there. And with a way home there is a price for the whole.
-      const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, costs = (of: Half, way: readonly TrackNode[]): number => laidPriceM(park, held, on!, wholeOf(of, way) ?? way), comes = seeks && homeSeek.look(on!.park, seeks, [], costs), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add, costs) : null
+      const seeks = on && hold.station && !homing && !hold.glass && !a?.closes ? halfOf(held, on) : null, costs = (of: Half, way: readonly TrackNode[]): number => laidPriceM(park, held, on!, wholeOf(of, way) ?? way), comes = seeks && homeSeek.look(on!.park, seeks, [], costs)
+      const rings = a && (a.closes || !a.fault) ? a.add : NONE, next = seeks && a && !a.fault ? comes && homeSeek.look(on!.park, seeks, rings, costs) : null, way = seeks && rings.length ? homeSeek.way(on!.park, seeks, rings) : null, piece = way && wholeOf(seeks!, [...rings, ...way])
+      // With the pointer on the station, on the tray, and as it lies, the tray and the pointer have one sum.
+      const its = trackOf(held, rings), m = !on || !hold.station || comes === false ? null : a && all && (a.closes || (homing && !a.fault)) ? laidPriceM(park, held, on, all) : piece ? laidPriceM(park, held, on, piece) : comes && !rings.length ? homeNow(park, held, on)?.m ?? null : sumOf === its ? wholeM : null
+      wholeM = m
+      sumOf = its
+      if (!a) return null
+      const track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
+      const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       lost = seeks && !a.back && a.stuck === undefined ? ringsOf(on!.park, seeks, comes, comes === null || (!a.fault && next === null)) : NONE
-      if (!hold.station || comes === false) wholeM = null
-      const way = seeks && !a.fault && a.add.length ? homeSeek.way(on!.park, seeks, a.add) : null, piece = way && wholeOf(seeks!, [...a.add, ...way])
-      // With the pointer on the station, and as it lies, the tray and the pointer have one sum.
-      if (a.closes && all) wholeM = laidPriceM(park, held, on!, all)
-      else if (piece) wholeM = laidPriceM(park, held, on!, piece)
-      else if (seeks && comes) wholeM = homeNow(park, held, on!)?.m ?? wholeM
       let rows: HandRow[] = coasterSays(park, held, a, on, now, was, does(park, a, all), host.cashM(), wholeM)
       if (seeks && !a.fault) rows = [...saysLost(rows, comes, next)]
       if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length, glassy(asLaid) > glassy(hold)), bad: glassy(asLaid) > glassy(hold) })

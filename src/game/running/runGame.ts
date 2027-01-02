@@ -160,7 +160,7 @@ import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, zooWhen, typ
 import { barPage } from '../bar/bar.ts'
 import { furnishes, quietPens } from '../bar/boards.ts'
 import { TALL, pieceUnder } from '../../core/view/gardenView.ts'
-import { zooRideUnder, type RideUnder } from './ridesUnder.ts'
+import { standUnder, zooRideUnder, type RideUnder } from './ridesUnder.ts'
 import { towerAt, towerPlaces, towerRows, type TowerAt } from '../../core/view/towerHand.ts'
 import { towerRings } from '../builder/towerRings.ts'
 import { BACK } from '../bar/books.ts'
@@ -594,6 +594,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** A pull that it broke into goes on from where it was with his next press. */
   let pullWaits = false
   const handBusy = (): boolean => handFull() || pressing || clock - pointedAtTime < HAND_RESTS
+  /** The animal he has pressed is that keeper's now. */
+  const toKeeper = (who: number, pen: number): void => {
+    const to = penById(run.park, pen)
+    if (!to) return yard.speaks(null)
+    if (to.carer === who || doAct({ type: 'carer', id: to.id, who })) { yard.goes(run, who, to.id); sound?.play('ui.place', 0.7) }
+  }
+  /** Whose platform or tower he points at with nothing in his hand, where it stands before whatever else he sees there. */
+  const standNow = (piece: number | null, ride: RideUnder | null): number | null => {
+    const at = handFull() || !building() ? null : screen.pointer(), stand = at && standUnder(run.park, at), of = piece === null ? undefined : run.park.decor?.find((p) => p.id === piece)
+    return stand && stand.up > (of ? TALL[of.kind] : 0) && stand.up > (ride?.up ?? 0) ? stand.id : null
+  }
   const screen = mountFbScreen({ stage, overlay, signs }, {
     pick(cell) {
       // Pressed before one got out, and let go after: it is still set down.
@@ -608,8 +619,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return
       }
       // A piece of the garden before a sign that is only there because he points into its pen, and with the garden's tray open before all else (2026-12-29).
-      const ride = rideNow(), opensRide = (): void => { tab = 'rides'; rides.open(ride!.id) }, piece = pieceNow()
-      if (piece && !(ride && ride.up > TALL[run.park.decor!.find((p) => p.id === piece.id)!.kind]) && (furnishes() || piece.sign === null || quietPens(run.park, screen.half(), [inspecting]).some((p) => p.id === piece.sign))) { naming = asked = null; inspecting = null; folkCard.close(); place.close(); rides.close(); garden.open(piece.id); sound?.play('ui.click', 0.6); return }
+      const ride = rideNow(), opensRide = (): void => { tab = 'rides'; rides.open(ride!.id) }, piece = pieceNow(), stand = standNow(piece?.id ?? null, ride)
+      if (piece && stand === null && !(ride && ride.up > TALL[run.park.decor!.find((p) => p.id === piece.id)!.kind]) && (furnishes() || piece.sign === null || quietPens(run.park, screen.half(), [inspecting]).some((p) => p.id === piece.sign))) { naming = asked = null; inspecting = null; folkCard.close(); place.close(); rides.close(); garden.open(piece.id); sound?.play('ui.click', 0.6); return }
       // A sign is its animal's, whatever ground or post of an open ride lies behind it (D183, D191).
       const signed = held || rides.holding() ? null : signUnder('prop.sign.gate', 'platform.tower')
       // The morning at the yard (R410): one of the six spoken to, and then the animal he is to go to.
@@ -617,12 +628,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         const who = yard.at(pointer, (x, z, y) => screen.screenOf(x, z, y)), one = yard.spoken()
         if (who === 'crowd') return toYard()
         if (who !== null) { yard.speaks(who === one ? null : who); asked = null; inspecting = null; rides.close(); sound?.play('ui.pick', 0.6); return }
-        if (one !== null) {
-          const to = penById(run.park, signed ?? run.park.owner[cell] ?? -1)
-          if (!to) return void yard.speaks(null)
-          if (to.carer === one || doAct({ type: 'carer', id: to.id, who: one })) { yard.goes(run, one, to.id); sound?.play('ui.place', 0.7) }
-          return
-        }
+        if (one !== null) return toKeeper(one, signed ?? run.park.owner[cell] ?? -1)
       }
       // The page lies open: an animal pressed is the one on it (R411). And the page at the gate, pressed, is laid open.
       if (!held && !rides.holding()) {
@@ -668,6 +674,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           sound?.play('ui.click', 0.6)
           return
         }
+        // A tower's spiral is the tower's, whatever lies behind it: a press on it had opened a pool (a newcomer, 2027-01-02).
+        if (stand !== null) { place.close(); rides.close(); inspecting = stand; look(stand); return }
         if (garden.click(screen.pointer())) {
           inspecting = null
           return
@@ -777,7 +785,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       towering = false
       garden.putDown()
       threatens.close()
-      if (!rides.putDown()) rides.close()
+      if (!rides.steps() && !rides.putDown()) rides.close()
       held = null
       inspecting = null
       asked = null
@@ -787,6 +795,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     nameSign(pen, badge) {
       if (!building() || held) return
+      // Whoever presses a name while a keeper asks for his animal means that animal: he had been asked to rename it (a newcomer, 2027-01-02).
+      const one = yard.here() ? yard.spoken() : null
+      if (one !== null) return toKeeper(one, pen)
+      if (pageAsks(run) && paper.isOpen() && paper.pick(pen)) return
       // One card at a time: a ride's stood on beside it, and over its cross in a small window.
       rides.close()
       inspecting = pen
