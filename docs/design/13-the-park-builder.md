@@ -144,13 +144,14 @@ Built 2026-12-31, after seven newcomers who read that something was wrong, press
 Built 2027-01-02, after four newcomers, two of them through the closing year and half a year of the island, who were misled 25 times. Most of it was one of two things: **a number beside a word that counts something else, and an offer that does not do what its line names.** Asked by machine: `tools/areas/threeRules.ts so`, which holds the page against the rules by trying, and can be asked of games that players have kept.
 
 - **A goal's number, its stripe and its letter are one count** (`HudView.ask.counted`). Whom the letter does not count, guests of an evening, are in the number of guests alone: "238, goal 198 of 225". The card that sells an evening says so before it is paid.
-- **The best first, each with its price**: in the Threat window, on the card and in the bar alike, what ends the danger, then what puts it off and for how long ("Move $4.1M", "Fence $1.0M, holds 6 months"). "Move" stands there only where there is ground that ends it, and that ground is gold in the hand (`goodSpot.ts` `moveSpot`). Nothing that helps is folded away.
+- **The best first, each with its price**: in the Threat window, on the card and in the bar alike, what ends the danger, then what puts it off and for how long ("Move $4.1M", "Fence $1.0M, holds 6 months"). "Move" stands there only where there is ground that ends it, and that ground is gold in the hand (`goodSpot.ts` `moveSpot`). Nothing that helps is folded away. Of a kind that wire does not hold neither ground nor food ends it: then whatever holds him longest is first, and each says for how long (`unrest.ts` `heldWith`).
 - **One threshold for a ride that drives an animal to its fence** (`coasterRead.ts` `disturbs`): no line says it of one that goes no sooner for it, and no best place lies there.
 - **What is counted down comes** (`running/heldOut.ts`). Nothing is while a ride is on its test run or he sits in one; then whoever the storm had let out goes, after six seconds that are counted.
 - **A wish says first what it takes**: a mate, land enough for its kind, then the lab, which adds to an egg. "Room for a mate" and "Pair them" stand only where a pair can breed then.
 - **What hides a pair is marked pair by pair** (`hideFrom.ts` `freedBy`), the one that wants the fewest squares first, and never for a pair that nothing frees: that is named in its row, with the move that would.
 - **What costs guests says how many**, by the same search the hand makes afterwards (`Makes.brings`). What somebody asks of an animal is offered where it stands, turned, before anything is moved for it.
 - **Pens are pens and rides are rides**, and a press on a reason begins with the worst, again each month.
+- **A reason is a button only where something helps**, and else it is said and no more. A gondola for a walk that is too far is tried before it is offered (`lineSpares.ts`), a hotel is told to move only while rooms are wanting and it has a quieter place, a keeper yard is named only where there is room for one.
 
 ## From zone to zone
 
