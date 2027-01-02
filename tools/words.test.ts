@@ -54,7 +54,8 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
  * so the check cannot say whether they are still on the screen. Each is listed in words.md's holes; one a night comes
  * to show fails until it is taken out of this list.
  */
-const NIGHT_UNSEEN: readonly string[] = ['caught', 'headline-home', 'nobody-left']
+// 2027-01-02: the dome too. A test park's night is laid without its control room and begins at the door; the whole game's night still draws it (view/shuttersView.ts).
+const NIGHT_UNSEEN: readonly string[] = ['caught', 'headline-home', 'nobody-left', 'teal-dome']
 
 /** The night on each of the test door's parks (`?park=<name>&attack=1`), played to its ending by the scripted first-timer. */
 let nights: WatchedNight[] = []

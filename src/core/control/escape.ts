@@ -19,7 +19,7 @@ import { sights } from './fault.ts'
 import { arrives, dangerOf } from './forecast.ts'
 import { gatesOf } from './gates.ts'
 import { moveGate, stepGates } from './gateWork.ts'
-import { mind } from './minds.ts'
+import { looksRound, mind } from './minds.ts'
 import { armed, loose, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
 
 const mean = (cells: readonly Spot[]): Spot => ({ x: cells.reduce((n, s) => n + s.x, 0) / cells.length, y: cells.reduce((n, s) => n + s.y, 0) / cells.length })
@@ -111,6 +111,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
     const rail = cellMiddle(penEnds(penById(park, b.pen)!).front)
     for (let i = 0; i < MANEATER.rail.stand; i++) e.guests.push({ ...newGuest(e.guests.length, footing(ground, 'foot', inSite({ x: rail.x + (rng.next() - 0.5) * 16, y: rail.y + (rng.next() - 0.5) * 16 })), rail), thrill: true })
   }
+  for (const b of beasts) looksRound(e, b)
   return e
 }
 
@@ -177,7 +178,7 @@ export function giveOrder(e: Escape, order: Order): boolean {
 }
 
 /** So many ticks from one look round to the next of guards who have no order. */
-const LOOKS = 5
+export const LOOKS = 5
 /**
  * Guards who are out, by the road or since he sent them, and have no order go by themselves for the animal that attacks first of those they can reach, and for one nobody is after before one somebody
  * is. They had come, and stood at the far side while "Attacks in 0.9 s" ran out, and nothing said that he was to click her (jobs-3, 2026-12-29). Those who wait at their own station wait for him, a

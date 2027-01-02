@@ -72,13 +72,14 @@ export const bigSoon = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big
 
 /** The seconds of play that must have gone by since a small break. */
 const CALM = 60
-/** Whether it comes at this tick: at a moment of its month that is its own, or as soon after that as nothing else is out and he has no evening on. Never before he has met a small one on the island (escapes.ts owesOne). */
-export function bigNow(r: IsleRun): boolean {
-  const { seed, big } = r.isle
-  if (!big || !bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || r.tick - r.isle.lastOver < CALM * RUN_CLOCK.ticksASecond) return false
-  const [from, to] = BIG_ONE.moment
-  return r.tick >= months(big.on - 1 + from + createRng(seed).fork('the big one').next() * (to - from)) && !owesOne(r.isle, r.tick)
-}
+/** The tick of its month it comes at, where nothing holds it up. */
+const momentOf = ({ seed, big }: Isle): number => { const [from, to] = BIG_ONE.moment; return months(big!.on - 1 + from + createRng(seed).fork('the big one').next() * (to - from)) }
+/** Whether nothing holds it up now: nothing else is out, he has no evening on, and he has met a small one on the island (escapes.ts owesOne). */
+const mayCome = (r: IsleRun): boolean => bigDue(r.isle) && !ownDayNow(r.isle) && !r.escape && !r.cut && r.tick - r.isle.lastOver >= CALM * RUN_CLOCK.ticksASecond
+/** Whether it comes at this tick: at a moment of its month that is its own, or as soon after that as it may. */
+export const bigNow = (r: IsleRun): boolean => mayCome(r) && r.tick >= momentOf(r.isle) && !owesOne(r.isle, r.tick)
+/** Whether it comes within so many seconds, as a small one is told beforehand: for what of the control screen is worked out ahead, and for nothing that is seen. */
+export const bigNear = (r: IsleRun, seconds: number): boolean => mayCome(r) && r.tick >= momentOf(r.isle) - seconds * RUN_CLOCK.ticksASecond && !owesOne(r.isle, r.tick)
 
 /** The most animals the control screen shows out at once as it goes. */
 const SEEN_OUT = 6

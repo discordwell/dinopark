@@ -55,5 +55,5 @@ const squares = (metres: number): string => { const n = Math.max(1, Math.round(m
 /** On the bill, under the money, where somebody died: what that costs besides (running/weight.ts). "4 dead, $0" read as cheap (2026-12-28). */
 /** `share`: less than nothing where a good end brings more. */
 export const GUESTS_AWAY = (share: number, months: number): string => `${share < 0 ? '+' : '−'}${Math.round(Math.abs(share) * 100)}% guests for ${months === 1 ? '1 month' : `${months} months`}`
-/** On the closing card. It had stood on the screen itself as well while an animal still walked home, and nobody could say what it would do (a player of 2026-12-31). */
-export const LEAVE_REST = 'Go back'
+/** On the closing card, where it leads. "Go back" made three of four who read it ask whether it turns time back (2027-01-02). */
+export const LEAVE_REST = 'Back to the park'

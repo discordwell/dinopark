@@ -167,13 +167,14 @@ it('fences all of them with one button, whose price is theirs together, and says
   expect(w.el.innerHTML).toContain('All fences hold.')
 })
 
-it('says that all is done for a storm once there is a station, the zone is closed and everybody has a fence, and how soon guards are there', () => {
+it('says that all is done for a storm once there is a station, the zone is closed and everybody has a fence, and not how soon guards are there: that was taken for guards on their way (2027-01-02)', () => {
   const w = opened(['Frank']), told: StormRow = { where: 'Stables', month: 'May', station: true, shut: false, closingM: 6.2 }
   w.storms(told)
   expect(w.el.innerHTML).toContain('Close it')
   w.press(w.buttons().find((b) => b.data.action === 'fence')!)
   w.press(w.buttons().find((b) => b.data.action === 'closes')!)
   expect(w.el.innerHTML).toContain('All done.')
+  expect(w.el.innerHTML).not.toMatch(/All done[^<]*guards/)
   expect(w.buttons().filter((b) => !b.live).map((b) => b.text)).not.toContain('Security station ✓')
   // He can open it again.
   expect(w.buttons().find((b) => b.data.action === 'closes')!.live).toBe(true)

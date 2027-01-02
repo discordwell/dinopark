@@ -103,6 +103,8 @@ function hunter(e: Escape, b: Beast): void {
 }
 
 const thinks = (e: Escape, b: Beast): void => { if (e.tick >= b.thinkAt) { b.thinkAt = e.tick + ticks(HUNT.thinks); choose(e, b, b.wild.nature === 'tyrant') } }
+/** Whom it has in view as it stands at its gate, before its first tick: the screen can be pressed by then, and what stands on it is so (2027-01-02). */
+export const looksRound = (e: Escape, b: Beast): void => { if (hunts(b)) choose(e, b, b.wild.nature === 'tyrant') }
 /** Whom it goes for: a hunter for the nearest by the way it has to go, the tyrant for the nearest of the most people. It stays with him unless another is a good deal nearer. */
 function choose(e: Escape, b: Beast, tyrant: boolean): void {
   const ground = groundFor(e, b), who = walkerOf(b), others = new Set(e.beasts.filter((o) => o !== b && o.fate === null && o.mood === 'hunt').map((o) => o.prey))

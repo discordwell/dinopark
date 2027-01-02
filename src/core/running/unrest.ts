@@ -140,6 +140,11 @@ export const wireDoes = (park: Parameters<typeof stirsOf>[0], pen: number): bool
 export interface Holds { readonly pen: number; readonly months: number; readonly strong: boolean; readonly wireDoes: boolean }
 export const holdsOf = ({ park, unrest }: Pick<Herd, 'park' | 'unrest'>): readonly Holds[] => stirsOf(park).map((s) => ({ pen: s.pen, months: s.rise > 0 ? Math.max(0, s.top - (unrest.get(s.pen) ?? 0)) / s.rise : Infinity, strong: penById(park, s.pen)!.fence !== 'wire', wireDoes: s.wireDoes }))
 export const weaker = (a: Holds, b: Holds): number => (a.months === b.months ? 0 : a.months - b.months) || Number(a.strong) - Number(b.strong) || Number(a.wireDoes) - Number(b.wireDoes)
+/**
+ * As it is said of one: a first escape is owed, and it is owed by whoever goes first. "The first escape always comes" had stood at Daisy with Penny before her in the same window: Penny went in the storm, and that was it, and
+ * the guards it had him build beside Daisy had cost $8.0M (2027-01-02). While another goes sooner, or a storm comes, it is the wire she stands behind: a fence round her ends it.
+ */
+export const saidOf = <G extends Goes>(g: G, next: Pick<Next, 'pens' | 'storm'> | null): G => (g.why === 'first' && next !== null && (next.storm === true || !next.pens.includes(g.pen)) ? { ...g, why: 'wire' } : g)
 /** Since when each of them has been named, a step on. */
 export const namedOn = (h: Herd, since: ReadonlyMap<number, number>, tick: number): Map<number, number> => new Map(comingOf(h).map(({ pen }) => [pen, since.get(pen) ?? tick]))
 

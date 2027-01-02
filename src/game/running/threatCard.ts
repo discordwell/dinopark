@@ -56,8 +56,8 @@ export interface ThreatCardView {
   /** One that it named before, by its key; null once it is gone. */
   of(key: string): ThreatRow | null
   readonly cashM: number
-  /** The storm that is told, over all of them; `guards`: seconds till they are at the one it lets out. */
-  readonly storm: (StormRow & { readonly guards?: number | null }) | null
+  /** The storm that is told, over all of them. */
+  readonly storm: StormRow | null
   /** None has been out here yet. */
   readonly noneYet?: boolean
   /** The first who will go later than it names anybody, as they are kept now. */
@@ -165,7 +165,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   let cash = 0
   /** `done`: nothing is left to do about it: that is said, and not a list of ticks (2026-12-30: he pressed on the ticks). It can still be opened again. */
   const storm = (s: NonNullable<ThreatCardView['storm']>, done: boolean): string => `<div class="who storm">${CLOUD}<b>${esc(s.where)}</b><div class="is"><span class="soon">${esc(SAYS.storm(s.month))}</span></div><div class="two">` +
-    (done ? `<b class="done">${esc(SAYS.done(s.guards ?? null))}</b>` : s.station === null ? '' : s.station ? `<button disabled>${esc(SAYS.station)} &#10003;</button>` : `<button data-action="station" data-tip="${esc(SAYS.stationDoes)}">${esc(SAYS.station)}</button>`) +
+    (done ? `<b class="done">${esc(SAYS.done)}</b>` : s.station === null ? '' : s.station ? `<button disabled>${esc(SAYS.station)} &#10003;</button>` : `<button data-action="station" data-tip="${esc(SAYS.stationDoes)}">${esc(SAYS.station)}</button>`) +
     `<button aria-pressed="${s.shut}" data-action="closes" data-shut="${s.shut ? 'yes' : 'no'}" data-tip="${esc(SAYS.closeDoes)}">${s.shut ? `${esc(SAYS.closed)} &#10003;` : `${esc(SAYS.close)} <small>${esc(SAYS.closing(s.closingM))}</small>`}</button></div></div>`
   return {
     el: panel.el,

@@ -26,7 +26,7 @@ import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { animalPriceM, areaAct, landIsle, lendsM, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
-import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
+import { bigCase, bigNear, bigNow, chairIn, lightOn } from '../../core/areas/bigOne.ts'
 import { comingOn, dueOut, nextOn, nextOut, outIn, talkOf } from '../../core/areas/escapes.ts'
 import { rideAct } from '../../core/areas/farWay.ts'
 import { crateStands, fieldOf } from '../../core/areas/night.ts'
@@ -45,7 +45,7 @@ import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
 import { crossingsCost, holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
-import { enterIsle, isleRuns, monthsOf, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
+import { enterIsle, isleRuns, monthsOf, restood, screenComes, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
@@ -108,6 +108,7 @@ import { handZone, keptIn, noneThere, pricedIn, zoneRested } from './handZone.ts
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks, meansIt } from '../running/dullClicks.ts'
+import type { Case } from '../../core/control/state.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { BADGE } from '../builder/boards.ts'
 import { LAID, createAnimalCard, takesWay, triedAct, type AnimalCardHandlers } from '../running/animalCard.ts'
@@ -403,6 +404,8 @@ const NOBODY_RIDES: UiModel['riding'] = new Map()
 const PAID_SECONDS = 7
 /** And the whole of a month takes, when it is passed at once. */
 const PASS_SECONDS = 3
+/** So many seconds before the great evening its control screen is worked out, as a small one's is from its warning on. */
+const GREAT_READY = 15
 /** Seconds with nobody speaking before advice nobody asked for. */
 const BREATH = 5
 
@@ -1039,14 +1042,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (had.threat) threatens.toggle()
     if (had.table !== null) ui.account(true, had.table)
   }
-  /** He has pressed on one that is out: the control screen comes at once. */
+  /** He has pressed on one that is out. */
   let hurried = false
+  /** The great one's escape, in the seconds before it. */
+  let great: { readonly areas: Isle['areas']; readonly area: HeartId; readonly case: Case | null } | null = null
   const giveEscape = (): void => {
-    // From the warning on, so that a press as it gets out finds the screen ready.
-    const comes_ = r.escape ?? (goesAt.who ? nextOut(r.isle, r.tick) : null)
-    if (comes_ && !r.cut && !control && !start.headless) readyControl(stage, fieldOf(areaOf(r.isle, comes_.area)!), comes_.case)
+    // From the warning on, so that a press as it gets out finds the screen ready; the great one, which nobody is warned of, as long before.
+    if (!r.escape && !goesAt.who && !start.headless && bigNear(r, GREAT_READY)) { if (great?.areas !== r.isle.areas) great = { areas: r.isle.areas, area: chairIn(r.isle), case: bigCase(r.isle) } } else great = null
+    const comes_ = r.escape ?? (goesAt.who ? nextOut(r.isle, r.tick) : great)
+    if (comes_?.case && !control && !start.headless) readyControl(stage, fieldOf(areaOf(r.isle, comes_.area)!), comes_.case)
     if (!r.escape) hurried = false
-    if (control || over || (isleRuns(r) && !hurried)) return
+    if (control || over || !screenComes(r, hurried)) return
     // The big one comes the same way, and does not turn back.
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
@@ -2047,10 +2053,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The great one begins as any other does, with the same line: that it is another nobody is to notice.
     const out = r.escape, who = out ? { area: out.area, pens: out.case.pens } : goesAt.who
     if (!who) return null
-    const next = out ? null : nextOn(r.isle, r.tick), rain = out ? out.case.rain : next?.storm === true, names = who.pens.map((pen) => nameOf(who.area, pen)), soon = soonIn(r.isle, areaOf(r.isle, who.area)!, who.pens[0]!, rain, out?.case)
-    if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain, out?.case)
-    if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), saysOf(soon)), out: true, at: outAt()[0] ?? null }
-    const middle = middleOf(who.area, who.pens[0]!)
+    const names = who.pens.map((pen) => nameOf(who.area, pen))
+    if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys)), out: true, at: outAt()[0] ?? null }
+    const next = nextOn(r.isle, r.tick), middle = middleOf(who.area, who.pens[0]!)
     // What his own press has just done is read first: "Daisy breaks out any time now" stood there before and after Archie was sold.
     return { names, ...(answered && line$?.text === answered.text && clock < answered.till ? { waits: true as const } : {}), says: ((h) => (h ? BREAKS_OUT(names, atSpeed((h.at - r.tick) / RUN_CLOCK.ticksASecond), whyAll(h.who.case.whys ?? [])) : BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next)))))(heldOut.next()), at: middle && scene.toScreen(middle.x, middle.z, 14) }
   }
@@ -3442,7 +3447,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const onContextOver = (e: MouseEvent): void => { if (handFull() && !(e.target instanceof HTMLInputElement)) onContext(e) }
   overlay.addEventListener('contextmenu', onContextOver)
   window.addEventListener('keydown', onKey)
-  const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35), (e) => { if (!r.escape || !meansIt(e, outAt())) return false; hurried = !r.cut; sound('ui.click', 0.7); return true })
+  const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35), (e) => { if (!r.escape || !meansIt(e, outAt())) return false; hurried = true; sound('ui.click', 0.7); return true })
   window.addEventListener('keyup', onKeyUp)
 
   /** The area whose ground is in the middle of the view, once the view is down among them. */
@@ -4084,7 +4089,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (of?.kind === 'building') worksOut(isle, active, canLeave(areaOf(isle, active)!))
     }
     threatens.frame(control || r.escape || r.cut || !threat ? null : {
-      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: ((s) => s && { ...s.row, guards: saysOf(soonIn(isle, areaOf(isle, s.area)!, isle.storms!.now!.pen, true)) })(stormTold(r)), noneYet: isle.outs === 0, later: laterFirst(r), last: lastSays(isle.ended),
+      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: stormTold(r)?.row ?? null, noneYet: isle.outs === 0, later: laterFirst(r), last: lastSays(isle.ended),
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)
