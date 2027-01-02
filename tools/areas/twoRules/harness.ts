@@ -19,6 +19,19 @@ export interface Rule { /** In the zoo one may break out by itself: its line is 
 export interface Asked { readonly page: Page; readonly seed: number; readonly only: string; /** All there is to ask on each seed, and not a third of it, another for each. */ readonly every: boolean; row(kind: string, what: string, fault: Row['fault'], says?: string): void; step(seconds?: number): Promise<void> }
 
 export const AGE = [4, 8, 12, 18] as const, ZOO_AGE = [3, 6, 9, 12] as const, PURSE = [null, 14, 60, 600] as const
+const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
+/** A built page that lies in a folder, on a port of its own. */
+export async function serveDist(dist: string): Promise<{ readonly url: string; close(): void }> {
+  const server = createServer((q, a) => {
+    const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), file = join(dist, path === '/' ? 'index.html' : path)
+    if (!file.startsWith(dist + sep) || !existsSync(file)) return void a.writeHead(404).end()
+    a.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+    createReadStream(file).pipe(a)
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const address = server.address()
+  return { url: `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`, close: () => void server.close() }
+}
 /** What of a list this seed asks. */
 export const itsShare = <T>({ every, seed }: Pick<Asked, 'every' | 'seed'>, all: readonly T[]): readonly T[] => (every ? all : all.filter((_, i) => (i + seed) % 3 === 0))
 /** `file`: the tool, which is started anew for each part of a seed; `rules`: what it can be asked. */
@@ -28,18 +41,9 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
   const dist = resolve(flag('dist', join(import.meta.dirname, '../../../dist'))), only = flag('only', ''), kept = flag('kept', '') && resolve(flag('kept', ''))
   const [from, to = from] = range.split('-').map(Number) as [number, number?]
 
-  const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
-
   /** One seed on a page of its own. */
   async function ask(seed: number): Promise<Row[]> {
-    const server = createServer((q, a) => {
-      const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), file = join(dist, path === '/' ? 'index.html' : path)
-      if (!file.startsWith(dist + sep) || !existsSync(file)) return void a.writeHead(404).end()
-      a.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
-      createReadStream(file).pipe(a)
-    })
-    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
-    const address = server.address(), port = typeof address === 'object' && address ? address.port : 0
+    const { url, close } = await serveDist(dist)
     const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), rows: Row[] = []
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -58,7 +62,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       // `--kept=DIR`: a game that lies there is opened as it is, and one that does not is played, and put there: its months took two thirds of all the time (2026-12-31).
       const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file)
       if (lies) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [store, readFileSync(file, 'utf8')] as const)
-      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${kept ? '&kept=1' : ''}`)
+      await page.goto(`${url}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${kept ? '&kept=1' : ''}`)
       await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
       if (file && !lies) { mkdirSync(kept, { recursive: true }); const text = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await text.jsonValue())!) }
       const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
@@ -74,7 +78,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       if (process.env.PROF) console.error(`PROF asked after ${Math.round(performance.now())} ms`)
     } finally {
       await browser.close()
-      server.close()
+      close()
     }
     return rows
   }
