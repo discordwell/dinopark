@@ -47,14 +47,6 @@ describe('its two buttons', () => {
 
 // day-3b, 2026-12-27: "609 of 500 the whole day, and the Book of Records did not count it" (D324); "looked for it in both hotels and on the wall, not there" (D325).
 describe('the day and what is said of it', () => {
-  it('says under a letter that is only passed by who goes home after the evening who it counts, and at no other time', () => {
-    const isle = named(), sleep = Math.round(readIsle(isle).guests), letter: Isle['letter'] = { open: 7, by: 99, late: false, decided: [], ask: sleep + 40 }, today = { ...isle, day: isle.ownDays!.at(-1)!.on, letter }
-    const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests })?.says ?? ''
-    expect(letterNow(today)).not.toBeNull()
-    expect(says(sleep + 90)).toBe('Evening guests do not count for the goal.')
-    expect(says(sleep + 10)).not.toContain('who stays')
-    expect(says(sleep + 90, { ...today, day: isle.day })).not.toContain('who stays')
-  })
   it('names the hotel only where a picture hangs there', () => {
     const d = { ...named().ownDays!.at(-1)!, guests: 405 }
     expect(OWN_DAY_SAYS.over(d, true)).toBe('405 guests came to the parade; the photo hangs in the hotel.')

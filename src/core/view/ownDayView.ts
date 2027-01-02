@@ -41,8 +41,6 @@ export interface OwnDayView {
   readonly days: readonly { readonly ahead: number; readonly day: number }[]
   /** How many more would come on it than on a day like today. */
   readonly more: number
-  /** Somebody waits for a number of guests, and counts none of those (D324; two bought one for it, 2027-01-02). */
-  readonly uncounted: boolean
   readonly costM: number
   readonly moreM: number
   /** `base`: the parade itself, before anybody is in it. */
@@ -121,7 +119,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers.map((g, i) => ({ ...g, floatMore: Math.round(drawn(with_(i, true)) - drawn(with_(i, false))) })),
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
-    days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more), uncounted: letterNow(isle) !== null,
+    days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { base: cost, foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, till: T.till(monthNamed(isle.since + (named?.on ?? isle.day + asked.ahead) + 1)), same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
     stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => ({ what: houseOf(area, h.id), at: middleOfHouse(site, h.id), squares: h.cells.length })),
@@ -197,8 +195,6 @@ const T = {
   named: (d: OwnDay, now: boolean, date: string): string => `${calledDay(d)} ${now ? 'this month, at dusk' : `in ${date}`}`,
 } as const
 export const OWN_DAY_WORDS = T
-/** Of a letter that waits for guests, wherever those who have come for an evening stand beside it: they go home after it. */
-export const HOME_AFTER = 'Evening guests do not count for the goal.'
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
   few: `Needs ${OWN_DAY.areas} zones.`, held: NO_WHY.late, when: NO_WHY.late, name: NO_WHY.name, nobody: NO_WHY.nobody, way: NO_WHY.parade, who: NO_WHY.gone, ride: NO_WHY.rideClosed, many: NO_WHY.full,
 }

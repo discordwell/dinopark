@@ -19,7 +19,6 @@ import { closingM, isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
 import { staying } from '../../core/areas/ownDay.ts'
-import { HOME_AFTER } from '../../core/view/ownDayView.ts'
 import { lastDayOf, partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
@@ -44,15 +43,12 @@ import { lent } from '../../core/areas/site.ts'
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
 
-export interface IsleAsk { readonly ask: number; readonly byDay: number; /** How many of those who are here it counts. */ readonly counted: number; /** Why that is not all of them. */ readonly says?: string }
+export interface IsleAsk { readonly ask: number; readonly byDay: number; /** How many of those who are here it counts. */ readonly counted: number }
 /** What the letter that counts guests asks for. */
 export function askOf(isle: Isle): IsleAsk | null {
   const l = letterNow(isle)
   if (!l) return null
-  // In the month of an evening of his own there are more here than it counts, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324). And the bar had filled its
-  // stripe with all of them, "240, goal 225", while the letter counted 198 (two islands of 2027-01-02, $51M and $69M paid for a parade that could not meet it).
-  const counted = staying(isle)
-  return { ask: l.ask, byDay: isle.letter.by, counted, ...(counted < isle.guests ? { says: HOME_AFTER } : {}) }
+  return { ask: l.ask, byDay: isle.letter.by, counted: isle.guests }
 }
 
 /** The months gone by as bars of who stayed at the end of each, this one's so far with what the next planes would make it, and the letter's date. */

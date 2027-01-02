@@ -6,7 +6,7 @@
 import type { OwnDayAsked } from '../../core/areas/ownDay.ts'
 import { OWN_DAY } from '../../core/data/areas.ts'
 import type { Isle } from '../../core/areas/state.ts'
-import { HOME_AFTER, OWN_DAY_NO, OWN_DAY_WORDS as T, ownDayPicks, type Beast, type OwnDayView } from '../../core/view/ownDayView.ts'
+import { OWN_DAY_NO, OWN_DAY_WORDS as T, ownDayPicks, type Beast, type OwnDayView } from '../../core/view/ownDayView.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px } from '../front/words.ts'
@@ -79,7 +79,7 @@ export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string 
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>`
   return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
-    + dayCard(`${bill}${tools}${from}<h4>${esc(T.who)}<small>${esc(T.base(money(v.prices.base)))}</small></h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.uncounted ? ` ${esc(HOME_AFTER)}` : ''} ${esc(v.till)}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
+    + dayCard(`${bill}${tools}${from}<h4>${esc(T.who)}<small>${esc(T.base(money(v.prices.base)))}</small></h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))} ${esc(v.till)}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
 }
 
 export interface OwnDayCard {

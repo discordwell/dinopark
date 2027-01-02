@@ -28,7 +28,7 @@ import { standsOpen } from '../running/eveningCrowd.ts'
 /** Whom it is about, by the names they go by now. */
 export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who.map((w) => standing(isle, w)?.pen.name ?? isle.bred.kin.find((k) => k.who === w)?.name ?? '')
 /** The letter that counts guests, as the words of a party speak of it. */
-const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { ask: l.ask, has: staying(isle), by: isle.letter.by } }
+const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { ask: l.ask, has: isle.guests, by: isle.letter.by } }
 const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
 
 /** The mason, after a night that cost somebody (R390). */

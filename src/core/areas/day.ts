@@ -14,7 +14,6 @@ import { bornTo } from './calves.ts'
 import { withJars } from './laboratory.ts'
 import { rangeLand, rangeNight, suggestedKeep, touching } from './range.ts'
 import { namedIn, settledRange } from './roamers.ts'
-import { staying } from './ownDay.ts'
 import { readIsle } from './reading.ts'
 import { groundOf } from './site.ts'
 import { letterNow, withArea, inOrder, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
@@ -139,13 +138,13 @@ function decided(isle: Isle, tick: number, how: LetterOutcome['how'], happened: 
 /** The letter is met as the guests on the island reach its ask. The next comes a while after (day-1 met the first soon after he had landed and had the second in the same breath). */
 export function lettersMet(isle: Isle, tick: number): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
-  return { isle: l && staying(isle) >= l.ask ? decided(isle, tick, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
+  return { isle: l && isle.guests >= l.ask ? decided(isle, tick, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
 }
 /** The end of its month: more months once, for less money (LATE); else missed, and the next one comes all the same. */
 export function letterDue(isle: Isle, tick: number): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
-  const far = l.ask > LETTERS[isle.letter.open]!.ask && staying(isle) < l.ask * (1 - LATE.near)
+  const far = l.ask > LETTERS[isle.letter.open]!.ask && isle.guests < l.ask * (1 - LATE.near)
   if (isle.letter.late || far) return { isle: decided(isle, tick, 'missed', happened), happened }
   happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0, ask: l.ask })
   return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
