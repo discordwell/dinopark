@@ -31,9 +31,12 @@ const PINNED = {
   // pins before (9b386494b4, 0b1e6e9af6, b13ab22838, b7afc95bf0, bf927dc7e2, 45b079fdef) hold (checked).
   // Re-pinned 2026-12-27 (494): all six, because each station's desk has its body. With the `#desk` bodies taken out of the
   // level the pins before (a370bf67b4, 88ae627f83, 545090535b, 557b4759f1, 0ec39e8d10, 5a501bd2d9) hold (checked).
-  compact: '19c8ee694b',
-  sprawling: '132cf63d83',
-  exposed: 'bd913df6ae',
+  // Re-pinned 2027-01-02: all three, because a station's `woundRounds` (the second fight's racks) and the older opening's
+  // `detail.cuts` went out. With both fields taken out of the levels before, their hashes are these (checked); with them
+  // the pins were 19c8ee694b, 132cf63d83, bd913df6ae.
+  compact: '8f87f97184',
+  sprawling: '45da8be823',
+  exposed: 'f212a89ceb',
 } as const
 
 describe('the three places generate the same level (round twenty-one, step 5)', () => {
