@@ -34,6 +34,8 @@ const dir = resolve(dirArg)
 const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes', '150'))
 /** Longest he lets it run without looking, seconds. */
 const LONGEST = 60
+/** `--bare`: on an island no pictures from on the way, but on the control screen: each costs a machine without a graphics card some ten seconds, and a move was a minute and a half. */
+const BARE = process.argv.includes('--bare')
 /** And while an animal is out: these players cannot be quick, so they look oftener. */
 const OUT = Number(flag('out', '5'))
 /** A year of the calendar, and so many escapes dealt with, are enough (the task's of 2027-01-01). */
@@ -44,7 +46,7 @@ const SCREEN = Number(flag('escapes', '0'))
 const ISLE = Number(flag('isle', '0'))
 
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
-interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
+interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number; /** What he means it to do, in his words, said with the move. */ readonly for?: string }
 /** How the park stood. `month`: since the first, March of year 1, which is 0, through zoo and island; -1 where no date stands. */
 /** The control screen as it truly stands, and the orders he has given on it since the last picture; `ended`: what the last one came to, in the picture after it. */
 interface Desk { readonly beat: string; readonly second: number; readonly kind: string; readonly rain: boolean; readonly killed: number; readonly menHurt: number; readonly beasts: readonly string[]; readonly units: readonly string[]; readonly orders: readonly string[] }
@@ -139,7 +141,7 @@ if (M.do === 'wheel') for (let i = 0; i < Math.abs(M.wheel); i++) { await page.m
 if (M.type) { for (const c of M.type) { await page.keyboard.type(c); await go(2) } }
 if (M.key) { await page.keyboard.down(M.key); await go(3); await page.keyboard.up(M.key); await go(2) }
 for (const k of M.hold) await page.keyboard.down(k);
-const began = await frame(), ticks = Math.round(M.seconds * T), quarters = ticks >= 2 * T ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [], known = new Set();
+const began = await frame(), ticks = Math.round(M.seconds * T), quarters = ticks >= 2 * T && !(${BARE} && await page.evaluate(() => !!window.__areas && !window.__control)) ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [], known = new Set();
 let broke = null, letters = 0;
 const look = async () => page.evaluate('(' + FRESH + ')()');
 for (let done = 0; done < ticks;) {
@@ -281,6 +283,7 @@ function escapes(): void {
   for (const [i, l] of all.entries()) {
     const d = l.truth.desk, was = all[i - 1]?.truth.desk
     if (d && !was) console.log(`\n${++n}. ${l.truth.date || l.truth.where}, from picture ${l.n}: ${d.kind}${d.rain ? ' in a storm' : ''}`)
+    if (d && l.move.for) console.log(`   ${l.n}: "${l.move.for}" ${JSON.stringify({ ...l.move, for: undefined })}`)
     if (d) for (const o of d.orders) console.log(`   ${l.n}: ${o}`)
     if (d) console.log(`   ${l.n}: at ${d.second} s (${d.beat}) ${d.killed} dead, ${d.menHurt} men hurt; ${d.beasts.join('; ')}`)
     if (was && !d) console.log(`   over at picture ${l.n}: ${JSON.stringify(l.truth.ended ?? null).slice(0, 900)}`)
@@ -371,6 +374,7 @@ const TOOLS: readonly Tool[] = [
       hold: { type: 'array', items: { type: 'string' }, description: 'Keys held down while the seconds go by, such as ["w"] or ["left"].' },
       type: { type: 'string', description: 'Letters typed, where there is a box to write in.' },
       seconds: { type: 'number', description: `How long the game goes on after that, 0.3 to ${LONGEST}.` },
+      for: { type: 'string', description: 'In a few words, what this press is to do.' },
     } },
   },
   NOTE,
@@ -406,7 +410,7 @@ function hands(): void {
 
 const play = (): Promise<void> => playOn({
   dir, told: flag('told', '') === '' ? TOLD : readFileSync(resolve(flag('told', '')), 'utf8').trim(), stopped, over: overNow,
-  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`, `--escapes=${SCREEN}`, `--out=${OUT}`],
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`, `--escapes=${SCREEN}`, `--out=${OUT}`, ...(BARE ? ['--bare'] : [])],
   where: () => { const l = rows().at(-1); return `picture ${l?.n}, second ${l?.second}, ${l?.truth.date}, ${l?.truth.cash}, ${l?.truth.guests} guests` },
 })
 
