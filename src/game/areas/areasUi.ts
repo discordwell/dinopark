@@ -884,12 +884,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let asked: ReturnType<typeof cardArticle> = null
   /** Whose card it is: another's opens at its top. */
   let cardOf = ''
-  /** Why a hotel or a field loses money, and at a press what helps: sold, or larger planes, or more to see in the field; and for rooms that stand empty for want of guests, why not more of them come (2026-12-31: it was said, and nothing there could be pressed). */
+  /** Why a hotel, a field or a trail loses money, and at a press what helps: sold, or larger planes, or more to see in the field; and for rooms that stand empty for want of guests, why not more of them come (2026-12-31: it was said, and nothing there could be pressed). */
   /** The room the lines of the card that is open were given while what they say was still worked out (bar/style.ts `.b-room`): it stays till another opens, whatever came of it. */
   let roomsOf = '', rooms = new Map<string, string>()
   const room = (line: string, most: string | null, html: string): string => { if (most && !rooms.has(line)) rooms.set(line, most); const its = rooms.get(line); return its ? `<span class="b-room" data-room="${esc(its)}"><span>${html}</span></span>` : html }
   /** `sells`: the act of its own card that ends it. */
-  const losesHtml = (l: LosesNow, id: number, sells: 'pullDown' | 'openUp' | 'guardsGo', cashM: number): string => {
+  const losesHtml = (l: LosesNow, id: number, sells: 'pullDown' | 'openUp' | 'guardsGo' | 'noTrail', cashM: number): string => {
     if (!l.known) return `<div class="r"><button class="bad helps" disabled>${room('loses', `${l.most} \u25b8`, esc(l.says))}</button></div>`
     const { helps } = l, lot = helps?.act.do === 'lot' ? helps.act : null
     const does = helps?.how === 'sell' ? sells : helps?.how === 'planes' || l.why === 'seats' ? 'toPlanes' : lot ? 'lot' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null
@@ -977,7 +977,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         // Beside all of the trail: it lay over half of it.
         const xs = a.area.ride!.map((c) => c % 30), ys = a.area.ride!.map((c) => Math.floor(c / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
         place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
-        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div><div class="good">${esc(COASTER_CARD.open)} &#10003;</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
+        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div><div class="good">${esc(COASTER_CARD.open)} &#10003;</div>${rideRows(a)}${((l) => (l ? losesHtml(l, 0, 'noTrail', m.isle.cashM) : ''))(m.loses({ area: a.area.id, kind: 'loop', id: 0 }))}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
