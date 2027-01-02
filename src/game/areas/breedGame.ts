@@ -28,7 +28,7 @@ import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
-import { NO_MATE, capped } from './areasWords.ts'
+import { NO_MATE, capped, noMate } from './areasWords.ts'
 import { ALWAYS_SEES, SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { BREEDS_IN, BREED_CALLED, COPY_NAME, DAYS_LEFT, stepSays, longerBy, type Longer, type Reckoned, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
@@ -501,7 +501,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (!nests.some((a) => roomLacks(a, species) === null)) return plots === undefined ? '' : says
     // Large enough and full it holds none either: the landing has six plots, and no ground was left on them.
     const own = ownedOf(isle(), HATCHERY.growDays).filter((o) => o.species === species)
-    return step.kind === 'pair' || own.length > 1 || seekGround.look(isle(), `${species}:${own[0]?.who}`, () => hasGround(isle(), species, own[0]?.who ?? null)) !== false ? '' : nests.some((a) => a.id !== 'landing' && roomLacks(a, species) === null) ? NO_MATE : says
+    return step.kind === 'pair' || own.length > 1 || seekGround.look(isle(), `${species}:${own[0]?.who}`, () => hasGround(isle(), species, own[0]?.who ?? null)) !== false ? '' : ((own_) => (own_ ? noMate(own_, species, readingOf(own_.id)?.brood ?? null) : says))(nests.find((a) => a.id !== 'landing' && roomLacks(a, species) === null))
   }
   const firstSaid = (step: Step | null, species: SpeciesId): string => [nestSaid(step), landSaid(step, species)].filter(Boolean).join(' ')
   const daysSaid = (w: Want, step: Step): string => {

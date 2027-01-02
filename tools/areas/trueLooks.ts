@@ -1,8 +1,9 @@
 /** Where the four of 2027-01-02 were misled: how each place is come to in the kept game, and what is read there (trueShots.ts). By the number of the report. */
 import { groundOf } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
-import { W } from '../../src/core/frontback/park.ts'
-import { isleOfKept, keptGame } from './keptGames.ts'
+import { landingOf } from '../../src/core/frontback/move.ts'
+import { W, penEnds } from '../../src/core/frontback/park.ts'
+import { isleOfKept, keptGame, zooOf } from './keptGames.ts'
 import type { Look } from './trueShots.ts'
 import type { Hooked } from './twoRules/harness.ts'
 
@@ -20,13 +21,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   '5a': { game: 'C236', does: async (h) => { await h.stops(); await h.press('.b-shield'); await h.step(1) }, reads: '.run-threatens', part: '.run-threatens' },
   '5b': { game: 'C236', does: async (h) => { await h.stops(); await h.card('Frank') }, reads: '.run-animal', part: '.run-animal' },
   '5c': { game: 'C236', does: async (h) => { await h.stops(); await h.card('Frank'); await h.press('.run-animal [data-action="helps"]', 'Move'); await h.step(1.5) }, reads: '.run-hand, .fb-hand, .fb-edge' },
-  '5d': { game: 'C204', does: async (h) => { await h.stops(); await h.page.keyboard.press('Space'); await h.step(6) }, reads: '.b-news' },
-  '5e': { game: 'C20', does: async (h) => { await h.stops(); await h.press('.b-shield'); await h.step(1) }, reads: '.run-threatens', part: '.run-threatens' },
-  '5f': { game: 'B261', does: async (h) => { await h.stops(); await h.card('Greta') }, reads: '.run-animal', part: '.run-animal' },
-  ...Object.fromEntries([['4a', 'D268'], ['4b', 'D290'], ['4c', 'D338'], ['4d', 'D407']].map(([n, game]): [string, Look] => [n!, { game: game!, does: async (h) => { await h.stops(); if (!(await h.press('.wantstrip .it'))) { await h.tray('animals', 'young'); await h.press('.ar .tools [data-a="enter"]'); await h.step(2); await h.tray('animals', 'young'); await h.press('.ar [data-b="want"]') } await h.step(1); await h.press('.breed [data-b="why"][data-v="later"]') }, reads: '.wantstrip, .breed.book .in input, .breed.book .next, .breed.book .row .under', part: '.breed.book' }])),
-  '4e': { game: 'D338', does: async (h) => { await h.stops(); await h.tray('animals', 'young') }, reads: '.ar .tools', part: '.ar .tools' },
+  ...Object.fromEntries([['4a', 'D268'], ['4b', 'D290'], ['4c', 'D338']].map(([n, game]): [string, Look] => [n!, { game: game!, does: async (h) => { await h.stops(); if (!(await h.press('.wantstrip .it'))) { await h.tray('animals', 'young'); await h.press('.ar .tools [data-a="enter"]'); await h.step(2); await h.tray('animals', 'young'); await h.press('.ar [data-b="want"]') } await h.step(1); await h.press('.breed [data-b="why"][data-v="later"]') }, reads: '.wantstrip, .breed.book .in input, .breed.book .next, .breed.book .row .under', part: '.breed.book' }])),
   '4g': { game: 'D290', does: async (h) => { await h.stops(); await h.page.evaluate(() => (window as Hooked).__areas!.enter('hatchery1@3,3' as never)); await h.step(2); await h.tray('animals', 'animals'); await h.press('.ar .tools .tile[data-a="hold"]', 'riceratops'); await h.step(8) }, reads: '.ar .just', part: '.ar .just' },
-  '4f': { game: 'D268', does: async (h) => { await h.stops(); await h.tray('animals', 'animals'); await h.press('.ar .tools .tile[data-a="hold"]', 'riceratops'); await h.step(6) }, reads: '.ar .tip, .ar .just', part: '.ar .just' },
   // A storm is on and the new coaster goes on its test ride: what is counted down, and who is out, till the ride is home and half a minute longer.
   '7': { game: 'B250', live: true, does: async (h) => {
     const said: string[] = []
@@ -48,9 +44,9 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   '19': { game: 'C529', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
   '21': { game: 'C667', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
   '22b': { game: 'C467', does: async (h) => { await h.stops(); await h.on('townroad1@1,5', zoneCells('C467', (a) => a.id.startsWith('townroad'), 'station')) }, reads: '.ar .card', part: '.ar .card' },
-  '22c': { game: 'B437', does: async (h) => { await h.stops(); await h.card('Greta') }, reads: '.run-animal .run-count', part: '.run-animal' },
+  '22c': { game: 'B437', does: async (h) => { await h.stops(); await h.tray('houses'); await h.press('.fb-pal button', 'Viewing tower'); const p = zooOf(keptGame('boat-in/games', 'B437')).park.pens.find((x) => x.name === 'Greta')!, at = await h.page.evaluate((c) => (window as Hooked).__run!.screenAt(c), penEnds(p).front); if (at) { await h.page.mouse.move(at.x - 4, at.y); await h.page.mouse.move(at.x, at.y); await h.step(1) } }, reads: '.run-hand, .fb-hand' },
   '25e': { game: 'B551', does: async (h) => { await h.stops(); await h.book('inbox') }, reads: '.b-win .b-letter', part: '.b-win' },
   '6': { game: 'C64', does: async (h) => { await h.stops(); await h.book('guests') }, reads: '.b-win .b-short', part: '.b-win' },
   '2': { game: 'D50', does: async (h) => { await h.stops(); await h.press('.b-bar [data-b="book:menu"]'); await h.press('.b-win [data-b="handbook"]'); await h.step(1); await h.press('button, a, summary', /zoo.s last year/); await h.step(1) }, reads: '.handbook li, .hb li, [class*="handbook"] li', part: '[class*="handbook"]' },
-  '18': { game: 'D75', does: async (h) => { await h.stops(); await h.book('inbox') }, reads: '.b-win .b-letter.open', part: '.b-win' },
+  '18': { game: 'D75', does: async (h) => { await h.stops(); await h.book('inbox'); await h.press('.b-win .b-letter > button', 'You keep'); await h.press('.b-win .b-letter.open .acts button', /Close the zoo/); await h.step(1); await h.press('.run-leave .go'); await h.step(0.4); const m = await h.page.evaluate(() => { const x = (window as Hooked).__run?.run().move?.moved; return x ? [x.cashM, x.councilM] as const : null }); await h.page.evaluate((says) => { const e = document.createElement('p'); e.textContent = says; document.querySelector('.run-leave')?.append(e) }, m ? `(On the card after it: $${landingOf(m[0], m[1]).startM.toFixed(1)}M)` : '') }, reads: '.run-leave', part: '.run-leave' },
 }

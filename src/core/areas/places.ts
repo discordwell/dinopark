@@ -148,7 +148,8 @@ const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Nu
 function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
   const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
   if (!me || !pen || me.mate !== null || !('pen' in hand.part)) return 2
-  if (me.hunter !== null || roomLacks(after.area, hand.part.pen) !== null) return 0
+  // Nor where the nursery has as many pairs as it takes.
+  if (me.hunter !== null || roomLacks(after.area, hand.part.pen) !== null || after.brood!.pairs.filter((p) => p.lays).length >= after.brood!.holds.nests) return 0
   const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part, hunters = huntersOf(after.area).filter((h) => h.species !== species)
   return Number(TURNS.some((turn) => fitCorners(after.area, hand.part, turn).some((corner) => {
     if (cheb(corner, pen.corner) > HATCHERY.sight + side) return false

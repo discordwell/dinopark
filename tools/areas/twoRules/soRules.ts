@@ -6,31 +6,27 @@ import { rowAgainst, rowLaid, watchedNow } from '../../../src/core/areas/hideFro
 import { readIsle, type AreaReading } from '../../../src/core/areas/reading.ts'
 import { areaOf, type Isle } from '../../../src/core/areas/state.ts'
 import type { HeartId } from '../../../src/core/data/areas.ts'
-import { TURNS } from '../../../src/core/frontback/park.ts'
+import { servedOn } from '../../../src/core/areas/servedOn.ts'
+import { TURNS, cheb, type Turn } from '../../../src/core/frontback/park.ts'
 
 const at = (isle: Isle, id: HeartId): AreaReading => readIsle(isle).areas.find((a) => a.area.id === id)!
-/** Whether one of a kind set down somewhere lays with one that stands there, or with a second that is set down after it: every third place of the first is tried, and every one of the second till one lays. `zone`: in this one alone. */
+/** Whether one of a kind set down where the page would have it, or at one of forty places of a zone, lays with one that stands there, or with a second that is set down anywhere after it, each served as the hand serves it. `zone`: in this one alone. */
 export function breedingPairsOn(isle: Isle, species: SpeciesId, zone?: HeartId): boolean {
-  const rich: Isle = { ...isle, cashM: 1e5 }, pen = (area: HeartId, corner: number, turn: (typeof TURNS)[number]): AreaAct => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'electric' } })
-  /** They lay, or only wait for a nest, a lamp, or their turn. */
-  const would = (i: Isle, id: HeartId, own: number): boolean => at(i, id).brood?.pairs.some((p) => p.species === species && p.pens.includes(own) && (p.lays || ['nests', 'lamps', 'saved', 'rests'].includes(p.why ?? ''))) === true
+  const rich: Isle = { ...isle, cashM: 1e5 }, pen = (on: Isle, area: HeartId, corner: number, turn: Turn): AreaAct => servedOn(on, { do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }, true)
+  /** They lay, or only wait for a lamp or their turn. */
+  const would = (i: Isle, id: HeartId, own: number): boolean => at(i, id).brood?.pairs.some((p) => p.species === species && p.pens.includes(own) && (p.lays || ['lamps', 'saved', 'rests'].includes(p.why ?? ''))) === true
   for (const a of isle.areas) {
     if (!a.brood || (zone !== undefined && a.id !== zone)) continue
-    const spots = TURNS.flatMap((turn) => fitCorners(a, { pen: species }, turn).map((corner) => ({ corner, turn }))), some = spots.length > 60 ? spots.filter((_, i) => i % Math.ceil(spots.length / 60) === 0) : spots
-    for (const s of some) {
-      const one = areaAct(rich, pen(a.id, s.corner, s.turn))
+    const all = TURNS.flatMap((turn) => fitCorners(a, { pen: species }, turn).map((corner) => ({ corner, turn }))), part = Math.max(1, Math.ceil(all.length / 40)), own = a.site.nextId
+    for (const s of all.filter((_, i) => i % part === 0)) {
+      const one = areaAct(rich, pen(rich, a.id, s.corner, s.turn))
       if (!one.ok) continue
-      const own = a.site.nextId, me = at(one.isle, a.id)
       if (would(one.isle, a.id, own)) return true
-      const parent = me.brood?.parents.find((p) => p.pen === own)
+      const parent = at(one.isle, a.id).brood?.parents.find((p) => p.pen === own), into = areaOf(one.isle, a.id)!, then: Isle = { ...one.isle, cashM: 1e5 }
       if (!parent || parent.mate !== null || parent.hunter !== null) continue
-      const into = areaOf(one.isle, a.id)!
-      for (const turn of TURNS) for (const corner of fitCorners(into, { pen: species }, turn)) {
-        const two = areaAct({ ...one.isle, cashM: 1e5 }, pen(a.id, corner, turn))
-        if (two.ok && would(two.isle, a.id, into.site.nextId)) return true
-      }
-      // A zone in which the first ten do not is none.
-      if (some.indexOf(s) > 10) break
+      // Of the places it sees from there a part as well: a pair that wants the one square is no room.
+      const seen = TURNS.flatMap((turn) => fitCorners(into, { pen: species }, turn).filter((c) => cheb(c, s.corner) <= 12).map((corner) => ({ corner, turn }))), few = Math.max(1, Math.ceil(seen.length / 40))
+      for (const t of seen.filter((_, i) => i % few === 0)) { const two = areaAct(then, pen(then, a.id, t.corner, t.turn)); if (two.ok && would(two.isle, a.id, into.site.nextId)) return true }
     }
   }
   return false

@@ -23,9 +23,10 @@ import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
 import { isSolid, linesHere, type FbPen } from '../../core/frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { roomLacks } from '../../core/areas/hatchery.ts'
+import { roomLacks, type BroodReading } from '../../core/areas/hatchery.ts'
 import { THREAT_WORDS } from '../../core/view/threatRows.ts'
 import { BREEDS_IN } from './breedWords.ts'
+import { TAKEN, nestsFull } from './broodWords.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
@@ -224,6 +225,8 @@ export const HURTS = (name: string, share: number): string => `${name} ${Math.ro
 export const LOSES = (netM: number): string => `: ${Math.abs(netM) < 0.05 ? `${netM < 0 ? '-' : '+'}${small(Math.abs(netM))}` : moneyDelta(netM)} a month`
 /** No ground for a second one that it would breed with: beside the hand, and where a design names two that nothing brings together. */
 export const NO_MATE = 'No room for a mate.'
+/** Why none would breed with it there: too little land for its kind, a nursery that has its pairs, or no ground. */
+export const noMate = (area: Area, species: SpeciesId, b: BroodReading | null): string => ((plots) => (plots !== null ? `${capped(BREEDS_IN(plots))}.` : b && nestsFull(b) ? `${capped(TAKEN(b))}.` : NO_MATE))(roomLacks(area, species))
 export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
@@ -237,7 +240,7 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
     return { ...rest, text: rest.good ? nothing! : `${nothing} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && (needs !== null || whom !== null) && best.way.fed === 0, { netM = 0 } = best?.way.tried ?? {}, poor = netM <= -COSTS_M
-  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? ((plots) => (plots === null ? NO_MATE : `${capped(BREEDS_IN(plots))}.`))(roomLacks(area, mates)) : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
+  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? noMate(area, mates, best.way.tried.after.areas.find((a) => a.area.id === area.id)?.brood ?? null) : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
   if (makes) {
     const m = money(makes.priceM), n = Math.round(makes.brings), nobody = n < 0 ? `, ${THREAT_WORDS.fewer(-n)}` : needs !== null && n < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.

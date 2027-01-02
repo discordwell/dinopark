@@ -36,7 +36,7 @@ const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (t
 const SAVED = (first: SpeciesId): string => `The last incubator is kept for a ${animalName(first).toLowerCase()}`
 
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
-const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
+export const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
 /** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
 const SMALL = (a: AreaReading, species: SpeciesId): string => BREEDS_IN(roomLacks(a.area, species) ?? USE.hatchery.least)
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
