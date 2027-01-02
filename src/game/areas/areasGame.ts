@@ -2493,7 +2493,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       standsAt(at.place)
       click(true, priceM)
     }
-    deeds = [...deeds.slice(-7), { n, key, of: t, does }]
+    deeds = [...deeds.slice(-31), { n, key, of: t, does }]
     return n
   }
   const makesRoom = (on: HeartId, f: Found | null, whom: PenReading | null, by: TowerBy | null) => (): void => {
