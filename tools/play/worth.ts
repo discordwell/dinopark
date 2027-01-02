@@ -16,7 +16,7 @@
  * "Best" is by this order: fewest guests dead, then fewest animals dead or gone, fewest men hurt, least money, soonest over (`score`). The search changes, adds and drops orders of the best it has (so many `tries`), from all the
  * scripted hands on; it finds good orders and proves of none that there is no better, so "lost whatever he does" is "no orders were found".
  * Guests and money afterwards: the kept game is played on for two months with nobody building, once as if nothing had got out, and once for each different end.
- * The beginner is what strangers did on the page (`BEGINNER`).
+ * The beginner is what strangers did on the page (`BEGINNER`); who looks before CLEAR sends guards as he does, and presses only where fewer die for it (`isWorth`).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,7 +28,7 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { tickIsle, walkOf, type IsleRun } from '../../src/core/areas/run.ts'
 import { areaOf, withArea } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { ifSent, trackOf } from '../../src/core/control/ahead.ts'
+import { copyOf, ifSent, trackOf } from '../../src/core/control/ahead.ts'
 import { leadsOut } from '../../src/core/control/cases.ts'
 import { clearsFirst } from '../../src/core/control/clearing.ts'
 import { commander } from '../../src/core/control/commanders.ts'
@@ -177,10 +177,12 @@ const fieldIn = (k: Kept): FbPark => { const g = gameOf(k); return 'zoo' in g ? 
 // ---------------------------------------------------------------- hands
 
 /** What is done, and from which tick on it is tried; for CLEAR whom it is for is settled then, as the button does. */
-type Do = { readonly at: number } & ({ readonly do: 'order'; readonly order: Order } | { readonly do: 'clear' } | { readonly do: 'click' })
+type Do = { readonly at: number } & ({ readonly do: 'order'; readonly order: Order } | { readonly do: 'clear'; /** As a hand presses that looks before it does (`isWorth`). */ readonly looks?: true } | { readonly do: 'click' })
 interface Played { readonly result: EscapeResult; readonly orders: number; readonly score: number; /** The tick each thing was done at, or -1: it could not be. */ readonly done: readonly number[] }
 /** A CLEAR that is pressed while nobody can be sent away waits so long. */
 const WAITS = ticks(30)
+/** Ticks from one look at the button to the next, of a hand that looks. */
+const LOOKS_EVERY = 5
 
 const lost = (r: EscapeResult): number => r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').length
 export const score = (r: EscapeResult): number => r.killed * 1e8 + lost(r) * 1e7 + r.menHurt * 1e6 + Math.round(r.billM * 100) * 1e3 + r.seconds
@@ -188,6 +190,11 @@ export const score = (r: EscapeResult): number => r.killed * 1e8 + lost(r) * 1e7
 function soonest(e: Escape, b: Escape['beasts'][number]): number | null {
   const free = e.units.filter((u) => u.kind === 'team' && armed(u) && (u.comesAt <= e.tick || u.comesAt > 0)), fresh = free.filter((u) => !(u.aim && 'beast' in u.aim && u.aim.beast === b.id))
   return (fresh.length ? fresh : free).map((u) => ({ id: u.id, s: ifSent(e, u, b) })).sort((p, q) => p.s - q.s || p.id - q.id)[0]?.id ?? null
+}
+/** Whether who looks presses CLEAR now: where fewer die for it, by the escape played to its end with no order more. */
+function isWorth(e: Escape, at: Spot): boolean {
+  const dead = (press: boolean): number => { const on = copyOf(e); if (press) giveOrder(on, { kind: 'clear', at }); while (!on.over) stepEscape(on); return on.killed - e.killed }, none = dead(false)
+  return none > 0 && dead(true) < none
 }
 /** Played with these; given up once it cannot be better than `bound`. */
 function plays(park: FbPark, c: Case, all: readonly Do[], bound = Infinity): Played | null {
@@ -201,10 +208,13 @@ function plays(park: FbPark, c: Case, all: readonly Do[], bound = Infinity): Pla
       else if (d.do === 'click') { const b = nextFor(e), u = b && soonest(e, b); if (b && u !== null && giveOrder(e, { kind: 'send', unit: u, aim: { beast: b.id } })) done[i] = e.tick }
       else if (giveOrder(e, d.order)) done[i] = e.tick
     }
+    let worth: boolean | undefined
     for (const i of [...waits]) {
-      if (e.tick - all[i]!.at > WAITS) { waits.splice(waits.indexOf(i), 1); continue }
+      const d = all[i]!
+      if (e.tick - d.at > WAITS) { waits.splice(waits.indexOf(i), 1); continue }
       const to = e.tick >= e.callsAt ? clearsFirst(e) : null
-      if (to && giveOrder(e, { kind: 'clear', at: to.at })) { done[i] = e.tick; waits.splice(waits.indexOf(i), 1) }
+      if (!to || (d.do === 'clear' && d.looks && (e.tick % LOOKS_EVERY !== 0 || !(worth ??= isWorth(e, to.at))))) continue
+      if (giveOrder(e, { kind: 'clear', at: to.at })) { done[i] = e.tick; waits.splice(waits.indexOf(i), 1) }
     }
     stepEscape(e)
     if (e.killed * 1e8 > bound) return null
@@ -223,11 +233,11 @@ function gateFirst(park: FbPark, c: Case, at: number): number | null {
 /** What nine strangers did on the page, in the middle (2027-01-02, newcomerDay.ts `escapes`): guards at the animal 1.2 s after the screen was up, at no plant-eater; where there are two animals and two teams the other team at 4 s; CLEAR at 1.5 s, and again each time it was lit. Time stood still for them while they read: `reads` is the same by one who takes 8 s to read first. */
 const BEGINNER = flag('beginner', '1.2,4,1.5').split(',').map(Number) as [number, number, number], READS = ticks(8)
 const LATER = ticks(10)
-const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'beginner, reads 8 s first', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'by the numbers'] as const
+const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'beginner, reads 8 s first', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'looks before CLEAR', 'looks before CLEAR, reads 8 s first', 'by the numbers'] as const
 type Hand = (typeof HANDS)[number]
-function stranger(park: FbPark, c: Case, late: number): readonly Do[] {
+function stranger(park: FbPark, c: Case, late: number, looks = false): readonly Do[] {
   const e = startEscape(park, c), [first, second, clears] = BEGINNER.map((s) => ticks(s) + late) as [number, number, number], calm = e.beasts.every((b) => b.wild.nature === 'grazer')
-  return [...(calm ? [] : [click(first)]), ...(e.beasts.length > 1 && e.units.filter((u) => u.kind === 'team').length > 1 ? [click(second)] : []), ...Array.from({ length: 29 }, (_, i) => clear(clears + i * 60))]
+  return [...(calm ? [] : [click(first)]), ...(e.beasts.length > 1 && e.units.filter((u) => u.kind === 'team').length > 1 ? [click(second)] : []), ...Array.from({ length: 29 }, (_, i): Do => ({ at: clears + i * 60, do: 'clear', ...(looks ? { looks: true as const } : {}) }))]
 }
 function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
   const lethal = (at: number): Do[] => [order(at, { kind: 'arms', arms: 'lethal' }), click(at)]
@@ -247,6 +257,8 @@ function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
     case 'lethal late': return lethal(LATER)
     case 'beginner': return stranger(park, c, 0)
     case 'beginner, reads 8 s first': return stranger(park, c, READS)
+    case 'looks before CLEAR': return stranger(park, c, 0, true)
+    case 'looks before CLEAR, reads 8 s first': return stranger(park, c, READS, true)
   }
 }
 
@@ -396,7 +408,9 @@ function at(n: number, runs: number): { readonly park: FbPark; readonly c: Case;
 /** Where a search begins: the scripted hands, those who read the numbers, as soon as they may and a few seconds sooner, and everybody sent at once. */
 function begins({ park, c, e }: ReturnType<typeof at>): (readonly Do[])[] {
   const teams = e.units.filter((u) => u.kind === 'team').map((u) => u.id), all = teams.map((u, i) => order(0, { kind: 'send', unit: u, aim: { beast: i % e.beasts.length } })), three = [clear(0), clear(60), clear(120)]
-  return [...HANDS.flatMap((h) => { const of = handOf(h, park, c); return of ? [of] : [] }), ...([{}, { arms: 'lethal' }, { arms: 'stun' }, { gates: false }, { clears: false }] as const).flatMap((bent) => [scripted(park, c, bent), scripted(park, c, bent, 30)]), [order(0, { kind: 'arms', arms: 'lethal' }), ...all, ...three], [...all, ...three]]
+  // Of who looks before he presses it is what he did: to look again at each try made a search of a minute one of an hour.
+  const did = (of: readonly Do[]): readonly Do[] => { if (!of.some((d) => d.do === 'clear' && d.looks)) return of; const { done } = plays(park, c, of)!; return of.flatMap((d, i) => (done[i]! < 0 ? [] : [d.do === 'clear' ? clear(done[i]!) : d])) }
+  return [...HANDS.flatMap((h) => { const of = handOf(h, park, c); return of ? [did(of)] : [] }), ...([{}, { arms: 'lethal' }, { arms: 'stun' }, { gates: false }, { clears: false }] as const).flatMap((bent) => [scripted(park, c, bent), scripted(park, c, bent, 30)]), [order(0, { kind: 'arms', arms: 'lethal' }), ...all, ...three], [...all, ...three]]
 }
 const handsOf = (o: ReturnType<typeof at>): Of['hands'] => Object.fromEntries(HANDS.flatMap((h) => { const all = handOf(h, o.park, o.c); return all ? [[h, o.row(plays(o.park, o.c, all)!)]] : [] }))
 
