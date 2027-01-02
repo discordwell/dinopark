@@ -54,7 +54,7 @@ export const LOOK = {
   /** Metres between two places he is stood at, and the longest line looked along. */
   apart: 0.5, far: 1,
   /** His knees and his eyes, over his feet; and the top of him, short of which a thing over his head touches him. */
-  knee: 0.5, eyes: PLAYER.eyeHeight, head: HEIGHTS.you.stand - 0.1,
+  knee: 0.5, eyes: PLAYER.eyeHeight, head: HEIGHTS.you.stand - 0.1, /** And when he stoops. */ stoops: HEIGHTS.you.crouch - 0.1,
   /** Stopped at nothing: nothing is drawn from his front to so far beyond it, as wide as he is and a hand more. */
   ahead: 0.7, aside: PLAYER.radius + 0.06,
   /** And his own body, pushing on for so many seconds, does not come so far past the place. */
@@ -95,7 +95,7 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: /^prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|dropped|repair|welcome|plot)/, why: 'what lies about or hangs on a string: he steps over it or pushes it aside' },
   { list: 'shut', what: /^keeper\.way\.mouth/, why: 'the straw of the nest, and the like: the zone’s own way down, which he steps into' },
   { list: 'shut', what: / \[hides\]$/, why: 'what has a body of the rules’ own that hides him and does not hold him: a curtain, a net that hangs, a thicket, the high grass' },
-  { list: 'shut', how: 'walk', what: /^hall: keeper\.way\.bay/, why: 'the boards over the nest’s own passage, a metre and a half up: he goes stooped in it' },
+  { list: 'shut', what: /^hall: keeper\.way\.bay#(?!26\b)/, why: 'the boards over the nest’s own passage, a metre and a half up: he goes stooped in it' },
   { list: 'shut', what: /^prop\.flags/, why: 'flags on a string, over his head on the level and before his face on a bank; their posts hold him' },
   { list: 'shut', what: / \[over a sill\]$/, why: 'what is left of the glass in a broken pane: he climbs in over its sill (555)' },
   { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
@@ -103,7 +103,9 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
-/** In a hall: so near the foot of its stair nothing is asked. He is stopped at the lowest step, and E takes him up. */
+/** What has low openings in it. */
+const LOW_OPENING = /:wall:|^below:/
+/** In a hall: so near the foot of its stair it is not asked what stops him. He is stopped at the lowest step, and E takes him up. */
 const STAIR_FOOT = 1.7
 /** Surfaces that are no wall: leaves, water, light, air; and glass he may break and walks through once it is broken is a pane of the rules (breach/tunnels.ts). */
 const AIR = new Set<number>([ink.sky, ink.breath, ink.skyline, ink.farland, ink.frontage])
@@ -484,8 +486,11 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
       for (; s < LOOK.far && by === undefined; s += 0.1) { const q = { x: p.x + d.x * (s + 0.1), z: p.z + d.z * (s + 0.1) }; by = against.find((x) => gapTo(x.shape, q.x, q.z) < PLAYER.radius - 1e-3 && !bearsHim(w, x, y)) }
       if (by !== undefined && !getsOver(w, by, y)) {
         const q = { x: p.x + d.x * (s - 0.1), z: p.z + d.z * (s - 0.1) }, f = floorAt(w, q, y)
-        if (Math.abs(f - y) < HEIGHTS.step && patch.inBox(q, d, LOOK.ahead, LOOK.aside, f + LOOK.knee, f + LOOK.head) === null) {
-          if (once(`open|${by.id}|${n}|${Math.round(q.x)},${Math.round(q.z)}`, () => sent(night, p, d, LOOK.pushes, false, s + LOOK.past).on < s + LOOK.past - 1e-6)) marks.push({ list: 'open', how: 'walk', what: nameOfSolid(by), at: { ...q, y: f }, to: { x: q.x + d.x, z: q.z + d.z, y: f + 1.1 } })
+        // Open to his eyes, or low and open to one who stoops.
+        const open = (top: number): boolean => patch.inBox(q, d, LOOK.ahead, LOOK.aside, f + LOOK.knee, f + top) === null, low = Math.abs(f - y) < HEIGHTS.step && !open(LOOK.head)
+        // Low: an opening in a wall, and not what hangs over the edge of a thing.
+        if (Math.abs(f - y) < HEIGHTS.step && (low ? LOW_OPENING.test(nameOfSolid(by)) && open(LOOK.stoops) : true)) {
+          if (once(`open|${by.id}|${n}|${Math.round(q.x)},${Math.round(q.z)}`, () => sent(night, p, d, low ? 2 * LOOK.pushes : LOOK.pushes, false, s + LOOK.past, low).on < s + LOOK.past - 1e-6)) marks.push({ list: 'open', how: 'walk', what: `${nameOfSolid(by)}${low ? ', stooping' : ''}`, at: { ...q, y: f }, to: { x: q.x + d.x, z: q.z + d.z, y: f + (low ? 0.7 : 1.1) } })
         }
       }
       // ---- what he begins to climb at a walk, and sinks back from
@@ -645,7 +650,7 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
           const hit = patch.across(p, q, floor + LOOK.knee, floor + LOOK.head)
           // Past it, on either side, a blind end: what he has gone through is before what he came for.
           const ends = (from: Vec2, s: 1 | -1): boolean => !clearBelow(room, { x: from.x + s * d.x * LOOK.blind.metres, z: from.z + s * d.z * LOOK.blind.metres })
-          if (hit !== null) marks.push({ list: 'shut', how: ends(q, 1) || ends(p, -1) ? 'behind' : 'walk', what: `hall: ${patch.name(hit.k)}`, at: p, to: { ...q, y: hit.y } })
+          if (hit !== null) marks.push({ list: 'shut', how: foot && (ends(q, 1) || ends(p, -1)) ? 'behind' : 'walk', what: `hall: ${patch.name(hit.k)}`, at: p, to: { ...q, y: hit.y } })
         }
       }
     }

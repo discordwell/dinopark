@@ -47,7 +47,7 @@ export async function drawn(looks: readonly Look[], out: string, seconds = 50): 
 
 interface Asked { readonly name: string; readonly night: string; readonly lay?: boolean; readonly at?: Spot; readonly to?: Spot; readonly walks?: number; readonly run?: boolean }
 if (process.argv[1] === import.meta.filename) {
-  const { nightOf } = await import('./openShut.ts'), [file, out] = [process.argv[2]!, process.argv[3]!], asked = JSON.parse(readFileSync(file, 'utf8')) as Asked[], said: string[] = [], looks: Look[] = []
+  const { nightOf } = await import('./legsAtOnce.ts'), [file, out] = [process.argv[2]!, process.argv[3]!], asked = JSON.parse(readFileSync(file, 'utf8')) as Asked[], said: string[] = [], looks: Look[] = []
   for (const a of asked) {
     const night = await nightOf(a.night, a.lay === true)
     // As he stands there, with everybody alive.
