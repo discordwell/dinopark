@@ -232,8 +232,8 @@ export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed' | 'tower'
 
 /**
  * The owner's moment a change of the park brings, the latest first: the first tyrannosaurus put in its pen
- * ("Underwhelmed?", a beat after it arrives; the owner: "there has to be a scene where you get like a T-Rex
- * and the game asks you"); the first hunters on sale ("Personally I recommend..."); the animals the lab
+ * (`underwhelmed`, a beat after it arrives; the owner: its arrival is a moment of its own, with a
+ * question to the player); the first hunters on sale (`expect`); the animals the lab
  * can make opened for the first time, before the first pen (the cloning line). `before` is the park the
  * screen drew until now, null on its first frame: a moment is an arrival, so a screen opened on a park
  * where the tyrannosaurus already stands (a reload, the morning after) says none of it (stranger L: the
@@ -761,7 +761,7 @@ function findTowerWay(park: FbPark, spares = true): TowerWay | null {
 /**
  * Round twenty-one (step 4), twenty-three (step 1): while the investors' letter asks for a tower and none stands, the
  * advisor names the way to one (towerWay): a pen that opens one (the cheapest the cash pays for), not another animal
- * elsewhere (round twenty's seed 9: "Velociraptors to scare the kids" while the player hunted a tower); or, where no new
+ * elsewhere (round twenty's seed 9: the `expect` line while the player hunted a tower); or, where no new
  * pen does, a pen of the park's own to move (round twenty-two: 7 parks of 20 at the letter could make one only so). The
  * core's own need stands otherwise, and whenever it already names a tower or a pack.
  */

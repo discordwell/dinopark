@@ -15,11 +15,11 @@ export const WILL = { has: 'Attacks in', bolts: 'Charges in', men: 'Attacks guar
 /** Under the one ring there is: how many stand too near the animal. "8 guests" and two rings of "13 guests": sent away, in danger, or something to click? (two players, 2026-12-31). */
 /** `told`: they are on their way, and he can do no more for them. "13 in danger" beside a button that said "already leaving" was the worst moment of two games. */
 export const STILL_IN = (guests: number, told = false): string => `${guests} ${told ? 'leaving' : 'in danger'}`
-/** The owner's, 2026-12-17: "you can pick between stun gun vs lethals". The day's own two words for them. */
+/** The player chooses to stun or to kill (the owner, 2026-12-17). The day's own two words for them. */
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** Under each of the two: what becomes of the animal. */
 export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
-/** The key of each, over its own button (the owner's, 2026-12-27, of darts and live rounds: "you'd better switch to lethal fast"). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
+/** The key of each, over its own button (the owner, 2026-12-27: after darts the player may need live rounds in a hurry). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
 export const ARMS_KEY = { stun: 'S', lethal: 'L' } as const
 /** Under it whom it sends away now, by the animal they stand near; while it fills, when it can be pressed again; and what it is for where nobody is left. */
 export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s`, /** Pressed a moment early: it counts as soon as it can. */ queued: (seconds: number): string => `clears in ${seconds} s`, nobody: 'nobody is near', harmless: (it: string): string => `${it} hurts nobody`, leaving: 'already leaving' } as const

@@ -27,7 +27,7 @@ export const SPOILERS: readonly string[] = [
   'reload',
   'sprint',
   'crouch',
-  // The player's hands; the owner's `expect` line has guests eat from "their hands" (R36).
+  // The player's hands; the owner's `expect` line has the guests' (R36).
   'your hands',
   'your character',
   'walk into',

@@ -1,7 +1,7 @@
 /**
  * Look round thirty-two (R199, ruling F's drawing half; night-step-22: "caught on walls among the buildings by the start",
  * "did not know which way the railing ran"): the held paper draws what stops a walk, as the park was built. The owner:
- * "The map is of the park in a pristine state." So a pen whose animal is out at night (its fence open) is fenced on the
+ * the map shows the park undamaged. So a pen whose animal is out at night (its fence open) is fenced on the
  * paper as built, and the wrecks, which are the night's, are never drawn.
  */
 import { describe, expect, it } from 'vitest'

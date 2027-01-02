@@ -197,8 +197,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 1.6)]
     case 'charge':
       return [cue('animal.charge', ground(event.at))]
-    // A large animal's attack begins, heard where it stands (gameplay lane). Sound eight, R150 (the owner: "They'll retreat
-    // quickly"): an animal that would sooner not fight does not roar a charge from afar; it snorts and stamps, the same
+    // A large animal's attack begins, heard where it stands (gameplay lane). Sound eight, R150 (the owner: it soon draws
+    // back): an animal that would sooner not fight does not roar a charge from afar; it snorts and stamps, the same
     // close warning as its tell (VOICES.near), so it is heard as telling you off, not as coming to kill.
     case 'windup':
       return [cue('animal.near', ground(event.at), WINDUP[event.attack])]
@@ -571,7 +571,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [{ ...cue('animal.growl', ground(event.at)), lead: GROWLS_DOWN }]
     case 'tell':
       return [{ ...cue('animal.growl', ground(event.at)), lead: event.inSeconds }]
-    // Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow at you, and the
+    // Sound seven, 05 rule 3 (the owner, 2026-12-19: a hit may hurt you and cost no guard): the blow at you, and the
     // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
@@ -667,7 +667,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
       const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }
-    // Sound eight, R150 (the owner: "Wounding them and not killing is a strat"): a round that hits and does not drop the
+    // Sound eight, R150 (the owner: to wound is a way to play in its own right): a round that hits and does not drop the
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
     // Sound eleven: a large animal struck is heard in its flinch (that event's), not twice.
     // Sound twelve: a pair hunter's wound is heard on its buckle (packWounded's), not also on the round.
@@ -703,12 +703,13 @@ export function saveSceneOf(e: Pick<GuardSaves, 'member' | 'from' | 'clear' | 's
 }
 
 /**
- * Sound seven, 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and
- * jumps on him instead. Both die"): a man's scene by ear, on the scene's clock (GUARD_SCENE, as the screen plays it), every
- * cue at its beat after the hit. His rifle from where he fires (`shotFrom`, out of the frame: the ear places him, R143),
- * on the side the scene shows him coming from (`you`: where you stood and looked at the hit), his boots along his run to
- * where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from) turning
- * on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your breath, well.
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: a guard fires, comes running, and the animal goes for him in your
+ * place; he and it are both lost): a man's scene by ear, on the scene's clock (GUARD_SCENE, as the screen plays it),
+ * every cue at its beat after the hit. His rifle from where he fires (`shotFrom`, out of the frame: the ear places him,
+ * R143), on the side the scene shows him coming from (`you`: where you stood and looked at the hit), his boots along his
+ * run to where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from)
+ * turning on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your
+ * breath, well.
  * Sound fifteen (R182 (2): every animal sound comes from an animal): the animal goes down where the rules lay it (`lies`,
  * the scene's saveDownAt or where it lies stunned), not where it struck from, which it has left by then.
  * Nothing of your own death in it (no bite, no ring, nothing ducked).

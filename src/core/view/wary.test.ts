@@ -1,6 +1,6 @@
 /**
- * Lane/actors round twelve, step 4 (R150; the owner, 2026-12-19: "they're not eager to get into a fight and would prefer easy
- * prey"; P and local-5 saw raptors stand with their frills up screaming at the rifle): a warned animal standing with your
+ * Lane/actors round twelve, step 4 (R150; the owner, 2026-12-19: hunters shun a fight and choose the
+ * weak; P and local-5 saw raptors stand with their frills up screaming at the rifle): a warned animal standing with your
  * rifle on it does not hold its display at the gun; it stands quiet, half turned away, its eyes still on you. On its way
  * as it shadows you, unarmed, or off your aim, it warns as before (R55).
  */

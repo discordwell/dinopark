@@ -863,7 +863,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const looking = attention?.state === 'ignoring' && attention.noticed > 0 && a.mode === 'feeding'
   const warn = clipOf(asset, 'warn')
   // Round twelve, step 4 (R150, WARY): standing, it would sooner not fight a rifle: no display at the gun, it stands quiet and
-  // half turned away. Moving as it shadows you it keeps its warning (the owner's "shadowing you and hissing a warning", 2026-12-19).
+  // half turned away. Moving as it shadows you it keeps its warning, a hiss (the owner, 2026-12-19).
   const wary = warning && standsWarned(level, a, attention, player.at) && underTheGun(a, player, armed)
   if (wary) clip = clipOf(asset, 'idle')
   else if (warning && warn) {
@@ -884,8 +884,8 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // home/rooms (R235): an animal of a zone's pen as its night has it: asleep, at its food, on its round, listening, or lying at a hatch.
   if (a.penned !== undefined && !warning && !looking && !stun) [clip, clipTime] = [clipOf(asset, ...PENNED_CLIPS[a.penned]), seconds + a.id * 0.37]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
-  // Actors round twenty (R182 (1), 08 section 10.1; the owner: "You will hear that before they're going to attack: you hear
-  // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in
+  // Actors round twenty (R182 (1), 08 section 10.1; the owner: a growl comes before every attack, as its warning to the
+  // ear): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in
   // art/night-reads' `turnCall` (the head round by its frame 8, the call open at 11, held breathing) from the growl's tick,
   // facing you, and only in the last GROWL_BODY.coilSeconds sinks into the end of the tell's coil (TELL's clip at its own
   // speed), so the call is what a player turning round finds. One without the clip calls in its warning.
@@ -1368,7 +1368,7 @@ export function mapOf(act: BreachAct): MapView | null {
   if (b.map === null) return null
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
-  // lane/way (08 section 2.4: "The map is of the park in a pristine state"; R179: points of interest off until asked):
+  // lane/way (08 section 2.4: the map shows the park undamaged; R179: points of interest off until asked):
   // under the map's night the paper shows the park as built and nothing the night did: no territories, packs, ink,
   // loose pens, wake or refuge; the jobs, the stations and the airstrip come only as `way`'s rings and points.
   // Found by a hand-played night at a6f2f738: the paper showed every job and station from the first raise.
@@ -2185,7 +2185,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
-  // Look round twenty-nine (08 section 2.1, R175 (3): "No helicopter comes"): under the map's night none stands or flies in.
+  // Look round twenty-nine (08 section 2.1, R175 (3)): under the map's night no helicopter stands or flies in.
   if (level.way === undefined && (b.ending?.kind === 'escape' || allOn)) {
     entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
@@ -2310,7 +2310,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || b.holding !== null || bigOneNear(b) || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
+    // The owner, 2026-12-19 (Addendum 14, the guard's save: the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
     const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
@@ -2596,7 +2596,7 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
     if (a.pen === null && pen !== null) worn.add(pen)
   }
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
-  // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
+  // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: a painted animal is met often by night).
   if (big !== undefined) coats.headline = coats['opening:large'] = big
   Object.assign(coats, dearCoats(level, b), fieldCoats(level), homeCoats(level, b))
   // R433: the young one of the player's own yard, in the hatchery's hall (hallView.ts has its key).

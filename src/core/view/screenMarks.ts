@@ -18,7 +18,7 @@ import * as exact from '../geom/exactMath.ts'
  * field) shows on its side, at most BREACH_HUD.tellMost; one in the frame shows none, as its eyes are there.
  */
 export function tellBearings(view: FirstPersonView, aspect: number, wash: boolean = RED_WASH.today): number[] {
-  // Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): no wash under the map's night; on today's night
+  // Look round twenty-nine (R177 (3), 08 section 10: red is blood only): no wash under the map's night; on today's night
   // while `wash` (RED_WASH.today) holds.
   if (view.way !== undefined || !wash) return []
   const within = (key: string, metres: number): boolean => {
@@ -66,7 +66,7 @@ export function strikeMarks(view: FirstPersonView, aspect: number, seconds: numb
   if (view.way !== undefined || !wash) return []
   const M = STRIKE_MARK
   const { at, yaw, fovDegrees } = view.camera
-  // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
+  // Look round twenty: a striker standing inside the frame is its own warning (R139: a second there before any hit).
   const halfWide = exact.atan(exact.tan((fovDegrees * Math.PI) / 360) * aspect)
   const bearingOf = (tell: { readonly at: { readonly x: number; readonly z: number } }): number => {
     const [dx, dz] = [tell.at.x - at.x, tell.at.z - at.z]

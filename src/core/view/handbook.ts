@@ -1,6 +1,6 @@
 /**
- * The handbook, as everybody has it from the first day: how the zoo works, for whoever wants to read it (the owner, 2026-12-28: "It's a videogame; you generally want to have fewer words or
- * put them into, like, a mechanics wiki for those who want to read"). It is opened from the menu, and at one article from the "?" of a window (src/game/bar/ask.ts); nobody meets it unasked,
+ * The handbook, as everybody has it from the first day: how the zoo works, for whoever wants to read it (the owner, 2026-12-28: a game says little on its screens, and how it works stands
+ * apart, to be looked up). It is opened from the menu, and at one article from the "?" of a window (src/game/bar/ask.ts); nobody meets it unasked,
  * so its words are not counted with those by day (tools/dayWords.ts).
  *
  * Every number is taken from the table the rules read, and never written down here a second time: handbook.test.ts fails on a digit that stands by itself. How a number is said, and what the

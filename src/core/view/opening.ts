@@ -149,7 +149,7 @@ export function mapRaisedFor(b: BreachState): number | null {
   const seconds = (b.tick - b.save.snapshot.tick) / TICK_HZ
   // Look round thirty-one, step 2 (mapfix's second not_done): under the map's night the paper is the picture's for the door's
   // own tick only. R206 (ruling M, 2026-12-21): from the next the map is down until a press of M raises it, so the first
-  // press after control comes back does what "Press M to bring up the map." says (before it, the scene's paper was the
+  // press after control comes back does what the line for the map's key says (before it, the scene's paper was the
   // rules' first raise and that press lowered it).
   if (b.mapNight !== undefined) return seconds === 0 ? 0 : null
   return seconds >= 0 && seconds < SET.mapRaisedSeconds ? seconds : null
@@ -158,7 +158,7 @@ export function mapRaisedFor(b: BreachState): number | null {
 /**
  * R206 (ruling M, the coordinating session's, map night round three): under the map's night, seconds since control came
  * back while the paper the checkpoint's scene put in the hands goes down (its rise played back over
- * CHECKPOINT_EYE.mapIdleFrom), so the map is seen put away before "Press M to bring up the map." asks for it; null once
+ * CHECKPOINT_EYE.mapIdleFrom), so the map is seen put away before the line for its key asks for it; null once
  * it is down, once the map has been raised, or once a shot is fired (as mapRaisedFor).
  */
 export function paperGoingDown(b: BreachState): number | null {

@@ -501,7 +501,7 @@ describe('the breach world', () => {
     expect(blood([struck])).toHaveLength(1)
   })
 
-  // Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): risen, it goes on hurt.
+  // Addendum 15 (the owner, 2026-12-19: a large animal outlives it, stunned and hurt): risen, it goes on hurt.
   test('a large animal a man\'s shot stunned walks and runs in Astra\'s hurt gaits after; a whole one in its own', () => {
     const tri = (mode: 'wander' | 'charge', damaged: boolean): Actor => ({ id: actorId(0), kind: 'triceratops', at: at(12, 10), facing: 0, mode, timer: 0, rounds: 0, pack: null, pen: null, cause: null, ...(damaged ? { damaged: true as const } : {}) })
     const clip = (a: Actor) => keyed(breachView(withBreach({ actors: [a] }), []), 'actor:0')?.clip
@@ -636,7 +636,7 @@ describe('the breach world', () => {
     expect(sounds).toEqual(expect.arrayContaining(['rack.take']))
   })
 
-  // Round eleven (gameplay's round nine, 04 section 7: "When something has changed he'll note it on the map in blue ink"):
+  // Round eleven (gameplay's round nine, 04 section 7: the founder marks on his sheet, by blue pen, what is no longer so):
   // what the night supplied is on the map.
   test('the map carries what the night supplied, at its cell centre', () => {
     const map = (lvl: typeof level) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] } }, lvl), []).hud.map
@@ -716,7 +716,7 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // The owner, 2026-12-19 (Addendum 14, the guard who saves you): a member taking a hit for you plays with your hands in
+    // The owner, 2026-12-19 (Addendum 14, the guard's save): a member taking a hit for you plays with your hands in
     // the frame at the ready, the animal near; they no longer hang low for his scene (lane/actors round eight, R132 (2)).
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
@@ -737,7 +737,7 @@ describe('the truce on screen', () => {
     expect(breachView(act, []).refused).toBeUndefined()
   })
 
-  // R108 (the owner, 2026-12-18: "you don't see the security team unless they're taking a hit for you"),
+  // R108 (the owner, 2026-12-18: the guards are seen only as one is hit in your place),
   // overturning R55's party drawn on your trail; rule 139 keeps the party empty, and the view draws none.
   test('R108: nobody of the detail is drawn following you, wherever the rules would stand them', () => {
     const member = memberId(0)

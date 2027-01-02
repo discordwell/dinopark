@@ -33,7 +33,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(momentPast('underwhelmed', stands)).toBe(false)
   })
 
-  it('"Personally I recommend..." comes with the first hunters on sale, and not before', () => {
+  it('`expect` comes with the first hunters on sale, and not before', () => {
     const park = newFbPark(4)
     const before = { ...park, round: 1, pens: [] }
     expect(ownerMoment(before, null)).toBeNull()
@@ -41,7 +41,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 }, before)).toBe('expect')
   })
 
-  it('"Underwhelmed?" comes when the tyrannosaurus is put in its pen', () => {
+  it('`underwhelmed` comes when the tyrannosaurus is put in its pen', () => {
     const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))
     expect(end).toBeDefined()
     const before = { ...end!, pens: end!.pens.filter((x) => x.species !== 'tyrannosaurus') }
@@ -49,8 +49,8 @@ describe("the owner's three lines (R118 (5))", () => {
   })
 
   // Stranger L (notes/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
-  // Copper, a dilophosaurus, brought "Underwhelmed? That's apex predators for you." The tyrannosaurus had stood
-  // there since the day before; the line is the owner's for its arrival alone.
+  // Copper, a dilophosaurus, brought the `underwhelmed` line. The tyrannosaurus had stood there since the day
+  // before; the line is the owner's for its arrival alone.
   it('is not said on a park the tyrannosaurus already stood in, whatever the click', () => {
     const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))!
     expect(ownerMoment(end, null)).toBeNull()

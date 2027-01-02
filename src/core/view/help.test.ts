@@ -100,7 +100,7 @@ describe('helpLine', () => {
     // The night's end has one button and no line that explains it (R370).
     expect(helpLine(final, IDLE_UI)).toBe('')
     expect([...new Set([...moments.map((m) => m.act), final.act])]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
-    // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
+    // The owner: the game is to say little. In the breach, a short line, and none for most of it.
     expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)
     expect(breachLines.filter((l) => l === '').length).toBeGreaterThan(breachLines.length / 2)
   }, 720_000)
