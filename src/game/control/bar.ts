@@ -6,6 +6,7 @@ import { cardLine, type Waits } from '../../core/view/controlCard.ts'
 import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, TEAM_IS, TEAM_WORD, WILL } from '../../core/view/controlWords.ts'
 import { COUNT_WORD } from '../../core/view/outWords.ts'
 import { CLEAR as CLEARS, ticks } from '../../core/data/control.ts'
+import type { Grey } from '../../core/control/clearing.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Told } from '../../core/running/weight.ts'
 import { armed, nobodyLeft, type Arms, type Escape } from '../../core/control/state.ts'
@@ -114,8 +115,8 @@ export interface Bar {
   readonly arms: Readonly<Record<Arms, HTMLElement>>
   readonly clear: HTMLElement
   /** `arms`: which of the two is lit. */
-  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent; 'leaving': all in danger are on their way. `harmless`: what is out hurts nobody. `queued`: he has pressed it, and it goes as soon as it can. `unsent`: what it is worth to send each team that waits. `stops`: seconds till the animal is stopped with each of the two guns. */
-  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string; readonly harmless?: true } | 'nobody' | 'leaving' | null, queued: boolean, unsent: ReadonlyMap<number, Waits>, stops: Readonly<Record<Arms, number | null>>): void
+  /** `near`: by whom those stand whom CLEAR would send away next, or why a press does nothing (core/control/clearing.ts); null: it cannot be pressed yet. `queued`: he has pressed it, and it goes as soon as it can. `unsent`: what it is worth to send each team that waits. `stops`: seconds till the animal is stopped with each of the two guns. */
+  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string } | Grey | null, queued: boolean, unsent: ReadonlyMap<number, Waits>, stops: Readonly<Record<Arms, number | null>>): void
   /** CLEAR was pressed and can do nothing now: why stands on it, and it shakes. */
   refused(): void
   /** What is called over the button that clears; null: nobody calls. */
@@ -195,10 +196,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       }
       two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
-      const idle = typeof near === 'string' || (near !== null && near.harmless === true)
+      const idle = typeof near === 'string' || (near !== null && 'harmless' in near)
       clear.classList.toggle('waits', (wait > 0 && !queued) || idle)
       clear.classList.toggle('queued', queued)
-      const under = near === 'leaving' ? CLEAR.leaving : near === 'nobody' ? CLEAR.nobody : near?.harmless ? CLEAR.harmless(near.by) : wait > 0 ? (queued ? CLEAR.queued : CLEAR.ready)(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
+      const under = near === 'leaving' ? CLEAR.leaving : near === 'nobody' ? CLEAR.nobody : near && 'harmless' in near ? CLEAR.harmless(near.harmless) : wait > 0 ? (queued ? CLEAR.queued : CLEAR.ready)(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
       if (whom.textContent !== under) whom.textContent = under
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`
       const text = `${s.killed ? `<span class="dead">${ICON.dead}${s.killed} ${COUNT_WORD.dead}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${COUNT_WORD.men(s.menHurt)}</span>` : ''}`

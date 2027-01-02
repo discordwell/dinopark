@@ -25,6 +25,8 @@ export interface Ahead {
   readonly has: ReadonlyMap<number, { readonly tick: number; readonly beast: number | null }>
   /** When each animal is stopped, and by what; and when one that runs is out of the park. */
   readonly stops: ReadonlyMap<number, Stop>
+  /** Those of them that have had nobody more by then. */
+  readonly spares: ReadonlySet<number>
   readonly gone: ReadonlyMap<number, number>
   /** By team; and by animal, of when it is stopped. */
   readonly later: ReadonlyMap<number, Later>
@@ -36,11 +38,11 @@ const aimOf = (u: Unit): number | null => (u.aim && 'beast' in u.aim ? u.aim.bea
 const TELLS = 2
 
 function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
-  const on = copyOf(e), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), gone = new Map<number, number>(), teams = on.units.filter((u) => u.kind === 'team')
+  const on = copyOf(e), had = e.beasts.map((b) => b.had), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), spares = new Set<number>(), gone = new Map<number, number>(), teams = on.units.filter((u) => u.kind === 'team')
   const sees = (): void => {
     for (const u of teams) if (u.had >= 0 && u.aim && !got.has(u.id)) got.set(u.id, { tick: u.had, beast: aimOf(u) })
     for (const b of on.beasts) if (b.fate === 'gone' && !gone.has(b.id)) gone.set(b.id, on.tick)
-    for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' })
+    for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) { stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' }); if (b.had === had[b.id]) spares.add(b.id) }
   }
   // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks.
   const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > on.tick)
@@ -63,7 +65,7 @@ function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
     if (by && then && now.tick - then.tick > ticks(TELLS)) stopsLater.set(id, { seconds: (now.tick - then.tick) / CONTROL_TICKS, by, tick: e.tick })
     else if (told) stopsLater.set(id, told)
   }
-  return { orders: e.orders.length, has: got, stops, gone, later, stopsLater }
+  return { orders: e.orders.length, has: got, stops, spares, gone, later, stopsLater }
 }
 /** Seconds to an animal that is stopped and stays where it is; none lead to one that is out of the park. */
 const standing = (e: Escape, u: Unit, b: Beast): number => (b.fate === 'gone' ? Infinity : secondsTo(e, u, b))
@@ -176,6 +178,8 @@ export function stopIn(e: Escape, b: Beast): { readonly seconds: number; readonl
   const it = loose(b) ? aheadOf(e).stops.get(b.id) : undefined
   return it ? { seconds: left(e, it.tick), arms: it.arms } : null
 }
+/** Whether it has nobody more before those who are after it have stopped it, if he does no more. */
+export const sparedBy = (e: Escape, b: Beast): boolean => aheadOf(e).spares.has(b.id)
 /** Seconds until one that runs is out of the park; null where it is stopped before that, or stays. */
 export const goneIn = (e: Escape, b: Beast): number | null => { const at = loose(b) ? aheadOf(e).gone.get(b.id) : undefined; return at === undefined ? null : left(e, at) }
 /** By what his last order made a team later, for as long as that is said. */
