@@ -2513,13 +2513,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Whether a sum is the one that stood there, as far as it was written out. */
   const isSaid = (m: number, said: number): boolean => Math.abs(m - said) < 0.051
   /** The card beside his hand as it was written last, and of what: on his way to it, and on it, it stays so. Once he has chosen or turned something, or the view is another, it is written anew. */
-  let cardHeld: { readonly of: Tool; readonly key: string; readonly room: UiModel['room']; readonly lends: number | null } | null = null
-  const cardNow = (): Pick<UiModel, 'room' | 'lends'> => {
+  let cardHeld: { readonly of: Tool; readonly key: string; readonly room: UiModel['room']; readonly lends: number | null; readonly ways: readonly WayPlate[] } | null = null
+  const cardNow = (): Pick<UiModel, 'room' | 'lends' | 'ways'> => {
     const key = tool ? [wanted, turned ? turn : '', active, view.x, view.z, view.half].join() : ''
     if (tool && cardHeld?.of === tool && cardHeld.key === key && cardHeld.room && heldAt?.going) return cardHeld
     const room = roomNow(), lends = tool?.kind === 'resort' && tool.moving === undefined && place?.best ? lendsM(r.isle, place.best.way.priceM) : null
-    cardHeld = tool && { of: tool, key, room, lends }
-    return { room, lends }
+    cardHeld = tool && { of: tool, key, room, lends, ways }
+    return { room, lends, ways }
   }
   /**
    * One rule for the place marked for what he holds, whatever it is and whichever list or card it is from (2026-12-31: of two labels alike the one had led there, the other had built at once for $9.0M): where he sees it, "Build
@@ -3988,7 +3988,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && (pointer || onPlace) && (!press?.moved || trails || tool?.kind === 'range') ? { held: now.off ? onPage(0, now.off.side, now.off.high, now.off) : now.ground ? onPage(...now.ground) : around(pointer!), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
-      alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), ways, busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), ...cardNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), paid: looking ? null : paidNow(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
+      alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), busy: planting !== null || garden.hand.holding() !== null || ropes?.holding() === true || toWalk || land.on(), ...cardNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), paid: looking ? null : paidNow(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
       toScreen: scene.toScreen, apart: signs, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), least: (t, area = pricedIn(t, tool, active, handOn)) => least.of(isle, area, t), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted

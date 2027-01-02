@@ -90,7 +90,7 @@ async function ask(game: string, file: string | null, part: string, n: number): 
       else if (said.where === 'sign' && there === null && !/Build here|Best place/i.test(said.words)) row('moved', astray)
       lap(); await clear(); lap(); await set(); lap()
     }
-    tells({ words: said.words, to, over: said.over, astray, other, deed, under, ms: clock.slice(1).map((t, i) => t - clock[i]!).join(' ') })
+    tells({ words: said.words, box: said.box.map(Math.round), there: there?.box.map(Math.round), to, over: said.over, astray, other, deed, under, ms: clock.slice(1).map((t, i) => t - clock[i]!).join(' ') })
     if (!astray && !other && !deed) row('', '')
     return true
   }

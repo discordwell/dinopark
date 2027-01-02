@@ -17,7 +17,7 @@ const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y)
 /** Whether he may still be on his way from the button that led him to a place of the page. */
 export const ledTo = (from: Spot, at: Spot, to: Spot): boolean => far(from, at) + far(at, to) <= far(from, to) * LED.times + LED.more
 /** Whether he has gone from one place towards a box: any part of it, its corners, the middles of its sides or its own. */
-const towards = (from: Spot, at: Spot, { left, top, right, bottom }: Box): boolean => { const made = far(from, at); return made > STILL && [left, (left + right) / 2, right].some((x) => [top, (top + bottom) / 2, bottom].some((y) => far(from, { x, y }) - far(at, { x, y }) >= made * AHEAD)) }
+export const towards = (from: Spot, at: Spot, { left, top, right, bottom }: Box): boolean => { const made = far(from, at); return made > STILL && [left, (left + right) / 2, right].some((x) => [top, (top + bottom) / 2, bottom].some((y) => far(from, { x, y }) - far(at, { x, y }) >= made * AHEAD)) }
 
 export interface HeldOver {
   /** What is in the hand: with another thing all of it begins anew. */

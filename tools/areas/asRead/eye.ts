@@ -49,6 +49,8 @@ export type Eyed = Hooked & { __eye?: Eye }
 /** Put into the page once; it has to stand by itself there. */
 export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
   const w = window as Eyed
+  // A window slides in for some tenths of a second of the browser's own time, and here a whole way is gone in less.
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '*,*::before,*::after{animation:none!important;transition:none!important}' }))
   const plain = (s: string): string => s.replace(/\s+/g, ' ').trim()
   const shown = (e: Element): DOMRect | null => {
     const r = e.getBoundingClientRect()
