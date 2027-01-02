@@ -1,8 +1,7 @@
 /**
- * The turn of the chair (R248). The owner, 2026-12-19: "your view fuzzing and zomming out, indicating that your main
- * interface was a monitor, then your viewpoint moves to the side (you're moving your chair to another terminal) and then
- * zooms into the RTS control screen", and back the same way when it is over; it "acts as slight foreshadowning that you
- * are, in fact, a person."
+ * The turn of the chair (R248; the owner, 2026-12-19): the picture blurs and draws back, so that what was played on is
+ * seen to be a screen; the eyes go sideways, as the chair rolls to the next desk, and on into the glass of the control
+ * screen, and back the same way when it is over. It hints early that the player is somebody who sits there.
  *
  * The room is one room, in metres: the builder's monitor stands on a side desk against the wall with the way in (a steel
  * door ajar, a jacket on its hook, a mug by the keyboard); the control screen stands on the console across from it, which

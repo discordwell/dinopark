@@ -1,6 +1,6 @@
 /**
  * lane/no-screen, 2026-12-22 (R237): what stays over the picture in the night with no screen, in the place of hud.ts. The owner:
- * "You don't ever get a GUI when you're in 1st person mode as the park founder." Three things, none of them a reading:
+ * on foot the founder sees no interface at all. Three things, none of them a reading:
  *
  * - his blood at the edges while you are hurt (R181 (1), hurt.ts), as every night has it;
  * - your eyes going dark after a death, where the red beat and its line stood (R80, R119);

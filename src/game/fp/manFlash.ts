@@ -1,5 +1,5 @@
 /**
- * Look round twenty (05 rule 3, the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in"): each shot of
+ * Look round twenty (05 rule 3, the owner, 2026-12-19: the guard fires, then comes running): each shot of
  * the man who saves you flashes at his own muzzle (the kit's `saveFlash`), from his side of the frame, for the muzzle's
  * fire clip on the screen's clock, so the shot has a source a player can see at any frame rate. Actors report the shot
  * the frame its beat is crossed (`Actors.shots()`); the flash then follows his rifle until its clip has run.

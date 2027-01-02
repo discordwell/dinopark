@@ -556,8 +556,8 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
 }
 
 /**
- * Round fourteen, step 2 (art/answers, "Waiting pack"; the owner: "The problem with smart enemies is that if the player doesn't
- * see it it doesn't matter"): a pack hunter the view stands in its idle (holding at its spot while another goes in, which the
+ * Round fourteen, step 2 (art/answers, "Waiting pack"; the owner: an animal's cleverness counts only where the player
+ * can see it): a pack hunter the view stands in its idle (holding at its spot while another goes in, which the
  * rules give as a stalk that has stopped and `gait` stands; quiet under your rifle, WARY; looked up from its food) plays
  * Astra's `watch` instead, on the screen's clock from its own place in the loop, `HOLD.phaseStep` of the loop on per id, so no
  * two of a pack move together. A compy has no watch and stands in its idle. Returns the entity as drawn.
@@ -1266,10 +1266,10 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
   }
 
   /**
-   * Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "Wounding them and not killing is a strat"; "They'll
-   * retreat quickly."): an animal the view draws going hurt (`limp`) steps Astra's limp by the ground it covers, a stride's
-   * share kept from frame to frame; a pack hunter covering ground faster than halfway from its limp's pace to its limping
-   * run's goes over to `limpRun` at the same share of the stride, so the weak leg keeps its side. Once it has stood
+   * Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: to wound is a way to play in itself, and a hurt
+   * hunter soon draws back): an animal the view draws going hurt (`limp`) steps Astra's limp by the ground it covers, a
+   * stride's share kept from frame to frame; a pack hunter covering ground faster than halfway from its limp's pace to its
+   * limping run's goes over to `limpRun` at the same share of the stride, so the weak leg keeps its side. Once it has stood
    * GAIT.stillSeconds it stands in its idle.
    */
   /**

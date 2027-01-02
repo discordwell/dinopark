@@ -1,6 +1,6 @@
 /**
- * Look round thirty-one, step 2 (R186 (1), the owner 2026-12-20: "Map tutorial should say to press M to bring up the map."):
- * his line, then on its own line under it "Press M to bring up the map." (LESSON.key). R206 (ruling M; night-step-31 to
+ * Look round thirty-one, step 2 (R186 (1), the owner 2026-12-20: the lesson on the map names the key that raises it):
+ * his line, then on its own line under it the key's (LESSON.key). R206 (ruling M; night-step-31 to
  * -33: the key's line was on screen while the map was up): that plate is the map-down one (pressMHtml); the first raise's
  * is his line and the margin's two labels, and no key line.
  */
@@ -27,7 +27,7 @@ describe('the lesson', () => {
 
 // Addendum 33 item 2 (step-11 and step-13: two players stood at the radio and the rings changed "with no sound or word"):
 // the radio's answer is written while it plays, his line word for word, and the lockdown's line while there is one.
-// Look round thirty-two (R196, R197; night-step-23: "The storm is just too nasty." appeared "with no speaker"): each line
+// Look round thirty-two (R196, R197; night-step-23: the radio's storm line appeared "with no speaker"): each line
 // after who says it, the radio or you.
 describe('what is said on the map night', () => {
   const way = (more: Partial<WayView>) => ({ ...more }) as unknown as WayView

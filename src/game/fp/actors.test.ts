@@ -310,7 +310,7 @@ describe('the night animals', () => {
     expect(at(-18.6, 0.5)[0]).toBe('walk')
   })
 
-  // Round fourteen, step 4 (R150, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot").
+  // Round fourteen, step 4 (R150, the owner: an animal the player spent long on painting is met often by night).
   it('dresses an animal the player painted in its coat at night, and no other of its kind', () => {
     const actors = createActors()
     const painted = animal('actor:5', 'animal.velociraptor', 0, 20, Math.PI, 'idle')
@@ -413,7 +413,7 @@ describe('the night animals', () => {
     expect(Math.max(a.r, a.g, a.b)).toBeLessThan(0.35)
   })
 
-  // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
+  // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: hurt hunters soon draw back).
   it('steps a hurt animal in Astra\'s limp by the ground it covers, a hunter at its hurt pace in its limping run', () => {
     const go = (asset: AssetName, metresPerSecond: number) => {
       const actors = createActors()
@@ -987,8 +987,8 @@ describe('the night animals', () => {
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already
   // standing at his place, falling: he comes from beside you into the frame, and is never where your eye is.
-  // R140, the owner's ruling of 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
-  // him instead. Both die." Astra's art/guard draws it (saveSide, saveShoulder, saveAhead, each mirrored); the view never turns.
+  // R140, the owner's ruling of 2026-12-19: a guard takes the hit that would kill you: he fires, comes running, it goes for
+  // him, and both are lost. Astra's art/guard draws it (saveSide, saveShoulder, saveAhead, each mirrored); the view never turns.
   it('plays the man who saves you as the art draws it, in front of you from where you stood, and keeps both bodies where it left them for the night', () => {
     // You at the origin looking along -Z (yaw 0), the frame 41 degrees either side; the rules lay him 3.5 m ahead.
     const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
@@ -1170,7 +1170,7 @@ describe('the night animals', () => {
     expect(fired({ kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true }, 'animal.velociraptor', 'member:0', 1.2, 60)).toEqual([])
   })
 
-  // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." Astra's art/stun draws it.
+  // The owner's Addendum 15 (2026-12-19): a large animal outlives the save, stunned and hurt. Astra's art/stun draws it.
   // Sound (asks/actors.md 03:40Z (3)): the rules' stun runs SAVE.stunSeconds and its rise from the hit; the art's fall, hold
   // and rise ran 3.15 s longer, so the animal was the scene's for 3 s after the rules had it on its feet.
   it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through the rules\' stun, rises and is its own again as the rules\' stun ends', () => {

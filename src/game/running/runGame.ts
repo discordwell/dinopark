@@ -1518,7 +1518,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         } else {
           // It is a letter, and is read when he has time for it: as a word in passing it had come to nobody in six months (day-5, D202).
           if (e.news === 'noDice') hud.post({ key: `lobby:${e.tick}`, from: LOBBY_SAYS.from, says: LOBBY_SAYS.answer(MOVE_LINES.noDice.text) }, () => sound?.play('ui.letter'))
-          // His "nothing great" stands under the notice since the year began (move/said.ts).
+          // His `nothingGreat` stands under the notice since the year began (move/said.ts).
           else chat.push({ text: COUNCIL_SAYS.first })
         }
         break

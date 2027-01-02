@@ -388,7 +388,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     return a || b || c
   }
 
-  // R39, the owner: "a purple glow to show which command center you're occupying". The occupied dome is lit
+  // R39, the owner: the command center the player sits in is marked by purple light. The occupied dome is lit
   // purple (building.bunker variant 1) with one clean ring of light on its cell (art/exhibits' commandGlow),
   // pulsing on the look's own clock; no purple lines across the river or the walks (blind judge, round seven).
   const glow = commandGlow()

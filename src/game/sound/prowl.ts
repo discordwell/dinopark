@@ -1,5 +1,5 @@
 /**
- * Unit `shell`. Sound fifteen, step 2 (R177 (1): "you can hear directionally where they're prowling around"; PROWL): when
+ * Unit `shell`. Sound fifteen, step 2 (R177 (1): the ear tells on which side of you they move about; PROWL): when
  * each animal awake to you and near is heard prowling. Pure, a clock of its own: an animal is heard once `quietSeconds`
  * have gone with nothing of its own heard (its hiss, chitter, steps: `heard`), then every `everySeconds`, uneven, so the
  * prowling is never a pulse. An animal that is growling, coming in your frame, following at its distance or stunned has

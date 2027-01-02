@@ -2,7 +2,7 @@
  * Lane/actors round two and three (R108, R123): a member spent for you goes down over his scene, whose clock is the
  * rules' (`intercept.seconds`), so at 8 frames a second it is as long as at 60.
  *
- * The owner, 2026-12-19 (Addendum 14, "The guard who saves you": "Game should not cut to each guard"): the eye's turn
+ * The owner, 2026-12-19 (Addendum 14, "The guard who saves you": the picture never cuts to a guard): the eye's turn
  * to him that round eight put here (sceneTurn, createWitness, witnessed; WITNESS's turn) is deleted. Nothing takes the
  * view from the player: the man runs into what you already look at, and the mouse alone turns your look.
  */

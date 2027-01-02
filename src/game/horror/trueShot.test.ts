@@ -29,7 +29,7 @@ describe('the picture and the rules have one body', () => {
   })
 })
 
-// The owner, 2026-12-27: "Fix clipping." Whatever ate or sniffed had its face up to 42 cm in level ground.
+// Mended for the owner, 2026-12-27: whatever ate or sniffed had its face up to 42 cm in level ground.
 it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus', 'eats'], ['dilophosaurus', 'sniffs'], ['velociraptor', 'walks'], ['dilophosaurus', 'looks'], ['velociraptor', 'sleeps'], ['dilophosaurus', 'sleeps']] as const)('a %s that %s stands on its ground with nothing of it in that', (kind, pose) => {
   const night = drawnNight(stage.act), clock = { seconds: 0 }
   let [low, snout, high] = [Infinity, Infinity, -Infinity]
