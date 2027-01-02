@@ -40,3 +40,9 @@ it('begins anew at the tile it is taken from, and with another thing', () => {
   expect(heldOver(off.at(-1)!, {}, { x: 600, y: 300 }, true, [CARD], 9)).toMatchObject({ from: { x: 600, y: 300 }, going: false })
   expect(heldOver(on, null, tile, true, [CARD], 9)).toBe(null)
 })
+it('knows where he was, also of a pointer that is one thing and goes along', () => {
+  const mouse = { x: 700, y: 200 }
+  let held = heldOver(null, TOOL, mouse, true, [CARD], 0)
+  for (const p of line({ x: 700, y: 200 }, { x: 300, y: 400 })) { mouse.x = p.x; mouse.y = p.y; held = heldOver(held, TOOL, mouse, true, [CARD], held!.since + FRAME) }
+  expect(held).toMatchObject({ going: true, from: { x: 700, y: 200 } })
+})

@@ -63,21 +63,23 @@ const p = await page.evaluate(() => { const k = window.__run.run().park, q = k.p
 await press(p); await go(50); await shot('25-tower', 'pressed near its top: ' + (await page.evaluate(() => [...document.querySelectorAll('.dp-panel,.run-animal')].filter((x) => x.offsetWidth > 30 && !x.matches('.fb-pal,.dp-tip')).map((x) => x.querySelector('input')?.value || x.innerText.trim().split('\\n')[0]).join(', '))))` },
 ]
 
-const said: Record<string, string> = {}
+const said: Record<string, string> = existsSync(join(out, 'said.json')) ? JSON.parse(readFileSync(join(out, 'said.json'), 'utf8')) as Record<string, string> : {}
+/** The page's own process listens there until it is told; told gently, its browser goes and it stays. */
+const ends = (port: number): void => void spawnSync('sh', ['-c', `for p in $(ss -ltnp | grep ':${port} ' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do kill $p; sleep 1; kill -9 $p 2>/dev/null; done`])
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 /** One scene on one build, on a page of its own, which ends with it. */
 async function plays(s: Scene, i: number, [build, dist]: (typeof BUILDS)[number]): Promise<void> {
   const dir = join(out, 'pages', `${i}-${build}`), file = join(dir, 'games', '0001.json.gz'), port = 4900 + i * 2 + (build === 'after' ? 1 : 0)
   mkdirSync(join(dir, 'games'), { recursive: true })
   if (s.makes) s.makes(join(games, `${s.game}.json.gz`), file); else copyFileSync(join(games, `${s.game}.json.gz`), file)
+  ends(port)
   const from = spawnSync(process.execPath, [join(import.meta.dirname, '../play/newcomerDay.ts'), 'from', dir, '1', String(port)], { env: { ...process.env, EYE_DIST: dist }, encoding: 'utf8' })
   if (from.status !== 0) { console.log(`${s.fault} ${build}: the page did not open: ${from.stderr.slice(0, 300)}`); return }
   let text = ''
   for (let k = 0; k < 3; k++) try { text = await (await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: `const ARGS = ${JSON.stringify(s.args?.() ?? null)};\n${HEAD}\ntry {\n${s.js}\n} catch (x) { said.push(['broke', String(x).slice(0, 300)]) }\nreturn '@@' + JSON.stringify(said)` })).text(); break } catch { await wait(1500) }
   const line = text.split('\n').find((l) => l.startsWith('@@'))
   for (const [name, says] of line ? (JSON.parse(line.slice(2)) as [string, string][]) : [['broke', text.slice(0, 300)] as const]) { said[`${name}-${build}`] = says; console.log(`${s.fault} ${build} ${name}: ${says}`); if (existsSync(join(dir, 'eye', `${name}.jpg`))) copyFileSync(join(dir, 'eye', `${name}.jpg`), join(out, `${name}-${build}.jpg`)) }
-  // The page's own process listens there until it is told.
-  spawnSync('sh', ['-c', `for p in $(ss -ltnp | grep ':${port} ' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do kill $p; done`])
+  ends(port)
 }
 const scenes = SCENES.map((s, i) => [s, i] as const).filter(([s]) => !only.length || only.includes(s.fault)), queue = scenes.flatMap(([s, i]) => BUILDS.map((b) => [s, i, b] as const))
 await Promise.all(Array.from({ length: Number(flag('jobs', '3')) }, async () => { for (let q = queue.shift(); q; q = queue.shift()) await plays(...q) }))

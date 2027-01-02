@@ -33,9 +33,11 @@ export interface HeldOver {
   readonly rests: boolean
 }
 /** `ground`: the pointer is over the land and not over a panel; `boxes`: its card, its plates, the signs on its ground; `was`: what this gave for the last picture. Null with nothing in the hand, or while nobody knows where the pointer is. */
-export function heldOver(was: HeldOver | null, of: unknown, pointer: Spot | null, ground: boolean, boxes: readonly Box[], now: number): HeldOver | null {
+export function heldOver(was: HeldOver | null, of: unknown, mouse: Spot | null, ground: boolean, boxes: readonly Box[], now: number): HeldOver | null {
   const mine = was?.of === of ? was : null
-  if (of === null || !pointer) return mine
+  if (of === null || !mouse) return mine
+  // Its own copy: who keeps one place that goes along with the mouse would have him never leave it.
+  const pointer: Spot = { x: mouse.x, y: mouse.y }
   const same = mine !== null && far(mine.at, pointer) <= STILL, at = same ? mine.at : pointer, since = same ? mine.since : now, from = mine?.from ?? pointer
   // From another panel, the tray it lies in, he sets out anew.
   if (!ground) { const on = boxes.some((b) => pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom); return { of, from: on ? from : pointer, at, since, going: on, rests: false } }

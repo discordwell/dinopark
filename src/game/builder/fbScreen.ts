@@ -601,7 +601,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const bestM = ({ park, held }: FbModel): string | null => { const m = held && bestPlaceM(park, held); return m === null ? null : money(m) }
   /** The place the star is for, and where the star stands if that is over the place itself; at the window's edge it is a button (edgeMark.ts). On the star he means the place: at the edge no pen was to be seen while he pointed at it (player a of 2026-12-30). */
   let star: { readonly cell: number; readonly over: { readonly x: number; readonly y: number } | null } | null = null
-  const mouse = { x: -1, y: -1 }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
+  const mouse = { x: -1, y: -1, /** Over the land, his own or not, and not over a panel. */ land: false }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.land = e.target === canvas }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onMouse, { capture: true })
   const onStar = (): typeof star => (star && (star.over ? Math.hypot(mouse.x - star.over.x, mouse.y - star.over.y) < STAR_PX : towerEdge.pointed()) ? star : null)
   const drawEdge = (spots: readonly { corner: number; colour: string; icon: string; says?: string }[], side: number): void => {
@@ -779,7 +779,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
     const { hand } = m.frame, boxes = m.held ? [...overlay.querySelectorAll<HTMLElement>('.ways-at:not([hidden]),.dp-edge:not([hidden])')].map((e) => e.getBoundingClientRect()) : []
-    heldAt = heldOver(heldAt, m.held, mouse, hand !== null, boxes, clock)
+    heldAt = heldOver(heldAt, m.held, mouse, mouse.land, boxes, clock)
     plates = (platesAt = zooPlates(platesAt, m.park, m.held, heldAt?.going ? null : hand))?.plates ?? []
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
     if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
