@@ -13,8 +13,8 @@ import { chalkGround } from '../frontback/coasterWay.ts'
 import { foodSteps } from '../frontback/facing.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { TURNS, cellOf, openTo, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { hasKeepers, mindsWorks } from '../frontback/rules.ts'
+import { TURNS, cellOf, endsOf, openTo, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { hasKeepers, keeperSteps, mindsWorks } from '../frontback/rules.ts'
 import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
 import { fitCorners, heldAction, heldThere, viewsSpoiled, type Held } from './fbView.ts'
@@ -39,14 +39,15 @@ type SetDown = Extract<Action, { type: 'pen' }>
  * What setting one down there comes to: beside the above how many standing views it costs, the guests a day it brings for each $M, and how much the hint would say of it in red (runView.ts `handSays`)
  * that other ground might spare him (H 1, 2026-12-29). Null where the rules refuse it.
  */
-function comesTo(rich: FbPark, a: SetDown): (Omit<GoodSpot, 'act'> & { readonly lost: number; readonly rate: number; readonly reds: number }) | null {
+function comesTo(rich: FbPark, a: SetDown): (Omit<GoodSpot, 'act'> & { readonly lost: number; readonly rate: number; readonly stirred: boolean; readonly reds: number }) | null {
   const pr = preview(rich, a)
   if (!pr.ok) return null
   const id = rich.nextId, mine = pr.reading.pens.find((p) => p.pen.id === id)!, soon = withLanesToCome(pr.after), brings = drawsOf(pr.after) - drawsOf(rich)
   const clear = !worksBy(soon).get(id)!.length, whole = soon.decor === rich.decor, lost = viewsLost(withLanesToCome(rich), soon).length, spoils = lost > 0 || (mindsWorks(rich) && viewsSpoiled(rich, pr).length > 0)
+  const stirred = isStirred(pr.after, id)
   return {
-    corner: a.corner, turn: a.turn, priceM: pr.priceM, fed: !hasKeepers(rich) || mine.kept, clear, whole, lost, rate: brings / Math.max(pr.priceM, 1),
-    reds: Number(!clear) + Number(isStirred(pr.after, id)) + Number(!whole) + Number(spoils) + Number(walkTo(pr.after, id) < FAR_WALK) + Number(Math.round(brings) < 0),
+    stirred, corner: a.corner, turn: a.turn, priceM: pr.priceM, fed: !hasKeepers(rich) || mine.kept, clear, whole, lost, rate: brings / Math.max(pr.priceM, 1),
+    reds: Number(!clear) + Number(stirred) + Number(!whole) + Number(spoils) + Number(walkTo(pr.after, id) < FAR_WALK) + Number(Math.round(brings) < 0),
   }
 }
 
@@ -57,7 +58,10 @@ function placesFor(rich: FbPark, species: SpeciesId, drawn: ReadonlySet<number> 
   const held: Held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true }, side = sideOf(species), { reach } = FB_SPECIES[species], was = drawsOf(rich)
   // Not under a coaster he has drawn (day-2, 2026-12-24).
   const all = TURNS.flatMap((turn) => fitCorners(rich, held, turn).filter((corner) => !drawn || !squareCells(corner, side)!.some((c) => drawn.has(c))).map((corner) => ({ corner, turn })))
-  const near = hasKeepers(rich) ? all.filter(({ corner, turn }) => waysOffered().some((way) => { const n = foodSteps(rich, corner, side, turn, way); return n >= 0 && n <= reach })) : all
+  // The cheapest staff path to a spot as it lies may run over squares the pen itself will cover; the one that is laid then comes another way, and can be shorter: +90 guests for $7.5M stood there, and +66 for $7.6M was gold (2027-01-02).
+  const steps = hasKeepers(rich) ? keeperSteps(rich) : null, doors = steps ? [...steps.keys()].filter((c) => steps[c] === 0) : []
+  const could = (corner: number, turn: Turn): boolean => { const { back } = endsOf(corner, side, turn); return back >= 0 && doors.some((c) => Math.abs(xOf(c) - xOf(back)) + Math.abs(yOf(c) - yOf(back)) <= reach) }
+  const near = steps ? all.filter(({ corner, turn }) => could(corner, turn) || waysOffered().some((way) => { const n = foodSteps(rich, corner, side, turn, way); return n >= 0 && n <= reach })) : all
   return (near.length ? near : all).flatMap(({ corner, turn }): Tried[] => {
     const there = heldThere(rich, held, corner, turn), pr = there.preview
     return pr.ok ? [{ act: heldAction(there.held, corner, turn) as SetDown, guests: drawsOf(pr.after) - was, priceM: pr.priceM, fed: !hasKeepers(rich) || pr.reading.pens.find((p) => p.pen.id === rich.nextId)!.kept }] : []
@@ -77,7 +81,7 @@ function foundFor(park: FbPark, species: SpeciesId): Found {
   if (was) return was
   const all = placesFor(rich, species, park.chalk ? chalkGround(park.chalk) : null)
   // The first there is nothing to say against; where each has something, one that leaves his own garden, and then the one with the least.
-  const against = (to: { readonly whole: boolean; readonly reds: number }): number => (to.whole ? 0 : 100) + to.reds
+  const against = (to: { readonly whole: boolean; readonly stirred: boolean; readonly reds: number }): number => (to.whole ? 0 : 100) + (to.stirred ? 10 : 0) + to.reds
   let top: { readonly t: Tried; readonly to: NonNullable<ReturnType<typeof comesTo>> } | null = null
   const dearer: { readonly t: Tried; readonly to: NonNullable<ReturnType<typeof comesTo>> }[] = []
   for (const t of all) {
@@ -88,7 +92,11 @@ function foundFor(park: FbPark, species: SpeciesId): Found {
     if (to.reds === 0) break
   }
   // But never one that another beats outright, unless that is his own garden: +190 guests for $12.2M was marked, and +241 for as much was free (a newcomer, 2027-01-01).
-  const over = top && dearer.find((o) => o.t.fed === top!.t.fed && (o.to.whole || !top!.to.whole) && beats(o.t, top!.t)), best = over ?? top, brings = new Map<number, number>()
+  // Nor one where a ride drives it to its fence, for any number of guests.
+  const over = (than: NonNullable<typeof top>) => dearer.find((o) => o.t.fed === than.t.fed && (o.to.whole || !than.to.whole) && (!o.to.stirred || than.to.stirred) && beats(o.t, than.t))
+  let best = top
+  for (let o = best && over(best); o; o = over(o)) best = o
+  const brings = new Map<number, number>()
   for (const t of all) if (!best?.t.fed || t.fed) brings.set(t.act.corner, Math.max(brings.get(t.act.corner) ?? -Infinity, Math.round(t.guests)))
   const found: Found = { spot: best && { corner: best.to.corner, turn: best.to.turn, priceM: best.to.priceM, fed: best.to.fed, clear: best.to.clear, whole: best.to.whole, act: best.t.act }, brings }
   of.set(species, found)

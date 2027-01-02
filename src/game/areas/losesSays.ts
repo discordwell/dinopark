@@ -18,7 +18,8 @@ import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { money } from '../builder/panels.ts'
 import { ANIMAL_NOTE, ANIMAL_PLURAL, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
-import { STATION_SAYS } from './stationSays.ts'
+import { WHY_FEW } from '../../core/view/whyWords.ts'
+import { STATION_SAYS, seenBy } from './stationSays.ts'
 
 export const LOSES_SAYS = {
   kind: (from: string): string => `Takes guests from ${from}: same kind`,
@@ -36,7 +37,7 @@ function nestsSay(a: AreaReading, id: number): string {
 /** The reason in words; null for what has none that anybody could do something about. */
 function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
   const r = readIsle(isle), a = r.areas.find((x) => x.area.id === t.area)!, row = a.pens.find((p) => p.pen === t.id)
-  if (t.kind === 'station') return STATION_SAYS.safety(a.rating).replace(/\.$/, '')
+  if (t.kind === 'station') return ((seen) => (seen.length ? WHY_FEW.works(seen) : STATION_SAYS.safety(a.rating).replace(/\.$/, '')))(seenBy(isle, a, t.id))
   switch (l?.why) {
     case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
     case 'danger': return LOSES_SAYS.danger(a.rating)
