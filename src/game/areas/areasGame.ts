@@ -2274,7 +2274,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool) { nestsLesson(tool); violetLesson() }
   }
   /** On the page: the card beside his hand, the signs over its ground, the star that points to its best place. */
-  const itsCard = (): readonly Box[] => [...overlay.querySelectorAll<HTMLElement>('.just.held,.chip.here.does,.dp-edge')].flatMap((e) => { const b = e.getBoundingClientRect(); return b.width > 0 ? [b] : [] })
+  const itsCard = (): readonly Box[] => [...overlay.querySelectorAll<HTMLElement>('.just.held,.chip.here.does,.dp-edge:not(.through)')].flatMap((e) => { const b = e.getBoundingClientRect(); return b.width > 0 ? [b] : [] })
   /** Beside a ride in his hand. Of ground outside its frame the ride knows only that it is none of its own: where that is the next zone's, it is his. */
   const ropeSays = (h: ReturnType<RideHand['hand']>): ReturnType<RideHand['hand']> =>
     crosses && lining() ? null : handOut && lining() ? { rows: [{ icon: null, text: handOut, bad: true }], at: pointer && { x: pointer.x + 14, y: pointer.y }, left: false } : h && rideOut ? { ...h, rows: h.rows.map((x) => (x.bad && x.text === NO_WHY.land ? { ...x, text: rideOut! } : x)) } : h

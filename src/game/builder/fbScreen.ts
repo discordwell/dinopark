@@ -778,7 +778,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
-    const { hand } = m.frame, boxes = m.held ? [...overlay.querySelectorAll<HTMLElement>('.ways-at:not([hidden]),.dp-edge:not([hidden])')].map((e) => e.getBoundingClientRect()) : []
+    const { hand } = m.frame, boxes = m.held ? [...overlay.querySelectorAll<HTMLElement>('.ways-at:not([hidden]),.dp-edge:not([hidden]):not(.through)')].map((e) => e.getBoundingClientRect()) : []
     heldAt = heldOver(heldAt, m.held, mouse, mouse.land, boxes, clock)
     plates = (platesAt = zooPlates(platesAt, m.park, m.held, heldAt?.going ? null : hand))?.plates ?? []
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
