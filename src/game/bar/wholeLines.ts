@@ -56,6 +56,9 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
     return parts
   }
   const strip = (cls: string): HTMLElement => { const e = document.createElement('div'); e.classList.add('b-end', cls); e.setAttribute('aria-hidden', 'true'); return e }
+  /** The arrow is a key, and goes on down the page: painted on, it had let the press through to what lies cut off under it (a newcomer, 2027-01-02). */
+  const onArrow = (e: Event): void => { const page = e.target instanceof HTMLElement && e.target.matches('.b-end.more') ? e.target.parentElement : null; if (page) { e.stopPropagation(); page.scrollBy({ top: page.clientHeight * 0.8, behavior: 'smooth' }) } }
+  overlay.addEventListener('click', onArrow, { capture: true })
   const onScroll = (e: Event): void => { if (e.target instanceof HTMLElement && ends.has(e.target)) ends.get(e.target)!.is = '' }
   overlay.addEventListener('scroll', onScroll, { capture: true, passive: true })
   return {
@@ -91,11 +94,12 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
         e.foot.classList.toggle('more', more)
       }
     },
-    dispose() { overlay.removeEventListener('scroll', onScroll, { capture: true }); for (const e of ends.values()) { e.head.remove(); e.foot.remove() } },
+    dispose() { overlay.removeEventListener('scroll', onScroll, { capture: true }); overlay.removeEventListener('click', onArrow, { capture: true }); for (const e of ends.values()) { e.head.remove(); e.foot.remove() } },
   }
 }
 export const ENDS_CSS = `
-.b-end{position:sticky!important;z-index:1;flex:none!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;background:var(--b-paper);pointer-events:none}
+.b-end{position:sticky!important;z-index:1;flex:none!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;background:var(--b-paper);pointer-events:auto}
+.b-end.more{cursor:pointer}
 /* An animal's card has a key of its own there (animalCard.ts). */
 .b-end.more:not(.run-animal *)::after{content:"";position:absolute;left:50%;bottom:4px;margin-left:-6px;border:6px solid transparent;border-bottom-width:0;border-top-color:var(--b-dim)}
 `
