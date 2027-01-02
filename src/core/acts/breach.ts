@@ -721,8 +721,9 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   // He has seen the last of it go: an empty case is asked nothing more (answerUse).
   if (left === 0 && next.hands !== undefined) next = { ...next, hands: { ...next.hands, tried: [...(next.hands.tried ?? []), `rack:${station}`] } }
-  // lane/no-screen (R238): it comes up into the hands as any change of guns does.
-  return next.hands !== undefined && next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? { ...next, hands: comingUp(next.hands, next.mapNight.gun) } : next
+  if (next.hands === undefined) return next
+  // lane/no-screen (R238): it comes up into the hands as any change of guns does. And what goes into the rifle he has is seen in his palm first, as all he takes up (2027-01-02: one round out of a crate went into the slung one, and nobody could say what he had been given).
+  return { ...next, hands: next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? comingUp(next.hands, next.mapNight.gun) : { ...next.hands, took: { tick: b.tick, what: 'rounds', rounds: taken } } }
 }
 
 /** Whether he looks at a station's case, a hand's reach off and not through the hut's wall (playtest two-4, 1856: "the hand feels an empty rack through the wall"). */

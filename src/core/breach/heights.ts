@@ -131,9 +131,14 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
       // A rail one sees through stops him and no round.
       id: rough !== undefined ? `${rough}:${through === 1 ? 'rail' : 'drawn'}:${its}${i}` : `seen:${e.key}${its === '' ? '' : ':up'}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: rough !== undefined && through !== 1, ...(rough !== undefined ? {} : { top: y + (tall ?? assetSpec(e.asset).size[1]) * e.scale }),
       band: { from: its === '' ? y - 0.5 : y, to: tall !== undefined ? y + tall * e.scale : rough === undefined ? high : y + 9 },
-    }))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
+    })).flatMap((c): Collider[] => (rough === 'yard' && through === 1 && its === '' && Math.max(Math.abs(x0), x1, Math.abs(z0), z1) > YARD.fence.out && Math.min(x1 - x0, z1 - z0) < 0.1 ? overAndUnder(c, y, e.scale) : [c]))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
     })
   })
+}
+/** A length of the keepers' yard's fence as it is drawn: the plank he climbs, and what is over his head (YARD.fence). */
+const overAndUnder = (c: Collider, y: number, scale: number): Collider[] => {
+  const top = y + YARD.fence.plank * scale
+  return [{ ...c, id: c.id.replace(':rail:', ':rail:low:'), top, band: { from: c.band!.from, to: top } }, { ...c, band: { from: y + YARD.fence.over * scale, to: c.band!.to } }]
 }
 /** What has a floor one walks on (decks.ts), so high over its foot, in its own frame. */
 const FLOORS: Readonly<Record<string, number>> = { 'building.yard': YARD.dock.high, 'platform.deck': DECK.high }

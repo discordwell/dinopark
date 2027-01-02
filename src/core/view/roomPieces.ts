@@ -127,14 +127,14 @@ export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, ke
       // A stall that is nobody's own has its tag while something stands in it, of that one's kind: it had a second Gallimimus in it, IN (2027-01-02).
       const own = ownOf(level, h), is = standsIn(level, h, actors), plate = own === undefined ? is?.kind : own.species
       if (plate === undefined) return []
-      const at = on(f.at, u, (i - (pens.length - 1) / 2) * TAG.apart * size), there = h.hold !== 'out' && (actors === undefined || is !== undefined)
+      const at = on(f.at, u, (i - (pens.length - 1) / 2) * TAG.apart * size), there = h.hold !== 'out' && h.whose?.out !== true && (actors === undefined || is !== undefined)
       return [entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, Math.max(0, (PLATES as readonly string[]).indexOf(plate)), h.pen), clip: there || (h.pen as number) === home ? 'dead' : 'on' })]
     })
   })
 }
 
-/** Whose pen it is. */
-const ownOf = (level: Pick<BreachLevel, 'animals'>, h: PenNight): BreachLevel['animals'][number] | undefined => level.animals.find((a) => a.pen === h.pen)
+/** Whose pen it is, or whose stall. */
+const ownOf = (level: Pick<BreachLevel, 'animals'>, h: PenNight): BreachLevel['animals'][number] | undefined => level.animals.find((a) => a.pen === (h.whose?.pen ?? h.pen))
 /** Who stands in a pen now, or lies there, of those that live, sleep or eat in it. */
 function standsIn(level: BreachLevel, h: PenNight, actors: readonly Actor[] | undefined): Actor | undefined {
   if (actors === undefined || (h.stall === undefined && ownOf(level, h) === undefined)) return undefined

@@ -541,7 +541,7 @@ export interface TownEnd {
   readonly among: readonly Vec2[]
 }
 
-/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */
+/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is and points at it (`to`, as an entity's facing). */
 export interface RoadLabel { readonly at: Vec2; readonly to: number; readonly text: string }
 
 /** R386: the name of an arm's end in lit letters at the arm's mouth, turned (`yaw`, as an entity's) to whoever comes to the fork: half as wide as it stands, and how far to the right of him it reaches. */
