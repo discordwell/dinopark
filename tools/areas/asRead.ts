@@ -166,9 +166,9 @@ async function ask(game: string, file: string | null, part: string, n: number): 
       for (const t of SIGNS.filter(([, leaf]) => where === 'isles' || (leaf !== 'net' && leaf !== 'range'))) {
         const view = some[0]![1]
         await all(`the tray ${t[1]}`, async () => { await view(); return tray(t) }, null, (s) => s.where === 'tile' || s.key.startsWith('page|b=page'))
-        // Each sign has its own row: what stands under one is not under another.
+        // Each sign has its own row: what stands under one is not under another, but for the path and the tunnel, which the Garden has as well on purpose.
         await clear(); await view(); if (!(await tray(t))) continue
-        const { rows: lie } = await stands(), twice = [...shows].filter(([of]) => !of.startsWith(t[0])).flatMap(([of, had]) => { const both = lie.split('; ').filter((x) => x.length > 3 && had.split('; ').includes(x)); return both.length ? [`${both.length} things of it lie under ${of.split(' ')[0]} as well: ${both.slice(0, 3).join(', ')}`] : [] })
+        const { rows: lie } = await stands(), twice = [...shows].filter(([of]) => !of.startsWith(t[0])).flatMap(([of, had]) => { const both = lie.split('; ').filter((x) => x.length > 3 && !/:(Path|Tunnel)\b/.test(x.replace(/^house/, '')) && had.split('; ').includes(x)); return both.length ? [`${both.length} things of it lie under ${of.split(' ')[0]} as well: ${both.slice(0, 3).join(', ')}`] : [] })
         rows.push({ game, part, scene: 'the signs of the bar', where: 'bar', what: `${t[0]}, ${t[1]}`, from: '', list: twice.length ? 'deed' : '', says: twice.join(' / ') })
         shows.set(t.join(' '), lie)
       }
