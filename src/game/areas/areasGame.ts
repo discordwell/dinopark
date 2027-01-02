@@ -4028,7 +4028,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tickets.frame(whole || looking || control ? [] : hand?.tickets ?? [])
     if (tool?.kind !== 'loop' || !now.act) sumStood = null; else if (sumStood?.of !== now.key) sumStood = { of: now.key, since: clock }
     least.step()
-    breed.frame({ quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })
+    breed.frame({ quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)), mouse, clock })
     }
 
     // Over their heads: what guests think as they turn from a thing, the money as it moves, the cameras.
