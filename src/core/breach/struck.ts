@@ -1,5 +1,5 @@
 /**
- * R445 (the owner, 2026-12-27: "Where it doesn't, this is because of dinosaur activity and the player character will scribble over it with their pen once they're close enough to see it"): what an animal
+ * R445 (the owner, 2026-12-27: where map and park differ the animals did it, and the founder corrects his sheet by pen once he is near enough to see): what an animal
  * has done to what the area's sheet prints whole (`LandLevel.harm`) is struck out as he has had it before his eyes for a moment, in the open and near by. His free hand has the pen out for it, where it has
  * nothing else to do, and he is heard to write; nothing asks him to look, and it stands on the sheet when he next opens it. Of a pen one side, the one he saw. The roads' own are journey/struckOut.ts. Pure.
  */

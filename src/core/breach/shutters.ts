@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. R446: how the one night begins in the control room (data/openingNight.ts has the owner's words). The blast shutters have come down over the great
+ * Unit `breach-core`. R446: how the one night begins in the control room (data/openingNight.ts has the owner's ruling). The blast shutters have come down over the great
  * window; the player's own animal is at them, and tears its way in. It goes on by a clock of its own (`ShutterNight.torn`), faster the more it hears of him. Two others are
  * in the room; as the shutter gives they run, and are out before him. Whoever stays is killed by it, once. The door at the tunnel's end is the opening's own (opening.ts:
  * his hand, its wheel), and what lies outside it is outThere.ts.

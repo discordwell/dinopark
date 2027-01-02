@@ -243,7 +243,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // (both strangers of 2026-12-18 let go of W to hold E at the door and woke at the EXIT sign with no
   // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
   const prey = through(level, at) ? doorway(level) : at
-  // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
+  // Round sixteen (R139, the owner's: what goes unseen counts for nothing; the coordinator's (c)): it
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
   // The frame is the one on screen as this tick began (where you and it stood), not the one this tick has yet to draw.
   // Round twenty-two (sound's 17:12Z, stranger W f266: caught facing the tunnel's wall by a raptor beyond it): and seen.
@@ -329,7 +329,7 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
     if (crossed(armedAt() + at.pistolAt)) events.push({ kind: 'checkpoint', beat: 'pistol' })
     if (crossed(armedAt() + at.mapAt)) events.push({ kind: 'checkpoint', beat: 'map' })
   }
-  // R151 (2026-12-19, the coordinator's from the owner's "Agreed with giving you the rifle early" and three nights at full
+  // R151 (2026-12-19, the coordinator's from the owner's ruling that the rifle comes early, and three nights at full
   // speed: one player walked past the dead man and held the rifle at 11:50): the rifle and the map are in your hands as
   // soon as R100's scene has played, wherever you stand; no key is asked. Under the map's night, the pistol and the map at the checkpoint's scene's end.
   if (sceneSeconds >= armedAt() + (checkpoint ? at.seconds : 0) - EPSILON) {

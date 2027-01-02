@@ -1,5 +1,5 @@
 /**
- * The owner, 2026-12-27: "Fix clipping." How much room there is before him for what he holds out: his hands are drawn over the world, so a gun held out at a wall a foot from his face was seen in the wall. Read by the view
+ * How much room there is before him for what he holds out, never in a wall (the owner, 2026-12-27): his hands are drawn over the world, so a gun held out at a wall a foot from his face was seen in the wall. Read by the view
  * (`OwnHands.ahead`); he draws the gun in as a man does it (src/assets/looks/brochure/ownhands/rig.ts), and no shot is changed by it.
  */
 import type { BreachState } from '../../contract/breach.ts'

@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. R446: what he sees as he comes out of the tunnel's door (data/openingNight.ts has the owner's words): twelve metres off, across open ground, a
+ * Unit `breach-core`. R446: what he sees as he comes out of the tunnel's door (data/openingNight.ts has the owner's ruling): twelve metres off, across open ground, a
  * man with a lamp who has seen him, calls, and comes to him, and one of the player's own large animals that has him on the way. It always plays. Nobody says what it teaches: the man
  * shouted and ran and his radio talks, and he who stands still or walks is not looked at. The scene goes by a clock of its own (`OutNight.seconds`); where it is played is outPlace.ts. When the animal is off into the
  * dark the guard post's own scene follows (CHECKPOINT), as it always did.

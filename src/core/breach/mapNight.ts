@@ -2,7 +2,7 @@
  * Unit `breach-core`, lane/way, 2026-12-19. The map's night (R173 to R175; notes/design/08-finding-your-way-out.md
  * sections 2 to 4), built beside today's behind one field, `BreachState.way`: the switch (`withWay`, the test door's
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
- * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
+ * 2026-12-19: no arrow shows the way; the player is sent to his map for it.
  */
 import { huntsBySight } from './sight.ts'
 import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'

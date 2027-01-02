@@ -1,5 +1,5 @@
-// R139: no hit comes with nothing before it; since R182 (1), its growl. Round sixteen (the owner's since 2026-12-19, "if the player doesn't see it
-// it doesn't matter"; the coordinator's (c)): a hit lands only if its striker stood in your frame the whole of the last
+// R139: no hit comes with nothing before it; since R182 (1), its growl. Round sixteen (the owner's since 2026-12-19: an animal's wits count
+// only where they are seen; the coordinator's (c)): a hit lands only if its striker stood in your frame the whole of the last
 // second. R154 (round seventeen): one out of your frame tells where it is and does not wait behind you: it comes round
 // into your frame and strikes from there.
 import { describe, expect, it } from 'vitest'

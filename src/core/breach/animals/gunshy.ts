@@ -1,5 +1,5 @@
 /**
- * Unit `breach-animals`. What a pair does once one has fallen to his gun (2026-12-24, PROWLERS.gun; the owner: "the enemies should be intelligent"; until then each
+ * Unit `breach-animals`. What a pair does once one has fallen to his gun (2026-12-24, PROWLERS.gun; the owner's: hunters have to act cleverly; until then each
  * walked after the last into the same sight). Those who saw it or heard it break off out of that gun's sight and go round by ways it does not see. Two come together, from two
  * sides, neither the one the dead lie on; one alone, or with no way to him, lies where he has to leave and waits him out. They know where the shot was, where the
  * dead lie and what their own eyes and ears tell them since, and never where he is. `goesShy` and `thinkShy` are the pair's mind (prowl.ts asks them); `shyOn` moves one of it.

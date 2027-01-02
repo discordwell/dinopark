@@ -1,7 +1,7 @@
 /**
- * 05 rule 3, R140, R141 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps
- * on him instead. Both die, we'll need a few different sequences for how this plays out"; "Larger threats are stunned and
- * damaged but not killed"): which of Astra's sequences the rules' `guardSaves` plays, decided by the event alone, so the eye,
+ * 05 rule 3, R140, R141 (the owner, 2026-12-19: a shot out of nowhere, a guard comes running, the animal goes for him in your
+ * place, he and it are both lost; the scene has several forms; a large animal outlives it, stunned and hurt):
+ * which of Astra's sequences the rules' `guardSaves` plays, decided by the event alone, so the eye,
  * the ear and the row agree (sound's ask, asks/actors.md 03:40Z (1)).
  *
  * The side is the event's (`from`): he comes from your right in the mirrored sequences, and from behind only in her
