@@ -19,7 +19,7 @@ export interface Seen {
 /** How it stands, for what a press has changed. */
 export interface Stands {
   readonly cashM: number
-  /** What he has done so far, each as the game writes it down. */
+  /** What he has done on the island so far, each as the game writes it down; in the zoo, whose log a kept game has not, what stands there, each thing and where. */
   readonly acts: readonly string[]
   readonly zone: string | null
   readonly view: string
@@ -135,7 +135,10 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
       const v = a ? a.view() : z!.viewNow(), lit = vis('.tools .on,.fb-pal .on,.b-tray .b-tile.on,.ways .on,.just .on').map((e) => plain(e.innerText).slice(0, 24)).join('; ')
       return {
         cashM: a ? a.isle().cashM : run!.park.cashM + run!.flowM,
-        acts: a ? a.acts().map((x) => JSON.stringify(x)) : z!.log().entries.filter((e) => e.kind === 'act').map((e) => JSON.stringify({ ...e, tick: undefined })),
+        acts: a ? a.acts().map((x) => JSON.stringify(x)) : [
+          ...run!.park.pens.map((p) => JSON.stringify({ type: 'pen', species: p.species, id: p.id, corner: p.corner, turn: p.turn, fence: p.fence, tower: p.tower })), ...run!.park.buildings.map((b) => JSON.stringify({ type: 'building', kind: b.kind, id: b.id, corner: b.corner, turn: b.turn })),
+          ...[...(run!.park.coasters ?? []), ...(run!.park.lines ?? [])].map((c) => JSON.stringify({ type: 'ride', id: c.id })), ...(run!.park.decor ?? []).map((d) => JSON.stringify({ type: 'decor', kind: d.kind, id: d.id, spot: d.spot })), JSON.stringify({ type: 'land', bought: run!.park.bought }),
+        ],
         zone: a ? a.zones().hand : null, view: [v.x, v.z, v.half].map((n) => n.toFixed(0)).join(), held: `${a ? a.zones().full : ''} ${lit}${vis('.just.held,.ways-at,.run-hand').length ? ' +' : ''}`,
         open: vis('.b-win,.run-animal,.ar .card,.run-ride,.fb-card,.land-card,.breed .p,.run-card').map((e) => plain((e.querySelector('input')?.value ?? '') + ' ' + e.innerText).slice(0, 60)).join(' || '),
         text: plain(vis('.overlay,.ar,.b,.b-bar').map((e) => e.innerText).join(' ')), rows: vis('.fb-pal .dp-tiles > *,.ar .tools .tile,.ar .tools .dp-tile').map((e) => `${e.dataset.sort ?? ''}:${plain(e.innerText).slice(0, 14)}`).join('; '),

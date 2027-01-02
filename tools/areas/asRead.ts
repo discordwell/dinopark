@@ -43,12 +43,15 @@ const NOT = /\b(new game|leave|delete|close the zoo|reload|download|walk|night|f
 // ---------------------------------------------------------------- one page
 
 async function ask(game: string, file: string | null, part: string, n: number): Promise<Row[]> {
-  const rows: Row[] = [], where = file ? keptGame(file).where : (kind as 'zoos' | 'isles'), size = SIZES[(n + PARTS[where].indexOf(part as never)) % 2]!, near = Math.floor((n + 1) / 2) % 2 === 0
+  const rows: Row[] = [], where = file ? keptGame(file).where : (kind as 'zoos' | 'isles'), size = SIZES[file ? 0 : (n + PARTS[where].indexOf(part as never)) % 2]!, near = Math.floor((n + 1) / 2) % 2 === 0
   let scene = '', /** Where he sets out from in this scene, where it is no matter of the land. */ froms: readonly (readonly [number, number])[] = []
   const opened = await openGame({ dist, where, seed: n, age: Number(flag('days', '')) || AGES[where][(n - 1) % 4]!, ...(file ? { game: file } : { kept }), size, noCard: true, fast: true, threw: (says) => rows.push({ game, part, scene, where: 'window', what: 'the page', from: '', list: 'deed', says: `it threw: ${says}` }) }), { page, step } = opened
   await installEye(page)
+  if (args.includes('--tell')) { await page.evaluate(() => { for (const k of ['pointerdown', 'pointerup', 'click']) addEventListener(k, (e) => { if (e.isTrusted) console.log(`real ${k} on ${String((e.target as Element).className).slice(0, 40) || (e.target as Element).tagName} at ${(e as MouseEvent).clientX},${(e as MouseEvent).clientY}`) }, { capture: true }) }); page.on('console', (m) => { if (m.text().startsWith('real')) console.error(`   ${m.text()}`) }) }
   let t0 = performance.now()
-  const late = (): boolean => performance.now() - t0 > Number(flag('seconds', '150')) * 1000
+  // Each scene has its slice of the time, or the first would eat it up; which things come first in it is another for each number.
+  let ends = Infinity
+  const late = (): boolean => performance.now() > Math.min(ends, t0 + Number(flag('seconds', '150')) * 1000)
   const stands = (): Promise<Stands> => page.evaluate(() => (window as Eyed).__eye!.stands()), seen = (): Promise<Seen[]> => page.evaluate(() => (window as Eyed).__eye!.seen()), one = (key: string): Promise<Seen | null> => page.evaluate((k) => (window as Eyed).__eye!.one(k), key)
   const walks = (way: readonly (readonly [number, number, number?])[]): Promise<void> => page.evaluate((w) => (window as Eyed).__eye!.walks(w), way)
   const click = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0); b?.click(); return b !== undefined }, sel)
@@ -96,14 +99,18 @@ async function ask(game: string, file: string | null, part: string, n: number): 
   /** All that can be pressed as the page is now. `tool`: what is in the hand. */
   async function all(name: string, set: () => Promise<boolean>, tool: string | null = null, wants: (s: Seen) => boolean = () => true, tile: readonly [number, number] | null = null, pressed: (s: Seen) => boolean = () => true): Promise<void> {
     scene = name
+    ends = performance.now() + Number(flag('scene', '20')) * 1000
+    if (late()) { rows.push({ game, part, scene: name, where: 'window', what: 'out of time', from: '', list: '', says: 'it was not asked at all' }); return }
     await clear()
     if (!(await set())) return
     await page.mouse.move(size.width * 0.5, size.height * 0.4); await walks([[size.width * 0.5, size.height * 0.4, 0.5]])
     const list = (await seen()).filter((s) => s.live && wants(s) && !/^b-bar\|b=(book:menu|clock)/.test(s.key)), own = (s: Seen): boolean => s.where === 'hand' || (s.where === 'sign' && tool !== null) || s.key.includes('=co-home')
-    list.sort((a, b) => Number(own(b)) - Number(own(a)))
+    list.push(...list.splice(0, (n * 5) % Math.max(1, list.length)))
+    const first = (s: Seen): number => (s.where === 'painted' ? 2 : own(s) ? 1 : 0)
+    list.sort((a, b) => first(b) - first(a))
     for (const [i, s] of list.entries()) {
-      const starts = own(s) || every || s.key === 'sale:yes' ? 12 : tool !== null ? 1 : 3
-      for (let j = 0; j < starts; j++) { if (late()) { rows.push({ game, part, scene: name, where: s.where, what: 'out of time', from: '', list: '', says: `${list.length - i} things of it were not gone for` }); return } if (!(await goes(s, starts === 12 ? j : (i + n + j * 4) % 12, set, tool, pressed(s) && !NOT.test(s.words) && (own(s) || j === 0), tile)) && j === 0 && !own(s)) break }
+      const starts = own(s) || every ? 12 : s.key === 'sale:yes' ? 4 : tool !== null || s.where === 'painted' ? 1 : 3
+      for (let j = 0; j < starts; j++) { if (late()) { rows.push({ game, part, scene: name, where: s.where, what: 'out of time', from: '', list: '', says: `${list.length - i} things of it were not gone for` }); return } if (!(await goes(s, starts === 12 || s.key === 'sale:yes' ? j : (i + n + j * 4) % 12, set, tool, pressed(s) && !NOT.test(s.words) && (own(s) || s.key === 'sale:yes' || j === 0), tile)) && j === 0 && !own(s)) break }
     }
   }
 
@@ -144,17 +151,17 @@ async function ask(game: string, file: string | null, part: string, n: number): 
 
   try {
     const views: (readonly [string, () => Promise<void>])[] = where === 'zoos' ? [['near', () => over(0, 0, 150)], ['high', () => over(0, 0, 270)]] : share(zones).flatMap((a) => [[`${a.id} near`, async () => { await at(a.id, NEAR); await step(0.3) }] as const, [`${a.id} high`, async () => { await at(a.id, HIGH); await step(0.3) }] as const])
-    if (file && where === 'zoos') views.unshift(['as he left it', async () => {}])
+    if (file && where === 'zoos') views.unshift(['as he left it', async () => {}], ['as he left it, drawn back', async () => { const v = await page.evaluate(() => (window as Hooked).__run!.viewNow()); if (v.half < 250) { await page.mouse.move(400, 400); for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 100); await walks([[400, 400, 0.1]]) } await step(0.5) } }])
     const some = every || file || part === 'still' ? views : views.filter((_, i) => i % 2 === (near ? 0 : 1)).slice(0, 2)
     if (part === 'still') {
-      for (const [name, view] of views.slice(0, 4)) {
-        await all(`nothing in the hand, ${name}`, async () => { await view(); return true }, null, (s) => s.where !== 'bar' || name.includes('near') || file !== null)
-        if (where === 'zoos') await all(`the SALE sign asks, ${name}`, async () => { await view(); return (await click('.fb-sale')) && (await step(0.3), true) }, null, (s) => s.key === 'sale:yes')
-      }
+      if (where === 'zoos') for (const [name, view] of views) await all(`the SALE sign asks, ${name}`, async () => { await view(); if (!(await one('sale:yes')) && !(await click('.fb-sale'))) return false; await step(0.3); return true }, null, (s) => s.key === 'sale:yes')
+      // The bar is the same from every view: it is gone for from the first.
+      for (const [name, view] of views.slice(0, 4)) await all(`nothing in the hand, ${name}`, async () => { await view(); return true }, null, (s) => s.where !== 'bar' || name === views[0]![0])
       if (isle) await all('from over the whole island', async () => { await page.evaluate(() => (window as Hooked).__areas!.look({ ...(window as Hooked).__areas!.view(), half: 620 })); await step(0.4); return true }, null, (s) => s.where !== 'bar')
     } else if (part === 'trays') {
       const shows = new Map<string, string>()
-      for (const t of SIGNS) {
+      // In the zoo the houses are one leaf, and the animals one.
+      for (const t of SIGNS.filter(([, leaf]) => where === 'isles' || (leaf !== 'net' && leaf !== 'range'))) {
         const view = some[0]![1]
         await all(`the tray ${t[1]}`, async () => { await view(); return tray(t) }, null, (s) => s.where === 'tile' || s.key.startsWith('page|b=page'))
         // Each sign has its own row: what stands under one is not under another.
@@ -163,7 +170,7 @@ async function ask(game: string, file: string | null, part: string, n: number): 
         rows.push({ game, part, scene: 'the signs of the bar', where: 'bar', what: `${t[0]}, ${t[1]}`, from: '', list: twice.length ? 'deed' : '', says: twice.join(' / ') })
         shows.set(t.join(' '), lie)
       }
-    } else if (part === 'hand') for (const [name, view] of some) await inHand(name, view, SIGNS)
+    } else if (part === 'hand') for (const [name, view] of some) await inHand(name, view, SIGNS.filter(([, leaf]) => where === 'isles' || (leaf !== 'net' && leaf !== 'range')))
     else if (part === 'sides' && isle) {
       // Two zones side by side, with what is held for the one, and the other on the way to its card.
       const next = zones.flatMap((a) => zones.filter((b) => a !== b).map((b) => { const p = areaSpec(a.id), q = areaSpec(b.id); return { a: a.id, b: b.id, m: Math.hypot(p.x - q.x, p.z - q.z) } })).sort((x, y) => x.m - y.m).filter(({ m }) => m < 900)
