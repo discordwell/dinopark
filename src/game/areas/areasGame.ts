@@ -1933,7 +1933,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     takes(species) { putDown(); tab = 'animals'; hold({ kind: 'pen', species }) },
     gondola(to) {
-      const { area, id } = goesFrom(to), site = areaOf(r.isle, area)?.site, spot = site && gondolaBy(site, id)
+      // Other ground spares one what no gondola does: its card says so.
+      const { area, id } = goesFrom(to), spot = lineSpares(area, id)
       if (!spot) return hudDoes.why(to)
       enter(area)
       putDown()
@@ -3438,6 +3439,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Told to move only where a move helps (tools/areas/views.ts): on its card and at every other sign of it. */
   const ifItHelps = (v: AnimalView, area: HeartId): AnimalView => movedIf(v, (spares) => movesClear(r.isle, area, v.pen, spares))
+  /** Where a gondola's station would spare a pen's guests the walk; null where none fits, or where nobody finds the way to it too far. */
+  const lineSpares = (area: HeartId, id: number): ReturnType<typeof gondolaBy> => { const of = readIsle(r.isle).areas.find((a) => a.area.id === area); return of && tooFarFor(of.pens.find((p) => p.pen === id)?.walk ?? 1) ? gondolaBy(of.area.site, id) : null }
   /** Of pens that are too far to walk to, first the one by which a gondola's station fits, else one that other ground spares it; neither where none of them has either. The places of a zone are worked out once, one zone a picture. */
   const farFirst = (to: readonly string[]): readonly string[] | undefined => {
     const first = (at: string): readonly string[] => [at, ...to.filter((t) => t !== at)]
@@ -3447,7 +3450,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (!site) continue
       const known = farBy.get(site) ?? new Map<number, boolean>()
       farBy.set(site, known)
-      if (!known.has(id)) { if (farLooked) break; farLooked = true; known.set(id, tooFarFor(readIsle(r.isle).areas.find((a) => a.area.id === area)!.pens.find((p) => p.pen === id)?.walk ?? 1) && gondolaBy(site, id) !== null) }
+      if (!known.has(id)) { if (farLooked) break; farLooked = true; known.set(id, lineSpares(area, id) !== null) }
       if (known.get(id)) return first(at)
       if (!moves && movesClear(r.isle, area, id, 'walk')) moves = at
     }

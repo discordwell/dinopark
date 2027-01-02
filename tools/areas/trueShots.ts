@@ -16,7 +16,7 @@ import { LOOKS } from './trueLooks.ts'
 import { pageHand, type Hand } from './pageHand.ts'
 
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or, [first = 'out/true', ...rest] = args.filter((a) => !a.startsWith('--'))
-export type Look = { readonly game: string; /** Animals get out by themselves. */ readonly live?: true; readonly does: (h: Hand) => Promise<void>; /** What of the page is read, and seen. */ readonly reads: string; readonly part?: string }
+export type Look = { readonly game: string; /** Animals get out by themselves. */ readonly live?: true; readonly does: (h: Hand) => Promise<void>; /** What of the page is read, and seen. */ readonly reads: string; readonly part?: string; /** A piece of the map: left, top, width, height. */ readonly piece?: readonly [number, number, number, number] }
 
 async function one(page: Page, out: string, name: string, look: Look, says: boolean): Promise<void> {
   const h = pageHand(page)
@@ -27,7 +27,7 @@ async function one(page: Page, out: string, name: string, look: Look, says: bool
   if (says) return
   await page.evaluate(() => { (window as unknown as { __still: boolean }).__still = false })
   await h.step(0.05)
-  const box = look.part ? await page.evaluate((s) => { const all = [...document.querySelectorAll<HTMLElement>(s)].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0), l = Math.min(...all.map((b) => b.left)), t = Math.min(...all.map((b) => b.top)), r = Math.max(...all.map((b) => b.right)), b = Math.max(...all.map((x) => x.bottom)); return all.length ? { x: Math.max(0, l - 12), y: Math.max(0, t - 12), width: Math.min(innerWidth, r + 12) - Math.max(0, l - 12), height: Math.min(innerHeight, b + 12) - Math.max(0, t - 12) } : null }, look.part) : null
+  const box = look.piece ? { x: look.piece[0], y: look.piece[1], width: look.piece[2], height: look.piece[3] } : look.part ? await page.evaluate((s) => { const all = [...document.querySelectorAll<HTMLElement>(s)].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0), l = Math.min(...all.map((b) => b.left)), t = Math.min(...all.map((b) => b.top)), r = Math.max(...all.map((b) => b.right)), b = Math.max(...all.map((x) => x.bottom)); return all.length ? { x: Math.max(0, l - 12), y: Math.max(0, t - 12), width: Math.min(innerWidth, r + 12) - Math.max(0, l - 12), height: Math.min(innerHeight, b + 12) - Math.max(0, t - 12) } : null }, look.part) : null
   await page.screenshot({ path: join(out, `${name}.png`), ...(box ? { clip: box } : {}) })
 }
 

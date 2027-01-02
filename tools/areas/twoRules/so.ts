@@ -51,7 +51,7 @@ async function goal(asked: Asked): Promise<void> {
   const { page, row, step } = asked
   const says = async (when: string): Promise<void> => {
     await book(asked, 'goals')
-    const letter = /: ([\d,]+) of ([\d,]+)$/.exec((await text(page, '.b-win .b-goalrow .says')).split(' || ')[0] ?? ''), share = await page.evaluate(() => { const w = (s: string): number => parseFloat(document.querySelector<HTMLElement>(s)?.style.width ?? 'NaN'); return [w('.b-guests .run i'), w('.b-win .b-goalrow .run i')] as const })
+    const letter = /guests at once.*: ([\d,]+) of ([\d,]+)$/.exec((await text(page, '.b-win .b-goalrow .says')).split(' || ')[0] ?? ''), share = await page.evaluate(() => { const w = (s: string): number => parseFloat(document.querySelector<HTMLElement>(s)?.style.width ?? 'NaN'); return [w('.b-guests .run i'), w('.b-win .b-goalrow .run i')] as const })
     if (!letter) return
     const [has, ask] = [num(letter[1]), num(letter[2])], bar = await text(page, '.b-guests'), m = /^([\d,]+)\s*goal (?:([\d,]+) of )?([\d,]+)/.exec(bar.replace(/ \/ /g, ' ')), counted = m ? num(m[2] ?? m[1]) : NaN, is = Math.min(100, (has / ask) * 100)
     row('the goal', `${when}: the number`, m && num(m[3]) === ask && Math.abs(counted - has) <= 1 ? '' : 'other', `bar "${bar}", letter ${has} of ${ask}`)
@@ -217,6 +217,8 @@ async function walls(asked: Asked): Promise<void> {
     const hid = (i: Isle): number => readIsle(i).areas.find((x) => x.area.id === a.area.id)!.brood?.pairs.filter((p) => p.why === 'hunter').length ?? 0, watched = a.brood?.pairs.filter((p) => p.why === 'hunter') ?? []
     if (!watched.length) continue
     const names = (ids: readonly number[]): string => ids.map((id) => a.area.site.pens.find((p) => p.id === id)?.name).join(', ')
+    /** Pairs that the marks of one kind did free. */
+    const free = new Set<string>()
     for (const kind of ['hedge', 'wall', 'trees'] as const) {
       await clear(asked); await again(page); await page.evaluate((id) => (window as Hooked).__areas!.enter(id as HeartId), a.area.id); await step(1.2)
       await press(asked, '.b-sign[data-sign="garden"]:not(.on)'); await step(0.4)
@@ -230,6 +232,7 @@ async function walls(asked: Asked): Promise<void> {
       // Their button may want a second press, for what is much.
       await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools button, .ar .just button')].find((e) => /Fill all marked|Sure|Build for/.test(e.innerText) && e.classList.contains('on'))?.click()); await step(0.8)
       const now = await isleOf(page), paid = was.cashM - now.cashM, left = await marks()
+      for (const p of watched) if (!readIsle(now).areas.find((x) => x.area.id === a.area.id)!.brood?.pairs.some((q) => q.why === 'hunter' && q.pens.join() === p.pens.join())) free.add(p.pens.join())
       // All of what was marked did something: a pair is free for it, and no more was marked than that took.
       row('what hides a pair', 'all marked squares filled', hid(now) < hid(was) ? '' : 'same', `${kind} in ${a.area.id}: ${n} squares, $${paid.toFixed(1)}M, pairs a hunter sees ${hid(was)} → ${hid(now)}`)
       if (hid(was) - hid(now) < watched.length && hid(now) < hid(was)) row('what hides a pair', 'squares for a pair that they do not free', left === 0 && hid(now) > 0 && n > 0 && freesAll(was, now, a.area.id, kind) ? 'same' : '', `${kind} in ${a.area.id}: ${n} squares and $${paid.toFixed(1)}M for ${hid(was) - hid(now)} of ${hid(was)} pairs, ${left} marked after it`)
@@ -238,7 +241,7 @@ async function walls(asked: Asked): Promise<void> {
     await clear(asked); await again(page); await page.evaluate((id) => (window as Hooked).__areas!.enter(id as HeartId), a.area.id); await step(1)
     await press(asked, '.b-sign[data-sign="animals"]:not(.on)'); await step(0.2); await press(asked, '.b-pages [data-b="page:young"]:not(.on)'); await step(0.8)
     const list = (await text(page, '.ar .tools .brood')).split(' || ')
-    for (const p of watched) { const row_ = list.find((t) => t.includes(names(p.pens))), never = !canBeFree(isle, a.area.id, p.pens); row('what hides a pair', never ? 'one that nothing frees is named' : 'its row', row_ === undefined ? 'mute' : never && !/always sees/.test(row_) ? 'mute' : !never && /always sees/.test(row_) ? 'false' : '', `${names(p.pens)}: "${row_ ?? 'no row'}"`) }
+    for (const p of watched) { const row_ = list.find((t) => t.includes(names(p.pens))), never = !free.has(p.pens.join()) && !canBeFree(isle, a.area.id, p.pens); row('what hides a pair', never ? 'one that nothing frees is named' : 'its row', row_ === undefined ? 'mute' : never && !/always sees/.test(row_) ? 'mute' : !never && /always sees/.test(row_) ? 'false' : '', `${names(p.pens)}: "${row_ ?? 'no row'}"`) }
   }
   await clear(asked); await again(page)
 }
@@ -315,7 +318,8 @@ async function rooms(asked: Asked): Promise<void> {
   const best = (moving: { readonly area: HeartId; readonly id: number } | null): number => Math.max(0, ...isle.areas.filter((a) => !moving || a.id === moving.area).flatMap((a) => TURNS.flatMap((turn) => fitsIn(a, { resort: true }, turn, moving?.id ?? -1).filter((_, i) => i % 3 === 0).map((corner) => { const t = tryAct(rich, { do: 'resort', area: a.id, corner, turn, ...(moving ? { moving: moving.id } : {}) } as AreaAct); return t.ok ? t.guests : 0 }))))
   const empty = says.find((t) => /noisy hotels/.test(t)), houses = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given || h.beds <= h.rooms ? [] : [{ area: a.area.id, id: h.resort.id }])))
   if (empty) { const most = Math.max(0, ...houses.map(best)); row('while rooms hold them', 'empty rooms in noisy hotels', most >= 0.5 ? '' : 'same', `"${empty}": the best place for any of them brings ${most.toFixed(1)}`) }
-  if (r.heldBy === 'beds') { const more = best(null); if (more >= 3) row('while rooms hold them', 'a new hotel is named', says.some((t) => /hotel/i.test(t) && (!/noisy/.test(t) || Math.max(0, ...houses.map(best)) >= 3)) ? '' : 'mute', `a new hotel would bring ${more.toFixed(1)}; named: ${says.join(' | ') || 'nothing'}`) }
+  // Few who find no room are no row of the window, though a new house by a far zone would bring some of its own.
+  if (r.heldBy === 'beds' && Math.min(r.wanted, r.seats) - r.rooms >= 3) { const more = best(null); if (more >= 3) row('while rooms hold them', 'a new hotel is named', says.some((t) => /hotel/i.test(t) && (!/noisy/.test(t) || Math.max(0, ...houses.map(best)) >= 3)) ? '' : 'mute', `a new hotel would bring ${more.toFixed(1)}; named: ${says.join(' | ') || 'nothing'}`) }
 }
 
 // ---------------------------------------------------------------- sums told, and given

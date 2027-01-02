@@ -267,6 +267,8 @@ async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]
 async function few(asked: Asked, isle: boolean): Promise<Trouble[]> {
   const open = (): Promise<void> => guests(asked)
   await open()
+  // To whom a row leads is worked out while he reads it, one zone a picture: a row that led to one was called mute.
+  if (isle) await asked.step(2)
   const rows = await asked.page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-win .b-short')].map((e) => ({ key: e.dataset.b ?? null, says: e.innerText.replace(/\s+/g, ' ').trim(), n: Number((e.querySelector('.brings')?.textContent ?? '').replace(/\D/g, '')) })))
   // Of a gate that was shut for a while the rating says what it cost: that has passed.
   return rows.filter((r) => !/^Closed: /.test(r.says)).map((r) => ({ at: 'guests window', says: r.says, bad: (g) => -(/room|seat/i.test(r.says) ? stays(g) : come(g)), open, sel: r.key ? `.b-win .b-short[data-b="${r.key}"]` : null, ...(r.n ? { said: /room|seat/i.test(r.says) || !isle ? Math.min(r.n, 20) : r.n } : {}), least: 0.5 }))
