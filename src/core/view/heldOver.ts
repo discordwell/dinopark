@@ -13,7 +13,7 @@ const LED = { times: 1.15, more: 30 } as const
 /** Seconds the pointer may stand on its way, and how long it stands where it has come to rest; pixels it may tremble meanwhile. */
 export const STANDS = 0.8, RESTS = 0.12, STILL = 3
 
-const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y)
+const far = (a: Spot, b: Spot): number => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
 /** Whether he may still be on his way from the button that led him to a place of the page. */
 export const ledTo = (from: Spot, at: Spot, to: Spot): boolean => far(from, at) + far(at, to) <= far(from, to) * LED.times + LED.more
 /** Whether he has gone from one place towards a box: any part of it, its corners, the middles of its sides or its own. */
