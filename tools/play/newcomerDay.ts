@@ -5,6 +5,8 @@
  *   node tools/play/newcomerDay.ts open DIR PORT ['seed=7'] [--game=FILE.json.gz]      a new game at its first page, or one that was kept (of any DIR's games/); stays up in the background
  *   node tools/play/newcomerDay.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=150] [--effort=high] [--told=FILE: other words than TOLD]      helper after helper plays it, till a year of its calendar is over
  *   node tools/play/newcomerDay.ts play DIR PORT --helper=7 --isle=6 ...      somebody goes on with a kept game till six months of the island are over; said-6.md in DIR is what he is given to read
+ *   node tools/play/newcomerDay.ts play DIR PORT --escapes=3 --out=3 ...               to the control screen: till so many escapes are over and by nothing else but the minutes, or the night; and while one is out no move is longer than so many seconds. The games to begin with: controlGames.ts
+ *   node tools/play/newcomerDay.ts escapes DIR                         each escape by itself: who, where, how long, each order with its second, and what it came to
  *   node tools/play/newcomerDay.ts move DIR PORT '{"do":"click","at":[65,698],"seconds":2}'      one move by one's own hand
  *   node tools/play/newcomerDay.ts read DIR 130 154                    his words beside what was true: month, money, guests, what his hand did, what it changed, and what he wrote of it
  *   node tools/play/newcomerDay.ts spent DIR                           what his time went on, in seconds of the game, a line a month; and the longest stretches in which he decided nothing
@@ -33,16 +35,20 @@ const PICTURES = Number(flag('pictures', '70')), MINUTES = Number(flag('minutes'
 /** Longest he lets it run without looking, seconds. */
 const LONGEST = 60
 /** And while an animal is out: these players cannot be quick, so they look oftener. */
-const OUT = 5
+const OUT = Number(flag('out', '5'))
 /** A year of the calendar, and so many escapes dealt with, are enough (the task's of 2027-01-01). */
 const MONTHS = 12, ESCAPES = 3
+/** Till so many escapes are over, whatever the month (`--escapes`): for the control screen. */
+const SCREEN = Number(flag('escapes', '0'))
 /** So many months of the island, for one who goes on with a kept game (`--isle`): then neither the year nor the escapes end it. */
 const ISLE = Number(flag('isle', '0'))
 
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
 interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
 /** How the park stood. `month`: since the first, March of year 1, which is 0, through zoo and island; -1 where no date stands. */
-interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
+/** The control screen as it truly stands, and the orders he has given on it since the last picture; `ended`: what the last one came to, in the picture after it. */
+interface Desk { readonly beat: string; readonly second: number; readonly kind: string; readonly rain: boolean; readonly killed: number; readonly menHurt: number; readonly beasts: readonly string[]; readonly units: readonly string[]; readonly orders: readonly string[] }
+interface Truth { readonly desk?: Desk | null; readonly ended?: unknown; readonly where: 'zoo' | 'island' | 'between' | 'night'; readonly month: number; readonly date: string; readonly cash: string; readonly guests: string; readonly speed: string; readonly control: boolean; readonly inbox: string; readonly news: string; readonly rating: string; readonly seat: readonly string[]; readonly did: readonly string[]; readonly counts: Readonly<Record<string, number>> }
 interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
 interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
 
@@ -82,7 +88,16 @@ const STANDS = String.raw`(had) => {
   const told = isle ? isle.events.slice(Math.max(0, isle.events.length - Math.max(0, isle.told - had.events))) : [];
   // The island lists what he has pressed this month.
   const isles = a ? a.acts() : [], pressed = isles.slice(isles.length >= had.acts ? had.acts : 0).map((action) => ({ tick: isle.tick, kind: 'act', action }));
+  const c = window.__control, e = c ? c.escape() : null, one = (n) => Math.round(n * 10) / 10, aim = (a) => a === null ? 'no order' : 'beast' in a ? 'at ' + e.beasts[a.beast].name : 'to a place';
+  const desk = e && {
+    beat: c.beat(), second: e.tick / 10, kind: e.case.kind, rain: e.case.rain, killed: e.killed, menHurt: e.menHurt,
+    beasts: e.beasts.map((b) => b.name + ' the ' + b.species + ': ' + (b.fate ?? b.mood) + ', killed ' + b.had + ', darts ' + b.darts + '/' + b.wild.darts + ', rounds ' + b.rounds + '/' + b.wild.rounds),
+    units: e.units.map((u) => u.kind + ' ' + u.id + ': ' + u.mode + ' ' + aim(u.aim) + ', ' + u.arms + ', ' + (u.men - u.down) + ' men, fired ' + u.fired),
+    orders: e.orders.filter((o) => o.tick / 10 > (had.desk ?? -1)).map(({ tick, order: o }) => tick / 10 + ' s: ' + (o.kind === 'send' ? 'team ' + o.unit + ' ' + aim(o.aim) : o.kind === 'arms' ? o.arms + (o.unit === undefined ? ' all' : ' team ' + o.unit) : o.kind === 'gate' ? 'gate ' + o.gate + (o.shut ? ' shut' : ' open') : 'CLEAR at ' + one(o.at.x) + ',' + one(o.at.y))),
+  };
+  const ended = had.desk !== null && !(z ?? a)?.control() ? (at ?? isle?.isle)?.ended?.result ?? null : null;
   return {
+    desk, ...(ended ? { ended } : {}),
     where: z ? 'zoo' : a ? 'island' : window.__dino ? 'night' : 'between', month, date, cash: text('.b-purse'), guests: text('.b-guests'), speed: document.querySelector('.b-time.on')?.getAttribute('aria-label') ?? '', control: !!(z ?? a)?.control(),
     inbox: text('.b-key.post'), news: text('.b-news'), seat: [...document.querySelectorAll('.b-bar .b-key')].map((b) => b.dataset.tip).filter(Boolean),
     acts: isles.length, rating: text('.b-rating'), did: [...entries.slice(had.entries), ...pressed, ...told].map(short), counts, entries: entries.length, events: isle ? isle.told : 0,
@@ -148,8 +163,8 @@ await go(2, true);
 heard.push(...await take());
 const big = await shot();
 const said = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
-const truth = await page.evaluate('(' + STANDS + ')(' + JSON.stringify({ entries: d.entries, events: d.events, acts: d.acts ?? 0 }) + ')');
-d.entries = truth.entries; d.events = truth.events; d.acts = truth.acts;
+const truth = await page.evaluate('(' + STANDS + ')(' + JSON.stringify({ entries: d.entries, events: d.events, acts: d.acts ?? 0, desk: d.desk ?? null }) + ')');
+d.entries = truth.entries; d.events = truth.events; d.acts = truth.acts; d.desk = truth.desk ? truth.desk.second : null;
 // Kept as the page keeps it when it is left (src/game/front/gamesPage.ts does the same), without the photographs.
 const game = await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => !/picture|keepsake|ownday|wall|left/.test(k)))) });
 const errors = d.errors.splice(0);
@@ -259,6 +274,19 @@ function account(out: string, who: string): void {
   console.log(`${out}: ${notes.length} notes of ${helpers.length} helpers`)
 }
 
+/** Each escape he had, for a report: what was out, each order of his with its second on the screen, and what it came to by the game's own account. */
+function escapes(): void {
+  const all = rows()
+  let n = 0
+  for (const [i, l] of all.entries()) {
+    const d = l.truth.desk, was = all[i - 1]?.truth.desk
+    if (d && !was) console.log(`\n${++n}. ${l.truth.date || l.truth.where}, from picture ${l.n}: ${d.kind}${d.rain ? ' in a storm' : ''}`)
+    if (d) for (const o of d.orders) console.log(`   ${l.n}: ${o}`)
+    if (d) console.log(`   ${l.n}: at ${d.second} s (${d.beat}) ${d.killed} dead, ${d.menHurt} men hurt; ${d.beasts.join('; ')}`)
+    if (was && !d) console.log(`   over at picture ${l.n}: ${JSON.stringify(l.truth.ended ?? null).slice(0, 900)}`)
+  }
+}
+
 /** What a move was for. `built`: his hand changed the park in it, or he had something from a tray in it and was finding the place; `read`: a window of the bar, a letter or a card stood open; `waited`: he let it run for five seconds or more; `looked`: all else. */
 type For = 'built' | 'read' | 'looked' | 'waited' | 'escape'
 const FORS: readonly For[] = ['built', 'looked', 'read', 'waited', 'escape']
@@ -351,6 +379,7 @@ const TOOLS: readonly Tool[] = [
 const overNow = (): string | null => {
   const all = rows(), l = all.at(-1)
   if (!l) return null
+  if (SCREEN > 0) return l.truth.where === 'night' ? 'the night has come' : l.escapes >= SCREEN ? `${SCREEN} escapes dealt with` : l.second > MINUTES * 60 ? `${MINUTES} minutes` : null
   if (ISLE > 0) {
     const landed = all.find((x) => x.truth.where === 'island' && x.truth.month >= 0)
     return landed && l.truth.month - landed.truth.month >= ISLE ? `${ISLE} months of the island are over` : l.truth.where === 'night' ? 'the night has come' : l.second > MINUTES * 60 ? `${MINUTES} minutes` : null
@@ -377,7 +406,7 @@ function hands(): void {
 
 const play = (): Promise<void> => playOn({
   dir, told: flag('told', '') === '' ? TOLD : readFileSync(resolve(flag('told', '')), 'utf8').trim(), stopped, over: overNow,
-  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`],
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`, `--escapes=${SCREEN}`, `--out=${OUT}`],
   where: () => { const l = rows().at(-1); return `picture ${l?.n}, second ${l?.second}, ${l?.truth.date}, ${l?.truth.cash}, ${l?.truth.guests} guests` },
 })
 
@@ -386,9 +415,10 @@ else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Mo
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
 else if (mode === 'spent') spent()
+else if (mode === 'escapes') escapes()
 else if (mode === 'account') account(resolve(portArg!), rest ?? 'The player')
 else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'quarters') await quarters(resolve(portArg!))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|account|from|sheet|quarters DIR ...')
+else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|escapes|account|from|sheet|quarters DIR ...')

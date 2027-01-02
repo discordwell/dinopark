@@ -282,6 +282,17 @@ node tools/play/newcomerDay.ts play DIR 4903 --helper=7 --isle=6                
 A helper whose words the model's own safety check refuses begins a new session with the same words and his notes, three times at most; then the words want changing, `--told=FILE`.
 Opening a kept game again is not the played page: what the page remembers is gone, and a zoo can have a way it had not.
 
+To the control screen, which a stranger of the day's own meets late or never:
+
+```sh
+node tools/play/controlGames.ts zoo 4 follower A.json.gz                               # 45 s before the zoo's first escape; isle and great: see its head
+node tools/play/newcomerDay.ts open DIR 4901 '' --game=A.json.gz
+node tools/play/newcomerDay.ts play DIR 4901 --escapes=3 --out=3 --told=told.md         # till three escapes are over; while one is out no move is longer than three seconds
+node tools/play/newcomerDay.ts escapes DIR                                             # each of them: who, where, every order with its second, what it came to
+```
+
+What a choice there is worth is asked of the rules and not of players: `node tools/play/worth.ts make|play|decides|table DIR` plays sixty escapes by the same few hands, by the best orders a search finds and by the best without one kind of order.
+
 Every complaint is asked of the running game and of the code before it is called a fault, and then given to somebody who did not find it, to be refuted: of 26 looked up on 2027-01-01 seven were a page misread, or the tool's own.
 
 ## A whole night on the built page
