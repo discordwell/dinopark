@@ -26,7 +26,7 @@ export type PenHold =
   | 'asleep'
   /** A pair of the park's hunters at a kill inside, heads down; they see you late. */
   | 'feeding'
-  /** "The pen dinosaurs are the the dinosaur leaders." (his): its own pair walks its fence on a round (09 rule 3). */
+  /** A pen's animals lead the others (the owner's): its own pair walks its fence on a round (09 rule 3). */
   | 'held'
   /** Its animals are out: nothing inside, its keeper's gate bent outward where they left (09 section 2, pen 2). */
   | 'out'
@@ -185,7 +185,7 @@ export interface PenNight {
   /**
    * The way in and out of it for one on foot: the middle of its gate in the fence, or of the round door in the pen that a tunnel comes up at (`comesUp`); the yaw it looks out of the pen; and the two points E puts you at, a step inside and a
    * step outside, which for such a door is on the stair behind it.
-   * His: "If somebody falls in they need to be able to get out." It opens from either side (09 rule 2).
+   * It opens from either side, so that nobody who fell in is held there (the owner's; 09 rule 2).
    */
   readonly gate: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
   /** It is the round door of a tunnel, inside the pen (land/place/below.ts). Absent: a gate in the fence. */
@@ -263,7 +263,7 @@ export interface ZoneNight extends RoomNight {
 /**
  * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a room's terminal (src/core/breach/firstTimes.ts). R348, `eye`: a man says
  * how a gun is held, or you have held it so already and nobody need.
- * Not among them, and not to be put back: what he said at a way down till 2027-01-01 ("There. A door. That is the way down."). The owner, 2026-12-31: "I don't think he needs to say "look! A door!" that is overfitting. Invisible door behind wall would do it."
+ * Not among them, and not to be put back: what he said at a way down till 2027-01-01 ("There. A door. That is the way down."). The owner, 2026-12-31: he need not point a door out: that is made to fit the testers, who missed doors hidden behind the wall.
  * A night kept from before may still name it (`hatch`) among what he has said.
  */
 export type FirstTime = 'low' | 'room' | 'eye' | 'roll'

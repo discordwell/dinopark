@@ -1,9 +1,8 @@
 /**
  * The map's night (R173 to R175; notes/design/08-finding-your-way-out.md sections 2 to 4), built beside today's behind
- * one field, `BreachState.way`, as the second fight is behind `fight`. The owner, 2026-12-19: "we do not want a guiding
- * arrow. It should indicate that you need to look at the map. In order to figure out where to go and the game does not
- * pause while you look at the map." Set only by the test door's `&way=map` (`withWay`, src/core/breach/mapNight.ts);
- * absent, the night is today's to the hash.
+ * one field, `BreachState.way`, as the second fight is behind `fight`. The owner, 2026-12-19: no arrow shows the way:
+ * the game sends the player to his map, and runs on while he reads it. Set only by the test door's `&way=map`
+ * (`withWay`, src/core/breach/mapNight.ts); absent, the night is today's to the hash.
  *
  * This file is the contract the other lanes build on: the rules' state (`MapNight`), the level's things (`WayLevel`),
  * what the view carries (`MapNightView`, `WayView`, `CheckpointView`) and the events for sound (`WayEvent`). Every
@@ -106,7 +105,7 @@ export interface WaySign {
  * raise (src/core/breach/mapNight.ts `stepBearings`, `drawnBearings`).
  */
 export interface Bearings {
-  /** The pencil circle's radius, world metres: "I'm approximately here." */
+  /** The pencil circle's radius, world metres: he is somewhere in it. */
   readonly circleMetres: number
   /** The fan's half angle, degrees: the true facing is inside it. */
   readonly fanDegrees: number
@@ -126,8 +125,8 @@ export type Gun = 'pistol' | 'rifle'
 
 /**
  * R175 (3), R178: one ring on the map, pencil, as the character draws it. `airstrip` and `town`: the two at the start
- * (the lie); `job`: each of today's jobs, ringed all at once at the lockdown's moment (the stand-ins for his "sensors
- * that are holding the lockdown"), in no order. `crossed`: the airstrip once its wrecks are found, a job once pulled.
+ * (the lie); `job`: each of today's jobs, ringed all at once at the lockdown's moment (the stand-ins for the owner's
+ * sensors, which keep the town shut), in no order. `crossed`: the airstrip once its wrecks are found, a job once pulled.
  * The town's ring is never crossed: it is the way out, locked until the last job.
  */
 export interface Ring {
@@ -183,8 +182,8 @@ export interface MapNight {
   /** R335, the one night: the tick the last sensor let go of it; it stands shut until you come (TOWN_GATE.comes). */
   readonly gateUnlocked?: Tick
   /**
-   * 08 section 2.4: "You can also click to show points of interest": a click (the fire key) with the map up shows or
-   * hides the racks with rounds. Kept down and up. Absent: hidden.
+   * 08 section 2.4 (the owner's): a click (the fire key) with the map up shows or hides the racks with rounds. Kept
+   * down and up. Absent: hidden.
    */
   readonly pointsShown?: true
   /** Look's ask of 2026-12-20 01:59Z (each key taught once): the player has clicked with the map up at least once this night. Absent: never. */
@@ -282,12 +281,12 @@ export interface MapNightView {
   readonly struck?: readonly { readonly what: LandHarm['what']; readonly a: { readonly x: number; readonly y: number }; readonly b: { readonly x: number; readonly y: number }; readonly since: number; readonly name?: string }[]
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
   readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** R445: the roads he has struck out. Absent: none. */ readonly shutRoads?: readonly PrintedRoad[]; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
-  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
+  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never LESSON.key). */
   readonly lesson: boolean
   /**
    * R206 (ruling M): control is back from the checkpoint's scene, the map down, and it has not been raised since: his
-   * lesson's line and "Press M to bring up the map." (LESSON.line, LESSON.key) show, and the first press of M raises the
-   * map. Never while the map is up; on that first raise `lesson` takes over.
+   * lesson's line and its key (LESSON.line, LESSON.key) show, and the first press of M raises the map. Never while the
+   * map is up; on that first raise `lesson` takes over.
    */
   readonly pressM: boolean
   /** MapNight.pointsAsked: the click that shows the points of interest has been used; until then look marks it on the paper. */
@@ -450,7 +449,7 @@ export type WayEvent =
   | { readonly kind: 'townOwes'; readonly member: MemberId; readonly how: 'says' | 'knocks' | 'lamp' | 'gun'; readonly at: Vec2 }
   | { readonly kind: 'townDoor'; readonly at: Vec2 }
   /**
-   * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with
+   * 08 section 3.3, R179 (the owner, 23:10Z: the rifle is found at a weapon station): the rack gave the rifle with
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.
    */
   | { readonly kind: 'rifleTaken'; readonly rounds: number }

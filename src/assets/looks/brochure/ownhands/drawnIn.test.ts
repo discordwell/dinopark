@@ -1,4 +1,4 @@
-/** The owner, 2026-12-27: "Fix clipping." His hands are drawn over the world, so a gun held out at a wall is seen in the wall (rig.ts DRAWN_IN, src/core/breach/gunRoom.ts). */
+/** The owner, 2026-12-27: nothing clips. His hands are drawn over the world, so a gun held out at a wall is seen in the wall (rig.ts DRAWN_IN, src/core/breach/gunRoom.ts). */
 import { type Mesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import type { OwnHands } from '../../../../contract/ownHands.ts'

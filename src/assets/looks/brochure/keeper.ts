@@ -75,7 +75,7 @@ export function streak(m: Cut, x: number, y: number, z: number, w: number, long:
 }
 
 /**
- * The words on the board of a door to the keepers' room. 2026-12-31, the owner's, word for word: "a sign that says "Keepers only beyond this point"". They stay as they are; only how they are broken into lines goes by the board.
+ * The words on the board of a door to the keepers' room. Owner's wording, 2026-12-31. They stay as they are; only how they are broken into lines goes by the board.
  */
 export const KEEPERS_ONLY = ['Keepers only', 'beyond', 'this point'] as const
 /** Them painted on a board `w` wide and `h` high about `x`, `y`, its face to +Z at `z`: in the capitals of the park's other signs, its paint run with rust and gone at one corner. */

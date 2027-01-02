@@ -1,5 +1,5 @@
 /**
- * The owner, 2026-12-27: "Some minor things I noticed, like clipping and loading bullets into the revolver being off." Where a round is while he loads (loading.ts): in his hand, on its chamber's line, home. How his hand
+ * The owner, 2026-12-27: the rounds did not go into the revolver right. Where a round is while he loads (loading.ts): in his hand, on its chamber's line, home. How his hand
  * has hold of it, and that nothing of him goes through the gun, is counted on what is drawn (tools/look/holds.test.ts).
  */
 import { Matrix4, Quaternion, Vector3 } from 'three'

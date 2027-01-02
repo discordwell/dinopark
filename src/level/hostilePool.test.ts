@@ -1,10 +1,10 @@
 /**
  * Round nineteen (stranger U, notes/play/first-half-u: "Most of the night's attackers were dilophosaurs, but my park had
- * none (one raptor, one T. rex)"; the owner, 2026-12-19: "the hostile dinosaur pool to draw from the pool of dinosaurs
- * in your park"). On the nights of parks the scripted players build, every hunter that starts the night is of a
- * species the park owns (a pen's, the headline's), or one of Addendum 15's added velociraptors (temporary: band.ts
- * `addedRaptors05`, until the first half gives every park its night's animals); the lab's compsognathus are the lab's.
- * What the plain address adds today: velociraptors only, and only where the park owns no hunters' ground.
+ * none (one raptor, one T. rex)"; the owner, 2026-12-19: the night's animals are those of the player's own park). On
+ * the nights of parks the scripted players build, every hunter that starts the night is of a species the park owns (a
+ * pen's, the headline's), or one of Addendum 15's added velociraptors (temporary: band.ts `addedRaptors05`, until the
+ * first half gives every park its night's animals); the lab's compsognathus are the lab's. What the plain address adds
+ * today: velociraptors only, and only where the park owns no hunters' ground.
  */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../contract/ids.ts'

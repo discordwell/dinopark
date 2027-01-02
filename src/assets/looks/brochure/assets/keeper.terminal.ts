@@ -5,7 +5,7 @@ import { gateHeld } from '../../../../core/data/hubs.ts'
 import { HALL_WORK } from '../../../../core/data/halls.ts'
 import { TERMINAL as T } from '../../../../core/data/terminal.ts'
 
-// R447. The owner, 2026-12-27: "We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some wiring, disconnecting the sensor."
+// R447. The owner, 2026-12-27: no large crank, which would not fit the place: one key press, and a hand behind the terminal tears out the wires of the sensor.
 //
 // A hall's terminal, its back 0.7 m behind this piece's middle on the wall, whoever works it at +Z. The casing stands a hand's breadth off that wall: what it hangs on goes in behind it, on the side his free hand is (-X).
 // Its green glass says what its sensor watches, and what that does to the town's gate. To its right, on the wall, that gate in small: how many zones still hold it shut, and across its leaves a red slat for each of them with its

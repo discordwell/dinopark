@@ -1,5 +1,5 @@
 /**
- * The keepers' tunnels as the day shows them (R465, the owner, 2026-12-30: "The point behind, the reason that you have a tunnel, is that you can go under something"). On the ground there is
+ * The keepers' tunnels as the day shows them (R465, the owner, 2026-12-30: a tunnel's worth is that something can be built on top of it). On the ground there is
  * a yard's arch, a round door in a pen and a grate here and there in the grass, and the ground over a tunnel is any ground. What lies below is seen with "Show tunnels" alone (bore.ts).
  *
  * Metres. Every piece is cut about its own origin, the grass at y 0, up +y. The day looks down from the south-east at thirty degrees, always:

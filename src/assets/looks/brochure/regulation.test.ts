@@ -4,9 +4,9 @@ import { REGULATION } from '../../../core/data/regulation.ts'
 import { regulationBoard, regulationPaper } from './assets/prop.sign.regulation.ts'
 import { notice, typeLayout } from './lettering.ts'
 
-// Round sixteen: strangers local-2 and -4 read the owner's sentence on the station's sign cut short at every line's end
-// ("Regulations requ... a security stati... located within 5..."): the type ran to 0.95 of the paper, its last letters
-// against the frame. The sentence is set whole inside its paper, with a margin, and the paper on its board.
+// Round sixteen: strangers local-2 and -4 read the owner's sentence on the station's sign cut short at every line's end:
+// the type ran to 0.95 of the paper, its last letters against the frame. The sentence is set whole inside its paper,
+// with a margin, and the paper on its board.
 describe('the regulation sign', () => {
   const p = regulationPaper
   const glyphs = typeLayout(notice, p.x, p.y, p.w, p.h, NOTICE_TYPE.measure)
