@@ -29,6 +29,7 @@ it('brings each thing of a night to its leg, on an island as it is built by day,
   expect(zones.some((a) => (a.level.loved?.length ?? 0) > 0), 'somebody he is fond of').toBe(true)
   expect(without(zones.filter((a) => kind(a) === 'stables'), (a) => a.level.loose?.some((l) => l.what === 'treats') === true), 'the bag of treats in the stables').toEqual([])
   expect(zones.find((a) => kind(a) === 'woods')!.level.unasked?.what, 'the chick in the great tree').toBe('hollow')
+  expect(zones.some((a) => (a.level.stiles?.length ?? 0) > 0), 'a stile over a fence on the way to a gate').toBe(true)
   expect(zones.at(-1)!.level.tide, 'what they leave behind in the last zone').toBeDefined()
   expect(zones.filter((a) => a.level.goesBy === true).length, 'the large one that goes by, once').toBe(1)
   expect(without(zones, (a) => (a.level.prowl?.rounds.length ?? 0) > 0), 'pairs on their rounds').toEqual([])
