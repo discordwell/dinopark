@@ -4,7 +4,7 @@
  *   node tools/play/worth.ts parks DIR [--part=1/4]                 the parks they happen in: zoos and islands of scripted builders, kept in the middle of each month
  *   node tools/play/worth.ts make DIR [--part=1/4]                  the sixty (`PLAN`): a zoo or an island of a scripted builder as it stood, and who gets out in it. Every kind of animal; a third in a storm; a third with no station more
  *                                                                  than stood there, a third with one as near to the gate as there is ground for, a third with one as far off
- *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400]      every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
+ *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400] [--brief]      (brief: not the best without each kind of order) every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
  *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=1.2,4,1.5]   the scripted hands again, on what has been played already, the searches as they were
  *   node tools/play/worth.ts late DIR [--part=1/4] [--tries=150]    the best for one who gives no order in the first 10 or 20 seconds, with lethal and without: DIR/<n>.late.json
  *   node tools/play/worth.ts decides DIR [--part=1/4]               how much of an escape there is something to decide in: DIR/<n>.decides.json
@@ -405,7 +405,7 @@ function play(n: number, runs: number, tries: number): void {
   if (existsSync(file)) return
   const o = at(n, runs), { park, c } = o, hands = handsOf(o), from = begins(o), top = best(park, c, 'nothing', from, tries, n), late = plays(park, c, top.all.map((d) => ({ ...d, at: d.at + LATER })))!
   const without: Partial<Record<Without, Row>> = {}
-  if (runs === 45) for (const w of WITHOUT.slice(1)) { const b = best(park, c, w, [top.all, ...from], Math.round(tries / 2), n); without[w] = o.row(b.played, b.all) }
+  if (runs === 45 && !process.argv.includes('--brief')) for (const w of WITHOUT.slice(1)) { const b = best(park, c, w, [top.all, ...from], Math.round(tries / 2), n); without[w] = o.row(b.played, b.all) }
   const all: Of = { n, runs, hands, best: o.row(top.played, top.all), late: o.row(late), without }
   writeFileSync(file, JSON.stringify(all, null, 1))
   console.log(`${nameOf(n)} runs ${runs}: nobody ${hands.nobody!.killed}, click ${hands.click!.killed}, best ${all.best.killed} dead ${all.best.fates.join('+')}; ${all.best.did!.join(', ')}`)
