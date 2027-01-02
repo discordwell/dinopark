@@ -45,6 +45,8 @@ export async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Prom
     const w = window as Hooked, gold = ((w.__areas ?? w.__run)!.washes() as readonly { cells?: readonly number[]; cell?: number; colour: string | number; opacity: number }[]).filter((x) => String(x.colour) === '#ffb928' && x.opacity > 0.5), cells = gold.flatMap((x) => x.cells ?? [x.cell!])
     if (!cells.length) return null
     const at = cells.map((c) => ({ x: c % 30, y: Math.floor(c / 30) })), m = { x: at.reduce((n, a) => n + a.x + 0.5, 0) / at.length, y: at.reduce((n, a) => n + a.y + 0.5, 0) / at.length }
+    // Of a house of two squares by two the middle is a corner of each: on the middle of one of them the hand holds it a square off.
+    if (w.__run && cells.length === 4) { const [a, b] = [w.__run.screenAt(Math.min(...cells)), w.__run.screenAt(Math.max(...cells))]; return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null }
     if (w.__run) return w.__run.screenAt(cells[Math.floor(cells.length / 2)]!)
     const hand = w.__areas!.zones().hand
     return { zone: hand, ...m }
@@ -57,7 +59,7 @@ export async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Prom
 }
 async function click({ page, step }: Asked): Promise<void> { await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.4) }
 /** What is in the hand set down where it is: on the island by the sign that stands over its marked place, for the pointer lies on the button that led there. */
-export async function setsDown(asked: Asked): Promise<void> { if (await press(asked, '.ar [data-a="buildHere"], .ar [data-act="buildHere"]')) await asked.step(0.4); else await click(asked) }
+export async function setsDown(asked: Asked): Promise<void> { if (await press(asked, '.ar [data-a="buildHere"], .ar [data-act="buildHere"], .ar .just [data-a="buildBest"]')) await asked.step(0.4); else await click(asked) }
 
 /** Each reason in the Guests window that puts a thing into his hand: its number, the hand's at its best place, and how many more want to come once it stands there. */
 async function reasons(asked: Asked, isle: boolean): Promise<void> {

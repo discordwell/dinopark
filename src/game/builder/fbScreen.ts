@@ -44,6 +44,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
 import { yardFeeds } from '../../core/view/layWay.ts'
+import { yardToFeed } from '../../core/view/yardSpot.ts'
 import { BADGE } from './boards.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
@@ -855,7 +856,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
     const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? betweenFor(park, pen) : null
-    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name)
+    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name, lack !== 'bowl' || yardToFeed(park, pen) !== null)
   }
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */

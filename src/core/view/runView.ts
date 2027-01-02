@@ -558,7 +558,9 @@ export function threatView(run: Run): ThreatView | null {
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   // Of one that a ride disturbs a fence is not the best of what its row has, where there is ground that ends it.
   const moves = soon && next.pens.length === 1 && isStirred(run.park, next.pens[0]!) && moveSpot(run.park, next.pens[0]!) !== null
-  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[!fence ? 'hungry' : next.why === 'first' || next.storm || moves ? 'soon' : 'fence'](names) : null }
+  // Nor is a yard said where it has no room near any of them: its row has what there is.
+  const yard = !fence && soon && next.pens.some((id) => { const p = reading(run.park).pens.find((x) => x.pen.id === id); return p !== undefined && fedSays(run, p, run.offers !== null).cure === 'yard' })
+  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[yard ? 'hungry' : !fence ? 'soon' : next.why === 'first' || next.storm || moves ? 'soon' : 'fence'](names) : null }
 }
 // ---------------------------------------------------------------- an animal's card
 

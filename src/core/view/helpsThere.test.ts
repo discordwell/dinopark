@@ -7,7 +7,8 @@ import { guardsIn } from '../control/soon.ts'
 import { act } from '../frontback/actions.ts'
 import { isStirred } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
-import { penById, type FbPark } from '../frontback/park.ts'
+import { openTo, penById, type FbPark } from '../frontback/park.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
 import { comingNow, laterNow, nextNow } from '../running/escapes.ts'
 import type { Run } from '../running/state.ts'
 import { RATING } from '../data/areas.ts'
@@ -16,7 +17,7 @@ import { UNREST } from '../data/breaks.ts'
 import { WILD } from '../data/control.ts'
 import { LIKED } from '../areas/whyFew.ts'
 import { playRunning } from '../running/play.ts'
-import { firstWith } from '../testing/isleWith.ts'
+import { firstWith, untilSeen } from '../testing/isleWith.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere } from './fbView.ts'
 import { fedSays } from './fedSays.ts'
@@ -100,4 +101,20 @@ it('has first what holds one longest, and says of each that does not hold him fo
   expect(row.fence!.holds).toBeCloseTo(fence, 6)
   const card = animalView(run, pen, null, { signs: [], mends: [], need: { kind: 'open' } }, 0, undefined, row)!.mayGo!
   expect([card[0]!.way, card[0]!.then].map((w) => [w!.action, w!.brings])).toEqual([['fence', THREAT_WORDS.holds(fence)], ['move', THREAT_WORDS.holds(move)]])
+}, 240_000)
+
+// "Ranger is hungry and may escape: build a keeper yard nearby" was said of one that is shut in by other pens, whose card had "no room for a keeper yard near it" (2027-01-02).
+it('says aloud of a hungry one to build a yard only where that is what feeds it', () => {
+  const met = { yard: 0, none: 0 }
+  untilSeen(1, (n) => {
+    const { run } = playRunning(n, 'careless', { days: 6, keepers: 'back' })
+    if (openTo(run.park) < STAR_ROUND.kept) return
+    for (const r of reading(run.park).pens.filter((x) => !x.kept && !x.broken && x.pen.fence === 'wire')) {
+      Object.assign(run, { met: [{}], lastOver: -1e6, escape: null, unrest: new Map([[r.pen.id, 1]]), named: new Map([[r.pen.id, 0]]) })
+      if (nextNow(run)?.pens.join() !== String(r.pen.id)) continue
+      const yard = fedSays(run, r, false).cure === 'yard'
+      met[yard ? 'yard' : 'none']++
+      expect(threatView(run)!.warns, `${n}: ${r.pen.name}`).toBe(THREAT_ALOUD[yard ? 'hungry' : 'soon']([r.pen.name]))
+    }
+  }, () => met.yard > 0 && met.none > 0, 'hungry ones that a yard feeds, and that something else does')
 }, 240_000)

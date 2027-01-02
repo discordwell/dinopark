@@ -38,6 +38,7 @@ import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
 import { bringsMore, farEnds, goodSpot, judged, moveSpot } from '../../core/view/goodSpot.ts'
+import { tooFarFor } from '../../core/view/lineSpares.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from '../builder/leastKept.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
@@ -510,8 +511,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const named = building() ? screenAdvice(parkNow()).click : null
     // The way round he means it stays, or the hand would turn it to its own best way and the tower it was lifted for would not be had (zoo-1, $1.5M).
     if (named?.type === 'move' && named.id === id) { turn = named.turn; turned = held }
-    // Told to move for what it lacks where it stands, or for a ride that drives it to its fence: the gold is where it lacks that no more, and where none does.
-    if (whyLess(id)?.press?.action === 'move' || isStirred(run.park, id)) { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
+    // Told to move for what it lacks where it stands, for a walk that is too far, or for a ride that drives it to its fence: the gold is where it lacks that no more, and where none does.
+    const far = penById(run.park, id) !== undefined && tooFarFor(walkTo(run.park, id)) && farEnds(run.park, id) === 'move'
+    if (whyLess(id)?.press?.action === 'move' || isStirred(run.park, id) || far) { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
   }
 
   // ---------------------------------------------------------------- the park as the screen reads it

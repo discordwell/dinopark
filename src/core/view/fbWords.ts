@@ -38,7 +38,7 @@ export const TOWER_TURN = (name: string, tag: Tag): string => `Viewing tower: tu
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
-const HUNGRY = (name: string): string => `${name} is hungry: build a keeper yard nearby.`
+const HUNGRY = (name: string, yard = true): string => `${name} is hungry: ${yard ? 'build a keeper yard nearby' : 'move the pen'}.`
 export const SEES_STAFF = (name: string, moves = true): string => `${name}’s guests see staff areas${moves ? ': move the pen' : ''}.`
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
@@ -86,11 +86,12 @@ export const FIRST_LINE = {
  * and what mends it (round thirteen: stranger G "acted on the man's sentences and the +N on the ghost"
  * and never on a sign, and read the crossed eye as "unfed" for a round).
  */
-export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string) => string>> = {
+export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string, yard?: boolean) => string>> = {
   path: (name) => `No path reaches ${name}: turn or move the pen.`,
+  // `yard`: there is room for one near it. "Build a keeper yard nearby" stood over one that is shut in by other pens, whose card said that there is none (2027-01-02).
   bowl: HUNGRY,
   // Said where nothing between would hide them. "Keep lanes and yards two cells off its front" stood under lanes others had laid (day-2, 2026-12-24).
-  eye: SEES_STAFF,
+  eye: (name) => SEES_STAFF(name),
 }
 
 /** The advisor's word when a standing pen earns a star: what the star is for (stranger G could not tell "Bramble: ★★" was a pen's). */

@@ -15,6 +15,7 @@
 import { breedingPairsOn, canBeFree, freesAll } from './soRules.ts'
 import { comingOn, laterOn } from '../../../src/core/areas/escapes.ts'
 import { comingNow, laterNow } from '../../../src/core/running/escapes.ts'
+import { act } from '../../../src/core/frontback/actions.ts'
 import { landingOf } from '../../../src/core/frontback/move.ts'
 import { stirredBy } from '../../../src/core/frontback/coasterRead.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
@@ -132,11 +133,17 @@ async function threat(asked: Asked, isle: boolean): Promise<void> {
     // Not of one that a storm lets out: it goes from the calmest ground as well.
     const inStorm = (isle ? comingOn(g.isle!, g.tick).find((x) => x.area === area && x.pen === id) : comingNow(g.run!).find((x) => x.pen === id))?.storm === true, stirred = !inStorm && stirredBy(park, id) >= 0.4, rich = { ...park, cashM: 1e4 }, wire = penById(park, id)?.fence === 'wire'
     if (stirred) {
-      const ends = TURNS.flatMap((turn) => fitCorners(rich, { kind: 'moving', id, hand: true }, turn).flatMap((corner) => { const o = heldThere(rich, { kind: 'moving', id, hand: true }, corner, turn).preview, p = o.ok && stirredBy(o.after, id) < 0.4 ? o.reading.pens.find((x) => x.pen.id === id) : undefined; return o.ok && p?.kept ? [o.priceM] : [] })), least = Math.min(...ends), move = win.find((o) => o.kind === 'move'), fence = win.find((o) => o.kind === 'fence')
+      const ends = TURNS.flatMap((turn) => fitCorners(rich, { kind: 'moving', id, hand: true }, turn).flatMap((corner) => { const o = heldThere(rich, { kind: 'moving', id, hand: true }, corner, turn).preview, p = o.ok && stirredBy(o.after, id) < 0.4 ? o.reading.pens.find((x) => x.pen.id === id) : undefined; return o.ok && p?.kept ? [{ priceM: o.priceM, after: o.after }] : [] })), least = Math.min(...ends.map((e) => e.priceM)), move = win.find((o) => o.kind === 'move'), fence = win.find((o) => o.kind === 'fence')
       row('threat, what is offered', 'a place that ends it', ends.length ? (move ? '' : 'mute') : move ? 'false' : '', `${r.name}: ${ends.length} places end it, from $${least.toFixed(1)}M; offered ${win.map((o) => o.says).join(' | ') || 'nothing'}`)
       if (move) row('threat, what is offered', 'its price', move.priceM !== null && (move.priceM >= least - 0.051 || !ends.length) ? '' : 'other', `${r.name}: "${move.says}", and no place that ends it is under $${least.toFixed(1)}M`)
       if (wire) row('threat, what is offered', 'the fence that puts it off', fence ? '' : 'mute', `${r.name}: ${win.map((o) => o.says).join(' | ') || 'nothing'}`)
-      if (move && fence) row('threat, what is offered', 'the best first', win.indexOf(move) < win.indexOf(fence) ? '' : 'last', `${r.name}: ${win.map((o) => o.says).join(' | ')}`)
+      if (move && fence) {
+        // Whatever holds him longer comes first, and what does not for good says for how long: by the rules, with each of them done.
+        const goes = (to: FbPark): number => { const on = area ? { ...g.isle!, areas: g.isle!.areas.map((a) => (a.id === area ? { ...a, site: { ...a.site, ...to } } : a)) } : null, all = on ? [...comingOn(on, g.tick), ...laterOn(on, g.tick)].filter((x) => x.area === area) : ((run) => [...comingNow(run), ...laterNow(run)])({ ...g.run!, park: to }); return all.find((x) => x.pen === id)?.months ?? Infinity }
+        const spot = ends.sort((a, b) => a.priceM - b.priceM)[0], wired = act(rich, { type: 'fence', id, fence: 'electric' }), [moved, held] = [spot ? goes(spot.after) : 0, wired.ok ? goes(wired.park) : 0], says = Number(/holds (\d+) months?/.exec(move.says)?.[1] ?? Infinity)
+        row('threat, what is offered', 'the best first', win.indexOf(move) < win.indexOf(fence) === moved >= held ? '' : 'last', `${r.name}: ${win.map((o) => o.says).join(' | ')}; moved he goes in ${moved.toFixed(1)} months, fenced in ${held.toFixed(1)}`)
+        row('threat, what is offered', 'for how long he is held by the move', says === moved || Math.abs(says - Math.max(1, Math.round(moved))) <= 1 ? '' : 'mute', `${r.name}: "${move.says}", and then he goes in ${moved.toFixed(1)} months`)
+      }
       if (move) {
         // Pressed, its place is to be seen, and there nothing stirs it.
         await press(asked, `${row_.replace('button.pay', '')} button.pay[data-does="move"]`); await step(1.5)
