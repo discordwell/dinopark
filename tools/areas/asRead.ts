@@ -83,7 +83,9 @@ async function ask(game: string, file: string | null, part: string, n: number): 
     let deed = ''
     if (presses || astray || other) {
       await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
-      deed = NOT.test(said.words) ? '' : judged(said, zone, tool, was, await stands())
+      const judge = async (): Promise<string> => (NOT.test(said.words) ? '' : judged(said, zone, tool, was, await stands()))
+      // Where the view goes there first, the card opens as it has come.
+      for (let i = 0; i < 4 && (deed = await judge()) !== ''; i++) await step(0.4)
       if (said.key.includes('action=co-home') && !deed) deed = await finished(was)
       if (deed) row('deed', deed)
       else if (said.where === 'sign' && there === null && !/Build here|Best place/i.test(said.words)) row('moved', astray)

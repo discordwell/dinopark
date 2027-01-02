@@ -13,6 +13,8 @@ export interface Seen {
   readonly box: readonly [left: number, top: number, right: number, bottom: number]
   /** It can be pressed: it is not grey. */
   readonly live: boolean
+  /** It is lit: what it stands for is so already. */
+  readonly lit: boolean
   /** What lies over the place in its middle, in its upper and its lower part: '' where it is that thing itself. */
   readonly over: readonly [string, string, string]
 }
@@ -49,7 +51,8 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
   const plain = (s: string): string => s.replace(/\s+/g, ' ').trim()
   const shown = (e: Element): DOMRect | null => {
     const r = e.getBoundingClientRect()
-    if (r.width < 4 || r.height < 4 || r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return null
+    // What lets the pointer through is no key, whatever it looks like: a star over the place itself.
+    if (getComputedStyle(e).pointerEvents === 'none' || r.width < 4 || r.height < 4 || r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return null
     return (e as HTMLElement).checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false ? null : r
   }
   /** Names that change with what a thing says and do not make it another. */
@@ -78,7 +81,7 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
     if (can === e || (can !== null && can.contains(e))) return ''
     return can ? `${paints(can) ? '' : 'unseen '}${keyOf(can as HTMLElement)}` : on instanceof HTMLCanvasElement ? 'the ground' : `panel ${plain(String((on.closest('[class]') as HTMLElement | null)?.className ?? on.tagName)).slice(0, 40)}`
   }
-  const seenOf = (e: HTMLElement, r: DOMRect, key = keyOf(e), where = whereOf(e)): Seen => ({ key, where, words: wordsOf(e), box: [r.left, r.top, r.right, r.bottom], live: !(e as HTMLButtonElement).disabled && e.getAttribute('aria-disabled') !== 'true', over: [0.5, 0.25, 0.8].map((k) => over(e, r.left + r.width * (k === 0.5 ? 0.5 : 1 - k), r.top + r.height * k)) as unknown as Seen['over'] })
+  const seenOf = (e: HTMLElement, r: DOMRect, key = keyOf(e), where = whereOf(e)): Seen => ({ key, where, words: wordsOf(e), box: [r.left, r.top, r.right, r.bottom], live: !(e as HTMLButtonElement).disabled && e.getAttribute('aria-disabled') !== 'true', lit: e.classList.contains('on') || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' || e.hasAttribute('aria-current'), over: [0.5, 0.25, 0.8].map((k) => over(e, r.left + r.width * (k === 0.5 ? 0.5 : 1 - k), r.top + r.height * k)) as unknown as Seen['over'] })
   /** What is painted like an arrow or a key and is none: a triangle made of borders, behind or before an element. */
   const painted = (): Seen[] => [...document.querySelectorAll<HTMLElement>('body *')].flatMap((e) => {
     // In a window: what hangs under a speech bubble points at somebody, and is no key.
@@ -86,10 +89,10 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
     return (['::before', '::after'] as const).flatMap((p) => {
       const s = getComputedStyle(e, p)
       if (s.content === 'none' || s.content === 'normal' || s.display === 'none' || parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth) < 5 || (!/rgba\(0, 0, 0, 0\)/.test(s.borderLeftColor) && !/rgba\(0, 0, 0, 0\)/.test(s.borderTopColor))) return []
-      const r = shown(e)
-      if (!r || parseFloat(s.width) > 2) return []
+      const r = e.getBoundingClientRect()
+      if (r.width < 4 || r.height < 4 || r.top > innerHeight || parseFloat(s.width) > 2) return []
       const x = s.left !== 'auto' && /%|px/.test(s.left) ? r.left + parseFloat(s.left) : r.left + r.width / 2, y = s.bottom !== 'auto' ? r.bottom - parseFloat(s.bottom) - parseFloat(s.borderTopWidth) / 2 : r.top + r.height / 2, box = [x - 5, y - 3, x + 5, y + 3] as const, what = over(e, x, y)
-      return [{ key: `painted|${e.className}`, where: 'painted' as const, words: `an arrow on ${e.className}`, box, live: true, over: [what, what, what] as const }]
+      return [{ key: `painted|${e.className}`, where: 'painted' as const, words: `an arrow on ${e.className}`, box, live: true, lit: false, over: [what, what, what] as const }]
     })
   })
   const seen = (): Seen[] => {
@@ -98,7 +101,7 @@ export const installEye = (page: Page): Promise<void> => page.evaluate(() => {
     for (const s of painted()) if (!all.has(s.key)) all.set(s.key, s)
     // The island's boards are drawn with its ground, and take the press by where they are drawn.
     const isle = w.__areas
-    if (isle) { const zone = isle.zones().tray, site = isle.isle().areas.find((a) => a.id === zone)?.site; for (const b of isle.signs()) { const r = [b.left, b.top, b.left + b.width, b.top + b.height] as const, on = (k: number): string => { const e = document.elementFromPoint(r[0] + b.width * k, r[1] + b.height * 0.5), can = e?.closest<HTMLElement>(CAN); return e instanceof HTMLCanvasElement ? '' : can ? keyOf(can) : 'panel' }; if (r[0] > 2 && r[1] > 2 && r[2] < innerWidth - 2 && r[3] < innerHeight - 2) all.set(`drawn|${b.pen}`, { key: `drawn|${b.pen}`, where: 'board', words: site?.pens.find((p) => p.id === b.pen)?.name ?? '', box: r, live: true, over: [on(0.5), on(0.25), on(0.75)] }) } }
+    if (isle) { const zone = isle.zones().tray, site = isle.isle().areas.find((a) => a.id === zone)?.site; for (const b of isle.signs()) { const r = [b.left, b.top, b.left + b.width, b.top + b.height] as const, on = (k: number): string => { const e = document.elementFromPoint(r[0] + b.width * k, r[1] + b.height * 0.5), can = e?.closest<HTMLElement>(CAN); return e instanceof HTMLCanvasElement ? '' : can ? keyOf(can) : 'panel' }; if (r[0] > 2 && r[1] > 2 && r[2] < innerWidth - 2 && r[3] < innerHeight - 2) all.set(`drawn|${b.pen}`, { key: `drawn|${b.pen}`, where: 'board', words: site?.pens.find((p) => p.id === b.pen)?.name ?? '', box: r, live: true, lit: false, over: [on(0.5), on(0.25), on(0.75)] }) } }
     return [...all.values()]
   }
   /** `:hover` is the browser's own and follows its mouse alone: on the way it is asked of a mark that goes along. */

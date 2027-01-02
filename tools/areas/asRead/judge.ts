@@ -35,5 +35,5 @@ export function judged(said: Seen, zone: string | null, tool: string | null, was
   if (said.where === 'tile' && /a=hold|action=hold|action=shelf/.test(said.key) && now.held === was.held && now.open === was.open && now.view === was.view && now.text === was.text) return 'nothing came into the hand, and nothing was said'
   // Turned, it is another on the ground alone, which nothing here sees.
   if (/=(turn|co-glass)\b/.test(said.key)) return ''
-  return now.text === was.text && now.held === was.held && now.open === was.open && now.view === was.view && !acts.length ? 'nothing happened' : ''
+  return !said.lit && now.text === was.text && now.held === was.held && now.open === was.open && now.view === was.view && !acts.length ? 'nothing happened' : ''
 }
