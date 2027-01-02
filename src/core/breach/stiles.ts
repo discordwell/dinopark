@@ -55,8 +55,9 @@ export function withStiles(level: BreachLevel): BreachLevel {
     const g = penGround(level, h), d = { x: gate.at.x - h.gate.inside.x, z: gate.at.z - h.gate.inside.z }
     // Where the straight way leaves the pen's square, and by which side.
     const tx = d.x > 0 ? (g.max.x - h.gate.inside.x) / d.x : d.x < 0 ? (g.min.x - h.gate.inside.x) / d.x : Infinity, tz = d.z > 0 ? (g.max.z - h.gate.inside.z) / d.z : d.z < 0 ? (g.min.z - h.gate.inside.z) / d.z : Infinity, t = Math.min(tx, tz)
-    // From where he comes up, or on his way across.
-    if (t >= 1 || ![0, 0.35, 0.7].some((k) => seen(add(h.gate.inside, scale(d, t * k))))) continue
+    // From where he comes up, or on his way across, a little to either side as well: a tree or a house hides it from one place and not from the next.
+    const way = { x: d.x / distance(gate.at, h.gate.inside), z: d.z / distance(gate.at, h.gate.inside) }, from = [0, 0.35, 0.7].flatMap((k) => [0, 8, -8].map((by) => add(h.gate.inside, { x: d.x * t * k - way.z * by, z: d.z * t * k + way.x * by }))).filter((p) => p.x > g.min.x + 1 && p.x < g.max.x - 1 && p.z > g.min.z + 1 && p.z < g.max.z - 1)
+    if (t >= 1 || !from.some(seen)) continue
     const out: Vec2 = tx < tz ? { x: Math.sign(d.x), z: 0 } : { x: 0, z: Math.sign(d.z) }, along: Vec2 = { x: -out.z, z: out.x }, meets = add(h.gate.inside, scale(d, t))
     const [lo, hi, own] = tx < tz ? [g.min.z, g.max.z, meets.z] : [g.min.x, g.max.x, meets.x], sign = tx < tz ? along.z : along.x
     for (let k = 0; k <= (2 * S.slides) / S.by; k++) {

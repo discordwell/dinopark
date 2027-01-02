@@ -41,7 +41,7 @@ export const SAYS = {
   /** So far aside it may point, degrees; and the arrow beside the road, where the paper has the land bent. */
   aside: 20, offRoad: 35,
   /** His arrow is held against where that lies which he looks at, so far before him. */
-  looks: 35, ring: 12,
+  looks: 35, gate: 80, ring: 12,
   /** A name over a gate draws him out of a pen where a gate or a stile is no farther from where the straight way leaves it. */
   out: 25,
   /** A board stands no higher or lower than so much than the way beside it, and nobody drops so far who walks up to it. */
@@ -113,8 +113,8 @@ export function saysTrue(act: BreachAct): { readonly lies: readonly Lie[]; reado
       const from = h.gate.inside, box = penGround(level, h), d = { x: gate.at.x - from.x, z: gate.at.z - from.z }, tx = d.x > 0 ? (box.max.x - from.x) / d.x : d.x < 0 ? (box.min.x - from.x) / d.x : Infinity, tz = d.z > 0 ? (box.max.z - from.z) / d.z : d.z < 0 ? (box.min.z - from.z) / d.z : Infinity, at = Math.min(tx, tz)
       if (at >= 1) continue
       asked++
-      look(spot(from))
-      if (!all.some((_, i) => shown(names, i).visible)) continue
+      // Where it hangs on the sky as the page has it, and nothing before it: from where he comes up, and on his way.
+      if (![0, 0.35, 0.7].some((k) => { const p = spot(add(from, scale(d, at * k))); look(p); return all.some((_, i) => { const m = shown(names, i); return m.visible && clear(level, { ...p, y: p.y + PLAYER.eyeHeight }, { x: m.position.x, y: m.position.y + 1, z: m.position.z }) }) })) continue
       const leaves = add(from, scale(d, at)), ways = [...(level.stiles ?? []).map((s) => s.at), ...[h.gate, ...(h.front === undefined ? [] : [h.front])].map((g) => g.at)], off = Math.min(...ways.map((w) => distance(w, leaves)))
       if (off > SAYS.out) gathered('letters', 'leads', `"${all[0]!.text}" draws him to a pen's fence, the way out`, [{ at: from, to: leaves, by: off }])
     }
@@ -134,7 +134,8 @@ export function saysTrue(act: BreachAct): { readonly lies: readonly Lie[]; reado
         const { at, along } = pointAlong(line, s), p = { x: at.x - along.z * o, z: at.z + along.x * o }
         if (o !== 0 && (Math.abs(s - parts) < 40 || road!.lines.some((l, k) => k !== i && offLine(l, p).d < 45))) continue
         asked++
-        const sees = pointAlong(line, Math.min(long, s + SAYS.looks)).at, far = distance(p, sees)
+        // Before the gate it is the gate he looks at, whose letters are large by then.
+        const end = line.at(-1)!, sees = distance(p, end) < SAYS.gate ? end : pointAlong(line, Math.min(long, s + SAYS.looks)).at, far = distance(p, sees)
         // Nearer than his ring is wide the paper tells nothing.
         if (far < SAYS.ring) continue
         const off = turned(headed(placeOnIsle(arms, p).at, placeOnIsle(arms, sees).at), looksOnIsle(arms, p, { x: (sees.x - p.x) / far, z: (sees.z - p.z) / far }))
