@@ -1608,7 +1608,7 @@ function tellIfUnseen<A extends Telling>(t: Tick, by: ActorId | 'headline', a: A
   return framedLately(t, a.framed) >= STRIKE_WARNING.framedSeconds - EPSILON ? a : told(t, by, a)
 }
 
-// ---------------------------------------------------------------- the big one (05 rules 8 and 11) and the contain walk (r93)
+// ---------------------------------------------------------------- the big one (05 rules 8 and 11)
 
 /** A tick count from seconds, as the big one keeps its clocks. */
 type TickNo = AnimalTickInput['tick']

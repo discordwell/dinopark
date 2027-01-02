@@ -534,7 +534,7 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
  * One tick of the breach, and what the bot remembers for the next. Pure: the same state, profile
  * and mind give the same input (aim error and misses are drawn from the level's seed and the
  * tick). `skill` (0.3 to 0.7) sets aim and caution: a careful player refills sooner.
- * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
+ * The `skilled`
  * profile remembers only which tunnel end it went down at.
  */
 /**

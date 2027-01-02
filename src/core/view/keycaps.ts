@@ -1,7 +1,7 @@
 /**
  * Round fifteen (05 section 6): "Every key prompt becomes a keycap on what it works." Where the help line once said a
- * key in words (help.ts), the night now draws the key: E at the lever of the relay in reach (held), E on the
- * headline's gate in the contain, and the opening's own (opening.ts openingKeycaps). The WASD line goes with no keycap: the
+ * key in words (help.ts), the night now draws the key: E at the lever of the relay in reach (held),
+ * and the opening's own (opening.ts openingKeycaps). The WASD line goes with no keycap: the
  * tunnel's Shift and W teach the walk.
  *
  * Look round thirty, step 1 (a cold player's three nights, notes/play/nights-a: "no verb is ever shown on screen"; the

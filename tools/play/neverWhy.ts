@@ -6,10 +6,10 @@ const OLD = 'the night of before its map, its keepers\' rooms and its shutters (
 export const WHY: readonly (readonly [of: RegExp, why: string])[] = [
   [/^sound (build|move|ui|verdict|park|day|dart|island|truck|hand|chair|desk|play|line|gates)\./, DAY],
   [/^thing (person\.guest|prop\.sign\.(exhibit|regulation|pip)|marker\.relay|relay\.box|platform\.viewing)$/, DAY],
-  // acts/breach.ts asks `level.way === undefined` or a job's lever for these; breach/opening.ts has the claw in the dome; animals/pack.ts the packs without rounds.
-  [/^event (relayAlreadyOn|holdProgress|jobPulled|lastSocket|doorOpen|doorBarred|containFailed|ended ending=contain|stationDead|memberJoined|pack[A-Z]\w*|flareThrown|flaresTaken|clawTear|grab|chomp|raptorDrop|pairLooks|rifleFull|rifleTaken|strikeEnd why=(station|member)|mended why=(quiet|station)|animalLooks)\b/, OLD],
-  [/^act (big contain|mode search)$/, OLD],
-  [/^sound (pack\.\w+|pistol\.\w+|job\.\w+|relay\.\w+|bulkhead\.shut|contain\.failed|night\.siren|radio\.static|player\.mend\.(quiet|station)|player\.hurt|rack\.(empty|full)|breath\.gasp|sting\.ending|animal\.(near|turn|hiss))$/, OLD],
+  // acts/breach.ts asks `level.way === undefined` or a job's lever for these.
+  [/^event (relayAlreadyOn|holdProgress|jobPulled|lastSocket|doorOpen|doorBarred|stationDead|memberJoined|rifleFull|rifleTaken|strikeEnd why=(station|member)|mended why=(quiet|station)|animalLooks)\b/, OLD],
+  [/^act mode search$/, OLD],
+  [/^sound (pack\.\w+|pistol\.\w+|job\.\w+|relay\.\w+|bulkhead\.shut|night\.siren|radio\.static|player\.mend\.(quiet|station)|player\.hurt|rack\.(empty|full)|breath\.gasp|sting\.ending|animal\.(near|turn|hiss))$/, OLD],
   [/^thing (bunker\.\w+|opening\.(claw|eye|map|tunnel)|tunnel\.keeper(\.hatch)?|animal\.apex)$/, OLD],
   [/^line you\.(one|lockdown|locked)$/, `${ZOO}; across the island "you.road" and the pieces of HELD_BY stand in their place (view/speech.ts)`],
   // The airfield's radio and wrecks stand on the landing (way.airfield), and the night leads past them to the gate.

@@ -59,9 +59,7 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
 /**
  * Section 6's standing orders (R9): the greedy thrill-seeker stuns everything, the twist-aware
  * player kills what is strength 3 and stuns the rest, the careful first-timer stuns (the console's
- * humane default). Skill: the first-timer aims worst, the twist-aware player best. At the
- * strongpoint the greedy thrill-seeker goes back to contain for the whole stake; the others take
- * the helicopter (section 8: the twist-aware player gives up the contain ending). R39: the thrill-seeker
+ * humane default). Skill: the first-timer aims worst, the twist-aware player best. R39: the thrill-seeker
  * sits by its headline and the careful first-timer where no pen is seen; the twist-aware player, who
  * knows the night starts in the seat, stays in the one its plan put down, so its keeper tunnel still saves it a walk.
  */
