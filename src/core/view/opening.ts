@@ -1,8 +1,8 @@
 /**
- * Unit `fp-view`. The opening scene as the player sees it (R41, R51): the command center's dome and
- * tunnel, the claw that takes a member, the raptor behind you, the door, the turn of the view to the
- * large animal taking the small one, and the map at the door. Pure: a frame is a function of the
- * breach state, as the rest of the first-person view is. The rules are in src/core/breach/opening.ts.
+ * Unit `fp-view`. The opening scene as the player sees it (R41, R51, R446): the command center's dome and
+ * tunnel, what comes down it behind him, the door, and the turn of the view to what is out there (shuttersView.ts
+ * and outThereView.ts have the two rooms of it). Pure: a frame is a function of the breach state, as the rest of
+ * the first-person view is. The rules are in src/core/breach/opening.ts.
  *
  * The set is asked for by name (opening.* in src/contract/asset-names.ts) and placed on the rules'
  * fixed plan (OPENING_PLAN) by `openingPoint`; its fronts face out through the door.
@@ -393,7 +393,7 @@ function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFo
 
 /**
  * Nothing on the HUD in the opening: the one instruction is the help line's (R35). The detail's rows
- * stay in the view, since the screen shows them once, when the claw takes its man (R80, hud.ts).
+ * stay in the view: the screen shows them once (R80, hud.ts).
  */
 function quietHud(hud: HudView): HudView {
   return { ...hud, prompt: null, headlineNear: false, crosshair: false, caption: null }

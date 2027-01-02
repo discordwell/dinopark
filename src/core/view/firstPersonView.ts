@@ -1235,8 +1235,8 @@ function detailRows(act: BreachAct): HudView['detail'] {
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
   // R160 (2026-12-19): the row holds the men alive at the night's first frame. The cut's cull is fewer men, never crossed
-  // faces: those it took out of your frame are not in it, and the claw's man leaves it uncrossed once it has him unseen.
-  // Seen, he is alive in the row until the claw has him (cuts.ts), then crossed.
+  // faces: those it took out of your frame are not in it, and the man who is taken outside leaves it uncrossed if it has him unseen.
+  // Seen, he is alive in the row until it has him (cuts.ts), then crossed.
   const cut = new Set(cutOff(level, b))
   const taken = new Set(cutYet(b.opening) ? level.detail.culled : [])
   const room = level.detail.inRoom

@@ -18,7 +18,7 @@ import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
-import { OPENING, biteOf } from '../core/data/opening.ts'
+import { biteOf } from '../core/data/opening.ts'
 import { NO_PEN, cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
@@ -765,7 +765,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       const d = buildingDoor(park, 'bunker', corner)
       return { corner, door: d.inside, step: d.outside }
     }),
-    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, ...(center.length === 0 ? {} : { center }), cuts: cutsOf(culled, ctx.inRoom) },
+    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, ...(center.length === 0 ? {} : { center }) },
     rollCall,
     start: { rounds: AMMO.doorRifle.rounds },
     held05: held,
@@ -824,18 +824,6 @@ function doorPair(walk: readonly Vec2[], colliders: ReturnType<typeof createColl
   const p = pointAt(DOOR.pair.alongMetres[0])
   const cell = p === null ? null : cellOfWorld(p.at, m)
   return p === null || cell === null ? null : { cell, at: p.at }
-}
-
-/**
- * R129 (6) (2026-12-18): who the opening takes and when: the member in the room at the grab; the rest
- * one at a time, evenly through the `outside` beat while the game holds your view (OPENING.viewTurnSeconds).
- */
-function cutsOf(culled: readonly MemberId[], inRoom: MemberId | null): NonNullable<BreachLevel['detail']['cuts']> {
-  const others = culled.filter((c) => c !== inRoom)
-  return [
-    ...(inRoom === null ? [] : [{ member: inRoom, beat: 'grab' as const, seconds: 0 }]),
-    ...others.map((member, k) => ({ member, beat: 'outside' as const, seconds: ((k + 1) * OPENING.viewTurnSeconds) / (others.length + 1) })),
-  ]
 }
 
 /**

@@ -164,7 +164,7 @@ export function advanceShutters(level: BreachLevel, b: BreachState, o: OpeningSt
     else if (bitten) raptor = doorBites(level, raptor, o.bitten!, tick)
     else {
       framed = inTheFrame(level, b.player, raptor.at) ? (o.raptorFramed ?? 0) + dt : undefined
-      raptor = beat === 'door' ? toTheDoor(level, raptor, tick) : runsAtYou(level, raptor, at, s.yaw, o.raptorFramed !== undefined, 0, o.deaths >= S.killsMost)
+      raptor = beat === 'door' ? toTheDoor(level, raptor, tick) : runsAtYou(level, raptor, at, s.yaw, o.raptorFramed !== undefined, o.deaths >= S.killsMost)
       if (beat === 'tunnel' && o.deaths < S.killsMost && distance(raptor.at, at) <= OPENING.raptorReachMetres + EPSILON && (framed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) return again('opening:raptor', raptor.at)
       // A door pushed late is late (OPENING_DOOR): its jaws are in the gap.
       if (beat === 'door' && atTheDoorway(level, raptor) && !(shuts && doorShut >= D.holdsShare)) {

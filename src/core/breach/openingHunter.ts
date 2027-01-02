@@ -19,7 +19,7 @@ export const doorway = (level: BreachLevel): Vec2 => openingPoint(level, { u: 0,
 
 // ---------------------------------------------------------------- it runs at you
 
-export function runsAtYou(level: BreachLevel, raptor: SceneAnimal, player: Vec2, yaw: number, seen: boolean, graceLeft: number, still: boolean): SceneAnimal {
+export function runsAtYou(level: BreachLevel, raptor: SceneAnimal, player: Vec2, yaw: number, seen: boolean, still: boolean): SceneAnimal {
   const r = planPoint(level, raptor.at)
   const p = planPoint(level, player)
   // In the dome with you in the tunnel, it makes for a point just inside the tunnel's mouth first;
@@ -31,12 +31,9 @@ export function runsAtYou(level: BreachLevel, raptor: SceneAnimal, player: Vec2,
   const cutIn = mouth === null && !toDoor && (!seen || onYou) && !still && distance(raptor.at, player) <= OPENING.cutInMetres + OPENING.raptorReachMetres ? aheadOf(level, player, yaw) : null
   const target = mouth ?? cutIn ?? (toDoor ? doorway(level) : player)
   const gap = distance(raptor.at, target)
-  // Round ten (OPENING.doorGraceSeconds): you at the door, it reaches the doorway no sooner than the grace allows.
-  const toGo = gap + (mouth === null ? 0 : distance(mouth, doorway(level)))
-  const speed = toDoor && graceLeft > 0 ? Math.min(OPENING.raptorSpeed, Math.max(0, toGo - OPENING.raptorReachMetres - 0.05) / graceLeft) : OPENING.raptorSpeed
   // R154: seen, it comes to the edge of its reach in front of you, not onto you (where it would leave your frame).
   const room = still && mouth === null && !toDoor ? OPENING.stillHoldMetres : seen && target === player ? OPENING.raptorReachMetres / 2 : 0
-  const step = Math.max(0, Math.min(gap - room, speed * TICK_SECONDS))
+  const step = Math.max(0, Math.min(gap - room, OPENING.raptorSpeed * TICK_SECONDS))
   const at = gap <= EPSILON ? raptor.at : add(raptor.at, scale(sub(target, raptor.at), step / gap))
   const clip = step > EPSILON ? 'run' : 'idle'
   return { ...raptor, at, facing: gap <= EPSILON ? raptor.facing : yawTo(raptor.at, target), clip, clipSeconds: clip === raptor.clip ? raptor.clipSeconds + TICK_SECONDS : 0 }
@@ -76,7 +73,7 @@ export function doorBites(level: BreachLevel, raptor: SceneAnimal, bitten: numbe
 export function toTheDoor(level: BreachLevel, a: SceneAnimal, t: DoorTick): SceneAnimal {
   const early = t.doorAt! + D.leastSeconds - t.sinceCut - runsFor(level, a)
   if (early > TICK_SECONDS && planPoint(level, a.at).v <= MOUTH_V) return turned(a, yawTo(a.at, doorway(level)), D.turns, 'warn')
-  return atTheDoorway(level, a) ? held(a) : runsAtYou(level, a, t.now.at, t.now.yaw, true, 0, false)
+  return atTheDoorway(level, a) ? held(a) : runsAtYou(level, a, t.now.at, t.now.yaw, true, false)
 }
 
 /** The door swinging to on it: it comes no farther, and snaps. */

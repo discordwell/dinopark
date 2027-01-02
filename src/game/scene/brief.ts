@@ -83,7 +83,7 @@ export function createMuzzleFlash(): (entities: readonly EntityView[]) => number
 
 /**
  * Look round twenty-eight (NIGHT_LIGHTS.exitSpill): in the dome, `seconds` after its beat began, the EXIT's red from behind you
- * once the claw has its man: just behind the eye toward the dome's two lamps (lamp:opening:dome:*), the side of the room the
+ * from a moment after the cut: just behind the eye toward the dome's two lamps (lamp:opening:dome:*), the side of the room the
  * tunnel opens from, near enough that the room's short lamp reach carries it onto the floor and the console ahead.
  */
 export function exitSpill(view: FirstPersonView, eye: T.Vector3, seconds: number): BriefLight | null {

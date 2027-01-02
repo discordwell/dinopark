@@ -542,11 +542,8 @@ export interface Hit {
 export type BreachPhase = 'bunker' | 'crossing' | 'atStrongpoint' | 'contain' | 'ended'
 
 /**
- * R41, R51: the opening scene's beats, in order. `dome`: the claw comes about a second after the cut
- * and takes the member in the room; you can move from the grab. `tunnel`: you are in the tunnel at
- * the back; the raptor drops in behind you. `door`: you are at the door at the tunnel's end and shut
- * it by holding use. `outside`: the door is shut and the game turns your view to the pair for about
- * four seconds. `map`: the map lies at the door; picking it up (use) ends the opening.
+ * R41, R51, R446: the opening scene's beats, in order. `dome`: in the control room, till he leaves it. `tunnel`: in the tunnel at its back. `door`: at the door at the tunnel's end, which he shuts by holding use.
+ * `outside`: it is shut, and the game turns his view to what is out there. `map`: he is armed at the guard post.
  */
 export type OpeningBeat = 'dome' | 'tunnel' | 'door' | 'outside' | 'map'
 
@@ -571,13 +568,13 @@ export interface OpeningState {
   readonly beatSeconds: number
   /** Seconds since the cut. */
   readonly sinceCut: number
-  /** R51 `tunnel`: the raptor once it has dropped in; `attack` when it reaches you or hits the shut door. */
+  /** What came in after him, where it fits the tunnel; `attack` when it hits the shut door. */
   readonly raptor: SceneAnimal | null
   /** How far the door is shut, 0 open to 1 shut. */
   readonly doorShut: number
   /** 531 (DOGS): how far he has turned its wheel since, 0 to 1: till then he stands at it, and what followed him comes to its window. Absent: it is open yet, or a night on which it only falls shut. */
   readonly dogs?: number
-  /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
+  /** Deaths in the opening so far. Each begins it again, costs no member and is not on the ending card (R51). */
   readonly deaths: number
   /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
   readonly doorAt?: number

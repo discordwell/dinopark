@@ -143,11 +143,11 @@ export type SoundScene =
       readonly solo?: IslandPart
     }
   /**
-   * The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). Sound fifteen
-   * (R182 (2)): `animals`, the claw's animal at the dome where it will tear through, so its blow on the dome is its own.
+   * The control room before the shutters give. Whatever was playing goes on (the tune, mid-phrase). Sound fifteen
+   * (R182 (2)): `animals`, the one at the shutters, so that its blows on them are its own.
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
-  /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
+  /** The control room and the tunnel once it is through: it, and what comes down the tunnel, where they are. */
   | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing; readonly speaks?: true }
   /** Outside at night. */
   | {
