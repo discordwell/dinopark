@@ -1,6 +1,6 @@
 /**
- * Round twenty (look's 14:57Z, R139 as the owner's: "The problem with smart enemies is that if the player doesn't see it it
- * doesn't matter."): what covers an animal from your eye on the night's ground besides the level's colliders, as the view
+ * Round twenty (look's 14:57Z, R139 as the owner's: an animal's cleverness counts only where the player can
+ * see it): what covers an animal from your eye on the night's ground besides the level's colliders, as the view
  * draws it: the posts. A walk lamp's, a station lamp's and a battery banner's post (all `prop.lamp`) stand where the
  * view's own scenery and frame put them, read from those once a level (they do not move); the lit way's extra lamps are
  * the lead's and move with it, so they are not counted. The posts are no collider (the walk passes them, as the animals'

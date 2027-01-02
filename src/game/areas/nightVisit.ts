@@ -1,5 +1,5 @@
 /**
- * He goes down into his park by night (R444, the owner: "you can choose whether to visit during park hours or night hours"). He chooses as he looks for the place, and from then on that night is laid
+ * He goes down into his park by night (R444, the owner: a visit is by day or by night, as the player chooses). He chooses as he looks for the place, and from then on that night is laid
  * in a worker; the fall to where he clicked goes down into the evening, and he walks there in the day's own picture, nobody about, till the night is there and takes over where he stands. Escape, or
  * one of his hunters, gives him back at the place he stood, over the park as he left it: the island behind it has stood still and lost nothing.
  */

@@ -15,7 +15,7 @@ const ok = (p: FbPark, a: Action): FbPark => {
   return out.park
 }
 
-describe('R148, the threat meter ("The game will lie to you and give you a threat meter")', () => {
+describe('R148, the threat meter (it lies: the danger is next to nothing)', () => {
   it('reads 0 with no pen, and from the first pen moves with what is built: hunters and big animals up, fences, keepers and stations down', () => {
     let p: FbPark = { ...newFbPark(1, flat()), round: 3, cashM: 500 }
     expect(threatOf(p)).toBe(0)

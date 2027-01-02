@@ -43,12 +43,15 @@ export async function hold(dir: string, query: string, port: number): Promise<vo
   throw new Error(`no page on port ${port}: ${join(dir, 'page.log')}`)
 }
 
+/** Sounds that go on, to which heardWords.ts gives the words of the one they are named after: who came into a zone hurt was told that he was hit (2027-01-01). */
+const GOES_ON: Readonly<Record<string, string>> = { 'player.hurt:breath': 'your own breath, short and sore, and your heart pounding', 'player.hurt:stop': 'your breath going easier' }
+
 /** What was heard, as somebody would say it who does not know the game. `from`: the page's time at which the move began, ms; `silence`: what is said where there was nothing; `nameOf`: words for what heardWords.ts has none for. */
 export function heardSaid(heard: readonly Heard[], from: number, silence = 'You hear nothing but the night.', nameOf: (key: string) => string | null = () => null): string {
   const others: { at: number; words: string; where: string; n: number }[] = [], own = new Map<string, number>()
   for (const h of heard) {
     if (h.gain < LEAST) continue
-    const words = heardWords(h.key) ?? nameOf(h.key) ?? 'a sound you cannot name'
+    const words = GOES_ON[h.key] ?? heardWords(h.key) ?? nameOf(h.key) ?? 'a sound you cannot name'
     // A voice is somebody's own words, wherever it comes from.
     if (h.placed === false && !h.key.startsWith('voice.')) { own.set(words, (own.get(words) ?? 0) + 1); continue }
     const near = h.metres !== undefined && h.metres <= PLACE.nearMetres
@@ -60,6 +63,13 @@ export function heardSaid(heard: readonly Heard[], from: number, silence = 'You 
   const times = (n: number): string => (n > 1 ? ` (${n} times)` : '')
   return [...(others.length ? ['You hear:', ...others.map((o) => `  after ${o.at.toFixed(1)} s: ${o.words}${o.where === '' ? '' : ` - ${o.where}`}${times(o.n)}`)] : [silence]), ...(own.size ? [`Your own sounds: ${[...own].map(([w, n]) => `${w}${times(n)}`).join('; ')}.`] : [])].join('\n')
 }
+
+/** What the page's own sounds sound like: heardWords.ts has the night's and the control screen's. By the name, or by what it begins with. */
+const DAY_SOUNDS: readonly (readonly [RegExp, string])[] = [
+  [/^ui\.cash|^island\.coin/, 'coins'], [/^ui\.refuse/, 'a short dull note, as for no'], [/^ui\.letter/, 'a letter dropping into a box'], [/^ui\./, 'a click of the page'],
+  [/^build\./, 'hammering, something being built'], [/^verdict\.met/, 'a short fanfare'], [/^verdict\./, 'a few low notes'], [/^island\.crate/, 'a crate set down'], [/^island\.young/, 'a small animal\'s cry'], [/^advisor\.say/, 'somebody clearing his throat to speak'],
+]
+export const daySound = (key: string): string | null => DAY_SOUNDS.find(([of]) => of.test(key))?.[1] ?? null
 
 // ---------------------------------------------------------------- his tools
 
@@ -114,14 +124,14 @@ export interface Played {
   readonly where: () => string
 }
 
-/** Helper after helper plays till it is over. In DIR: hands-N.json, helper-N.jsonl (all he said and did) and said-N.md (his last words, which the next is given). */
+/** Helper after helper plays till it is over; the first is given `said-0.md`, where there is one. In DIR: hands-N.json, helper-N.jsonl (all he said and did) and said-N.md (his last words, which the next is given). */
 export async function playOn(p: Played): Promise<void> {
   const { dir } = p
   for (let helper = Number(flag('helper', '1')); ; helper++) {
     const why = p.over()
     if (why !== null) { console.log(`${dir}: ${why}, helper ${helper - 1}`); return }
     if (p.stopped()) { console.log(`${dir}: the page has stopped (stopped.txt)`); process.exitCode = 1; return }
-    const before = join(dir, `said-${helper - 1}.md`), handed = helper > 1 && existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
+    const before = join(dir, `said-${helper - 1}.md`), handed = existsSync(before) ? `\n\nSomebody has played before you and stopped here. This is what they wrote for you:\n\n${readFileSync(before, 'utf8')}` : ''
     const config = join(dir, `hands-${helper}.json`), log = join(dir, `helper-${helper}.jsonl`), home = join(dir, 'empty')
     mkdirSync(home, { recursive: true })
     writeFileSync(config, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: p.hands(helper) } } }))

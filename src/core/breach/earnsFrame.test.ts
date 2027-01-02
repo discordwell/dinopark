@@ -67,8 +67,8 @@ function walkAway(level: BreachLevel, actors: readonly Actor[], headline: Headli
   return { hit: null, seen, at: -1, events }
 }
 
-// R182 (1), 08 section 10.1 rule 2 (the owner: "If you are running out in the open and something sees you and you're not
-// doing anything to break line of sight ... It's running behind you. You kind of deserve that death."): a turned back is
+// R182 (1), 08 section 10.1 rule 2 (the owner's: a player who stays in open country once he is seen, and does not try to
+// hide, may fairly be killed from behind by what runs after him): a turned back is
 // still not safety, but what has run you down no longer goes round into your frame first: it growls from behind you and
 // bites its growl's unseen seconds later. (R154's version, ANIMAL_UNSEEN.walksIntoView true, came round into the frame.)
 describe('R182: a turned back is not safety; what runs you down growls from behind first', () => {

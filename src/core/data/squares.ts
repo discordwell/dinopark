@@ -1,6 +1,6 @@
 /**
- * The island as squares (R449; notes/design/13-the-park-builder.md, "The land"): "the island should be grid squares, and you will want to combine them into zones. There will be minimum
- * space requirements for some of these" (the owner, 2026-12-27). Every number of the land, as data: how large the island is, what a square costs, what each kind of zone wants. Every
+ * The island as squares (R449; notes/design/13-the-park-builder.md, "The land"): a grid, whose squares the player joins to make zones; some kinds of zone need a least
+ * number of squares (the owner, 2026-12-27). Every number of the land, as data: how large the island is, what a square costs, what each kind of zone wants. Every
  * number a [guess] unless it says otherwise.
  *
  * A square is known by its place in the grid, row by row from the north-west: `y * GRID.w + x`.
@@ -63,7 +63,7 @@ export const LIES: Readonly<Record<SquareLand, { readonly woods: readonly [numbe
 }
 
 /**
- * What a square costs, $M, by how many squares it lies from the town: "it costs more as the areas become more inhabited" (the owner). `more`: this share more for each square he has bought.
+ * What a square costs, $M, by how many squares it lies from the town: land is dearer the more people live near it (the owner). `more`: this share more for each square he has bought.
  * An empty one goes back for `back` of what it costs. Until 2026-12-28 3, 5, 9, 16, 30 and 0.02: one who plays sensibly had fourteen zones by day 20, where he had had eight whole areas by
  * day 22 (tools/areas/land-table.ts). `more` is home/months' number: by its calendar he has his eighth about month 20 and his fourteenth about month 44.
  */
@@ -94,11 +94,11 @@ export const kindFor = (use: Use, land: SquareLand): Kind => (use !== 'zoo' ? us
 export const useOf = (kind: Kind): Use | null => (kind === 'landing' ? null : kind === 'high' || kind === 'woods' || kind === 'townroad' ? 'zoo' : kind)
 
 /**
- * "If you want to breed the big, valuable ones you'll need to allocate more space" (the owner): the squares a breeding zone wants before a kind lays in it. Kinds not named lay in any.
+ * The large, costly animals need more land to breed (the owner): the squares a breeding zone wants before a kind lays in it. Kinds not named lay in any.
  */
 export const BREEDS_FROM: Readonly<Record<string, number>> = { stegosaurus: 3, triceratops: 3, diplodocus: 6, tyrannosaurus: 6 }
 
-/** A kind of animal draws in full in the first zone that shows it, then so much of it ("the game will tell you that visitors want variety", the owner). A breed of his own is a kind of its own. */
+/** A kind of animal draws in full in the first zone that shows it, then so much of it (guests want variety and the game says so: the owner). A breed of his own is a kind of its own. */
 export const SEEN_BEFORE = [1, 0.7, 0.5, 0.35] as const
 /** The letters a zone's name may have. */
 export const ZONE_NAME = 14

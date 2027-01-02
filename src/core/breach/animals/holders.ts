@@ -1,6 +1,6 @@
 /**
  * Unit `breach-animals`, home/rooms, 2026-12-22 (R235; notes/design/round-11/rooms.md): the animals of the pens of the one night's
- * zones (`BreachLevel.rooms`), the owner's "the dinosaurs are going to be like patrolling their pens". What stirs a sleeper
+ * zones (`BreachLevel.rooms`), each on its rounds within its own pen (the owner's). What stirs a sleeper
  * or one at its kill, and wakes it (`stepPens`, before the animals step); a pair, awake, has a prowling pair's mind (prowl.ts).
  * And of a pen's one large animal whether it minds you (`largeMinds`) and where it is when it does not (`keptPlace`);
  * step.ts does its walking. Any other night never reaches here.

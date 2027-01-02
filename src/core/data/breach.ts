@@ -21,7 +21,7 @@ export const DETAIL_BREACH = {
 /** r67, r83, R17; 05 rules 1 and 2 */
 export const AMMO = {
   /**
-   * 05 rule 1 (over R53 and R122; the owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count."):
+   * 05 rule 1 (over R53 and R122; the owner, 2026-12-19: the rifle comes early, with few rounds):
    * the dead man's rifle lies by the map with `rounds`, part loaded, and holds `holds`; taking the map takes it;
    * a rack gives what it has room for.
    * One source with the band's (BAND_05.rifleStart, BAND_05.rifleHolds), so its racks and the rifle agree.
@@ -75,7 +75,7 @@ export const AID = { share: 0.45, /** On the journey (R372): a wound lasts there
 export const RACK = { besideMetres: 0.9, onEntering: false, front: { x: 0.5, z: 3.05 } } as const
 
 /**
- * Round twenty-four (Addendum 25: the owner, "Flares are fine, by the way" and "Flares are totally fine."; R153's removal
+ * Round twenty-four (Addendum 25: the owner has nothing against flares; R153's removal
  * at b31e6480 is not reverted, the rules are built anew and small). `on`: the named switch, off until the look lane draws
  * a flare (the HUD, the key and its red light are look's, the sound is sound's). A rack gives `atRack` the first time you
  * take from it (09 section 8: two flares in a room), up to `carryMost`; F throws one `throwMetres` ahead where you look
@@ -125,7 +125,7 @@ export const SHOT_BODY = {
 } as const
 
 /**
- * R45, R53: "As yourself, you are slower and your vision is blurrier." The screen draws the breach
+ * R45, R53: the founder himself is slower and sees less clearly. The screen draws the breach
  * sharp to `blurMetres` and blurred beyond it. The rules do not read it.
  */
 export const VISION = {
@@ -157,7 +157,7 @@ export const VISION = {
  * look lane's view and look pages still name them, and go when they do.
  */
 /**
- * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): two states and no bar (his side's reading,
+ * 05 rule 3 (the owner, 2026-12-19: a hit while well hurts only you): two states and no bar (his side's reading,
  * Addendum 15). A hit that lands on you well hurts you; a hit on you hurt brings a man's scene (SAVE), or with no man
  * left ends the night.
  */
@@ -176,7 +176,7 @@ export const YOU_HURT = {
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
   /**
-   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4: a man
+   * Gameplay round twenty-four, R191 (4) (the owner: to lose a guard is to be rare; Addendum 33 item 4: a man
    * died 5 to 10 s after each hurt, the hurt's pack coming straight again): under the map's night (level.way; today's night
    * keeps the spring back, its first-timer at 0.88 men a night already), a pack that hurt you has had its blood and goes
    * back to its food, leaving you be this long (FODDER's stand-off, given up at once), so one pack's fight costs a hurt and
@@ -206,10 +206,10 @@ export const SCENE_HOLD = {
 } as const
 
 /**
- * 05 rule 3 (the owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and
- * the guard runs in. The dinosaur turns and jumps on him instead. Both die"; and "Larger threats are stunned and damaged
- * but not killed."): a man's scene. The places and seconds are the actors lane's (asks/gameplay.md 02:00Z, 02:20Z; its
- * save.ts and SAVE_SCENE) and Astra's (art/guard, docs/art/looks/brochure.md, "The guard who saves you").
+ * 05 rule 3 (the owner, 2026-12-19: a hit that would kill you is taken by a guard: he fires, comes running, and the
+ * animal goes for him in your place; he and it are both lost; a large animal outlives it, stunned and hurt): a man's
+ * scene. The places and seconds are the actors lane's (asks/gameplay.md 02:00Z, 02:20Z; its save.ts and SAVE_SCENE) and
+ * Astra's (art/guard, docs/art/looks/brochure.md, "The guard who saves you").
  */
 export const SAVE = {
   /**
@@ -219,7 +219,7 @@ export const SAVE = {
    */
   stunSeconds: GUARD_SCENE.stunSeconds,
   riseSeconds: GUARD_SCENE.riseSeconds,
-  /** Addendum 15, "damaged": after a stun its pace is this share of its own; the big one also turns home on one hit fewer. [guess] */
+  /** Addendum 15, `damaged`: after a stun its pace is this share of its own; the big one also turns home on one hit fewer. [guess] */
   damagedPace: 0.75,
   /** Where he falls: a pack hunter's scene `stepInMetres` toward it; a large animal's `large.ahead` ahead of you and `large.aside` to the side he came from (actors 02:00Z). */
   stepInMetres: 3.5,
@@ -242,7 +242,7 @@ export const SAVE = {
   clearCapMetres: 20,
   clearStepMetres: 0.5,
   /**
-   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4, "a man
+   * Gameplay round twenty-four, R191 (4) (the owner: to lose a guard is to be rare; Addendum 33 item 4, "a man
    * died every time the player was hurt", four in 80 seconds on exposed): under the map's night (level.way; today's night as
    * it was), his shot and his death end the fight with his
    * killer's pack. Its others go back to their food and let you be this long (FODDER's stand-off, given up at once), so a
@@ -461,8 +461,8 @@ export const NIGHT_THIRDS = {
 } as const
 
 /**
- * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
- * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
+ * R89 (2026-12-17, the owner's ruling): no minute on the plan's route passes without some living
+ * thing to see or hear. The scripted runs measure it: once a second outside stations, a
  * living animal within `seeMetres` in line of sight, or one that warns, calls or strikes, is a sighting.
  */
 export const ROUTE_LIFE = {

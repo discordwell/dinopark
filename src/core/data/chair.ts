@@ -1,5 +1,5 @@
 /**
- * R402, the high land's own way to its hall (data/waysIn.ts `cable`; the owner, 2026-12-22, of the gondolas one builds by day: "you can use it later, yourself!"): over the pens in a cabin of the
+ * R402, the high land's own way to its hall (data/waysIn.ts `cable`; the owner, 2026-12-22, of the gondolas one builds by day: the player rides them by night): over the pens in a cabin of the
  * cable, from a station near the gate to a wheel that stands over the shaft in the middle of the keepers' hall, and down that shaft into it. His own line where he hung one on the high land, with one
  * or two towers more to the shaft; otherwise the high land's old lift. Laid by breach/liftLine.ts, run by breach/chair.ts. Metres and seconds; every number a [guess] that may be turned.
  */

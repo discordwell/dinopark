@@ -1,6 +1,6 @@
 // Usage: node tools/actors/coat-stage.ts <state.json> <out dir> [--metres 20] [--coat rust]
-// Lane/actors round fourteen, step 4 (R150, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur
-// should show up a lot"): from a played breach state, stages the player `metres` from a living raptor with others of its pack
+// Lane/actors round fourteen, step 4 (R150, the owner: an animal the player spent long on painting is met
+// often by night): from a played breach state, stages the player `metres` from a living raptor with others of its pack
 // beside it, and from a large animal with a second one stood 6 m beside it, facing the pair; the first of each is painted
 // `coat` (the state's `_coats`, which tools/actors/scene-frames.ts hands the actors as window.__fpCoats), the others not.
 // Nothing else alive is left within 40 m. Writes coat-<tag>-<raptor|large>-<metres>m.json.

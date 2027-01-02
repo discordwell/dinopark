@@ -1,6 +1,6 @@
 /**
- * What stands beside a hall's terminal, by the KIND of its zone (R448). The owner, 2026-12-27: "At least one zone hub should have there be an incubator right next to the terminal. Each zone hub can be a bit unique, or at
- * least change slightly based on what kind of zone it."
+ * What stands beside a hall's terminal, by the KIND of its zone (R448). One hall or more has an incubator beside its terminal, and halls differ a little by their zone's kind
+ * (the owner, 2026-12-27).
  *
  * A table by kind and not by place: the island will be squares he joins into zones of a kind he chooses, several of a kind (R449), and a night may lead through twenty of these. So each kind has one thing one remembers it
  * by, in three plans (what of it stands there, and how), and three things of which one is wrong tonight: nine halls of a kind before one comes again. Which it is goes by the night's seed and by how many of its kind he

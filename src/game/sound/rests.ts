@@ -2,7 +2,7 @@
  * Unit `shell`. Sound eight: the night's two repeated animal sounds, held to what they say. Pure: the counting tool
  * (tools/sound/night-count.ts) and the engine pass the same cues.
  *
- * The hiss (round seven's count: thousands a night; R150, the owner: "they're not eager to get into a fight"): one animal
+ * The hiss (round seven's count: thousands a night; R150, the owner: hunters shun a fight): one animal
  * hisses no more than once in `HISS_REST.seconds`. The view repeats a warned pack's hiss every 1.2 s while it shadows you
  * (look's WARNING), one of its animals in turn; here each animal, known by where the hiss comes from (the scene's
  * nearest animal within `matchMetres`), keeps its rest, so a warning is said and then held, and a new animal warning is

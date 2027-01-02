@@ -1,4 +1,4 @@
-// What goes through what in the night, how deep and how often a player has it before him (the owner, 2026-12-27: "Some minor things I noticed, like clipping"; "Fix clipping").
+// What goes through what in the night, how deep and how often a player has it before him (the owner, 2026-12-27: things pass into one another, and that is to be mended).
 //
 //   node tools/play/clips.ts [--places=compact,sprawling,exposed,own:2] [--journeys=3:16,5:16] [--kept=FILE,FILE] [--minutes=12] [--jobs=3] [--json=FILE] [--only=hands] [--top=40]
 //   node tools/play/clips.ts --read=FILE,FILE     the table of runs kept with --json, together

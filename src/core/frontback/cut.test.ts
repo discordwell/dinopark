@@ -128,7 +128,7 @@ describe("the hand-over at the cut carries 05 section 5's rows", () => {
   })
 })
 
-describe("a pen's name from the day to the night and the morning (05 section 5; the owner: \"if players want to name their dinosaurs, we should let them do that\")", () => {
+describe("a pen's name from the day to the night and the morning (05 section 5; the owner: players may name their animals)", () => {
   it('a pen renamed by day carries its name into the cut, onto its jobs, and back into the morning\'s park', () => {
     const at = playGame(1, 'follower').park
     // The pen of the band's first job at a pen (the jobs' places do not depend on the night's seed).

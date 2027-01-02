@@ -16,7 +16,7 @@ export type Controls = 'keys' | 'touch'
 
 /**
  * The first-person half's words for each kind of controls, set in the look's type over the night
- * (src/game/fp/hud.ts). R35 and the owner's "There's way too much text": one short instruction, only
+ * (src/game/fp/hud.ts). R35 and the owner's rule of few words: one short instruction, only
  * where the player would otherwise be stuck, gone when acted on.
  */
 const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'press' | 'map' | 'contain', string>>>> = {
@@ -69,7 +69,7 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
             if (p?.key === 'interact') return words.use
           }
           if (!walked) return words.move
-          // The owner: "There's way too much text." The map's words only to a player who has not yet
+          // The owner: the game is to say little. The map's words only to a player who has not yet
           // raised it after the opening (the rules' heldOnce), for a short while from mapHintSeconds in;
           // once it has been raised, never again.
           {

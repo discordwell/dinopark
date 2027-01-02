@@ -1,5 +1,5 @@
 /**
- * R151 (2026-12-19, the coordinator's, from the owner's "Agreed with giving you the rifle early" and night-local-6: "First
+ * R151 (2026-12-19, the coordinator's, from the owner's ruling that the rifle comes early, and night-local-6: "First
  * held a weapon at about 11:50 ... I pressed E at a dead staff member"; the coordinator on the live site walked off from
  * the door without E: "For 78 seconds: bare fists, no rounds strip, no crosshair, no lead"): once the opening's scene has
  * played the rifle is in your hands with its rounds and the map with it, wherever you stand, with no key pressed.

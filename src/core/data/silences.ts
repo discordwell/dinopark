@@ -78,8 +78,8 @@ export const BEHIND = {
   /** What stepped on it is heard to step off so long after its hand has begun to sink (`off`). */
   scale: { rises: [0.1, 0.8], steps: 14, holds: 0.45, goes: 2.1, off: 1.5 },
   /**
-   * Each rocks in its straw while it taps, so far over and so often a second. As the last is still, one peeps (`peeps`, seconds after). The owner, 2026-12-27: "I like the scene with the eggs where the character keeps glancing
-   * back over their shoulder": from the first pull on, whether he looks or not, and longest once the hum is gone.
+   * Each rocks in its straw while it taps, so far over and so often a second. As the last is still, one peeps (`peeps`, seconds after). The egg scene, where the founder keeps looking behind
+   * him, is as the owner likes it (2026-12-27): from the first pull on, whether he looks or not, and longest once the hum is gone.
    */
   eggs: { rises: [0.44, 1], steps: 18, holds: 0, goes: 0.7, rocks: 0.17, hertz: 2.6, peeps: 2.4, bears: true, after: 3.6 },
   /** The rain that falls into the basin is heard every so often while no more than so much of it is held off. A drop falls, and there is a breath, so long after. */

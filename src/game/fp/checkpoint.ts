@@ -1,13 +1,13 @@
 /**
- * Actors round twenty (R179 (2), R175 (1), 08 section 3.2; the owner, 2026-12-19: "You get a pistol along with a map
- * because there's a little guard post outside and in the cutscene you pick both of them up."): the checkpoint's scene in
- * first person with the player's own hands, as art/checkpoint c50660c6 stages it (docs/art/looks/brochure.md, "One eye
- * through both pickups"). Until the scene the pistol lies on the booth's shelf and the map hangs on its pinboard, each in
- * the world at the kit's first eye of its clip. The scene eases your eye to the counter's crouch, then plays `takePistol`
- * and `takeMap` in one go on the rules' clock (WayView.scene): the hands, the pistol and the paper together, the eye
- * following the kit's checkpointEye; the pistol leaves the shelf on its grip frame (pistolGrip) and the map the board on
- * its own (paperGrip), not before. Once control is back the eye goes on to the rules' eye. Nothing cuts and the view
- * never leaves the eye: every frame is one camera moved, never placed.
+ * Actors round twenty (R179 (2), R175 (1), 08 section 3.2; the owner, 2026-12-19: pistol and map come from the small
+ * guard post outside, in the scene): the checkpoint's scene in first person with the player's own hands, as
+ * art/checkpoint c50660c6 stages it (docs/art/looks/brochure.md, "One eye through both pickups"). Until the scene the
+ * pistol lies on the booth's shelf and the map hangs on its pinboard, each in the world at the kit's first eye of its
+ * clip. The scene eases your eye to the counter's crouch, then plays `takePistol` and `takeMap` in one go on the rules'
+ * clock (WayView.scene): the hands, the pistol and the paper together, the eye following the kit's checkpointEye; the
+ * pistol leaves the shelf on its grip frame (pistolGrip) and the map the board on its own (paperGrip), not before. Once
+ * control is back the eye goes on to the rules' eye. Nothing cuts and the view never leaves the eye: every frame is one
+ * camera moved, never placed.
  */
 import { checkpointEye, issue, paperGrip, pistolGrip } from '../../assets/looks/brochure/index.ts'
 import type { CheckpointView, WayView } from '../../contract/way.ts'

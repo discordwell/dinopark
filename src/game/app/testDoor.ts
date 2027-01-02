@@ -1,6 +1,6 @@
 /**
- * Unit `shell`. The test door (the owner, 2026-12-18: "options to just Trigger the attack early and
- * do the attack with some prebuilt park"). Loaded by testParks.ts only when the address carries `park=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
+ * Unit `shell`. The test door (the owner, 2026-12-18: the attack at will, before its time, and
+ * on a park made ready for it). Loaded by testParks.ts only when the address carries `park=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
  * lists every address:
  *
  *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) on the running clock, B armed

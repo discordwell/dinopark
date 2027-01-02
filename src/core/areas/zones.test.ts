@@ -75,7 +75,7 @@ describe('an island with two stables and three zoos', () => {
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
 
-  // R449, "if you make it work, your night leads through dozens of hubs": until 2026-12-28 four at the most.
+  // R449: however many zones he makes, his night leads through them all; until 2026-12-28 four at the most.
   it('has a night through every one of them that has animals, by whichever gates he takes, and then the town', () => {
     const with_ = isle.areas.filter((a) => a.site.pens.length > 0 || a.ranges.some((r) => r.prey || r.pack)).map((a) => a.id)
     expect(with_.length).toBeGreaterThan(5)
@@ -170,7 +170,7 @@ describe('an island with two stables and three zoos', () => {
     for (const { gate: { outside: p } } of hatches) expect(p.x > walled!.min.x && p.x < walled!.max.x && p.z > walled!.min.z && p.z < walled!.max.z, `${p.x},${p.z}`).toBe(false)
   }, 60_000)
 
-  // R445: "The map *must* match the park." Until 2026-12-28 one pen in a hundred had its keepers' gate by night where the keepers go in by day.
+  // R445: map and park agree. Until 2026-12-28 one pen in a hundred had its keepers' gate by night where the keepers go in by day.
   it('has each pen’s two gates by night where they are by day: the big one at its front, the keepers’ where his lane comes to it', () => {
     // Not all: it gives way where the fence is torn open or the zone's own great gate stands, and now and then to a sign that is not there in the end (three of 174 on islands 1 to 8, tools/areas/laneGates.ts, 2027-01-01).
     let lanes = 0, there = 0

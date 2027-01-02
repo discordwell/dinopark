@@ -46,7 +46,7 @@ export const eveningCan = (run: Run): boolean => eveningView(run, {}) !== null &
 
 const people = (n: number): string => n.toLocaleString('en-US')
 const possessive = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
-/** The one way to have it dark (the owner, 2026-12-27: no night of its own; design/13-the-park-builder.md): the button under the clock, in the zoo and on the island, whichever of the three evenings it is for. */
+/** The one way to have it dark (the owner, 2026-12-27: no separate night; design/13-the-park-builder.md): the button under the clock, in the zoo and on the island, whichever of the three evenings it is for. */
 export const CALL_EVENING = 'Plan an evening'
 export const EVENING_WORDS = {
   title: 'Late opening',

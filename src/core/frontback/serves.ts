@@ -1,5 +1,5 @@
 /**
- * The one choice there is of how a thing is served (the owner, 2026-12-29: "letting people walk all the way round is (usually) worth the cost!", "dinosaurs are expensive so it's financial sense"):
+ * The one choice there is of how a thing is served (the owner, 2026-12-29: a way round the whole pen mostly earns its price, for animals are dear and it pays to show them):
  * for a pen a tunnel with the walk all the way round it, or a staff path at its back. Where a walk cannot go round, and for a house, the tunnel alone, if there is anything in it. The hand on the
  * page and the scripted players choose by this same function.
  */
@@ -56,7 +56,7 @@ export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => 
   return { first, back, usual: first && (!back || monthsOf(first.costs, back.costs) <= PAYS_IN) ? 'first' : 'back' }
 }
 
-/** The way it goes down: as he has chosen himself (`said`), else the usual one, which is the better by `PAYS_IN`, for the hand on the page as for a scripted player (the owner, 2026-12-30: "an option to place tunnels automatically"); and at the back where the purse is short of the other. Null: neither can be done there. */
+/** The way it goes down: as he has chosen himself (`said`), else the usual one, which is the better by `PAYS_IN`, for the hand on the page as for a scripted player (the owner, 2026-12-30: he may leave the tunnels to the game); and at the back where the purse is short of the other. Null: neither can be done there. */
 export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 'first' | 'back' | undefined, cashM: number): Way<C> | null {
   const way = (said ?? usual) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
   return !said && way === first && first && back && dear(first) && !dear(back) ? back : way

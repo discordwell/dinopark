@@ -2,18 +2,16 @@
  * Unit `breach-core`. 05 rule 3 as the owner ruled it on 2026-12-19 (notes/owner-notes.md, "The guard who saves you"),
  * one state machine: well, hurt, a man's scene, well again.
  *
- * The owner, 2026-12-19: "yes you can take a hit yourself." So a hit that lands on you well hurts you and no man is
- * spent (his side's reading: two states and no bar); after it the striker and its pack cannot land another for
- * YOU_HURT.spellSeconds (the coordinator's, reversible). Hurt mends in a lit station at once or after
- * YOU_HURT.mendQuietSeconds with nothing landing (`mend`).
+ * A hit on you while you are well hurts you and costs no guard (the owner, 2026-12-19; his side's reading: two states
+ * and no bar); after it the striker and its pack cannot land another for YOU_HURT.spellSeconds (the coordinator's,
+ * reversible). Hurt mends in a lit station at once or after YOU_HURT.mendQuietSeconds with nothing landing (`mend`).
  *
- * The owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and the guard
- * runs in. The dinosaur turns and jumps on him instead. Both die". So a hit that lands on you hurt is taken by the man
- * who has been with you longest, in one scene in front of you (`guardSaves`), and you are well again; nothing else lands
- * for the scene's seconds (guardScene.ts). A pack hunter dies with him and both bodies stay. The owner, 2026-12-19: "Larger threats are
- * stunned and damaged but not killed." So a large animal or the big one is stunned where it met him and damaged; the
- * man is still lost (his side's reading). With no man left, the hit on you hurt ends the night: it begins again at the
- * door, whole (R129 (2)).
+ * A hit that would kill you, one that lands on you hurt, is taken by a guard: he fires, comes running, and the animal
+ * goes for him in your place; he and it are both lost (the owner, 2026-12-19). He is the man who has been with you
+ * longest, in one scene in front of you (`guardSaves`), and you are well again; nothing else lands for the scene's
+ * seconds (guardScene.ts). Both bodies stay. A large animal or the big one outlives it, stunned where it met him and
+ * hurt (the owner, 2026-12-19); the man is still lost (his side's reading). With no man left, the hit on you hurt ends
+ * the night: it begins again at the door, whole (R129 (2)).
  */
 import { stoodStill } from './cableways.ts'
 import { stoodAgain } from './train.ts'
@@ -52,7 +50,7 @@ export const landingNow = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState
   b.hurt === undefined ? 'hurts' : manNear(level, b) !== undefined ? 'saves' : 'kills'
 
 /**
- * Who is near enough to take it for him now; undefined: nobody. The owner, 2026-12-19: "you shouldn't be losing guard very often". On the night with his own hands they are scattered
+ * Who is near enough to take it for him now; undefined: nobody. The owner, 2026-12-19: to lose a guard is to be rare. On the night with his own hands they are scattered
  * ("No formation", their radio says), and one is near in each area and by the town; on the roads between the areas nobody is (R372; until then all five went with him from place to
  * place, and whatever he did badly he could do eleven times: in 141 nights nobody had to begin again). One who fell since the place he began again from is alive again, and near.
  */
@@ -201,7 +199,7 @@ function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
 }
 
 /**
- * The owner, 2026-12-19: "The dinosaur turns and jumps on him instead. Both die". The pack hunter lies where the scene
+ * The owner, 2026-12-19: guard and hunter are both lost. The pack hunter lies where the scene
  * puts it (SAVE.raptorBody: beyond where he falls, to the side he came from), facing him, and drops as the scene ends.
  */
 function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number, laid: Lies | null): Actor {
@@ -227,7 +225,7 @@ export function letsBe(a: Actor, seconds: number): Actor {
 }
 
 /**
- * The owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." Down where his scene lays it (`lies`,
+ * The owner, 2026-12-19: a large animal outlives it, stunned and hurt. Down where his scene lays it (`lies`,
  * round twelve: it rises where it fell), then it rises, damaged.
  */
 function stunned(a: Actor, lies: Lies | null): Actor {

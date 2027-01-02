@@ -1,10 +1,9 @@
 /**
  * lane/pack, 2026-12-19. The second fight (notes/design/round-6/pack.md; 07 rule 18 and section 12), chosen only at the test
  * door: a round before the leap wounds, one in the leap kills, and either way the pair runs; then it keeps its distance in
- * view and follows, and comes in only on easy prey (the rifle empty, or you hurt). The owner, motive and never text:
- * "Wounding them and not killing is a strat, and not just because you're short on ammo." "They'll retreat quickly." "they're
- * not eager to get into a fight and would prefer easy prey". "The problem with smart enemies is that if the player doesn't
- * see it it doesn't matter."
+ * view and follows, and comes in only on easy prey (the rifle empty, or you hurt). The owner's, motive and never text:
+ * to wound is a way to play in its own right, not only for want of rounds: a wounded hunter soon draws back; hunters shun
+ * a fight and choose the weak; an animal's cleverness counts only where the player can see it.
  *
  * `stepPackAnimals` is `stepAnimals` itself unless the night's fight is 'wound'. Under it, the turned pairs that run, keep or
  * rise are stepped here and passed to the hunt's rules as down, so no sight clock, horn, shot or broken truce of today's

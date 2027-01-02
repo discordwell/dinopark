@@ -22,7 +22,7 @@ function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string
 const sum = (c: Council): string => `$${c.m.toFixed(1)}M`
 
 export const COUNCIL_SAYS = {
-  /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
+  /** The assistant, the first time anybody speaks of the money: after his line `nothingGreat` (theMove.ts), months ahead of the move. */
   first: 'You will be paid for moving: more for a busy, good-looking zoo.',
   /** In the first part of every month after that: what is still missing, and where nothing is or that was said (`bare`), the sum. Both at once did not fit the bar. `early`: he has not heard of an island yet; then as the button calls it (moveWords.ts `leave`). */
   now: (c: Council, bare = false, early = false): string => { const more = bare ? '' : missedIs(c); return more ? `For more money when you move: ${more}.` : `${early ? 'Close the zoo' : 'Move to the island'} now: +${sum(c)}.` },

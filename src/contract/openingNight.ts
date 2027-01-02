@@ -1,5 +1,5 @@
 /**
- * How the one night begins (R446; src/core/data/openingNight.ts has the owner's words): the shutters of the control room torn open by the player's own animal, the two
+ * How the one night begins (R446; src/core/data/openingNight.ts has the owner's ruling): the shutters of the control room torn open by the player's own animal, the two
  * who run out before him, and the man who is eaten before the tunnel's door.
  */
 import type { Vec2 } from '../core/geom/vec2.ts'

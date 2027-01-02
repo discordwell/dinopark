@@ -51,7 +51,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     }
   })
 
-  // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+  // The night's animals are those of the player's own park (the owner, 2026-12-19).
   // Round eight's band placed a guard at each job and a raptor beside every stretch of a likely walk: on
   // every table park the park's own slept and every raptor awake was one it did not own (careful 60: 13 of 13).
   describe('on a park that keeps hunters on open ground', () => {
@@ -196,7 +196,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
   })
 })
 
-// R172 (1) (the owner's, 2026-12-19: "the band's unit is the fight"; the thin island's first fight came at a median
+// R172 (1) (the owner's, 2026-12-19: fights are the band's unit; the thin island's first fight came at a median
 // 1004 s and "the night is mostly walking"): a place that owns its night and holds few hunters walks no farther than its
 // pairs fill, a pair each `metresPerFight`, down to `walkFloorM`; a place with hunters to spare keeps its walk.
 describe('R172 (1): the walk as long as its fights', () => {

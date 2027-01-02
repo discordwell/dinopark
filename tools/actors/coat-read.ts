@@ -1,6 +1,6 @@
 // Usage: node tools/actors/coat-read.ts <out dir> <state files or dirs...> [--shots]
-// Lane/actors round sixteen, step 5 (the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should
-// show up a lot"): how much of a painted animal's body the night's print shows in its coat's colour. Opens the built game at
+// Lane/actors round sixteen, step 5 (the owner: an animal the player spent long on painting is met often by night):
+// how much of a painted animal's body the night's print shows in its coat's colour. Opens the built game at
 // each saved breach state (tools/actors/painted-stage.ts writes them, each naming its animal and coat in `_read`), draws the
 // frame as it is and with every animal flat magenta (window.__fpBare = 'mask', src/game/fp/actors.ts), and counts, over the
 // silhouette's print pixels, those whose colour is the coat's: a hue within HUE degrees of the coat's ink, chroma of

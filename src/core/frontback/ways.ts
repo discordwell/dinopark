@@ -264,7 +264,7 @@ export function roundSides(park: Parameters<typeof roundWay>[0], pen: FbPen): Ro
 
 /**
  * Whether guests can walk all the way round a pen: a walk on every square beside it that they could come to along its fence, on at least three of its sides. With a staff path at its back they never
- * can. (The coordinating session, 2026-12-29, for the owner's "letting people walk all the way round is (usually) worth the cost!") `walked`: the walks joined to the entrance.
+ * can. (The coordinating session, 2026-12-29, for the owner's rule that the way round mostly earns its price.) `walked`: the walks joined to the entrance.
  */
 export function goesRound(park: Parameters<typeof roundWay>[0], pen: FbPen, walked: Int16Array): boolean {
   if (!pen.tunnel) return false

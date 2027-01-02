@@ -1,5 +1,5 @@
 /**
- * How the control room's blast shutters give (R446; the owner, 2026-12-27: "the dinosaur has to tear its way through it, really ripping the metal"): where every point of
+ * How the control room's blast shutters give (R446; the owner, 2026-12-27: the animal must break in by force, and the metal truly tears): where every point of
  * the curtain is, so many seconds into the tearing (core/data/openingNight.ts TEARS). A function of that and nothing else, so that any moment of it can be drawn again.
  *
  * The room's own frame: metres, the floor's middle at the origin, +Z to the tunnel; the curtain hangs in the plane z = PLANE, and into the room is +Z.

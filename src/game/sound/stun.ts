@@ -1,6 +1,6 @@
 /**
- * Unit `shell`. Sound seven, 05 rule 3, Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but
- * not killed."): a large animal a man's shot has stunned, heard where it lies for as long as it is down (the scene's
+ * Unit `shell`. Sound seven, 05 rule 3, Addendum 15 (the owner, 2026-12-19: a large animal outlives a guard's
+ * save, stunned and hurt): a large animal a man's shot has stunned, heard where it lies for as long as it is down (the scene's
  * `stunned`, the rules' seconds until it is on its feet). Slow deep breaths while it is down; in its last
  * STUN_SOUND.stir.seconds before the rise they quicken and grow, it snorts and drags a foot; then it rises
  * (voices.ts animalRise) over the rise's seconds. Its last seconds say more than its first: a player with their back

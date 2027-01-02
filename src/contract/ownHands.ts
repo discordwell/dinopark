@@ -1,9 +1,9 @@
 /**
- * lane/no-screen, 2026-12-22 (R237, R238; the owner: "You don't ever get a GUI when you're in 1st person mode as the park
- * founder. Yes this means you have to count bullets. I'm inclined to say that your pistol is a dirty harry magnum
- * revolver."). What the player's own hands do this frame, as shares and seconds and never as a clip, so the hands can be
- * between any two things: the rules and the view write it (src/core/view/ownHands.ts), the art poses it
- * (src/assets/looks/brochure/ownHands.ts), and nothing else on the screen says any of it.
+ * lane/no-screen, 2026-12-22 (R237, R238; the owner: on foot the founder sees no interface at all, so the player counts
+ * his rounds; the pistol is a heavy revolver). What the player's own hands do this frame, as shares and seconds and
+ * never as a clip, so the hands can be between any two things: the rules and the view write it
+ * (src/core/view/ownHands.ts), the art poses it (src/assets/looks/brochure/ownHands.ts), and nothing else on the screen
+ * says any of it.
  *
  * Eye space: the camera's own (x right, y up, -z ahead), metres, the eye at the origin.
  */

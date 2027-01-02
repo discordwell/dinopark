@@ -9,7 +9,7 @@ import { playGame } from './play.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 
 describe("the guard post at the control room's tunnel (R179, 08 section 3.1)", () => {
-  // The owner: "the exit of that tunnel, it just pops up. You don't control it." The booth the player saw by day is
+  // The tunnel's exit appears by itself, the player does not place it (the owner). The booth the player saw by day is
   // where the map's night begins: the same point as the night's own booth, on each of the test page's parks.
   it("stands by day where the map's night stands its booth, on every test park", () => {
     for (const name of REFERENCE_PARK_NAMES) {

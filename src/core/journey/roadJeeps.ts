@@ -1,7 +1,7 @@
 /**
  * Where a road's jeeps stand (R340): one near the gate he comes out of that runs, its lamp on and its door open, or that wants one thing which lies
- * near by; the smashed ones along the way; and on each arm what does not let a jeep through. "There are a lot of jeeps and they aren't
- * necessarily going to get around to all of them" (the owner). From the spec alone. Pure.
+ * near by; the smashed ones along the way; and on each arm what does not let a jeep through. Jeeps are many,
+ * and the animals have not got at every one (the owner). From the spec alone. Pure.
  */
 import type { JeepWant, RoadBlock, RoadJeep, RoadSpec } from '../../contract/journey.ts'
 import type { LandStand, LandThing } from '../../contract/land.ts'

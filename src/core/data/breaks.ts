@@ -61,23 +61,23 @@ export const FAULT = {
 export type Fault = 'hard' | 'moderate' | 'little'
 
 /**
- * The weight on visitors: what the first death of a break takes off, what each further one does, and the months until it is gone. "It's
- * like a hefty moodlet that will tank your guest numbers until it slowly resolves" (the owner, 2026-12-27). A new one is added to what is
+ * The weight on visitors: what the first death of a break takes off, what each further one does, and the months until it is gone. A
+ * heavy mood on the park: far fewer guests, wearing off slowly (the owner, 2026-12-27). A new one is added to what is
  * left of the old, and lasts as long as the longer of the two.
  */
 export const WEIGHT: Readonly<Record<Fault, { readonly first: number; readonly more: number; readonly months: number }>> & { readonly most: number } = {
   little: { first: 0.03, more: 0.02, months: 2 },
   moderate: { first: 0.1, more: 0.05, months: 4 },
   hard: { first: 0.3, more: 0.1, months: 8 },
-  /** "If you're doing okay this shouldn't be game-ending by itself." */
+  /** A park in fair health is not ruined by this alone (the owner). */
   most: 0.6,
 }
 /** What people tell of one that walked home behind its keepers with nobody hurt and no dart in it, and of any other break in which nobody was hurt: so many more come, and for so many months. */
 export const TOLD = { led: { share: 0.12, months: 2 }, clean: { share: 0.05, months: 1 } } as const
 
 /**
- * An animal that has killed a guest (R451): "it gains a tag 'Maneater / Maneater x <number of people it's killed>' and a very high danger
- * rating". Two separate escapes with a death in each, and it is put down.
+ * An animal that has killed a guest (R451) bears the mark Maneater with the number of its dead, and counts as very
+ * dangerous. Two separate escapes with a death in each, and it is put down.
  */
 export const MANEATER = {
   putDownAfter: 2,

@@ -1,6 +1,6 @@
 /**
- * The terminal of a keepers' hall (R447). The owner, 2026-12-27: "We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some
- * wiring, disconnecting the sensor. I like the scene with the eggs where the character keeps glancing back over their shoulder."
+ * The terminal of a keepers' hall (R447). The owner, 2026-12-27: no large crank, which would not fit the place: one key press, and a hand behind the terminal tears out the wires of
+ * the sensor. The egg scene, where the founder keeps looking behind him, is as the owner likes it.
  *
  * One press of E: his hand goes round behind the casing, feels about, and pulls three times; at the third the wires come out, and what this sensor held of the town's gate is let go of. Meanwhile his head goes round
  * over his shoulder by itself, twice, and whoever moves his mouse has it for himself. E again, a step back, or the map, and he lets go: what he had drawn out slides back.

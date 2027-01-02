@@ -5,7 +5,7 @@
  * tunnel's Shift and W teach the walk.
  *
  * Look round thirty, step 1 (a cold player's three nights, notes/play/nights-a: "no verb is ever shown on screen"; the
- * owner, "tutorials should only be as intrusive as necessary"): each thing done with a key shows its key at the thing the
+ * owner: teaching intrudes no more than it must): each thing done with a key shows its key at the thing the
  * first time it is possible, and never again once the player has done it (`taught`). A held key says it is held and how far
  * it has gone (Keycap.hold, drawn with its word and its fill), only from where the hold works. The map's key is the folded
  * map's, in the corner (FirstPersonView.foldedMap), not a keycap. Every verb of the night and where it is taught:

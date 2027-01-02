@@ -15,7 +15,7 @@ export const OWNER_LINES = {
   // Owner's wording, 2026-12-17 (the owner's design document, R36, R50): said the first time the walk passes more than one pen, once a species with id `diplodocus` exists.
   expect: 'Personally I recommend giving people what they expect! Velociraptors to scare the kids, then a diplodocus that’ll eat from their hands. But you’re the boss!',
   // The owner's wording, 2026-12-19 ("How the game teaches", R144): said by the advisor in the chat the first
-  // time the player places another pen nearby. As written, but for two slips of the keys (2026-12-26, the owner: "yes you can correct all mistyping").
+  // time the player places another pen nearby. As written, but for two slips of the keys, corrected with his leave (2026-12-26).
   tower: 'Hey, so adding a bunch of viewing platforms with the same sights is... well, we\'re not exactly overcrowded here, and nobody\'s going to climb all those stairs for a slightly better angle of diplodocus butt. But if we could get one with a preem view like, say, three or more dinosaurs with a shared characteristic, it\'ll make sense to upgrade it to a themed dinosaur viewing tower.',
 } as const
 
@@ -105,7 +105,7 @@ export const SPRAWLING_JOIN = { maxCells: 8, perDeadEnd: 3 } as const
 /**
  * R75, the owner's `expect` line: the advisor's own taste. While it asks for animals it asks for
  * these first, in this order, whenever one is affordable and adds value: a good pick, not the best
- * one (the most dangerous park is still worth more, "But you're the boss!").
+ * one (the most dangerous park is still worth more, and the player decides).
  */
 export const ADVISOR_TASTE: readonly SpeciesId[] = ['velociraptor', 'diplodocus']
 
@@ -149,7 +149,7 @@ export const CONSOLE_LINES = {
   seriesB: 'Day {day} done. The board liked the takings: Series B, {amount}. Rebuild with it.',
   lastDay: 'That’s the week. Ring the bell.',
   running: 'Guests in. Watch the pens.',
-  /** A quiet day after the first: the player has read `running`, so the advisor says nothing ("There's way too much text"). */
+  /** A quiet day after the first: the player has read `running`, so the advisor says nothing (words are kept few). */
   quiet: '',
   // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
   loose: '{species} is out. {risk} Stun or lethal, then send a team.',

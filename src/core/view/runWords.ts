@@ -35,7 +35,7 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
-/** The owner, 2026-12-27: "it gains a tag 'Maneater / Maneater x <number of people it's killed>' and a very high danger rating". On its card, on its sign and on the control screen. */
+/** An animal that has killed bears this mark with the number of its dead, and counts as very dangerous (the owner, 2026-12-27). On its card, on its sign and on the control screen. */
 export const MANEATER_TAG = (people: number): string => (people > 1 ? `Maneater x ${people}` : 'Maneater')
 export const MANEATER_DANGER = 'Danger: very high'
 /** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
@@ -337,8 +337,8 @@ const both = (names: readonly string[]): string => names.join(' and ')
 /**
  * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
  * for a stun's price in the day's sum). A lost one's pen stands empty.
- * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). The owner, 2026-12-27, of one that killed in two separate escapes: "once the incident is resolved your advisor will straight up tell you
- * 'we had to put <dinosaur name> down'": then that, and nothing beside it. Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). One that killed in two separate escapes is put down, and the adviser says so plainly when
+ * it is over (the owner, 2026-12-27): then that, and nothing beside it. Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
  * One that got away can be found again on the island, and in the `zoo` never.
  */
 export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = false): string => {
@@ -358,7 +358,7 @@ export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = fa
 
 /** In how many months, as THREAT says it. */
 export const whenSays = (months: number): string => (months < 0.75 ? ANY_TIME : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
-/** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
+/** Owner's wording, 2026-12-27. The adviser's, and he says nothing beside it. */
 const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
 /** The same to be said aloud once, in the two rows of the bar: who, why where it is hunger, and what holds it. */
 export const THREAT_ALOUD = {

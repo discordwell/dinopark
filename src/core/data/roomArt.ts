@@ -26,7 +26,7 @@ export const ROOM_ART = {
    */
   door: { half: 1.16, deep: 0.42, opens: 3.4, /** 583: what hangs in an area's own way is pushed open by who goes for it from `opens` on, or is so near. */ near: 0.9, shuts: 4.6, seconds: 0.5,
     /**
-     * R447 (the owner, 2026-12-27, of the siren's crank: "it doesn't fit the setting"): a push plate, lit, in the middle of its leaf, on either side. 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up. Did NOT
+     * R447 (the owner, 2026-12-27, of the siren's crank: out of place here): a push plate, lit, in the middle of its leaf, on either side. 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up. Did NOT
      * believe it"; until R447 a wheel he turned): walking at it, within `reach` of its leaf, his free hand lies on the plate and has it in, which fills in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through
      * under it from `through` of its way on. `hub`: over the floor and into the bulkhead from the sill, the plate's own two sides `off` that; `sinks` so far. `lets`: so far up it is out of his hand. While it fills he is held `stands`
      * off the leaf: nearer, he saw its upper edge and no more (on the page).

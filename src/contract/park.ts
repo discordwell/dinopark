@@ -298,7 +298,7 @@ export interface DayHouse {
 }
 
 /** The ways he laid, square by square, and what stands beside them and on the ground left over by day. */
-/** What lies over a square of his tunnels: of these a walk and a house lie thick on it, all else thin (round 15, the owner: "thinly covered"). `garden`: plain ground with something of his standing on it; `field`: a range or an empty pen. */
+/** What lies over a square of his tunnels: of these a walk and a house lie thick on it, all else thin (round 15, the owner's). `garden`: plain ground with something of his standing on it; `field`: a range or an empty pen. */
 export type Overhead = 'sky' | 'garden' | 'staff' | 'field' | 'pen' | 'walk' | 'house'
 /** A square of his keepers' tunnels. `joins`: the sides it goes on by, as `LaidByDay.joins`; `mouth`: a yard's arch stands on it. */
 export interface TunnelSquare { readonly cell: SiteCell; readonly joins: number; readonly over: Overhead; readonly mouth?: true; /** An iron grate over it, open to rain and sound: its middle, metres, and whether its longer side goes north and south. The day has it at the same place (frontback/staffWay.ts `grates`). */ readonly grate?: { readonly x: number; readonly z: number; readonly northSouth: boolean } }

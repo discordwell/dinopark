@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, notesOf, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, daySound, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, notesOf, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg)
@@ -46,12 +46,6 @@ interface Truth { readonly where: 'zoo' | 'island' | 'between' | 'night'; readon
 interface Went { readonly stopped: string | null; readonly errors: readonly string[]; readonly from: number; readonly to: number; readonly broke: string | null; readonly heard: Heard[]; readonly small: string[]; readonly big: string; readonly truth: Truth; readonly game: string }
 interface Row { readonly n: number; readonly helper: number; readonly second: number; readonly move: Move; readonly took: number; readonly broke: string | null; readonly truth: Truth; readonly errors: readonly string[]; readonly heard: [number, string, number][]; readonly escapes: number }
 
-/** What the page's own sounds sound like: heardWords.ts has the night's and the control screen's. By the name, or by what it begins with. */
-const DAY_SOUNDS: readonly (readonly [RegExp, string])[] = [
-  [/^ui\.cash|^island\.coin/, 'coins'], [/^ui\.refuse/, 'a short dull note, as for no'], [/^ui\.letter/, 'a letter dropping into a box'], [/^ui\./, 'a click of the page'],
-  [/^build\./, 'hammering, something being built'], [/^verdict\.met/, 'a short fanfare'], [/^verdict\./, 'a few low notes'], [/^island\.crate/, 'a crate set down'], [/^island\.young/, 'a small animal\'s cry'], [/^advisor\.say/, 'somebody clearing his throat to speak'],
-]
-const nameOf = (key: string): string | null => DAY_SOUNDS.find(([of]) => of.test(key))?.[1] ?? null
 
 const KEYS: Readonly<Record<string, string>> = { space: ' ', escape: 'Escape', esc: 'Escape', enter: 'Enter', tab: 'Tab', backspace: 'Backspace', delete: 'Delete', shift: 'Shift', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown' }
 const keyOf = (k: string): string => {
@@ -195,7 +189,7 @@ async function moved(raw: Move, helper: number): Promise<{ readonly says: string
   if (w.stopped !== null) appendFileSync(join(dir, 'stopped.txt'), `picture ${n}: ${w.stopped}\n`)
   const row: Row = { n, helper, second: Math.round(((w.to - begun().frame) / TICK_HZ) * 10) / 10, move: raw, took: Math.round(((w.to - w.from) / TICK_HZ) * 10) / 10, broke: w.broke, truth: w.truth, errors: w.errors, heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000]), escapes: (before?.escapes ?? 0) + (before?.truth.control === true && !w.truth.control ? 1 : 0) }
   appendFileSync(join(dir, 'moves.jsonl'), `${JSON.stringify(row)}\n`)
-  const says = [`${w.broke === null ? `${row.took} seconds went by.` : `Something new came up: the move ended after ${row.took} seconds.`}`, heardSaid(w.heard.filter((h) => h.gain >= LEAST), (w.from * 1000) / TICK_HZ, 'You hear nothing in particular.', nameOf)].join('\n')
+  const says = [`${w.broke === null ? `${row.took} seconds went by.` : `Something new came up: the move ended after ${row.took} seconds.`}`, heardSaid(w.heard.filter((h) => h.gain >= LEAST), (w.from * 1000) / TICK_HZ, 'You hear nothing in particular.', daySound)].join('\n')
   return { says, pictures: small ? [big, small] : [big], row }
 }
 

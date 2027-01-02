@@ -87,7 +87,7 @@ export interface AreaSpec {
   readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'
 }
 
-/** The landing, on the west shore of the grid (squares.ts OUTLINE), and the town past the east one ("you basically start 3/4 of the way across the island from the one town", the owner). */
+/** The landing, on the west shore of the grid (squares.ts OUTLINE), and the town past the east one: the start lies three quarters of the island away from it (the owner). */
 const LANDING: AreaSpec = { id: 'landing', name: 'The landing', x: 0, z: 3 * SQUARE_M, land: 'shore' }
 const LANDS: Readonly<Record<Kind, AreaSpec['land']>> = { landing: LANDING.land, stables: 'meadow', safari: 'plain', aviary: 'cliff', hatchery: 'meadow', high: 'high', woods: 'forest', townroad: 'shore', resort: 'shore' }
 /** What a zone is called that he gave no name: its kind, and from the second on its number. */
@@ -108,7 +108,7 @@ export function areaSpec(id: AreaId): AreaSpec {
 /** Where an area stands among others in a list: the landing, then the rest by number and kind. */
 export const areaOrder = (id: AreaId): number => { const { kind, n } = zoneOf(id); return id === 'landing' ? 0 : n * KINDS.length + KINDS.indexOf(kind) }
 /** The town, past the park's gate: where its middle stands, metres. */
-/** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
+/** Land is dearer the more people live near it; the town's own squares are all but out of reach, with an achievement for buying them (the owner). [07: $604M] */
 export const TOWN = { x: 11 * SQUARE_M, z: 4 * SQUARE_M, priceM: 604 } as const
 /** The letters its name may have, on the gate and on the map (R398). */
 export const TOWN_NAME = 12
@@ -227,7 +227,7 @@ export const RIDES_GIVE = { knownBy: 0.05, knownMost: 0.5 } as const
 
 /**
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
- * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
+ * more for each one built: eggs are dear, since other parks buy them too (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
  */
 export const DEARER = { animal: 0.35, resortM: 3 } as const
@@ -332,7 +332,7 @@ export const ROAD = {
   unhoused: 2,
 } as const
 
-/** The rating of an area, 0 to 10, and the guests it lets come ("most comfortable between 3 and 7", the owner). [07 rule 10] */
+/** The rating of an area, 0 to 10, and the guests it lets come (from 3 to 7 they like it best; the owner). [07 rule 10] */
 export const RATING = {
   base: 4,
   loose: -2,
@@ -345,7 +345,7 @@ export const RATING = {
   comfort: [0.35, 0.5, 0.7, 0.95, 1, 1, 1, 0.95, 0.85, 0.75, 0.65] as const,
 } as const
 
-/** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
+/** What it costs to hold the island: the land itself is leased and paid for (the owner). */
 export const HOLD = {
   /** The lease: so much a day, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
   leaseM: 1, clearM: 22, leaseShare: 0.3,
@@ -646,7 +646,7 @@ export const BIG_ONE = {
   safe: [4, 8],
   /** The moment of its month it comes at, drawn between these shares of it: nothing announces it. */
   moment: [0.15, 0.9],
-  /** It comes by daylight, which goes in so many ticks: from the last hour that is day to the first that is night. (the owner, 2026-12-27: no night of its own in the builder; 13: "in daylight that goes in seconds") */
+  /** It comes by daylight, which goes in so many ticks: from the last hour that is day to the first that is night. (the owner, 2026-12-27: no night of its own in the builder; notes/design/13) */
   goes: { ticks: 45, hours: [17, 24] },
 } as const
 

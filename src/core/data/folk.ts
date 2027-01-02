@@ -1,5 +1,5 @@
 /**
- * People with something of their own to do (R443, 13 "People"; the owner, 2026-12-27: "I like the concept of people doing their own things and you have an option for each one to build something for them").
+ * People with something of their own to do (R443, 13 "People"; the owner, 2026-12-27: each goes about a business of his own, and for each there is a thing the player can build).
  * Ten, always the same ones, three about at the most; found by looking. Every number of theirs stands here. Who is where: core/running/folk.ts. What they do: game/running/folk.ts.
  */
 import type { SceneryKind } from './scenery.ts'

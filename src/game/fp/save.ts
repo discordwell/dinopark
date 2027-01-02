@@ -1,7 +1,7 @@
 /**
- * R140, the owner's ruling of 2026-12-19 (notes/owner-notes.md, "The guard who saves you"; 05 rule 3): "if a dinosaur is
- * about to claw you to death or eat you there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
- * him instead. Both die". The owner's Addendum 15 (R141): "Larger threats are stunned and damaged but not killed."
+ * R140, the owner's ruling of 2026-12-19 (notes/owner-notes.md, "The guard who saves you"; 05 rule 3): a hit that would
+ * kill you is taken by a guard: he fires, comes running, and the animal goes for him in your place; he and it are both
+ * lost. The owner's Addendum 15 (R141): a large animal outlives it, stunned and hurt.
  * One scene in front of the player, through their own eyes, the view never turned.
  *
  * Astra draws both (docs/art/looks/brochure.md, "The guard who saves you" and the large animals' stun after it): for a
@@ -197,7 +197,7 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   const most = (S.headDegrees * Math.PI) / 180
   const want = r.rotation.y + Math.max(-most, Math.min(most, wrap(Math.atan2(him.x - r.position.x, him.z - r.position.z) - r.rotation.y)))
   // Round twenty-one (Addendum 33 item 4: "I saw a staff member with a rifle standing there, the raptor gone or turning on him";
-  // the owner's order: "a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him"): it turns at his shot,
+  // the owner's order: the guard's shot, his run, then the animal on him): it turns at his shot,
   // `turnAfterShot` seconds on, not from the hit before anyone has fired.
   const angle = wrap(want - Math.atan2(ahead.x, ahead.z)) * ease((t - S.turnAfterShot) / S.turnSeconds) * left
   // In matrices, about the head's own place, so a mirrored scene (her right-hand runs, scaled -1) turns it the same way.

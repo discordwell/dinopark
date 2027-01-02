@@ -1,7 +1,7 @@
 /**
- * Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; "there's a sudden gunshot and the
- * guard runs in. The dinosaur turns and jumps on him instead. Both die"; "Larger threats are stunned and damaged but not
- * killed."). By ear: "I am hurt", "that shot was one of mine", "it is down but not dead".
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19): a hit on you while you are well hurts you and costs no guard; one that
+ * would kill you is taken by a guard, who fires, comes running and is lost with the animal; a large one lives,
+ * stunned and hurt. By ear: "I am hurt", "that shot was one of mine", "it is down but not dead".
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'

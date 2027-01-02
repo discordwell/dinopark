@@ -1,5 +1,5 @@
 /**
- * Unit `shell`. Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): your breath while
+ * Unit `shell`. Sound seven, 05 rule 3 (the owner, 2026-12-19: a hit while you are well hurts you): your breath while
  * you are hurt, for as long as you are (the scene's `hurt`). It is the one sound that says the next hit kills, so it
  * never stops while the state lasts; it sits low and dark under the night and steps aside for the night's other sounds
  * (`aside`, NIGHT_ORDER), and it eases toward the quiet mend. When the state ends it stops; the mend (or a man's scene) says the rest.

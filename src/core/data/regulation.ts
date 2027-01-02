@@ -2,7 +2,7 @@
 export const REGULATION = {
   /** r36: every walk cell within this many cells of a station, along the walk and service roads. */
   radiusCells: 10,
-  // Owner's wording, 2026-12-16: "Regulations require a security station located within 500m of all public areas." (O21 typed "Re gulatuons"; ruling R10 fixes the slip)
+  // Owner's wording, 2026-12-16 (O21), and it stays as it is; ruling R10 fixed its one slip of the keys.
   sentence: 'Regulations require a security station located within 500m of all public areas.',
 } as const
 

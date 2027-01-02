@@ -14,7 +14,7 @@
  * The mend (`mendApproaches`, under the map's night only): where a bay of a ground's fence stands across a hidden
  * approach's last metres, the cut builds a gate in it, as a ground's front and back gates stand (`groundFence:<ground>:
  * gate:<outside cell>:a|b`, LEVEL_WORLD.gateWidth apart): a second way in, part of the park as built, so the pristine
- * paper may draw it (08 section 2.4: "no broken fences") (WayLevel.opened; MapNightView.ways).
+ * paper may draw it (08 section 2.4: it shows no damage) (WayLevel.opened; MapNightView.ways).
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'

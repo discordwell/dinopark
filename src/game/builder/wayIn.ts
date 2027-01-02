@@ -2,7 +2,7 @@
  * Unit `park-screens`. The ground round the site, drawn only: the verge's gravel aprons at the gate (art/ingame), the paved join from the opening to the hall,
  * the way in beyond it (art/arrival, brochure.md "The way in": the gate, the forecourt, the shuttle and
  * the road), and the suburb's streets and gardens round all of it (art/zoo, brochure.md "Beyond the fence"; R148:
- * "you start with, like, a suburban dino-zoo!"). The builder, the console and the paper map (parkPicture) draw the
+ * the first zoo lies at the edge of a town). The builder, the console and the paper map (parkPicture) draw the
  * same pieces.
  */
 import { arrivalPieces, suburbPiece } from '../../assets/looks/brochure/index.ts'

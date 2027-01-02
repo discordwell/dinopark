@@ -1,6 +1,6 @@
 // Usage: node tools/night-strikes.ts [--who firstTimer|skilled|backTurner] [--parks compact,sprawling,exposed] [--seeds 1-10]
-// R139 as the owner now holds it ("The problem with smart enemies is that if the player doesn't see it it doesn't
-// matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."; six opening
+// R139 as the owner now holds it (an animal's cleverness counts only where the player can see it;
+// night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."; six opening
 // catches "with nothing ever seen"): for each hit that lands on the player (a hurt, a man's scene, a death) and each
 // catch in the opening, whether its striker stood inside a 90 degree view (45 degrees either side of the look) for every
 // tick of the second before. One JSON row a night, on the test door's parks at each night seed, by a scripted player;

@@ -1,7 +1,7 @@
 /**
  * The island's numbers (notes/design/07-island.md, R155): the day on the island as rules, read by src/core/island only.
  * Each number carries one word for where it comes from:
- *   [owner]  his words in notes/owner-notes.md ("Zoo, then island", "Corrections to 06"), quoted where it is a sentence;
+ *   [owner]  decided by the owner (notes/owner-notes.md, on the island and on what was wrong in 06);
  *   [built]  the game as built (a constant of src/core/data/frontBack.ts, named);
  *   [sim]    measured: set by notes/design/round-5/synthesis/sim.mjs against a target 07 section 20 prints;
  *   [guess]  07's guess (or a draft's guess it kept), not measured against anything.
@@ -16,7 +16,7 @@ export const HUNTER_KINDS: readonly HunterKind[] = ['velociraptor', 'dilophosaur
 export const isHunterKind = (k: SpeciesId): k is HunterKind => (HUNTER_KINDS as readonly SpeciesId[]).includes(k)
 
 export type IslandTerrain = 'grass' | 'forest' | 'scrub' | 'beach' | 'high'
-/** A zone's setting (07 rule 4). [owner] "completely locked down, vehicle tours only, free to roam, free to hunt" */
+/** A zone's setting (07 rule 4). [owner] No guests; guests in vehicles alone; guests anywhere; guests who shoot */
 export type Setting = 'locked' | 'tours' | 'roam' | 'hunt'
 export const SETTINGS: readonly Setting[] = ['locked', 'tours', 'roam', 'hunt']
 
@@ -27,7 +27,7 @@ export const ISLAND_MAP = {
   h: 6,
   /** A zone is 15 by 10 cells, a quarter of the zoo's 30 by 20 site: 360 by 240 m at the night's 24 m a cell. [sim; built: SITE] */
   zoneCells: { w: 15, h: 10 },
-  /** The landing's column, counted from 0 (07's "column 2"). [owner] "you basically start 3/4 of the way across the island from the one town" */
+  /** The landing's column, counted from 0 (07's "column 2"). [owner] The start lies three quarters of the island away from its one town */
   landingX: 1,
   /** The town's column, counted from 0 (07's "column 8"), on row 2 or 3. [owner, as above] */
   townX: 7,
@@ -64,7 +64,7 @@ export const TERRAIN: Readonly<Record<IslandTerrain, { readonly feeds: number; r
   high: { feeds: 24, cover: 8, view: 1.2 },
 }
 
-/** 07 rule 3: a field. [guess] (his "introduce certain plants": one kind of field) */
+/** 07 rule 3: a field. [guess] (the owner: plants sown as fodder; one kind of field) */
 export const FIELD = { priceM: 2, feeds: 16, most: 2, months: 2 } as const
 
 /**
@@ -123,8 +123,8 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
 }
 /**
  * Core seventeen, step 2 ("one right answer"; stranger X set ten zones of ten to Tours "because Tours wins on every
- * number shown"): riding as the switch shows it. Roam is for riding (his "They want to, like, tame and ride dinos";
- * "Tame and ride does have a building, a dinosaur stable!"), and as built it was the setting with nothing to show: the
+ * number shown"): riding as the switch shows it. Roam is for riding (the owner: guests come to ride
+ * tamed animals, and the stable is the building for it), and as built it was the setting with nothing to show: the
  * stable could be built only once the zone was Roam, and riders paid a fee but drew no one. On, the player who takes
  * the best number shown sets two settings or more on 20 seeds of 20 (6 undone). [mine: measured,
  * tools/island-settings.ts; the coordinator rules on it]
@@ -138,8 +138,8 @@ export const ISLAND_RIDING = { raisesStable: true, draw: 1.5 } as const
 
 /**
  * Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M): an egg's price rises with the
- * heads of its kind the island already keeps loose, in herds and packs. His: "dinosaur eggs are expensive and you're not
- * the only dinosaur park around! You may find yourself wanting to start a breeding operation". A head bought costs its
+ * heads of its kind the island already keeps loose, in herds and packs. Eggs are dear, since other parks buy them
+ * too, and that should lead a player to breed his own (the owner). A head bought costs its
  * list price (PREY, HUNTER eggM) times 1 + the heads of its kind held loose over `perList`: a first dozen gallimimus
  * $12M, the next lot with 24 of them on the island $24M. What sells above a keep sells at the list price's share
  * (KEEP.sellShare), as before. The animal bar shows the price now. Measured (node tools/island-money.ts, with and
@@ -252,13 +252,13 @@ export const FEES = {
 } as const
 
 /**
- * 07 rule 10: the security rating, 0 to 10 a zone. [owner] "a 0-10 Security Rating for each zone"; "people will be most
- * comfortable between 3 and 7 (this is accurate and has gameplay consequences)". The parts and the curve are guesses
+ * 07 rule 10: the security rating, 0 to 10 a zone. [owner] Guests like it best from 3 to 7; what the game
+ * tells of this is true, and the rules act on it. The parts and the curve are guesses
  * (07 section 18, decision 6: `comfort` and `bill` are the band, typed in).
  */
 export const SECURITY = {
   base: { locked: 4, tours: 2, roam: 1, hunt: 1 } as Readonly<Record<Setting, number>>,
-  /** [owner] "people will be most comfortable between 3 and 7": under `bandLow` the build bar lights the security pieces (07 section 2, minute 10.5). */
+  /** [owner] The band guests like best, 3 to 7: under `bandLow` the build bar lights the security pieces (07 section 2, minute 10.5). */
   bandLow: 3,
   bandHigh: 7,
   /** Meat-eaters loose, and 1 more over `bigPackOver`. */
@@ -302,7 +302,7 @@ export const HUNT = {
   perStep: 2,
   /** The hunter comes this many months into the Tourist Board's letter if no zone is set to tours. */
   comesAfter: 3,
-  /** His ladder, and what each step pays on top of the kill, $M. [owner] "progressively larger game to hunt" */
+  /** His ladder, and what each step pays on top of the kill, $M. [owner] Each quarry bigger than the last */
   quest: [
     { kind: 'velociraptor', payM: 8 },
     { kind: 'dilophosaurus', payM: 12 },
@@ -371,7 +371,7 @@ export const ISLAND_NIGHT = {
   homeNearRepair: 0.5,
   /** Of the first zone's pairs, this many feed by the door; the rest stand round the plane (rule 17, section 13). */
   atTheDoor: 1,
-  /** A plant-eater that leads walks with this many wild raptors (his "you can always give them a posse"). */
+  /** A plant-eater that leads walks with this many wild raptors (the owner: an escort is allowed). */
   posse: 2,
   /** The night's zone, at 24 m a cell. [built] */
   zoneM: { w: 360, h: 240 },

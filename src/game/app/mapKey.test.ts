@@ -66,7 +66,7 @@ describe('the map key under the map night', () => {
   })
 
   // Regression (R206, ruling M, the coordinating session's of 2026-12-21; night-step-31 to -33): out of the checkpoint's
-  // scene the paper it handed up was the rules' first raise, so "Press M to bring up the map." stood on screen with the map
+  // scene the paper it handed up was the rules' first raise, so the line that asks for M stood on screen with the map
   // up and the first press lowered it. Now control comes back with the map down, the line asks for M, and M raises it.
   it('out of the door the map is down and the lesson asks for M; the first press raises it, and the key line goes', () => {
     const session = createSession(start)

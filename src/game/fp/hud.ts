@@ -1,7 +1,7 @@
 /**
  * Unit `fp-view`. The first-person HUD as plain DOM in the overlay, drawn at the window's resolution
  * over the low-resolution night in the look's night palette (the copier's grey and signal red) and
- * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
+ * its type. Almost no words (R35; the owner: far less to read): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed
@@ -423,7 +423,7 @@ export function doorPixels(door: { readonly width: number; readonly height: numb
 }
 
 /**
- * Round nineteen (05 rule 3: "the guard runs in. The dinosaur turns and jumps on him instead. Both die", the owner,
+ * Round nineteen (05 rule 3: the animal goes for the guard in your place, and he and it are both lost; the owner,
  * 2026-12-19): the man of the scene playing in front of you (`intercept`) keeps his face lit in the row until he is down
  * in the scene the rules began (`scenes`, kept from the view's `guardSave`; guardDown), so his face goes out as he falls,
  * not at the shot that begins it. A man with no scene drawn goes dark as the rules spend him.

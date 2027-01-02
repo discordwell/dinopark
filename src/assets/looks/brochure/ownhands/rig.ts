@@ -54,7 +54,7 @@ const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [num
   rifle: { at: [-0.065, -0.015, 0.05], turn: [-0.08, 0.1, 0.5] },
 }
 /**
- * The owner, 2026-12-27: "Fix clipping." With a wall before him, or his left arm across him to a wheel, he draws the gun in: its muzzle up by his right shoulder, where he still sees that he has it. From how much room before his eye on he begins to, at the
+ * The owner, 2026-12-27: nothing clips. With a wall before him, or his left arm across him to a wheel, he draws the gun in: its muzzle up by his right shoulder, where he still sees that he has it. From how much room before his eye on he begins to, at the
  * hip and at the eye, and by how much less he has it in, metres: nothing of it is farther out than a man standing against a wall has room.
  */
 const DRAWN_IN: Readonly<Record<'pistol' | 'rifle', Hang & { readonly from: readonly [hip: number, eye: number]; readonly by: number }>> = {

@@ -1,7 +1,7 @@
 /**
  * Unit `shell`. The corner of the page: a gear that opens the settings (front/settingsPage.ts), a pair of headphones pressed by whoever wears
  * them (sound fifteen, EARS_OUT), and a small speaker that mutes the game, in the look's panel style (cream stock, ink rule, the panels' hard
- * shadow). No words ("There's way too much text."). By night it stands only while the night is stopped (app/hooks.ts).
+ * shadow). No words (the owner: words are kept few). By night it stands only while the night is stopped (app/hooks.ts).
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { KEPT } from '../front/next.ts'

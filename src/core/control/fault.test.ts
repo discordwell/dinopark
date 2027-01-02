@@ -1,6 +1,6 @@
 /**
- * Whose fault a death was. The owner, 2026-12-27: "The game will punish you harshly if you *could* have saved somebody but didn't, because
- * you didn't want to kill your dinosaur. If somebody dies unaviodably the game is lenient, if you can't get there fast enough it's moderate".
+ * Whose fault a death was. It is held hard against a player who spared his animal where a shot would have kept a person
+ * alive, little where nothing could be done, and moderately where his help was too slow (the owner, 2026-12-27).
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { FAULT } from '../data/breaks.ts'

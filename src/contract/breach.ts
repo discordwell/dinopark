@@ -138,7 +138,7 @@ export type ActorMode =
   /** R87: come to a relay that has come on and search its platform (`searchAt`); `timer` is the seconds left. */
   | 'search'
   /**
-   * 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): a large animal a man's
+   * 05 rule 3 (the owner, 2026-12-19: a large animal outlives a guard's save, stunned and hurt): a large animal a man's
    * shot has stunned, down where it met him; `timer` is the seconds until it is on its feet (SAVE.stunSeconds and its rise).
    */
   | 'stunned'
@@ -785,7 +785,7 @@ export interface BreachState extends BreachSnapshot {
    */
   readonly leadHeld?: { readonly place: string; readonly via: Vec2 }
   /**
-   * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; two states and no bar, his side's reading):
+   * 05 rule 3 (the owner, 2026-12-19: a hit while well hurts only you; two states and no bar, his side's reading):
    * you are hurt since tick `at`, by `by`: the next hit that lands brings a man's scene, or with no man left ends the
    * night. Mended in a lit station, or after YOU_HURT.mendQuietSeconds of quiet. Absent: well.
    */
@@ -1152,15 +1152,15 @@ export type BreachEvent =
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
   | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
   /**
-   * 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
-   * instead. Both die"): a hit that would have killed you, hurt, is taken by `member` in one scene in front of you, raised
-   * on the hit's tick (with its 'hit' event). `by` turns from you to him. `at`: where both go down (the Hit's fell), in
-   * front of you. `from`: where he runs in from, by what the ground allows (left or right: a run of SAVE.runMetres to that
-   * side of `at` is open; behind: SAVE.behindMetres open behind you); `shotFrom`: where he fires from as it begins, out of
-   * the frame. `clear`: metres open from where you stand, left, right, ahead and behind as you look (to
+   * 05 rule 3 (the owner, 2026-12-19: a guard fires, comes running, and the animal goes for him in your place; both are
+   * lost): a hit that would have killed you, hurt, is taken by `member` in one scene in front of you, raised on the
+   * hit's tick (with its 'hit' event). `by` turns from you to him. `at`: where both go down (the Hit's fell), in front
+   * of you. `from`: where he runs in from, by what the ground allows (left or right: a run of SAVE.runMetres to that
+   * side of `at` is open; behind: SAVE.behindMetres open behind you); `shotFrom`: where he fires from as it begins, out
+   * of the frame. `clear`: metres open from where you stand, left, right, ahead and behind as you look (to
    * SAVE.clearCapMetres), for the scene's staging to choose its sequence by. `downInSeconds`: until both are down.
-   * `sceneSeconds`: nothing else lands on you until it ends. `stunSeconds`: a large animal or the big one is not killed but
-   * stunned this long where it met him (then rises, damaged); absent for a pack hunter, which dies with him.
+   * `sceneSeconds`: nothing else lands on you until it ends. `stunSeconds`: a large animal or the big one is not killed
+   * but stunned this long where it met him (then rises, damaged); absent for a pack hunter, which dies with him.
    */
   | {
       readonly kind: 'guardSaves'

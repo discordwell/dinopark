@@ -1,4 +1,4 @@
-/** "Path" and "Tunnel" in the garden's hand, which the zoo and the island share (the owner, 2026-12-30: "you should be able to build a path over a tunnel"). */
+/** "Path" and "Tunnel" in the garden's hand, which the zoo and the island share (the owner, 2026-12-30: a walk may be laid across the top of a tunnel). */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TUNNELS } from '../../core/data/frontBack.ts'
 import { act } from '../../core/frontback/actions.ts'

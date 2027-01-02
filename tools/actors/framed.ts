@@ -1,5 +1,5 @@
 // Usage: node tools/actors/framed.ts [--parks compact,sprawling,exposed] [--players backTurner,firstTimer,frightened] [--minutes 15] [--each 3] [--sides rules,near,far] [--states dir] [--verbose]
-// Round thirteen, step 2 (R154; the owner's "the guard runs in. The dinosaur turns and jumps on him instead. Both die"): the
+// Round thirteen, step 2 (R154; the owner: a guard comes running, the animal goes for him in your place, both are lost): the
 // share of each man's scene in which he and the animal are on the print, 12 rows or more and clear of the hands and the HUD,
 // and whether his fall is seen, on the scripted players' own saves over the three parks, with the look still from the hit
 // and turned 30 degrees either way after his shot (framed-run.ts says how). --sides: whose side he comes from: the rules'

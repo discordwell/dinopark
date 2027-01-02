@@ -49,7 +49,7 @@ export interface EscapeResult {
 /** The last escape as it ended, for its closing card to be opened again: on which ground, the zoo or an area by its name, and in which month. */
 export interface Ended { readonly on: string; readonly when: string; readonly result: EscapeResult; /** What it brought of guests, ended well (running/weight.ts `toldAfter`). */ readonly told?: { readonly share: number; readonly months: number } | undefined }
 
-/** The owner, 2026-12-27: "If it kills a guest in two separate escapes, you're forced to put it down." However the second ended; one that died of a live round, or got away, needs none. */
+/** An animal that has killed guests in two of its escapes must be put down (the owner, 2026-12-27). However the second ended; one that died of a live round, or got away, needs none. */
 const putDown = (b: Beast): boolean => b.had > 0 && b.before.breaks + 1 >= MANEATER.putDownAfter && b.fate !== 'dead' && b.fate !== 'gone'
 
 export function resultOf(e: Escape): EscapeResult {
@@ -77,7 +77,7 @@ export const cleanEnd = (r: EscapeResult): boolean => r.killed === 0 && r.menHur
 /**
  * The park after it, the bill aside (the day takes that off with its own money). After a clean end nothing is broken. Else
  * every pen it began at stands broken until its keepers mend it, as after the night (04 8.5). The pen of one that is dead or gone stands
- * empty: whoever wants another there buys one (the owner, 2026-12-27: "save you having to replace it"; on the island since R331). And
+ * empty: whoever wants another there buys one (the owner, 2026-12-27: a reason to take it alive; on the island since R331). And
  * whoever killed carries it from then on.
  */
 export function afterEscape(park: FbPark, r: EscapeResult): FbPark {

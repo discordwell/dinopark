@@ -36,7 +36,7 @@ export const OPENING_PLAN = {
 } as const
 
 /**
- * R82 (2026-12-17): "a large dino chomps a small dino". The bite outside is always the animal that
+ * R82 (2026-12-17): a large animal kills a small one. The bite outside is always the animal that
  * tore the dome (the headline), taking something smaller than itself: the first of `prey` whose
  * `lengthMetres` is under the headline's (the gallimimus reads in the night's fog; the compy is for a
  * raptor or a dilophosaurus, which a gallimimus would be as big as or bigger than). Body lengths, metres.
@@ -53,7 +53,7 @@ export function biteOf(breaker: SpeciesId): SpeciesId | PackSpecies {
 }
 
 export const OPENING = {
-  /** R41 beat 2: "like a second later" the claw comes through the dome. */
+  /** R41 beat 2: about one second on, the claw comes through the dome. */
   clawSeconds: 1,
   /** From the claw breaking through to its leaving with the member; it has them halfway through. */
   clawSweepSeconds: 1.2,
@@ -154,7 +154,7 @@ export const DOGS = { pull: 1 / 6, turns: 0.5, seconds: 1.1, ownArmSeconds: 1.7,
 export const DOOR_TRIES = { every: 2.3, grips: 0.38, heaves: 1.05, slips: 1.25, again: 1.7, leaf: 0.17, tells: 0.7 } as const
 
 /**
- * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at
+ * R41 beat 5 (the owner): you see a large animal kill a small one. The bite lands at
  * `OPENING_PLAN.bite`, in the cell outside the door. The small one runs across in front of the large
  * one, which lunges and takes it. Times are seconds into the `outside` beat. `biteSeconds` starts the
  * large one's attack clip, whose jaws come down 0.6 s in (the apex's strike), so the small one falls
@@ -171,8 +171,8 @@ export const CHOMP = {
   lungeSeconds: 2.3,
   biteSeconds: 3.1,
   /**
-   * R89 (2026-12-17, the owner's ruling): "That animal lifts its head, looks straight at the player for
-   * a long second, and goes back to eating." It lifts its head this long after the bite (the apex's
+   * R89 (2026-12-17, the owner's ruling): after its bite the animal raises its head, holds the player
+   * in its gaze a good second, and feeds on. It lifts its head this long after the bite (the apex's
    * strike brings its head down about 0.7 s into the attack, and check:opening waits for that), as the
    * game gives your view back, looks at you for `lookSeconds`, then eats.
    */

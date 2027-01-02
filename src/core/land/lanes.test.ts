@@ -18,7 +18,7 @@ import { LAND } from '../data/land.ts'
 import { landIsle } from '../areas/acts.ts'
 import { layVisit } from '../visit/lay.ts'
 
-// Till 2026-12-30 they were sunk 2.4 m deep and open, with stairs up out of them. "I don't think it makes sense for staff paths to be open trenches!" (the owner, 2026-12-29)
+// Till 2026-12-30 they were sunk 2.4 m deep and open, with stairs up out of them. An open ditch is no way for keepers to go (the owner, 2026-12-29).
 it('lie on the level, gravel on every square he laid, and nothing is dug under them', () => {
   const lanes = (a: { readonly site: { readonly laneParent: ArrayLike<number> } }): number => Array.from(a.site.laneParent).filter((p) => p >= 0).length
   const isle = isleWith((i) => i.areas.some((a) => a.id === startJourney(i).areas[0] && lanes(a) > 12)), j = startJourney(isle), id = j.areas[0]!

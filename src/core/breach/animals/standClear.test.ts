@@ -166,7 +166,7 @@ it('two of a pair have their bodies beside one another and not through one anoth
   expect(Math.cos(last.lies!)).toBeGreaterThan(0.98)
 })
 
-// The owner, 2026-12-27: "Fix clipping." Counted by tools/play/clips.ts over three parks' nights: heads and tails up to two metres in the bank wherever a cut's wall was beside one, 123 of 600 seconds near him in one of them.
+// Never in a wall (the owner, 2026-12-27). Counted by tools/play/clips.ts over three parks' nights: heads and tails up to two metres in the bank wherever a cut's wall was beside one, 123 of 600 seconds near him in one of them.
 describe('in a cut', () => {
   // The foot of its walls where there is level ground for five metres out from them and two each way along them.
   const feet = worldOf(level).set.colliders.flatMap((c) => {

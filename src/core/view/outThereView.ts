@@ -1,5 +1,5 @@
 /**
- * Unit `fp-view`. R446: the man who is eaten before the tunnel's door, as he sees and hears it (the rules: src/core/breach/outThere.ts; the numbers and the owner's words:
+ * Unit `fp-view`. R446: the man who is eaten before the tunnel's door, as he sees and hears it (the rules: src/core/breach/outThere.ts; the numbers and the owner's ruling:
  * src/core/data/openingNight.ts). A guard beyond a walk lamp, his own lamp in his hand, his radio talking; he lifts it, calls, and comes to him; it has him on the way, lifts him,
  * and he is gone; it noses what he dropped, lifts its head, listens, and goes. His lamp lies there burning for the rest of the night. Pure: a frame is a function of the
  * breach's state.

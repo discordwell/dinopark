@@ -1,5 +1,5 @@
 /**
- * Unit `fp-view`. R446: how the one night begins in the control room, as he sees and hears it (the rules: src/core/breach/shutters.ts; the numbers and the owner's words:
+ * Unit `fp-view`. R446: how the one night begins in the control room, as he sees and hears it (the rules: src/core/breach/shutters.ts; the numbers and the owner's ruling:
  * src/core/data/openingNight.ts). The shutters come down over the great window; what is out there strikes them, finds their seam, bends them, peels them back; an eye is
  * at the gap; then the snout, the jaws, the shoulders. The two at the screens back off, look at each other, and run. Pure: a frame is a function of the breach's state.
  */

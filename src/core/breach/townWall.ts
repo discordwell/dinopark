@@ -1,6 +1,6 @@
 /**
- * The wall the town had built from the ends of its gate round the guests' way in (2026-12-23). The owner, 2026-12-19: "there is a way out to the town but the gates are
- * completely locked down as an emergency measure (that the town insisted on when the park was being built)". The gate had stood by itself across the road, and on every ground
+ * The wall the town had built from the ends of its gate round the guests' way in (2026-12-23). The owner, 2026-12-19: one can leave through the town, but its
+ * gates are shut fast in an emergency; the town made that its condition when the park was built. The gate had stood by itself across the road, and on every ground
  * one could walk round it to the town's side. From each end of it the wall now runs to the visitor centre's ground, round that, and to the site's edge behind it, or, where the site goes
  * on, along its back: who is inside has come through the gate. Laid on the one night alone, after an area's houses and before the land, which keeps its roads and yards off it.
  * Drawn as the moat pens' wall (view/firstPersonView.ts `townWallPieces`).

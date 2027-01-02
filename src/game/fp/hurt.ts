@@ -1,7 +1,7 @@
 /**
- * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): the frame is bloodied while
- * you are hurt. Look round twenty-nine (R181 (1); the owner: "Red rim should look like blood when you're hurt. It should be
- * like Call of Duty, sort of little blood, like bloodshot eyes, all around the screen."): the blood is the artist's
+ * Look round nineteen (05 rule 3; the owner, 2026-12-19: a hit on you while you are well hurts you and costs no guard):
+ * the frame is bloodied while you are hurt. Look round twenty-nine (R181 (1); the owner: the red rim reads as blood, fine
+ * veins round the whole edge, as in a bloodshot eye): the blood is the artist's
  * (art/blood, `createBlood`: vessels and drips in from all four edges, the middle clear), drawn in the print's own pixels
  * on one canvas in place of the old rim, on both nights. This file says what frame of it shows: from the hit, held while
  * you are hurt, drawn back over `bloodMend` as you mend. Astra's hurt hands (art/stun) carry the rest; the breath and the

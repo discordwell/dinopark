@@ -1,6 +1,6 @@
 /**
- * Look round twenty-nine, step 1 (R173, 08 section 2.1: "we do not want a guiding arrow. It should indicate that you
- * need to look at the map."): under the map's night none of today's way-finders is in the view's output: the arrow
+ * Look round twenty-nine, step 1 (R173, 08 section 2.1; the owner: no arrow shows the way, the player
+ * reads the map for it): under the map's night none of today's way-finders is in the view's output: the arrow
  * (the lead, from MapView.leads), the mark over a job and the way-out light (jobLights), the corner sign (HudView.jobs),
  * the lit way and its fill posts (lamps with `way`, litAhead), the helicopter that stands or arrives and its board.
  * The same frames of today's night carry them, so the test is not empty.

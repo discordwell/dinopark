@@ -62,7 +62,7 @@ describe('the growl (R177 (1))', () => {
   })
 })
 
-describe('prowling (R177 (1): "you can hear directionally where they\'re prowling around")', () => {
+describe('prowling (R177 (1), the owner: by ear you can tell on which side one prowls)', () => {
   const player = { x: 0, z: 0 }
   it('hears an animal awake to you and near once it has been quiet, then unevenly, so it is no pulse', () => {
     const p = createProwl(seeded(4))

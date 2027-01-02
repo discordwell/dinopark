@@ -75,7 +75,7 @@ export const NIGHT_PRINT = {
   /** The frame darkens toward its edge: by `strength`, from `from` to `to` (in frame heights from the centre). */
   vignette: { strength: 0.48, from: 0.34, to: 1.1 },
   /**
-   * Night sight (R45, R53: "As yourself, you are slower and your vision is blurrier"): beyond
+   * Night sight (the owner; R45, R53: the founder is slower and sees less clearly): beyond
    * `sharpMetres` the picture goes soft, fully by `softMetres`, as a blur of up to `pixels` frame
    * pixels over `taps` samples. At the frame's centre the distance blur is only `centre` of that, so
    * what you aim at stays readable; from `edgeFrom` to `edgeTo` frame heights off the centre it is
@@ -641,14 +641,14 @@ export const LESSON_MARGIN = {
 
 /**
  * Look round thirty-two (R196, ruling C: his radio lines "are shown as coming from the radio, so a player who never touched
- * the radio still knows who spoke"; R197, ruling D: the rings come with the character's own line; night-step-23: "The
- * storm is just too nasty." appeared "with no speaker"): what the lesson's plate writes before a said line, by who says
+ * the radio still knows who spoke"; R197, ruling D: the rings come with the character's own line; night-step-23: the
+ * radio's storm line appeared "with no speaker"): what the lesson's plate writes before a said line, by who says
  * it (WayView.answer.by, WayView.lockdown.by): the radio, or you, the character. [mine] Undo: empty strings.
  */
 export const SAID_BY = { radio: 'Radio:', you: 'You:' } as const
 
 /**
- * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
+ * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: the game shows when the map is wanted):
  * under the map's night the one prompt is the artist's folded map and its M key (art/checkpoint `foldedMap`, `size`
  * print pixels, drawn at native size), `inset` print pixels from the top and right (the packet's "width − 42, 5"),
  * while an objective is new and the map not raised since (WayView.prompt). Undo: no picture.
@@ -693,7 +693,7 @@ export const BREACH_HUD = { saidBelowSight: 64, promptPlate: 0.78, youGap: 0.5, 
  * Look round eighteen (the feel lane: the row "covers the rifle and the bottom of the view in every shot frame"): the plate
  * stands in the bottom left corner, `left` and `bottom` print pixels in, clear of the rifle and its muzzle.
  *
- * The owner, 2026-12-19 (Addendum 14, "the rifle at the door"; HELD_05.rifleAtDoor): the rifle found at the door holds
+ * The owner, 2026-12-19 (Addendum 14; HELD_05.rifleAtDoor): the rifle found at the door holds
  * AMMO.doorRifle.holds, 12, so the row is one row of `perRow` and never stacks (firstPersonView.test.ts r67/r83).
  */
 export const BRASS = {
@@ -1145,8 +1145,8 @@ export const MAP_FACE = {
    */
   circleBlotMetres: 3,
   /**
-   * 2026-12-17, the owner's words: "pick up a map that looks a lot like a zoomed out isometric view of
-   * your park". The paper is the builder's isometric picture, the diamond the player built the park
+   * The owner, 2026-12-17: the map looks like the park seen from high up and aslant. The paper is the
+   * builder's isometric picture, the diamond the player built the park
    * on, not north up (parkPicture's `northUp` stays an option, unused): with a wedge that is true on
    * the paper a person turns until the wedge lies along the man's blue line.
    */
@@ -1303,7 +1303,7 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * Look round twenty-four (R157 (4), stranger S: "I read it as 'above' for the first 2.6 minutes"): with the way lit in
  * the world, the arrow stands down while a lamp of the lit way or the next job's light (FirstPersonView.litAhead) is
  * within `litInset` of the frame's edges, in device units; it shows when nothing lit is in view to walk to. false
- * keeps it up all the time, and false it stays: R157 (4), the owner's, "The arrow stays as it is, second to these."
+ * keeps it up all the time, and false it stays: R157 (4), the owner's: the arrow is kept, ranked after the lit way.
  * Tried (tools/look/way-seen.ts, tools/look/step5-frames.ts): it would stand up for 29 to 38% of a walk by the lit way.
  * True is the trial, for the owner to take or leave.
  */
@@ -1414,7 +1414,7 @@ export const HELD_DEPTH = {
 } as const
 
 /**
- * Round twelve, step 4 (R150; the owner, 2026-12-19: "they're not eager to get into a fight and would prefer easy prey"):
+ * Round twelve, step 4 (R150; the owner, 2026-12-19: hunters shun a fight and choose the weak):
  * a warned animal with your rifle on it (you armed, it within `aimDegrees` of your aim) does not hold its display at the
  * gun: standing, it turns `sideDegrees` off you (its eyes still on you, inside EYES.facingDegrees) and stands quiet, ready
  * to go. Moving as it shadows you, or off the gun, it warns as before. [guess] both numbers, actors' own.
@@ -1583,8 +1583,8 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60, coatShare: 0.22 } as const
 
 /**
- * Lane/actors round sixteen, step 5 (the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should
- * show up a lot"; round fifteen's frames: a coat read at 12 m and past 24 m and not between): out of a lamp's reach a painted
+ * Lane/actors round sixteen, step 5 (the owner: an animal the player spent long on painting is met often
+ * by night; round fifteen's frames: a coat read at 12 m and past 24 m and not between): out of a lamp's reach a painted
  * animal from `fromMetres` to FAR_SHAPES.fromMetres is drawn no darker than its far shape (FAR_SHAPES.colour taken coatShare
  * toward its coat, Astra's inks and markings kept), reached by `fullMetres`, shaded `shade` to 1 by how much it faces the sky
  * and turns its edge to you, so it keeps its form. Before (tools/actors/coat-read.ts, the three test parks): 0 to 2% of its
@@ -1614,8 +1614,8 @@ export const NIGHT_BODY = {
 } as const
 
 /**
- * R140, R141 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
- * instead. Both die"; "Larger threats are stunned and damaged but not killed"): Astra's man's scene (art/guard, art/stun),
+ * R140, R141 (the owner, 2026-12-19: a shot out of nowhere, a guard comes running, the animal goes for him in your
+ * place, he and it are both lost; a large animal outlives it, stunned and hurt): Astra's man's scene (art/guard, art/stun),
  * timed and measured here so the rules, the ear and the screen read one table (sound's ask, asks/actors.md 03:40Z (2));
  * src/assets/looks/brochure/save.ts and stun.ts read it, and src/core/guardScene.ts chooses by it.
  * `windUp`: seconds from the hit to his first shot. `beats`: seconds from that shot (his second shot `again`, both `down`).
@@ -1734,7 +1734,7 @@ export const GUARD_SCENE = {
  * and `outSeconds` after it, his face in the row drawn living until `holdUntilSeconds` (hud.ts). His death clip
  * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
  * stands under it with the animal on him, then goes down by `holdUntilSeconds`.
- * The owner, 2026-12-19 (Addendum 14: "Game should not cut to each guard"): round eight's turn of your look to him
+ * The owner, 2026-12-19 (Addendum 14: no cut away to a guard): round eight's turn of your look to him
  * (`inViewDegrees`, `inViewPitchDegrees`, `turnDegreesPerSecond`, `turnMinSeconds`, `aimHeight`) is deleted; the view
  * is never turned to a man.
  */
@@ -1955,8 +1955,8 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * thirteen the animal was found by the blood, within 3 m of where it stood in the frame drawn or the one before.
  */
 /**
- * Lane/actors round sixteen (the second fight behind `&fight=wound`, notes/design/round-6/pack.md; the owner: "The problem with
- * smart enemies is that if the player doesn't see it it doesn't matter."): how a pack hunter the second fight has turned is
+ * Lane/actors round sixteen (the second fight behind `&fight=wound`, notes/design/round-6/pack.md; the owner: an animal's
+ * cleverness counts only where the player can see it): how a pack hunter the second fight has turned is
  * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
  * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
  * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from

@@ -1,7 +1,6 @@
 /**
- * The guard post at the tunnel's exit (R179, 08 section 3.1; round twenty-five, step 3). The owner: "there's always a
- * checkpoint at the tunnel to the command center, this is enforced when you build! ... Just when you place the command
- * center and you place the tunnel, the exit of that tunnel, it just pops up. You don't control it." So every control
+ * The guard post at the tunnel's exit (R179, 08 section 3.1; round twenty-five, step 3). No command center is
+ * without one: the tunnel's exit and its post appear by themselves, the player does not place them (the owner). So every control
  * room has one from the moment it stands: no price, no button, never sold or moved apart from its room, drawn by day
  * where the map's night stands its booth (src/core/breach/mapNight.ts wayLevelOf: CHECKPOINT.desk from the opening's
  * door), so the booth the player saw by day is where the night begins.

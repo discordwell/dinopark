@@ -1,5 +1,5 @@
 /**
- * The cylinder swung out, or the rifle's magazine drawn (R238; LOOK_IN, src/core/data/ownHands.ts). The owner, 2026-12-27: "loading bullets into the revolver being off".
+ * The cylinder swung out, or the rifle's magazine drawn (R238; LOOK_IN, src/core/data/ownHands.ts). The owner, 2026-12-27: the rounds did not go in right.
  *
  * `HandsState.chambers` is the cylinder as it stands: the first is before his thumb, and shut it is the next to come under the hammer; the last is under the hammer. It goes round only
  * by being turned (`turn`, a click for each chamber), so what the picture shows in a chamber is what is in it, open, shut and between.

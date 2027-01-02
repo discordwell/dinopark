@@ -1,10 +1,10 @@
 /**
- * 05 rule 3 as the owner ruled it on 2026-12-19 (notes/owner-notes.md, "The guard who saves you"), one state machine:
- * well, hurt, a man's scene, well again. The owner, 2026-12-19: "yes you can take a hit yourself." A hit on you well
- * hurts you and spends no man; its striker and pack hold off YOU_HURT.spellSeconds. The owner, 2026-12-19: "there's a
- * sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead. Both die". A hit on you hurt is a
- * man's scene (`guardSaves`), nothing else landing for SAVE.sceneSeconds, and you are well after. The owner,
- * 2026-12-19: "Larger threats are stunned and damaged but not killed." With no man left, the night begins again.
+ * 05 rule 3 as the owner ruled it on 2026-12-19 (notes/owner-notes.md, on the guard's save), one state machine:
+ * well, hurt, a man's scene, well again. A hit on you well hurts you and spends no man (the owner, 2026-12-19); its
+ * striker and pack hold off YOU_HURT.spellSeconds. A hit on you hurt is a man's scene (`guardSaves`): he fires, comes
+ * running, and the animal goes for him in your place; he and it are both lost (the owner, 2026-12-19). Nothing else
+ * lands for SAVE.sceneSeconds, and you are well after. A large animal outlives it, stunned and hurt (the owner,
+ * 2026-12-19). With no man left, the night begins again.
  * Hurt mends in a lit station at once or after YOU_HURT.mendQuietSeconds with nothing landing.
  */
 import { describe, expect, it } from 'vitest'
@@ -123,7 +123,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
   })
 
   // Gameplay round twenty-four, R191 (4) (Addendum 33 item 4: "a man died every time the player was hurt", four in 80 s; the
-  // owner: "you shouldn't be losing guard very often"): under the map's night a hurt, and a man's scene, end the fight with
+  // owner: to lose a guard is to be rare): under the map's night a hurt, and a man's scene, end the fight with
   // that pack, not with the rest.
   // Under the map's night only (level.way): the corridor stands in for its ground; nothing here reads the way itself.
   const mapNightLevel: BreachLevel = { ...level, way: {} as NonNullable<BreachLevel['way']> }
@@ -320,7 +320,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(r.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
   })
 
-  it('the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." The big one lies stunned where it met him', () => {
+  it('the owner, 2026-12-19: a large animal outlives the save, hurt. The big one lies stunned where it met him', () => {
     const big: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
     const base = corridorBreachState(big)
     const headline: HeadlineState = { ...base.headline, phase: 'away', at: { x: base.player.at.x + 3, z: base.player.at.z }, until: tickOf(9999) }

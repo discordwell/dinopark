@@ -297,7 +297,7 @@ export const ROAD_LIFE = {
 } as const
 
 /**
- * R340: the jeeps on the road. "Driving is generally going to be a fast way to travel although it might be fairly noticeable" (the owner). Metres,
+ * R340: the jeeps on the road. A jeep is mostly the quick way to get about, but it may well draw notice (the owner). Metres,
  * seconds, metres a second.
  */
 export const JEEP = {

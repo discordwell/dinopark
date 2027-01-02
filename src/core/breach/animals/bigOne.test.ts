@@ -135,9 +135,9 @@ describe('05 rule 8: the charge', () => {
     expect(run(level, home, standing, 5).headline.turnedAt).toBeUndefined()
   })
 
-  // 05 rule 3, Addendum 15 (the owner, 2026-12-19: "yes you can take a hit yourself." and "Larger threats are stunned and
-  // damaged but not killed."): its hit on you well hurts and it goes home to rest; on you hurt a man steps in (strikeEnd
-  // 'member') and breach-core lays it down stunned (hits.test.ts).
+  // 05 rule 3, Addendum 15 (the owner, 2026-12-19): its hit on you well hurts you, costs no guard, and it goes home to
+  // rest; on you hurt a man steps in (strikeEnd 'member') and it outlives him: breach-core lays it down stunned and hurt
+  // (hits.test.ts).
   it('reaching you, a hit lands and it goes home to rest where it struck: \'hurt\' on you well, \'member\' on you hurt', () => {
     const striking: HeadlineState = { ...home, phase: 'striking', hits: 2, at: corridorPoint(9, 10) }
     for (const [landing, why] of [['hurts', 'hurt'], ['saves', 'member']] as const) {
