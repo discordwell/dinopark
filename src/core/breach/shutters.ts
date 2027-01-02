@@ -40,7 +40,7 @@ export const seated = (level: BreachLevel, was: PlayerState): PlayerState => ({ 
 export function startShutters(deaths = 0): OpeningState {
   // After a death the dark is over as the first blow falls.
   const sinceCut = deaths === 0 ? 0 : T.blows[0] - WAKE.holdSeconds - WAKE.darkSeconds
-  return { beat: 'dome', beatSeconds: 0, sinceCut, claw: null, taken: null, raptor: null, doorShut: 0, view: null, pair: null, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still } }
+  return { beat: 'dome', beatSeconds: 0, sinceCut, raptor: null, doorShut: 0, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still } }
 }
 
 // ---------------------------------------------------------------- the two
@@ -164,7 +164,7 @@ export function advanceShutters(level: BreachLevel, b: BreachState, o: OpeningSt
     else if (bitten) raptor = doorBites(level, raptor, o.bitten!, tick)
     else {
       framed = inTheFrame(level, b.player, raptor.at) ? (o.raptorFramed ?? 0) + dt : undefined
-      raptor = beat === 'door' ? toTheDoor(level, raptor, tick) : runsAtYou(level, raptor, at, s.yaw, o.raptorFramed !== undefined, 0, o.deaths >= S.killsMost)
+      raptor = beat === 'door' ? toTheDoor(level, raptor, tick) : runsAtYou(level, raptor, at, s.yaw, o.raptorFramed !== undefined, o.deaths >= S.killsMost)
       if (beat === 'tunnel' && o.deaths < S.killsMost && distance(raptor.at, at) <= OPENING.raptorReachMetres + EPSILON && (framed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) return again('opening:raptor', raptor.at)
       // A door pushed late is late (OPENING_DOOR): its jaws are in the gap.
       if (beat === 'door' && atTheDoorway(level, raptor) && !(shuts && doorShut >= D.holdsShare)) {

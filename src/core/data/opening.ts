@@ -7,11 +7,8 @@
  *
  *     door (v 0) ---- tunnel, 24 m ---- mouth (v 24) ( dome, radius 8, centre v 32 ) console (v 37)
  *
- * R64: the timings are set so that a player who runs for the door the moment the claw has its man,
- * and sprints, shuts the door with the raptor well behind; one who hesitates up to about three
- * seconds still makes it with the raptor at the doorway; walking the tunnel never does
- * (src/core/breach/opening.test.ts plays all three). At the door you step out through the doorway
- * and shut it on what follows, so the raptor has you only if it reaches the doorway first.
+ * How it is played since 2026-12-27 (R446) is in openingNight.ts. What is said here of a claw and of a pair (`hole`, `inRoom`, `clawSeconds`, `clawSweepSeconds`, `grabShare`, CHOMP) no night has any more: the looks
+ * pages draw their models with it, and a level names its pair by the kind of the night's big one (`biteOf`).
  */
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
 
@@ -59,23 +56,6 @@ export const OPENING = {
   clawSweepSeconds: 1.2,
   /** You can move from the grab; the restart after a death in the opening puts you back at it (R51). */
   grabShare: 0.5,
-  /** R51 `tunnel`: the raptor drops through the hole this long after the grab. R64: at 1.3 s a player who hesitated 1.5 s was caught; at 2.3 s with a speed of 4.5 the raptor, dropping 4 m from where you stand, had a player who hesitated 3 s in the dome. */
-  raptorAfterGrabSeconds: 3,
-  /**
-   * R71: each catch drops the raptor this much later on the next try; the restart also turns you to the tunnel. The
-   * coordinator, 2026-12-19 09:16Z (stranger R never left the opening in 249 s): a hesitant player (a look back every 10 to
-   * 20 s, keys held 2 to 3 s at a time, 12 fps) is out by the third try, and each try after a catch is kinder in a way the
-   * player can feel: the raptor comes 5 s later each time, from the first catch (tools/night-strikes.ts --opening
-   * hesitant). Undo: 1 s, from the second catch on (R71 as at 00be0133).
-   */
-  dropLaterPerCatchSeconds: 5,
-  /**
-   * Round eighteen (the coordinator after stranger S's "CAUGHT. BACK AT THE EXIT SIGN": "four catches of the same scene
-   * before the fifth try lets them out is too many: two at most"): after this many catches the raptor drops only once
-   * you reach the door, holds `stillHoldMetres` off and cannot catch you; you shut the door on it. Mine, reversible.
-   * Undo: 99 (every try can catch, R71 as at 0f07a913).
-   */
-  catchesMost: 2,
   /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */
@@ -87,31 +67,8 @@ export const OPENING = {
   doorShutSeconds: 1.5,
   /** R374: how long his own arm takes to it where he holds no key and nothing can take him any more. */
   ownArmSeconds: 3,
-  /**
-   * Round ten (2026-12-18, the brief's step 5; strangers D, E and F: letting go of the keys at "HOLD E
-   * TO SHUT THE DOOR" and pressing E two seconds later had you caught): from the moment you reach the
-   * door the raptor reaches its doorway no sooner than this: it comes on down the tunnel behind you,
-   * seen on a glance back and heard, slowing as it must. Who reads the prompt and then holds E shuts it.
-   */
-  doorGraceSeconds: 4,
-  /**
-   * Round ten, stranger G ("caught before I touched a key", "a calm first second in the dark before
-   * anything can catch me"): the raptor drops when R64 says, but until you first move, or for
-   * `stillSeconds` after the grab standing still, it comes no nearer than `stillHoldMetres` and stands
-   * there facing you; then it comes on. A person who hesitates still runs with it at their heels (R64).
-   * The feel lane, round one (strangers local-3 and local-4 at a real frame rate: caught "before I had pressed a
-   * key"): the seconds count from your first key (a turn of the head is not one), or from the grab if you pressed
-   * one before it, so one who clicks in and reads is not caught; a pause stops the clock they count on.
-   */
-  stillSeconds: 5,
+  /** After his deaths here are used up it comes no nearer than this, and stands there facing him (SHUTTERS.killsMost). */
   stillHoldMetres: 2.5,
-  /**
-   * Round twenty-one (actors' 17:25Z ask; stranger W, sprawling, turned the view and pressed no key for 17 s while it
-   * "stands at your face and never bites or moves"): one who looks round and presses no key is held only this long after
-   * the raptor drops or their first look, whichever is later; then it comes on. One who touches nothing is still never
-   * caught (the feel lane's reader). Mine, reversible. Undo: Infinity (held for ever, as at 3636c87d).
-   */
-  lookHoldSeconds: 15,
   /**
    * R154 (2026-12-19, an animal earns the frame before it strikes): come up behind you unseen, the raptor does not wait at
    * your back; it runs past and cuts in this far ahead along your look (or as far as the floor allows), turns and comes,
@@ -120,12 +77,6 @@ export const OPENING = {
   cutInMetres: 3,
   /** R51 `outside`: the game turns your view to the pair over this long; you cannot move or look. */
   viewTurnSeconds: 4,
-  /**
-   * R51 `map`: you pick the map up by holding use within this many metres of it. 4 (was 2, asked by
-   * look 2026-12-17 15:40Z, the stranger's F5): the map lies 3.5 m ahead when the view's turn ends, so
-   * E works at once with the map still in the frame.
-   */
-  mapReachMetres: 4,
 } as const
 
 /**

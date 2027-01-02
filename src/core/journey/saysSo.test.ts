@@ -43,7 +43,7 @@ describe('what is read is so', () => {
 
   it('and as the last wires come out no pen that is whole and shut is empty, nor is anybody IN who is gone', () => {
     const shut = ({ level }: BreachAct): readonly PenNight[] => level.rooms?.flatMap((r) => r.pens).filter((h) => h.hold === 'kept' && h.fence === 'whole' && h.stall === undefined && h.vacant !== true) ?? []
-    const { act, it: zone } = zoneWith(1264, (a) => { const z = a.level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1; return a.level.tide !== undefined && z >= 0 && shut(a).length > 0 ? z : null }), { level, breach: b } = act
+    const { act, it: zone } = zoneWith(1266, (a) => { const z = a.level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1; return a.level.tide !== undefined && z >= 0 && shut(a).length > 0 ? z : null }), { level, breach: b } = act
     const after: BreachAct = { ...act, breach: goneAgain(level, { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((n, i) => (i === zone ? { ...n, thrownAt: b.tick } : n)) } }, undefined) }
     expect(after.breach.tide, 'the wires are out').toBeDefined()
     const stands = (h: PenNight): boolean => { const { min, max } = penGround(level, h); return after.breach.actors.some((a) => a.pen === h.pen && a.at.x > min.x && a.at.x < max.x && a.at.z > min.z && a.at.z < max.z) }
@@ -52,9 +52,13 @@ describe('what is read is so', () => {
     level.rooms![zone]!.pens.filter((h) => h.vacant !== true).forEach((h, i) => { if (said[i] === 'IN' && h.stall === undefined && h.keeps === undefined) expect(stands(h), `pen ${h.pen} is IN`).toBe(true) })
   }, 120_000)
 
-  it('a board of an area’s own way stands as high as the ground before it from which it is read', () => {
+  // The fault was a board in a sunken pen, into which whoever went up to it fell. A slope he walks up is none: one stood 1.3 m up a bank of half a metre to the metre.
+  it('before a board of an area’s own way there is no drop on the last six metres to it', () => {
     const { act } = zoneWith(1264, (a) => (a.level.waySigns?.length && a.level.rooms!.some((r) => r.ways.some((w) => w.own === 'nest')) ? true : null)), { level } = act
-    for (const s of level.waySigns!) for (const m of [3, 6]) expect(Math.abs(groundAt(level, s.at) - groundAt(level, { x: s.at.x + Math.sin(s.facing) * m, z: s.at.z + Math.cos(s.facing) * m })), `the board at ${s.at.x.toFixed(0)}, ${s.at.z.toFixed(0)}, ${m} m before it`).toBeLessThan(1)
+    for (const s of level.waySigns!) for (let m = 0; m < 6; m += 0.5) {
+      const high = (off: number): number => groundAt(level, { x: s.at.x + Math.sin(s.facing) * off, z: s.at.z + Math.cos(s.facing) * off })
+      expect(Math.abs(high(m) - high(m + 0.5)), `the board at ${s.at.x.toFixed(0)}, ${s.at.z.toFixed(0)}, ${m} m before it`).toBeLessThan(0.5)
+    }
   }, 120_000)
 
   it('and a pointer at the foot of a tall thing points at it', () => {

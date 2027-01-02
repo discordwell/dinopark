@@ -21,7 +21,7 @@ import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
 import { drawLevel, generateBreachLevel, generateWithBand, generateWithDraws } from './generate.ts'
-import { BITE, biteOf, OPENING } from '../core/data/opening.ts'
+import { BITE, biteOf } from '../core/data/opening.ts'
 import { SPECIES_IDS } from '../core/data/species.ts'
 import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
@@ -561,25 +561,5 @@ describe('R39: the command centers you did not sit in (the builder lane\'s ask o
     expect(level.geometry.safeZones).toContainEqual(expect.objectContaining({ kind: 'center', cell: door }))
     expect(level.bunker).toBe(park.bunker)
     expect(level.stations.map((s) => s.cell)).not.toContain(door)
-  })
-})
-
-/**
- * R129 (6) (2026-12-18): "YOUR DETAIL 4/6 ALIVE" before anything had happened was read by three strangers
- * as two already lost. The level tells the view who the cut takes and when: the member in the room at
- * the grab, any other one at a time during the opening's `outside` beat.
- */
-describe('R129 (6): the row of faces starts whole', () => {
-  it("names each culled member once: the room's at the grab, the rest one at a time in the outside beat", () => {
-    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], memberRolls: [0.5] })
-    const cuts = level.detail.cuts ?? []
-    expect(cuts.map((c) => c.member).sort()).toEqual([...level.detail.culled].sort())
-    expect(cuts.filter((c) => c.beat === 'grab')).toEqual(level.detail.inRoom === null ? [] : [{ member: level.detail.inRoom, beat: 'grab', seconds: 0 }])
-    const outside = cuts.filter((c) => c.beat === 'outside').map((c) => c.seconds)
-    expect(outside.length).toBeGreaterThan(0)
-    for (const [i, t] of outside.entries()) {
-      expect(t).toBeGreaterThan(i === 0 ? 0 : (outside[i - 1] as number))
-      expect(t).toBeLessThan(OPENING.viewTurnSeconds)
-    }
   })
 })

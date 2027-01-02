@@ -2,7 +2,7 @@
  * Unit `shell`. Sound fifteen, step 2 (R177 (1): the ear tells on which side of you they move about; PROWL): when
  * each animal awake to you and near is heard prowling. Pure, a clock of its own: an animal is heard once `quietSeconds`
  * have gone with nothing of its own heard (its hiss, chitter, steps: `heard`), then every `everySeconds`, uneven, so the
- * prowling is never a pulse. An animal that is growling, coming in your frame, following at its distance or stunned has
+ * prowling is never a pulse. An animal that is growling, coming in your frame or stunned has
  * its own sound, and does not prowl.
  */
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
@@ -21,7 +21,7 @@ export interface Prowl {
 /** Whether an animal prowls now: awake to you, a hunter, within EARS.nearMetres, and with no sound of its own going. */
 export function prowling(a: HeardAnimal, player: Vec2, growling: ReadonlySet<string>): boolean {
   if (!a.key || !a.hunts || !a.stirred) return false
-  if (a.coming !== undefined || a.following || a.stunned !== undefined || a.fleeing || growling.has(a.key)) return false
+  if (a.coming !== undefined || a.stunned !== undefined || growling.has(a.key)) return false
   return Math.hypot(a.at.x - player.x, a.at.z - player.z) <= EARS.nearMetres
 }
 

@@ -48,14 +48,16 @@ const LEAVES: ReadonlySet<string> = new Set(PAGES.map(([id]) => id))
 const CLOSING = 'closing'
 /** A thing in a list: by what it goes, and how far it stands under the list's upper edge. */
 export interface Mark { readonly b: string; readonly down: number }
-/** Where he has scrolled a list to: by what stands in view there, for what lies over it comes and goes. */
-interface Place { readonly top: number; readonly seen: readonly Mark[] }
+/** Where he has scrolled a list to: by what stands in view there, for what lies over it comes and goes. `his`: he has scrolled it, and not back to its top. */
+interface Place { readonly top: number; readonly seen: readonly Mark[]; readonly his: boolean }
 /** So far a list has to go on for the first thing he saw that is there still to stand where it stood. By its pixels alone the inbox left what he read with every letter that came or went, and stood at its top after an alarm (11 times in 22 changes on five islands, 2026-12-31). */
 export const goesOn = (seen: readonly Mark[], now: readonly Mark[]): number => { for (const { b, down } of seen) { const is = now.find((m) => m.b === b); if (is) return is.down - down } return 0 }
 const marksIn = (page: HTMLElement): readonly (Mark & { readonly high: number })[] => { const at = page.getBoundingClientRect(), k = at.height / page.offsetHeight || 1; return [...page.querySelectorAll<HTMLElement>('[data-b]')].filter((e) => e.offsetHeight > 0).map((e) => ({ b: e.dataset.b!, down: (e.getBoundingClientRect().top - at.top) / k, high: e.offsetHeight })) }
-const placeOf = (page: HTMLElement): Place => ({ top: page.scrollTop, seen: marksIn(page).filter((m) => m.down + m.high > 0 && m.down < page.clientHeight) })
-/** The same again. At its top it stays there, and new ones are seen. */
-const putAt = (page: HTMLElement, { top, seen }: Place): void => { page.scrollTop = top; if (top > 0) page.scrollTop += goesOn(seen, marksIn(page)) }
+/** Where a list was put last, and whether that was his own doing once: one that had grown so short that all of it was seen stands at its top, and is there for no wish of his. It had stayed at its top as the letters came back (2027-01-02). */
+const putTo = new WeakMap<HTMLElement, { readonly top: number; readonly his: boolean }>()
+export const placeOf = (page: HTMLElement): Place => { const was = putTo.get(page), top = page.scrollTop; return { top, seen: marksIn(page).filter((m) => m.down + m.high > 0 && m.down < page.clientHeight), his: was?.top === top ? was.his : top > 0 } }
+/** The same again. At its top, where he has left it there, it stays, and new ones are seen. */
+export const putAt = (page: HTMLElement, { top, seen, his }: Place): void => { page.scrollTop = top; if (his) page.scrollTop += goesOn(seen, marksIn(page)); putTo.set(page, { top: page.scrollTop, his }) }
 /** Seconds a line of news stands at the least. */
 const STANDS = 8
 
@@ -604,7 +606,7 @@ function createPage(overlay: HTMLElement): BarPage {
     reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
     toBook(page) { openBook(page) },
-    putAway() { away = { book, sign, page, month, at: ((list) => list && placeOf(list))(win.querySelector<HTMLElement>('.in')) }; openBook(null) },
+    putAway() { away = { book, sign, page, month, at: backTo ?? ((list) => list && placeOf(list))(win.querySelector<HTMLElement>('.in')) }; openBook(null) },
     putBack() {
       if (away?.book) { openBook(away.book); ({ month } = away); backTo = away.at }
       // As it was, and nothing in the hand is put down for it (`opens`).

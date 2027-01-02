@@ -20,7 +20,7 @@ import { readyNight } from './ready.ts'
  */
 export function startBreach(park: PublicPark, risk: RiskRecord, level: BreachLevel): BreachState {
   const snapshot = startSnapshot(level)
-  const breach: BreachState = { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
+  const breach: BreachState = { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
   // Round twenty-two (the hitch): what the rules build once a level, built here, at the cut, not in a tick.
   readyNight({ version: 1, act: 'breach', seed: seedOf(level.seed), park, risk, level, breach })
   return breach

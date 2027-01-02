@@ -5,6 +5,7 @@
  * it is laid (legs.ts).
  */
 import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
+import { stepAnimals } from '../breach/animals/step.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Deed, Goal, Journey, LeftArea, RoadEnd, RoadSpec } from '../../contract/journey.ts'
@@ -20,7 +21,6 @@ import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { after, fromGateFrame, goesAway, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
 import { asksPast, atWork, handsPast } from '../breach/handsPast.ts'
-import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { whoIs } from '../breach/animals/spawn.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -178,7 +178,7 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
   const own = Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)
   if (own || (gone.goes !== undefined && stepsInTheDark(b.tick - gone.goes, before, player))) events.push({ kind: 'footstep', stance: player.stance })
-  const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
+  const animals = stepAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true })
   // Nor does anything come out after him between the leaves (by hand, 2026-12-24: one stood on his side of it).
   // On the ground he came from they stand on his side too: it is dark, and nothing lands.
   // And who stood outside already stays outside (`through`).

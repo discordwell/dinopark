@@ -76,13 +76,12 @@ describe('prowling (R177 (1), the owner: by ear you can tell on which side one p
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.4)
   })
 
-  it('is not heard from one asleep, one far, one growling, or one following at its distance', () => {
+  it('is not heard from one asleep, one far, or one growling', () => {
     const p = createProwl(seeded(4))
     const none = (a: HeardAnimal, growling = new Set<string>()) => p.update([a], player, growling, 0, 10)
     expect(none(raptor(0, -10))).toEqual([])
     expect(none(raptor(0, -(EARS.nearMetres + 1), { stirred: 'found' }))).toEqual([])
     expect(none(raptor(0, -10, { stirred: 'found' }), new Set(['actor:3']))).toEqual([])
-    expect(none(raptor(0, -10, { stirred: 'found', following: true }))).toEqual([])
   })
 
   it('is heard in the engine from where the animal is, with whose it is', () => {

@@ -20,7 +20,7 @@ import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
 import { SHUTTER_VOICE } from './shutterVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
-import { TUNNEL_SOUND, BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_FLEE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -362,41 +362,6 @@ function packClick(s: Strike, hz: number, q: number, seconds: number, peak: numb
   n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(e).connect(s.out)
 }
 
-/** Sound eleven, the second fight: a follower's chuckle (PACK_FOLLOW): slow low clicks falling, over a purr. */
-export const followOf: Voice = (s, kind) => {
-  const v = PACK_FOLLOW
-  const size = sizeOf(kind ?? 'velociraptor')
-  const low = 1.45 - size
-  for (let i = 0; i < v.clicks; i++) {
-    const at = i / v.clicksPerSecond + s.rng() * 0.02
-    packClick(later(s, at), v.clickHz * low * (1 - ((1 - v.fall) * i) / Math.max(1, v.clicks - 1)), v.clickQ, v.clickSeconds, 0.9 - i * 0.12)
-  }
-  const purr = osc(s, 'sawtooth', v.purrHz * low, s.t, v.purrSeconds)
-  purr.frequency.exponentialRampToValueAtTime(v.purrHz * low * v.fall, s.t + v.purrSeconds)
-  const rattle = tremolo(s, v.purrRattleHz, 0.7, v.purrSeconds)
-  const pe = envelope(s.ctx)
-  swell(pe.gain, s.t, v.purr, 0.08, v.purrSeconds, v.purrSeconds * 0.5)
-  purr.connect(filter(s.ctx, 'lowpass', v.purrHz * low * 4, 0.7)).connect(rattle).connect(pe).connect(s.out)
-}
-
-/** Sound eleven, the second fight: a follower coming in (PACK_RISE): its chuckle quickening and rising into the hunt's chitter. */
-const rise: Voice = (s, kind) => {
-  const v = PACK_RISE
-  const low = 1.45 - sizeOf(kind ?? 'velociraptor')
-  let t = 0
-  while (t < v.seconds) {
-    const share = t / v.seconds
-    packClick(later(s, t), (PACK_FOLLOW.clickHz + (v.toHz - PACK_FOLLOW.clickHz) * share) * low, PACK_FOLLOW.clickQ, PACK_FOLLOW.clickSeconds, v.swell[0] + (v.swell[1] - v.swell[0]) * share)
-    t += 1 / (v.clicksPerSecond[0] + (v.clicksPerSecond[1] - v.clicksPerSecond[0]) * share)
-  }
-  const at = s.t + v.squealAt
-  const sq = osc(s, 'sawtooth', v.squealHz * low, at, v.squealSeconds)
-  sq.frequency.exponentialRampToValueAtTime(v.squealHz * low * 1.4, at + v.squealSeconds)
-  const e = envelope(s.ctx)
-  strike(e.gain, at, v.squeal, SHARP, v.squealSeconds)
-  sq.connect(filter(s.ctx, 'bandpass', v.squealHz * low * 1.5, 3)).connect(e).connect(s.out)
-}
-
 /** Sound eleven, the second fight: a pair turning to run (PACK_FLEE): squeals falling and clicks slowing. */
 const flee: Voice = (s, kind) => {
   const v = PACK_FLEE
@@ -416,24 +381,6 @@ const flee: Voice = (s, kind) => {
     t += gap
     gap *= v.slower
   }
-}
-
-/** Sound eleven, the second fight: the mate's keen for the one you killed (PACK_CRY), then its barks. */
-const cry: Voice = (s, kind) => {
-  const v = PACK_CRY
-  const k = kind ?? 'velociraptor'
-  const low = 1.45 - sizeOf(k)
-  const seconds = v.riseSeconds + v.holdSeconds + v.breakSeconds
-  const rasp = tremolo(s, v.rasp, v.raspDepth, seconds, 'sawtooth')
-  rasp.connect(s.out)
-  const hz = v.hz * low
-  const { source, level } = formantVoice({ ...s, out: rasp }, hz, v.formants.map((f) => f * low), v.q, s.t, seconds)
-  source.frequency.setValueAtTime(hz, s.t)
-  source.frequency.exponentialRampToValueAtTime(hz * 2 ** (v.riseCents / 1200), s.t + v.riseSeconds)
-  source.frequency.setValueAtTime(hz * 2 ** (v.riseCents / 1200), s.t + v.riseSeconds + v.holdSeconds)
-  source.frequency.exponentialRampToValueAtTime(hz * 2 ** ((v.riseCents + v.breakCents) / 1200), s.t + seconds)
-  swell(level.gain, s.t, v.cry, v.riseSeconds * 0.6, seconds, v.breakSeconds * 0.8)
-  callOf(later(s, v.barksAt), k, ANGRY)
 }
 
 const chitter: Voice = (s, kind) => {
@@ -2103,11 +2050,8 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
   'animal.flinch': (s, kind) => flinch(into(s, FLINCH.level), kind),
-  'pack.follow': (s, kind) => followOf(into(s, PACK_FOLLOW.level), kind),
-  'pack.rise': (s, kind) => rise(into(s, PACK_RISE.level), kind),
   'pack.flee': (s, kind) => flee(into(s, PACK_FLEE.level), kind),
   'pack.wound': (s, kind) => wound(into(s, VOICES.hurt.level), kind),
-  'pack.cry': (s, kind) => cry(into(s, PACK_CRY.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),

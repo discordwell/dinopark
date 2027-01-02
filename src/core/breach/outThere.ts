@@ -74,7 +74,7 @@ export const sinceOver = (n: OutNight): number => sinceHad(n) - O.over
 
 /** A night that begins at the door (testing/cut.ts atTheDoor): the shutters, the tunnel and the man are behind him, and the guard post's scene begins. */
 export const beginsAtTheDoor = (sinceCut: number): OpeningState => ({
-  beat: 'map', beatSeconds: 0, sinceCut, claw: null, taken: null, raptor: null, doorShut: 1, dogs: 1, view: null, pair: null, deaths: 0, out: { seconds: O.has + O.over, has: O.has, sure: 0, deaths: 0 },
+  beat: 'map', beatSeconds: 0, sinceCut, raptor: null, doorShut: 1, dogs: 1, deaths: 0, out: { seconds: O.has + O.over, has: O.has, sure: 0, deaths: 0 },
 })
 
 /** Whether he may move: his look is his own again, the dark is over, and the guard post's scene has not begun. */

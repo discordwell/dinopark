@@ -1,6 +1,6 @@
 /**
  * Unit `shell`. The opening scene's sounds (R41): the view lists the moments of the last second or so
- * (the claw's tear, the grab, the raptor, the door, the chomp), each keyed per time it happens; this
+ * (the blows on the shutters, what comes down the tunnel, the door), each keyed per time it happens; this
  * plays each key once, however many frames show it or however many ticks a slow frame spans.
  * The breach's own keyed sounds (FirstPersonView.moments: the hisses of the truce) play the same way.
  * Presentation state only: which keys were heard, on this screen alone: every leg of a night's journey (R339) begins its clock,

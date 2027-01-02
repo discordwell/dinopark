@@ -1,7 +1,5 @@
 // Sound nine, step 3 (stranger R: "No sound at all came before any of the seven catches."): every strike staged by the
-// scripted players, and what was heard of its striker before it. A strike is a catch in the opening (the scripted opener
-// slowed to a third, `dawdle`, or slowed and turning to face the raptor for 1.5 s in every 4, `glance`, as
-// tools/night-strikes.ts plays it) or a hit that lands at night (a hurt, a man's scene, a death; the scripted players).
+// scripted players, and what was heard of its striker before it. A strike is a hit that lands at night (a hurt, a man's scene, a death).
 // For each: the seconds its striker had been heard coming (the scene's `coming`, scene.ts, without a break up to the
 // strike), the seconds since its tell (the `tell` event, animal.near) and since its crouch's tell (animal.tell), and how
 // far off it was as it began to come.
@@ -9,8 +7,6 @@
 //   node tools/sound/strikes.ts [--parks compact,sprawling,exposed] [--seeds 1-3] [--who firstTimer|skilled]
 import type { GameState } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { advanceGame } from '../../src/core/game.ts'
-import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { sceneOf, type HeardAnimal } from '../../src/game/sound/scene.ts'
 import { doorNight } from '../night-lead.ts'
@@ -27,7 +23,7 @@ const who = flag('--who', 'firstTimer') as NightPlayer
 
 export interface Strike {
   readonly where: string
-  readonly kind: 'catch' | 'hurt' | 'man' | 'death'
+  readonly kind: 'hurt' | 'man' | 'death'
   readonly t: number
   /** Seconds heard coming without a break up to the strike; 0: not heard coming. */
   readonly coming: number
@@ -82,31 +78,6 @@ function createEar() {
   }
 }
 
-export function openingStrikes(park: ReferenceParkName, seed: number, style: 'dawdle' | 'glance'): Strike[] {
-  let s: GameState = doorNight(park, seed)
-  const ear = createEar()
-  const out: Strike[] = []
-  for (let tick = 0; tick < 4 * 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
-    const b = s.breach
-    const o = b.opening!
-    let input = nextOpeningInput(s)
-    input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
-    const r = o.raptor
-    if (style === 'glance' && r !== null && tick % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
-      const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
-      input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
-    }
-    const next = advanceGame(s, { act: 'breach', input })
-    if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-    const t = tick / TICK_HZ
-    // The ear hears the frame before the catch: the catch's own tick starts the scene again at the grab.
-    if (next.state.act === 'breach' && next.state.breach.opening !== null && next.state.breach.opening.deaths > o.deaths) out.push(ear.strike(`${park}/${seed}/opening-${style}`, 'catch', 'opening:raptor', t))
-    else ear.hear(next.state, t)
-    s = next.state
-  }
-  return out
-}
-
 export function nightStrikes(park: ReferenceParkName, seed: number, player: NightPlayer): { strikes: Strike[]; runs: number[]; seconds: number } {
   const ear = createEar()
   const out: Strike[] = []
@@ -140,7 +111,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let nightSeconds = 0
   for (const park of parks) {
     for (let seed = s0; seed <= (s1 ?? s0); seed++) {
-      for (const style of ['dawdle', 'glance'] as const) all.push(...openingStrikes(park, seed, style))
       const n = nightStrikes(park, seed, who)
       all.push(...n.strikes)
       runs.push(...n.runs)
@@ -150,6 +120,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const s of all) console.log(JSON.stringify(s))
   const heard = runs.reduce((a, b) => a + b, 0)
   console.log(`night: heard coming ${runs.length} times, ${Math.round(heard)} s of ${Math.round(nightSeconds)} s of night (${Math.round((100 * heard) / Math.max(1, nightSeconds))}%); runs over 3 s: ${runs.filter((r) => r > 3).length}, longest ${Math.round(Math.max(0, ...runs) * 10) / 10} s`)
-  console.log(`opening: ${summary(all.filter((s) => s.kind === 'catch'))}`)
-  console.log(`night: ${summary(all.filter((s) => s.kind !== 'catch'))}`)
+  console.log(`night: ${summary(all)}`)
 }

@@ -55,6 +55,8 @@ at the hour a card or a button comes and goes on with it both ways, nothing else
 `node tools/play/wise/isle.ts all` does the same for whole islands, beside `sensible` (`--still`: his choices cost him no time; one standard error of 24 islands is a twentieth of the takings, so take 48).
 `node tools/play/wise/worth.ts saver,calm --still` plays islands and writes down what lies in the purse by the day, how often it is more than he knows what to do with, from when on the town could be bought, and what each kind of letter paid;
 `worth.ts table BEFORE AFTER` sets two such files side by side (R419).
+`node tools/areas/wants.ts zoo careful 1` (`isle squares 1`, `kept DIR`) counts at the end of each month every single thing he could do with his money: what it brings, whether it is worth doing, whether it is new to him, and where the page
+tells him of it; `people` plays zoo and island by players with an eye like a person's, and `met` says which of the game's things they have met. Its head lists the steps for many games and for the same months by other rules.
 Each of them plays with other numbers for one run by `--set=WEIGHT.hard.months=6,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
 
 ## The night
@@ -67,7 +69,7 @@ It starts at the door, as the test door's `attack=door` does (`--fight=wound` an
 The clock moves only when you act.
 
 **The goal.** Each job marked on the shelter's door (a relay restored by holding E at its lever, say) fills
-a socket. When the sockets are full the door opens: walk in and, if asked, choose `escape` or `contain`. Under
+a socket. When the sockets are full the door opens: walk in. Under
 `--way=map` the shelter never opens; the way out is the town's gate.
 
 `--night=one` with `--way=map` is the night with no screen (R237, R238): the verbs `aim` and `hip` raise and lower the gun, `open` and `shut`
@@ -101,8 +103,7 @@ Verbs, joined with commas to do them at once (`do=stop,fire`):
   changes it. A run lasts 6 s, then goes at a walk; each second not running gives one back.
 - `turn&deg=` turns right (left when negative) from where you face, all in one tick. Aim by the look's degrees.
   `tilt&up=` looks up.
-- `stop` lets go of every key but the map; `use` holds E, standing; `fire`; `raise`, `lower` (the map);
-  `choose&pick=escape|contain`; `wait`.
+- `stop` lets go of every key but the map; `use` holds E, standing; `fire`; `raise`, `lower` (the map); `wait`.
 
 An act takes effect a reaction after the look it answers; until then what you held stays held. The reaction is
 250 ms rounded to whole ticks, so 8 ticks (267 ms). It is the tool's choice (`REACTION_MS` in `nightPlay.ts`);
@@ -281,6 +282,19 @@ node tools/play/newcomerDay.ts play DIR 4903 --helper=7 --isle=6                
 `--isle=6` ends it there and by nothing else but the minutes. An island's picture takes half a minute and more of a busy machine, against ten to twenty seconds in the zoo: the closing year and half a year of the island took one player 412 pictures and another 767 (2027-01-01).
 A helper whose words the model's own safety check refuses begins a new session with the same words and his notes, three times at most; then the words want changing, `--told=FILE`.
 Opening a kept game again is not the played page: what the page remembers is gone, and a zoo can have a way it had not.
+
+To the control screen, which a stranger of the day's own meets late or never:
+
+```sh
+node tools/play/controlGames.ts zoo 4 follower A.json.gz                               # 45 s before the zoo's first escape; isle and great: see its head
+node tools/play/newcomerDay.ts open DIR 4901 '' --game=A.json.gz
+node tools/play/newcomerDay.ts play DIR 4901 --escapes=3 --out=3 --told=told.md         # till three escapes are over; while one is out no move is longer than three seconds
+node tools/play/newcomerDay.ts escapes DIR                                             # each of them: who, where, every order with its second, what it came to
+```
+
+Whoever reads the Threat window fences every hunter and closes for every storm, and then has nothing to do there (2027-01-02): `controlGames.ts case ... --out` begins as the siren goes, among guests. `--skips=12` runs the clock on to the next warning after so many free moves, `--bare` spares an island the pictures from on the way. `node tools/play/readers.ts OUT.md PICTURES...` asks somebody fresh of each picture what it is, what is urgent and where he would click.
+
+What a choice there is worth is asked of the rules and not of players: `node tools/play/worth.ts parks|make|play|hands|late|decides|looks|table DIR` plays sixty escapes by the same few hands, by the best orders a search finds and by the best without one kind of order.
 
 Every complaint is asked of the running game and of the code before it is called a fault, and then given to somebody who did not find it, to be refuted: of 26 looked up on 2027-01-01 seven were a page misread, or the tool's own.
 

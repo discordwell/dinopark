@@ -20,7 +20,6 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.roar:tyrannosaurus` | The big one hunts you | strikeStart | the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells) | 1 | 2.87 | -1.3 | -17.5 | -15.5 | -13.5 | -17.2 | 63 | 156 | 130 | `jeep.catches` 1.1 + 4.0 | [png](night/animal.roar_tyrannosaurus.png) |
 | `animal.near:triceratops` | Back off, or it charges | windup (charge); sound eight, R150: a snort and a stamp, not a roar | within 6 m of it (TRUCE.blunderMetres) | 2 | 2.31 | -9.7 | -28.6 | -23.4 | -19.9 | -20.9 | 63 | 466 | 366 | `animal.growl:velociraptor@6m` 2.6 + 5.0 | [png](night/animal.near_triceratops.png) |
 | `animal.hurt:velociraptor` | I hit it and it lives | shot with hit and no actorDown (sound eight, R150) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.26 | -9.3 | -30.9 | -27.0 | -23.2 | -23.3 | 1000 | 855 | 5 | `animal.call:velociraptor` 4.4 + 1.3 | [png](night/animal.hurt_velociraptor.png) |
-| `pack.cry` | You killed its mate, and it is coming for that | packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame) | in your frame, 16 m or nearer | 2 | 2.88 | -8.8 | -26.0 | -21.5 | -18.9 | -19.0 | 1000 | 995 | 396 | `field.trough` 1.7 + 5.2 | [png](night/pack.cry.png) |
 | `pack.wound` | My round met it: it is hurt | packWounded (the second fight) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.58 | -9.3 | -29.4 | -23.9 | -21.7 | -21.8 | 2000 | 1318 | 5 | `field.gives` 3.2 + 5.4 | [png](night/pack.wound.png) |
 | `pack.wound@60m` | My round met it, far off | packWounded at 60 m | 60 m | 3 | 1.97 | -16.0 | -33.0 | -27.1 | -25.1 | -25.3 | 2000 | 1248 | 160 | `still.tap` 3.8 + 3.2 | [png](night/pack.wound@60m.png) |
 | `pack.flee` | They are running from me | packRuns (the second fight: a pair shot turns and runs) | within a shot's earshot (48 m) | 3 | 1.36 | -18.7 | -35.9 | -28.3 | -25.5 | -25.8 | 2000 | 2330 | 50 | `bottle.taken` 0.9 + 4.5 | [png](night/pack.flee.png) |
@@ -349,10 +348,6 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.tell:velociraptor` | It leaps this very second | the scene: a raptor crouched to leap | at you | 2 | 2.99 | -5.8 | -25.2 | -19.7 | -17.1 | -17.5 | 2000 | 2502 | 95 | `train.bell` 4.4 + 8.4 | [png](night/animal.tell_velociraptor.png) |
 | `animal.limp:triceratops` | Something heavy and hurt is walking away behind you | the scene: a damaged large animal walking (Actor.damaged; the view draws its limp) | behind you, from 3 m, going | 4 | 7.85 | -4.6 | -22.7 | -20.9 | -17.4 | -19.6 | 250 | 143 | 596 | `player.hurt:breath` 4.0 + 10.7 | [png](night/animal.limp_triceratops.png) |
 | `animal.limp:velociraptor:run` | A hunter you hurt is running away behind you | the scene: a wounded pack hunter running (the second fight's packRuns; Actor.damaged) | behind you, from 3 m, going | 3 | 3.85 | -3.0 | -23.2 | -21.3 | -18.3 | -21.7 | 125 | 187 | 195 | `job:letGo` 2.5 + 9.8 | [png](night/animal.limp_velociraptor_run.png) |
-| `pack.follow:3` | Three of them keep with you, out there, and are not coming | the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep') | behind you and to the sides, 16, 20, 24 m | 4 | 15.34 | -12.2 | -31.6 | -28.3 | -24.6 | -27.6 | 125 | 205 | 2105 | `job:letGo` 3.0 + 9.0 | [png](night/pack.follow_3.png) |
-| `pack.follow@16m:ahead` | One of them keeps with you, in front | the scene: one follower (Actor.turned.phase 'keep') | 16 m ahead | 4 | 7.50 | -17.4 | -35.1 | -29.6 | -26.1 | -30.9 | 125 | 175 | 105 | `pack.follow@16m:behind` 3.3 + 5.0 | [png](night/pack.follow@16m_ahead.png) |
-| `pack.follow@16m:behind` | One of them keeps with you, behind you | the scene: one follower (Actor.turned.phase 'keep') | 16 m behind | 4 | 7.68 | -15.1 | -32.5 | -27.2 | -24.0 | -29.2 | 125 | 189 | 105 | `pack.follow@16m:ahead` 3.3 + 5.0 | [png](night/pack.follow@16m_behind.png) |
-| `pack.rise:2` | They are coming in now | packRises (the rifle empty or you hurt; the hiss of attention 'warning' answers it) | where each follower stands | 2 | 1.88 | -7.8 | -35.2 | -27.7 | -23.7 | -24.2 | 4000 | 3030 | 782 | `still.gramophone` 3.2 + 7.9 | [png](night/pack.rise_2.png) |
 | `relay.hold` | Keep holding: it is working | the scene: a hold counting, half held | at the box | 4 | 5.98 | -15.9 | -26.0 | -24.4 | -24.3 | -29.5 | 125 | 147 | 311 | `hall.cold` 2.6 + 2.3 | [png](night/relay.hold.png) |
 | `job:letGo` | Let go: the pull kept, stopped | the scene: a hold that stops short (holding null, no jobPulled) | at the lever | 4 | 3.53 | -11.6 | -30.9 | -28.8 | -23.2 | -29.0 | 125 | 176 | 1584 | `shutter.falls` 2.8 + 3.4 | [png](night/job_letGo.png) |
 | `job:0` | Pulled home, and nothing is coming | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 3 | 8.03 | -11.7 | -27.3 | -23.9 | -20.6 | -22.3 | 125 | 231 | 2410 | `way.cart` 3.8 + 4.8 | [png](night/job_0.png) |
@@ -568,7 +563,6 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `find.tune` and `still.again`: colour 3.6 dB, shape 4.5 dB apart
 - `field.gives` and `wire.gives`: colour 3.7 dB, shape 4.5 dB apart
 - `gate.slam` and `shutter.finds`: colour 3.7 dB, shape 4.5 dB apart
-- `pack.follow@16m:ahead` and `pack.follow@16m:behind`: colour 3.3 dB, shape 5.0 dB apart
 - `wire.gives` and `hall.wing`: colour 3.3 dB, shape 4.9 dB apart
 - `cable.clunk` and `train.bar`: colour 3.6 dB, shape 4.7 dB apart
 - `find.dies` and `way.speaker`: colour 3.6 dB, shape 4.8 dB apart
@@ -603,7 +597,6 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `big.call:tyrannosaurus:35s` is 5.1 LU over `way.straw` (and 0 more)
 - `animal.near:triceratops` is 8.6 LU over `way.straw` (and 0 more)
 - `animal.hurt:velociraptor` is 20.6 LU over `field.skiff` (and 11 more)
-- `pack.cry` is 9.6 LU over `way.straw` (and 0 more)
 - `pack.wound` is 22.1 LU over `field.skiff` (and 16 more)
 - `pack.wound@60m` is 18.6 LU over `field.skiff` (and 7 more)
 - `pack.flee` is 18.3 LU over `field.skiff` (and 6 more)
@@ -882,10 +875,6 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.tell:velociraptor` is 11.4 LU over `way.straw` (and 1 more)
 - `animal.limp:triceratops` is 29.1 LU over `field.balloon` (and 117 more)
 - `animal.limp:velociraptor:run` is 25.5 LU over `field.skiff` (and 34 more)
-- `pack.follow:3` is 21.9 LU over `field.balloon` (and 31 more)
-- `pack.follow@16m:ahead` is 20.4 LU over `field.balloon` (and 24 more)
-- `pack.follow@16m:behind` is 22.5 LU over `field.balloon` (and 34 more)
-- `pack.rise:2` is 4.8 LU over `way.straw` (and 0 more)
 - `relay.hold` is 22.2 LU over `field.balloon` (and 32 more)
 - `job:letGo` is 23.3 LU over `field.balloon` (and 40 more)
 - `job:0` is 23.1 LU over `field.skiff` (and 22 more)

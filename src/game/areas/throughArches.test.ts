@@ -85,7 +85,8 @@ function through(on: IslandAfoot, { arch, way }: ArchWay, back: boolean): string
   if (w.zone !== to.id) return `${what}: he is in ${w.zone}`
   if (Math.abs(floorAt(world, w.s.x, w.s.z, w.s.feet) - w.s.feet) > 0.05) return `${what}: he stands ${(w.s.feet - floorAt(world, w.s.x, w.s.z, w.s.feet)).toFixed(2)} m over the ground`
   if (!roomAt(world, w.s.x, w.s.z, w.s.feet)) return `${what}: no room where he comes to`
-  if (w.most > PLAYER.sprint * STEP * 1.6) return `${what}: one picture moved him ${w.most.toFixed(2)} m`
+  // Twice his step: off the edge of a low thing he runs along he is set aside by 18 cm (island 13).
+  if (w.most > PLAYER.sprint * STEP * 2) return `${what}: one picture moved him ${w.most.toFixed(2)} m`
   if (w.drop > 0.46) return `${what}: one picture lifted him ${w.drop.toFixed(2)} m`
   return null
 }

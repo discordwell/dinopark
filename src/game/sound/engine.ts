@@ -9,7 +9,7 @@ import { WAKE } from '../../core/data/breach.ts'
 import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
 import { OWN_SOUND } from '../../core/data/ownSound.ts'
 import { SEAT_NIGHT } from '../../core/data/seat.ts'
-import { TUNNEL_SOUND, BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { ROOM } from '../../core/data/room.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -21,7 +21,6 @@ import { createHurt, type Hurting } from './hurt.ts'
 import { createWinded, type Winded } from './winded.ts'
 import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
-import { createFollow, type Follow } from './follow.ts'
 import { heardAs, tuningOf } from './hush.ts'
 import { createGait, type Gait } from './gait.ts'
 import { behindOf, headPanner, type EarsMode } from './out.ts'
@@ -33,7 +32,7 @@ import { animalAt, onScreen } from './heard.ts'
 import { createGrateRain, type GrateRain } from './grateRain.ts'
 import { throughEarth } from './underEarth.ts'
 import type { HeardAnimal, SoundScene } from './scene.ts'
-import { bentBy, filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
+import { bentBy, gain, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { createTells } from './tells.ts'
 import { createSpeech } from './speech.ts'
@@ -275,10 +274,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Your death, over the ducked world. */
   const top = gain(ctx, MIX.buses.cues)
   top.connect(master)
-  /** Sound thirteen: the followers' chuckles and feet, through one gain, so a sound that holds the air cuts any on their way. */
-  const followers = gain(ctx, 1)
-  followers.connect(loud.animals)
-  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : sound === 'pack.follow' ? followers : loud[loudOf(sound)])
+  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : loud[loudOf(sound)])
   /**
    * The sounds that step aside for others (NIGHT_ORDER): the horn and the siren. Each sounding one plays through a gain of
    * its own ahead of its place, so its echo in the night steps aside with it (round four: a far siren is mostly echo, and a
@@ -374,9 +370,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let stun: Stun | null = null
   /** Sound nine: a striker's second in your frame, heard rising where it stands (coming.ts). */
   let coming: Coming | null = null
-  /** Sound eleven: a hurt animal's limp (gait.ts); the second fight's followers (follow.ts). */
+  /** Sound eleven: a hurt animal's limp (gait.ts). */
   let gait: Gait | null = null
-  let follow: Follow | null = null
   /** Sound fifteen (GROWL): each animal growling (its key): when its growl began and its seconds to the bite. */
   const growling = new Map<string, { readonly from: number; readonly lead: number }>()
   /** Sound fifteen (PROWL): each animal awake to you and near, heard prowling; and whether the bed has stepped down for one. */
@@ -388,7 +383,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    * Sound thirteen (NIGHT_ORDER): `sound`, heard `metres` off from `at`, holds the air; who gives way to it does, each
    * until the latest hold on it is over.
    */
-  const asideUntil: Record<Gives, number> = { followers: -Infinity, horn: -Infinity, siren: -Infinity, hurt: -Infinity, breath: -Infinity }
+  const asideUntil: Record<Gives, number> = { horn: -Infinity, siren: -Infinity, hurt: -Infinity, breath: -Infinity }
   const holdFor = (sound: SoundCue['sound'] | Holder, at: number, metres: number, now: number): void => {
     const h = holdOf(sound, at)
     if (h === null) return
@@ -396,9 +391,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     for (const g of h.gives.flatMap((x): Gives[] => (x === 'hurt' ? ['hurt', 'breath'] : [x]))) {
       if ((g === 'hurt' || g === 'breath') && metres > NIGHT_ORDER.gives[g].withinMetres) continue
       const until = (asideUntil[g] = Math.max(h.to, asideUntil[g] > now ? asideUntil[g] : -Infinity))
-      const params = g === 'followers' ? [followers.gain] : g === 'hurt' ? [hurting?.aside()].filter((p) => p != null) : g === 'breath' ? [winded?.aside()].filter((p) => p != null) : stepsAside[g].map((n) => n.gain)
+      const params = g === 'hurt' ? [hurting?.aside()].filter((p) => p != null) : g === 'breath' ? [winded?.aside()].filter((p) => p != null) : stepsAside[g].map((n) => n.gain)
       for (const p of params) stepAside(p, g, h.from, until, now)
-      if (g === 'followers') (follow ??= createFollow()).hold(h.from, h.to)
     }
   }
   /** lane/no-screen (R239): the lines spoken aloud. */
@@ -495,8 +489,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const stopped = [...(grateRain?.stop(now) ?? []), ...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(winded?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? []), ...hearBelow(null, now)]
     coming = null
     gait?.stop()
-    follow?.stop()
-    ;[gait, follow] = [null, null]
+    gait = null
     feeding = null
     holding = null
     hurting = null
@@ -674,40 +667,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
           gait ??= createGait()
-          // Sound thirteen: and the pair your round turned, running from you, heard far (PACK_WOUND.flight).
-          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing || a.homeward) : [], scene.player, now, until)) {
-            const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
-            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
+          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.homeward) : [], scene.player, now, until)) {
+            const volume = f.fade * (KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
+            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
             started.push({ ...heldAt(f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', heard), at: f.t, ...(f.animal.key ? { who: f.animal.key } : {}) })
-          }
-          // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
-          follow ??= createFollow()
-          const behindYou = (a: HeardAnimal): boolean => hearCue({ sound: 'pack.follow', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, listener).ahead < 0
-          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until, scene.player, behindYou)) {
-            const at = { x: c.animal.at.x, y: 0, z: c.animal.at.z }
-            const said = heardAs(tuning, { sound: 'pack.follow', at, volume: 1 }, Math.hypot(at.x - scene.player.x, at.z - scene.player.z))
-            if (!said) continue
-            const { node, heard } = place(said.cue, followers)
-            VOICE[said.voice](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
-            // Sound twelve: one behind you, while you stand still, shifts its feet on the ground after it chuckles.
-            if (c.feet !== undefined) {
-              const feet = place({ sound: 'animal.step', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: PACK_FOLLOW.feet.level }, followers)
-              const S = PACK_FOLLOW.feet.scrape
-              for (const after of PACK_FOLLOW.feet.steps) {
-                VOICE['animal.step'](animalStrike({ ctx, out: feet.node, t: c.feet + after, rng }, c.animal), c.animal.kind)
-                // Sound thirteen: its claws drawn over the ground, which a laptop plays and the chuckle has not.
-                const t = c.feet + after + 0.02
-                const n = noise({ ctx, out: feet.node, t, rng }, t, S.seconds)
-                const e = gain(ctx, 0)
-                e.gain.setValueAtTime(0, t)
-                e.gain.linearRampToValueAtTime(S.gain, t + S.seconds * 0.3)
-                e.gain.linearRampToValueAtTime(0, t + S.seconds)
-                n.connect(filter(ctx, 'bandpass', S.hz, S.q)).connect(e).connect(feet.node)
-              }
-              started.push({ ...heldAt('pack.follow:feet', feet.heard), at: c.feet, ...(c.animal.key ? { who: c.animal.key } : {}) })
-            }
-            started.push({ ...heldAt('pack.follow', heard), at: c.t, ...(c.animal.key ? { who: c.animal.key } : {}) })
           }
           // Sound fifteen (PROWL): each animal awake to you and near, heard prowling where it is; the bed steps down for it.
           {
@@ -734,7 +698,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             // R265: and nobody talks over an animal (SPEECH_SOUND.yields). Below ground they are through the roof, and cannot come: he may talk.
             if (scene.speaks) {
-              const taken = scene.below === undefined && (worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres))))
+              const taken = scene.below === undefined && (worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres))))
               for (const l of speech.update(taken, now, until)) started.push(saidNow(l))
             }
           }
@@ -798,8 +762,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       if (Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < MIX.repeatSeconds) return null
       // Sound sixteen: the hatch's wheel sends its turn every tick; its ratchet is one pawl each ROOM_SOUND.ratchet.everySeconds.
       if ((cue.sound === 'hatch.ratchet' || cue.sound === 'hatch.handle') && Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < ROOM_SOUND.ratchet.everySeconds) return null
-      // Sound thirteen (NIGHT_ORDER): a follower's chuckle that would share the air with a sound holding it is not heard.
-      if (cue.sound === 'pack.follow' && follow?.holding(heardAt)) return null
       // Sound nine (stranger R: the chitter "never changed before a catch"): an animal coming in your frame is heard
       // coming (coming.ts), and its chitter is held meanwhile, so the bed it was gives way to the warning.
       if (cue.sound === 'pack.chitter' && chitterHeld(scene, cue.at)) return null
@@ -882,8 +844,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.linearRampToValueAtTime(1, now + 0.03 + EARS_RING.holdSeconds + EARS_RING.backSeconds)
       }
       const who = !cue.upon && (cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.')) ? animalAt(scene, cue.at, cue.by) : null
-      // Sound twelve: a follower's chuckle from its event (packFollows) is one of the followers' turns (follow.ts).
-      if (cue.sound === 'pack.follow') (follow ??= createFollow()).heard(at)
       const count = cue.count
       const group = ASIDE[cue.sound]
       const aside = group ? gain(ctx, 1) : null

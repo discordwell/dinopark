@@ -21,7 +21,7 @@ import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { exhibitSignSpot, viewBenchSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { AGAIN, GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
@@ -31,7 +31,7 @@ import { dealt } from '../journey/dealt.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
 import { nobodyHeard, nothingAtAll } from '../breach/silences.ts'
@@ -100,7 +100,7 @@ import { clearLine, fieldTo, navCellCentre, nextPoint, warmField, wayCells } fro
 import { soundsFor } from './sounds.ts'
 import { takenOf } from '../breach/taken.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
-import { cutYet, cutsOf } from './cuts.ts'
+import { cutYet } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -1091,20 +1091,6 @@ function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2, degrees: numbe
   return [{ key: e.key, kind }]
 }
 
-/**
- * Look round twenty-six, step 3 (R162 (2), the second fight; pack's 13:19Z: "a follower at 24 m in the dark is a black shape
- * beside a lit sign, with no eyes"): a pair that has turned from you and keeps you in view watches you, so its eyes are on you
- * whatever its sight clock says: pale while it keeps its distance, red once it rises or comes in. It walks abreast of you with
- * its head turned on you (lane/actors), so its eyes show within WATCHING.facingDegrees of its heading, and close past that.
- */
-function turnedEyeKind(a: Actor): Glint['kind'] | null {
-  // Look round twenty-eight and actors round nineteen, the same mend made twice (R167 (1), lane/pack's 18:32Z): one that
-  // has given you up stands with its eyes pale on you ('quit'), then goes with them out ('gone', its attention at rest):
-  // neither is coming, so neither is red.
-  if (a.turned === undefined || a.turned.phase === 'run' || a.turned.phase === 'gone') return null
-  return a.turned.phase === 'keep' || a.turned.phase === 'quit' ? 'look' : 'marked'
-}
-
 /** What an actor's attention shows in its eyes: none while it ignores you with its sight clock at rest. */
 function eyeKind(att: ActorAttention | undefined): Glint['kind'] | null {
   if (!att) return null
@@ -1249,10 +1235,10 @@ function detailRows(act: BreachAct): HudView['detail'] {
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
   // R160 (2026-12-19): the row holds the men alive at the night's first frame. The cut's cull is fewer men, never crossed
-  // faces: those it took out of your frame are not in it, and the claw's man leaves it uncrossed once it has him unseen.
-  // Seen, he is alive in the row until the claw has him (cuts.ts), then crossed.
+  // faces: those it took out of your frame are not in it, and the man who is taken outside leaves it uncrossed if it has him unseen.
+  // Seen, he is alive in the row until it has him (cuts.ts), then crossed.
   const cut = new Set(cutOff(level, b))
-  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
+  const taken = new Set(cutYet(b.opening) ? level.detail.culled : [])
   const room = level.detail.inRoom
   const roomGone = room !== null && level.detail.culled.includes(room) && (taken.has(room) || b.opening === null)
   const unseenYet = (id: MemberId) => id === room && b.grabSeen === undefined && !roomGone
@@ -1724,22 +1710,18 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   turnedBack: true,
   climbs: true, climbsHole: true, grateGives: true, grateGroans: true, breaksIn: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
-  memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true, eaten: true, openingTakes: true,
-  noise: true, scatter: true, reloaded: true, animalLooks: true, pairLooks: true,
+  memberJoined: true, doorSlam: true, attention: true, eaten: true, openingTakes: true,
+  noise: true, scatter: true, reloaded: true, animalLooks: true,
   refilled: true, holdProgress: true, jobPulled: true, lastSocket: true, doorOpen: true,
   doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true,
   bigOneCalls: true, tell: true, growlsDown: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   // Edited by the gameplay lane, 2026-12-20 (round twenty-four): sound's strikeOff; the flare's two (behind FLARE.on).
   strikeOff: true, flareThrown: true, flaresTaken: true,
   footstep: true, ended: true, containFailed: true, blocked: true,
-  // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
-  packWounded: true, packRuns: true, packFollows: true, packRises: true,
   // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; told look and sound in their asks).
   bigOneLeaves: true,
   // lane/pack, 2026-12-19 (R162 (1); asked of actors in asks/actors.md): the avenging mate's cry and a pair's coming in.
-  packCries: true, packComes: true,
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
-  packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
   mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, gateWarns: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townOwes: true, way: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
@@ -1995,11 +1977,8 @@ const stillness = (level: BreachLevel, b: BreachState, cues: SoundCue[]): SoundC
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {
   if (a.mode === 'dead') return []
-  const watching = turnedEyeKind(a)
-  // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
-  const running = a.turned?.phase === 'run' && ((b.tick as number) - (a.turned.since as number)) / TICK_HZ < RUN_EYES.holdSeconds
-  const kind = watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null)
-  return kind === null ? [] : eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees)
+  const kind = eyeKind(b.attention[a.id])
+  return kind === null ? [] : eyesOf(e, kind, b.player.at)
 }
 
 /** One animal as the picture has it this tick, for the round that is fired at it (nightBody.ts roundMeets); `a` may stand where it stood a moment ago. */
@@ -2503,7 +2482,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...thrownOf(level, b, happened),
     ...coatsOf(act),
     ...prowlsOf(b),
-    ...turnedOf(b),
     // lane/way (src/contract/way.ts, WayView): the map's night's things and moments; absent on today's night.
     ...wayFrameOf(act),
     ...roomFrameOf(act),
@@ -2547,26 +2525,13 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
 }
 
+/** The night's big one, by every key it is drawn under: in its own place, at the shutters, and come down the tunnel after him (R221; the two of the opening since 2027-01-02). */
+const BIG_ONE = ['headline', 'opening:breaker', 'opening:raptor'] as const
+
 /**
  * Edited by the actors lane, round fifteen, step 6 (R150; core's LevelAnimal.coat): the coat each animal was painted by day,
  * by entity key: every actor of a painted pen (held, loose or gone out of it) and the big one, from its level animal.
  */
-/**
- * Lane/actors round sixteen (the second fight, lane/pack's Actor.turned): each living pack hunter whose pair has turned, by its
- * entity key, for the screen to draw it hurt and leaving, watching, crying over its mate or rising (src/game/fp/actors.ts).
- */
-function turnedOf(b: BreachState): Pick<FirstPersonView, 'turned'> {
-  const turned: Record<string, TurnedView> = {}
-  for (const a of b.actors) {
-    const t = a.turned
-    if (t === undefined || a.mode === 'dead') continue
-    // lane/pack's round two names the dead mate (Turned.avenges, its ActorId); read so until that is on main.
-    const mate = 'avenges' in t && typeof t.avenges === 'number' ? t.avenges : undefined
-    turned[`actor:${a.id}`] = { phase: t.phase, seconds: ((b.tick as number) - (t.since as number)) / TICK_HZ, hurt: a.damaged === true, ...(mate === undefined ? {} : { mourns: `actor:${mate}` }) }
-  }
-  return Object.keys(turned).length === 0 ? {} : { turned }
-}
-
 function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   const { level, breach: b } = act
   const coats: Record<string, string> = {}
@@ -2594,8 +2559,9 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
     if (a.pen === null && pen !== null) worn.add(pen)
   }
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
-  // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: a painted animal is met often by night).
-  if (big !== undefined) coats.headline = coats['opening:large'] = big
+  if (big !== undefined) for (const key of BIG_ONE) coats[key] = big
+  const eats = coatOf(level.opening.out?.eater.pen ?? null)
+  if (eats !== undefined) coats['opening:eater'] = eats
   Object.assign(coats, dearCoats(level, b), fieldCoats(level), homeCoats(level, b))
   // R433: the young one of the player's own yard, in the hatchery's hall (hallView.ts has its key).
   if (level.yard?.coat !== undefined) level.rooms?.forEach((r, z) => { if (hallKind(r) === 'hatchery') coats[`zone${z}:room:young`] = level.yard!.coat! })
@@ -2634,10 +2600,12 @@ function bornOf(act: BreachAct): ReadonlyMap<string, Look> {
     if (a) out.set(`actor:${id}`, itself ? lookOf(a.species, a.genes) : aLittle(lookOf(a.species, a.genes)))
   }
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline') : level.animals.find((a) => a.pen === level.bigOne!.pen)
-  if (big?.genes) for (const key of ['headline', 'opening:large']) out.set(key, lookOf(big.species, big.genes))
+  if (big?.genes) for (const key of BIG_ONE) out.set(key, lookOf(big.species, big.genes))
+  const eater = level.opening.out?.eater, eats = eater === undefined ? null : of(eater.pen)
+  if (eats !== null) out.set('opening:eater', lookOf(eats.species, eats.genes))
   return out
 }
-/** The frame with what each animal was born with on it, the opening's too, whose kill is staged to the metre and stays as large as it is staged. */
+/** The frame with what each animal was born with on it, the opening's too, whose scenes are staged to the metre and stay as large as they are staged. */
 function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
   if (!act.level.animals.some((a) => a.genes) && !act.level.packs.some((p) => p.who?.some((h) => h?.genes))) return view
   const born = bornOf(act)

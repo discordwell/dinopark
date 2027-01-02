@@ -6,13 +6,14 @@ import { expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
 import { kindOf } from '../data/areas.ts'
+import { FELT } from '../data/felt.ts'
 import { inOrder } from '../areas/state.ts'
 import { isleWith } from '../testing/isleWith.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { layLeg, legAfter } from './legs.ts'
 
 it('brings each thing of a night to its leg, on an island as it is built by day, and nothing of it by hand', () => {
-  const isle = isleWith((i) => inOrder(i).length >= 5 && ['stables', 'woods'].every((k) => i.areas.some((a) => kindOf(a.id) === k)), 18, 1264, { keepers: 'tunnel' }), legs: BreachAct[] = []
+  const isle = isleWith((i) => inOrder(i).length >= 5 && ['stables', 'woods'].every((k) => i.areas.some((a) => kindOf(a.id) === k)), 18, 1271, { keepers: 'tunnel' }), legs: BreachAct[] = []
   // He takes the first arm of every road.
   for (let j: Journey | undefined = startJourney(isle); j !== undefined;) {
     legs.push(layLeg(isle, j))
@@ -31,7 +32,9 @@ it('brings each thing of a night to its leg, on an island as it is built by day,
   expect(zones.find((a) => kind(a) === 'woods')!.level.unasked?.what, 'the chick in the great tree').toBe('hollow')
   expect(zones.some((a) => (a.level.stiles?.length ?? 0) > 0), 'a stile over a fence on the way to a gate').toBe(true)
   expect(zones.at(-1)!.level.tide, 'what they leave behind in the last zone').toBeDefined()
-  expect(zones.filter((a) => a.level.goesBy === true).length, 'the large one that goes by, once').toBe(1)
+  // Where an area by road has one for its largest that is shown (goesBy.ts).
+  const shown = zones.some((a) => a.level.byRoad === true && (FELT.goesBy as readonly (string | undefined)[]).includes(a.level.bigOne?.species))
+  expect(zones.filter((a) => a.level.goesBy === true).length, 'the large one that goes by, once').toBe(shown ? 1 : 0)
   expect(without(zones, (a) => (a.level.prowl?.rounds.length ?? 0) > 0), 'pairs on their rounds').toEqual([])
   // On the roads.
   expect(without(roads, (a) => a.level.road!.spec.cars !== undefined && a.level.road!.spec.came !== undefined && (a.level.road!.spec.pairs?.length ?? 0) > 0), 'what a road knows of the night so far').toEqual([])

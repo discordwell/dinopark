@@ -14,7 +14,9 @@ import type { OpenPark, ParkState, PublicPark, RiskRecord } from '../../contract
 import { generateBreachLevel } from '../../level/generate.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { withBodies } from '../breach/bodies.ts'
+import { outAtTheDoor } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
+import { tickOf } from '../ids.ts'
 import { FUNDING } from '../data/economy.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { applyCommand } from '../park/commands.ts'
@@ -142,12 +144,13 @@ export function cutAt(state: GameState): Cut {
 const OPENING_TICKS_MAX = 60 * 30
 
 /**
- * The breach at the door: the opening scene played by the skilled scripted runner until the view has
- * turned to the pair and the map lies at your feet, not yet taken (R51's `map` beat). R160 (stranger T, at the door: "two
- * faces were already crossed on my first frame"): the player's first frame is here, so the claw's man was not theirs to
- * see: he is the cut's (`grabSeen` false), not a death of the night.
+ * The cut at the door: outside the tunnel, its door shut behind him, the map not yet his; as far on and with as much breath as a run down that tunnel took while it was played each time (till 2027-01-02), so that
+ * a night that goes on from here goes on as it did. One laid with its control room (oneNight.ts) is played out of it.
  */
 export function atTheDoor(act: BreachAct): BreachAct {
+  const { level, breach } = act, { opening } = breach
+  if (opening === null) throw new Error('the opening is over')
+  if (opening.shutters === undefined && opening.out === undefined) return { ...act, breach: { ...breach, tick: tickOf(DOOR.tick), player: { ...outAtTheDoor(level, breach.player), sprintLeft: DOOR.sprintLeft, walkedMetres: DOOR.walkedMetres }, opening: { ...opening, beat: 'map', sinceCut: DOOR.sinceCut, doorShut: 1 } } }
   let state = act
   for (let i = 0; state.breach.opening?.beat !== 'map'; i++) {
     if (state.breach.opening === null || i > OPENING_TICKS_MAX) throw new Error('the opening did not reach the door')
@@ -155,5 +158,6 @@ export function atTheDoor(act: BreachAct): BreachAct {
     if (!next.ok || next.state.act !== 'breach') throw new Error('the opening left the breach')
     state = next.state
   }
-  return { ...state, breach: { ...state.breach, grabSeen: false } }
+  return state
 }
+const DOOR = { tick: 384, sinceCut: 12.799999999999965, sprintLeft: 1.8000000000000136, walkedMetres: 37.5 } as const

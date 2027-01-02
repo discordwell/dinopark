@@ -3,6 +3,7 @@
  * what the nurse says and when, and the clicks of all of it. The rules are src/core/areas (hatchery.ts, goal.ts, acts.ts);
  * the pages are breedUi.ts. One page is open at a time, and none opens by itself.
  */
+import { heldOver, type HeldOver, type Spot } from '../../core/view/heldOver.ts'
 import { pageFrame } from '../bar/window.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { EGGS, HATCHERY, LAB, MARKET, NURSERY, type HeartId, type Speaker } from '../../core/data/areas.ts'
@@ -98,7 +99,8 @@ type Page = { readonly kind: 'nurse' } | /** Two by two whom he could breed; `of
 export interface BreedGame {
   /** One of the island's events: true when it was breeding's to tell. */
   tell(h: Happened): boolean
-  frame(s: { readonly quiet: boolean }): void
+  /** `mouse`: where the pointer is on the page; `clock`: its seconds. */
+  frame(s: { readonly quiet: boolean; readonly mouse: Spot | null; readonly clock: number }): void
   /** What a pen's animal, a young one or one for sale was born with, for whatever shows it. */
   born(species: SpeciesId, genes: Genes): string
   /** The button that opens the page of two side by side, for a pen's card; nothing where nobody else is in sight. */
@@ -405,7 +407,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
 
   const kept = new Map<HTMLElement, string>()
   /** What the strip's picture was last measured for, and whether it had to give way. */
-  let stripSays = { text: '', till: 0 }
+  let stripSays = { text: '', till: 0 }, stripHeld: HeldOver | null = null
   const set = (el: HTMLElement, cls: string, html: string): void => {
     if (el.className !== cls) el.className = cls
     if (kept.get(el) === html || isPressed(el)) return
@@ -634,7 +636,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         default: return false
       }
     },
-    frame({ quiet }) {
+    frame({ quiet, mouse, clock }) {
       if (asking && askedOn !== isle()) { askedOn = isle(); if (asking.done()) { on.hush(asking.text); asking = null } }
       on.portraits.frame()
       let now = pageHtml()
@@ -644,6 +646,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { want } = bred()
       strip.hidden = quiet || want === null || page !== null
       if (strip.hidden || !want) return
+      // On the way to its words they stay as he read them: their time was up, or the next step was another, and the name he went for was gone under his hand (2027-01-02).
+      const box = strip.getBoundingClientRect(), on_ = mouse !== null && mouse.x >= box.left && mouse.x <= box.right && mouse.y >= box.top && mouse.y <= box.bottom
+      stripHeld = heldOver(stripHeld, strip, mouse, !on_, [box], clock)
+      if (stripHeld?.going && !on_ && box.width > 0) return
       const step = nextStep(isle(), want), nest = firstSaid(step, want.species), { wants, now: next } = stepSays(step, want.species, hasLab(isle())), says = wants + next
       // What is to be done next is shown for a while when it is another word than before.
       if (says !== stripSays.text) stripSays = { text: says, till: performance.now() + STRIP_NEW }

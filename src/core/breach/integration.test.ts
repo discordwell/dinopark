@@ -3,10 +3,10 @@
  * run that showed it.
  */
 import { describe, expect, it } from 'vitest'
-import type { BreachState } from '../../contract/breach.ts'
 import { cellOfWorld, memberId, penId, seedOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { generateWithDraws } from '../../level/generate.ts'
+import type { BreachState } from '../../contract/breach.ts'
 import { corridorBreachState } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'

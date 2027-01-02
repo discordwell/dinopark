@@ -24,14 +24,13 @@ import { bornScale, cutKey } from '../../core/data/genes.ts'
 import { EYES, NIGHT_PRINT } from '../../core/data/look.ts'
 import { MOON } from '../../core/data/moon.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { CHOMP } from '../../core/data/opening.ts'
 import { COMES_ROUND, wantsToLie } from '../../core/breach/nightBody.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { createBlood } from './blood.ts'
 import { beastBones, carriedFor, cutBeast, poseBeast, type Beast, type BeastPuppet, type Carried } from './beast.ts'
 import { HORNED, LONGNECK, PLATED } from './beasts.ts'
 import { BONE, BONES, cutBody, type Body, type Build } from './body.ts'
-import { bull, seized } from './bull.ts'
+import { bull } from './bull.ts'
 import { entryOf, type Entry } from './entry.ts'
 import { createEyes, type EyePair } from './eyes.ts'
 import { hide, wear, type HideUniforms } from './hide.ts'
@@ -329,10 +328,7 @@ export const makeHorror: MakeHorror = (stage) => {
       // Out in the fog it is not drawn, and no more is what flies off it.
       if (!seen) lines.delete(e.key)
       if (build) {
-        // The opening's small one hangs in the large one's jaws by the day's own rig.
-        const caught = e.key === 'opening:small' && view?.opening?.bite
-        if (caught && e.asset === 'animal.gallimimus') seized(instance, view!.opening!.bite!.seconds - CHOMP.biteSeconds)
-        hunt(caught ? { ...e, clip: 'seize' } : e, instance, build, seen)
+        hunt(e, instance, build, seen)
       } else if (beast) graze(e, instance, beast, seen)
       else {
         r.visible = seen
@@ -340,8 +336,7 @@ export const makeHorror: MakeHorror = (stage) => {
         if (e.asset === 'animal.apex') {
           let b = bulls.get(instance)
           if (!b) bulls.set(instance, (b = bull(r, press, e.traits)))
-          const bite = e.key === 'opening:large' && view?.opening?.bite ? view.opening.bite.seconds - CHOMP.biteSeconds : undefined
-          b(e, now, now - (hitAt.get(e.key) ?? -Infinity), 6 * seedOf(e.key), bite, (view?.guardSave?.by ?? view?.intercept?.by) === e.key)
+          b(e, now, now - (hitAt.get(e.key) ?? -Infinity), 6 * seedOf(e.key), (view?.guardSave?.by ?? view?.intercept?.by) === e.key)
           if (e.over?.foot) footDown(instance, e.over.foot)
         }
         r.traverseVisible(dress)
@@ -407,17 +402,8 @@ export const makeHorror: MakeHorror = (stage) => {
     },
   }
 
-  /** The opening's kill, where a hunter makes it: with the day's rig while its jaws are shut on the small one, then a look at you, then its food. */
-  function killing(e: EntityView): EntityView {
-    const bite = e.key === 'opening:large' ? view?.opening?.bite : undefined
-    if (!bite) return e
-    const t = bite.seconds - CHOMP.biteSeconds
-    return { ...e, clip: t < 0 ? 'run' : t < CHOMP.lookAfterSeconds + 0.1 ? 'seize' : t < CHOMP.lookAfterSeconds + CHOMP.lookSeconds ? 'watch' : 'eat' }
-  }
-
   /** A hunter on its own two feet: the day's rig read, then put out of sight, and the night's body posed from it. */
-  function hunt(entity: EntityView, instance: AssetInstance, build: Build, seen: boolean): void {
-    const e = killing(entity)
+  function hunt(e: EntityView, instance: AssetInstance, build: Build, seen: boolean): void {
     const r = instance.root
     const d = hunterOf(instance, e)
     let h = held.get(e.key)

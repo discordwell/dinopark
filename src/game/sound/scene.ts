@@ -14,7 +14,7 @@ import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/ani
 import { SPECIES } from '../../core/data/species.ts'
 import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
-import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
+import { OPENING } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { eaterAt } from '../../core/breach/outThere.ts'
 import { breakerOf } from '../../core/breach/shutters.ts'
@@ -88,16 +88,6 @@ export interface HeardAnimal {
   /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. Sound eleven: any animal hurt (`damaged`), the big one too: gait.ts. */
   readonly limping?: true
   /**
-   * Sound eleven, the second fight (lane/pack: `Actor.turned.phase` 'keep'): it follows you at its distance, in view, and
-   * is heard now and then where it stands (follow.ts), never as coming.
-   */
-  readonly following?: true
-  /**
-   * Sound thirteen, a far wound (PACK_WOUND.flight): running from you, its pair turned by your round (`Actor.turned.phase`
-   * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
-   */
-  readonly fleeing?: true
-  /**
    * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one walking home, having given up its search or
    * its wait at the shelter's door: heard where it goes, its feet even (gait.ts), hunting no one, until it is home.
    */
@@ -153,11 +143,11 @@ export type SoundScene =
       readonly solo?: IslandPart
     }
   /**
-   * The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). Sound fifteen
-   * (R182 (2)): `animals`, the claw's animal at the dome where it will tear through, so its blow on the dome is its own.
+   * The control room before the shutters give. Whatever was playing goes on (the tune, mid-phrase). Sound fifteen
+   * (R182 (2)): `animals`, the one at the shutters, so that its blows on them are its own.
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
-  /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
+  /** The control room and the tunnel once it is through: it, and what comes down the tunnel, where they are. */
   | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing; readonly speaks?: true }
   /** Outside at night. */
   | {
@@ -312,14 +302,12 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   }
   const { breach: b, level } = game
   const o = b.opening
-  // Sound fifteen (R182 (2)): before its claw is in, the claw's animal is at the dome where it tears through (the thump
-  // and the tear are its own), not at its place in the rules' park; ears.ts --strays heard both from no animal.
-  // R446: on the one night it is at the window's shutters, and through them, at the tunnel's mouth.
-  const shut = o?.shutters, tear = !o ? null : shut === undefined ? openingPoint(level, OPENING_PLAN.hole) : openingPoint(level, { u: 0, v: shut.through === undefined ? WINDOW.v + 1.5 : SHUTTERS.mouth.at + 1 })
+  // R446: what is at the window's shutters is heard there, and through them, at the tunnel's mouth; not at its place in the rules' park.
+  const shut = o?.shutters, tear = openingPoint(level, { u: 0, v: shut?.through === undefined ? WINDOW.v + 1.5 : SHUTTERS.mouth.at + 1 })
   const breaker = shut === undefined ? level.headline.species : breakerOf(level)
-  if (o && tear && o.beat === 'dome' && o.sinceCut < (shut === undefined ? OPENING.clawSeconds : TEARS.down)) return { kind: 'hold', animals: [animal(tear, breaker)] }
+  if (o?.beat === 'dome' && o.sinceCut < TEARS.down) return { kind: 'hold', animals: [animal(tear, breaker)] }
   if (o && (o.beat === 'dome' || o.beat === 'tunnel' || o.beat === 'door')) {
-    const inside = [animal(shut === undefined ? o.claw?.at ?? b.headline.at : tear!, breaker)]
+    const inside = [animal(tear, breaker)]
     // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
     if (o.raptor) {
       const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
@@ -353,10 +341,6 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
     animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, homeward: true })
   }
-  // Sound fifteen: the pair heard where the view stages them (both at the bite's mark), so the lunge and the bite are
-  // voiced as theirs; at the rules' places they stood 7 to 8 m off and the cry fell to the default animal's voice.
-  const bite = view?.screen === 'firstPerson' ? view.view.opening?.bite : undefined
-  if (o?.pair) animals.push(animal(bite?.mark ?? o.pair.large.at, o.pair.large.kind), animal(bite?.mark ?? o.pair.small.at, o.pair.small.kind))
   // Sound fifteen (R182 (2)): the door shut on it, the opening's raptor is still there, hitting the door behind you; its
   // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
   if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
@@ -528,10 +512,6 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     // Sound eleven: hurt and going, in any mode (the view draws a damaged walk and run as Astra's limp): gait.ts hears it.
     // R423: and one with a round of his in a foot.
     ...(a.damaged || (a.grazed !== undefined && a.grazed.where !== 'tail' && a.mode === 'prowl') ? { limping: true as const } : {}),
-    // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
-    ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
-    // Sound thirteen: and runs from you, the pair your round turned.
-    ...(a.turned?.phase === 'run' ? { fleeing: true as const } : {}),
   }
 }
 

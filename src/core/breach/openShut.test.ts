@@ -206,8 +206,9 @@ describe('what looks open is open, what looks shut is shut', () => {
     expect(half).toBeGreaterThan(0)
   }, 120_000)
 
+  // Where the ladder comes up under the bars (nearer than 3 m): one came up 6.7 m from them, out of his hand's reach.
   it('under a ramp’s bars he goes as soon as his eye is clear of them, and one hold of E takes him up the ladder and has them up', () => {
-    const { act, it: m } = zoneWith(6, (a) => a.level.land?.below?.mouths.find((x) => a.level.rooms!.some((r) => r.ways.some((w) => w.own === undefined && distance(w.door.at, x.at) < 7))) ?? null), { level } = act, n = level.land!.below!.mouths.indexOf(m), share = (a: BreachAct): number => a.breach.rooms!.arches?.[n] ?? 0
+    const { act, it: m } = zoneWith(6, (a) => a.level.land?.below?.mouths.find((x) => a.level.rooms!.some((r) => r.ways.some((w) => w.own === undefined && distance(w.door.at, x.at) < 3))) ?? null), { level } = act, n = level.land!.below!.mouths.indexOf(m), share = (a: BreachAct): number => a.breach.rooms!.arches?.[n] ?? 0
     const before = { ...add(m.at, scale(m.out, -1.2)), y: m.y }
     // As far as three seconds of E had them as the players counted them, 0.853; with the 0.856 it took he was held by what hung a hand's breadth over his eyes.
     let wound = put(act, before, m.at)
@@ -218,7 +219,7 @@ describe('what looks open is open, what looks shut is shut', () => {
     // And lower, where they hang before his eyes, they hold him.
     const low = goes(goes(put(act, before, m.at), 2, (t) => ({ use: t > 0 })), 2, { moveZ: 1 }).breach.player.at
     expect((low.x - m.at.x) * m.out.x + (low.z - m.at.z) * m.out.z).toBeLessThan(0)
-    const way = level.rooms!.flatMap((r) => r.ways).find((w) => w.own === undefined && distance(w.door.at, m.at) < 7)!, stair = stairAt(way), { feet: _f, ...down } = put(act, { ...way.at, y: 0 }, stair).breach.player
+    const way = level.rooms!.flatMap((r) => r.ways).find((w) => w.own === undefined && distance(w.door.at, m.at) < 3)!, stair = stairAt(way), { feet: _f, ...down } = put(act, { ...way.at, y: 0 }, stair).breach.player
     const held = goes({ ...act, breach: { ...put(act, { ...way.at, y: 0 }, stair).breach, player: { ...down, underground: way.id } } }, 12, { use: true })
     expect(held.breach.player.underground).toBeNull()
     expect(share(held)).toBe(1)

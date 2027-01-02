@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, KEYCAP_AT, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, KEYCAP_AT, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -168,7 +168,7 @@ describe('the breach HUD', () => {
     expect(rows(act).filter((r) => r.endsWith(':waiting'))).toEqual(['Dana:waiting'])
     // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
     // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
-    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou'])
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening() }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
@@ -314,60 +314,6 @@ describe('the breach world', () => {
     expect(drawn(total - 1)).toMatchObject({ clip: 'stunFall', clipTime: expect.closeTo(1, 6) })
     expect(drawn(total - 10)).toMatchObject({ clip: 'stunHold' })
     expect(drawn(1)).toMatchObject({ clip: 'stunRise', clipTime: expect.closeTo(GUARD_SCENE.riseSeconds - 1, 6) })
-  })
-
-  // Lane/actors round sixteen (the second fight, lane/pack's Actor.turned): the screen is told who has turned and how, so it
-  // can draw the wounded one leaving, the followers watching and the mate crying over its dead (src/game/fp/actors.ts).
-  test('the view names each living turned pack hunter, its phase and seconds, the hurt one, and the mate a crier mourns', () => {
-    const p = act.breach.player
-    const raptor = (id: number, mode: Actor['mode'], more: Partial<Actor> = {}): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z + id }, facing: 0, mode, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, ...more })
-    expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'stalk')] }), []).turned).toBeUndefined()
-    const v = breachView(withBreach({ tick: tickOf(100), actors: [
-      raptor(1, 'wander', { damaged: true, turned: { phase: 'keep', since: tickOf(100 - 2 * TICK_HZ) } }),
-      raptor(2, 'flee', { turned: { phase: 'run', since: tickOf(100) } }),
-      raptor(3, 'dead', { turned: { phase: 'keep', since: tickOf(50) } }),
-    ] }), [])
-    expect(v.turned).toEqual({ 'actor:1': { phase: 'keep', seconds: 2, hurt: true }, 'actor:2': { phase: 'run', seconds: 0, hurt: false } })
-    const crier = { ...raptor(4, 'stalk'), turned: { phase: 'rise', since: tickOf(100), avenges: actorId(5) } } as unknown as Actor
-    expect(breachView(withBreach({ tick: tickOf(100), actors: [crier] }), []).turned).toEqual({ 'actor:4': { phase: 'rise', seconds: 0, hurt: false, mourns: 'actor:5' } })
-  })
-
-  // Look round twenty-eight (pack's 16:39Z, a wound at 60 m read as "two specks", nothing telling it ran): a pair that turns and
-  // runs keeps its eyes on the screen for the first of its run, facing away, then they go out.
-  test('a pack hunter that turns to run keeps its eyes for the first of its run, then they go out', () => {
-    const p = act.breach.player
-    // Facing straight away from you (+x away: facing pi/2 turns its front to +x).
-    const runner = (since: number): Actor => ({ id: actorId(1), kind: 'velociraptor', at: { x: p.at.x + 40, z: p.at.z }, facing: Math.PI / 2, mode: 'flee', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase: 'run', since: tickOf(since) } })
-    const eyes = (since: number) => breachView(withBreach({ tick: tickOf(100), actors: [runner(since)] }), []).glints.map((g) => g.key)
-    expect(eyes(100)).toEqual(['actor:1'])
-    expect(eyes(100 - Math.ceil(RUN_EYES.holdSeconds * TICK_HZ))).toEqual([])
-  })
-
-  // Lane/actors round nineteen (R167 (1); lane/pack's 18:32Z "its attention at rest ... today's 'look' glints show"): one that has
-  // given you up stands with its eyes on you pale, not red as one coming in; turned to go, it has none even facing you.
-  test('gives a pair that has given you up pale eyes standing and none once it goes', () => {
-    const p = act.breach.player
-    // The rules' yaw toward you from 6 m east (as pack.ts yawTo).
-    const facingYou = Math.atan2(6, 0)
-    const raptor = (id: number, phase: 'quit' | 'gone'): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z }, facing: facingYou, mode: 'wander', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase, since: tickOf(100) } })
-    const glints = (phase: 'quit' | 'gone') => breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, phase)] }), []).glints
-    expect(glints('quit')).toEqual([{ key: 'actor:1', kind: 'look' }])
-    expect(glints('gone')).toEqual([])
-  })
-
-  // Look round twenty-eight (R167 (1), lane/pack round four): a pair that gives you up stands facing you with its eyes on
-  // you, pale, for it is not coming ('quit'; it was drawn red, as a pair rising), then turns and goes with its eyes out
-  // ('gone': at rest, noticed 0); run eyes are not lent to either.
-  test('r167: a pair that gives you up keeps its eyes while it stands, and they go out as it goes', () => {
-    const p = act.breach.player
-    const pair = (phase: 'quit' | 'gone'): Actor => ({ id: actorId(0), kind: 'velociraptor', at: { x: p.at.x + 12, z: p.at.z }, facing: phase === 'quit' ? Math.PI / 2 : -Math.PI / 2, mode: 'wander', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase, since: tickOf(100) } })
-    const rest = (noticed: number) => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed })
-    const eyes = (phase: 'quit' | 'gone', noticed: number) => breachView(withBreach({ tick: tickOf(101), actors: [pair(phase)], attention: [rest(noticed)] }), []).glints.map((g) => `${g.key} ${g.kind}`)
-    expect(eyes('quit', 1)).toEqual(['actor:0 look'])
-    expect(eyes('gone', 0)).toEqual([])
-    // Gone, its eyes are out even where its head is still on you.
-    const turned = (facing: number): Actor => ({ ...pair('gone'), facing })
-    expect(breachView(withBreach({ tick: tickOf(101), actors: [turned(Math.PI / 2)], attention: [rest(0)] }), []).glints).toEqual([])
   })
 
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
@@ -806,20 +752,6 @@ describe('the truce on screen', () => {
     const diplo = { ...raptor, kind: 'diplodocus' as const, pack: null, mode: 'wander' as const, facing: -Math.PI / 2, at: { x: b.player.at.x + 20, z: b.player.at.z } }
     const warned = breachView(withBreach({ actors: [diplo], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }], companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.2, stage: 'warning' } }), []).glints
     expect(warned).toEqual([{ key: 'actor:0', kind: 'marked' }])
-  })
-
-  test('R162 (2): a turned pair keeping you in view watches you: pale eyes while it keeps, red once it rises, none running or turned away', () => {
-    const b = act.breach
-    // You are to its -x; facing 0 walks abreast of you, -pi/2 walks straight away (as the test above reads them).
-    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: b.player.at.x + 20, z: b.player.at.z }, facing: 0, mode: 'wander' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const glints = (phase: 'run' | 'keep' | 'rise' | 'in', facing = 0, ago = 0) =>
-      breachView(withBreach({ actors: [{ ...raptor, facing, turned: { phase, since: tickOf((b.tick as number) - ago) } }], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), []).glints
-    expect(glints('keep')).toEqual([{ key: 'actor:0', kind: 'look' }])
-    expect(glints('rise')).toEqual([{ key: 'actor:0', kind: 'marked' }])
-    expect(glints('in')).toEqual([{ key: 'actor:0', kind: 'marked' }])
-    // Look round twenty-eight (RUN_EYES): running, its eyes go out once the first of its run is over.
-    expect(glints('run', 0, Math.ceil(RUN_EYES.holdSeconds * TICK_HZ))).toEqual([])
-    expect(glints('keep', -Math.PI / 2)).toEqual([])
   })
 
   // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.

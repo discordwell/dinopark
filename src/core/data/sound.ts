@@ -228,54 +228,11 @@ export const FLINCH = {
 } as const
 
 /**
- * Sound eleven, the second fight (lane/pack, notes/design/round-6/pack.md; the brief: followers "behind and to the sides at
- * distance: a player must be able to count them with eyes shut, roughly, and know they are not attacking"). Each follower
- * (`Actor.turned.phase` 'keep') now and then gives a low, slow chuckle where it stands: `clicks` clicks at
- * `clicksPerSecond`, the hunt's chitter slowed and lowered (`clickHz`, its clicks falling to `fall` of it) over a purr in
- * its throat (`purrHz` for a raptor, lower for a larger), every `everySeconds` apart, its first within `firstSeconds`, and
- * never within `apartSeconds` of another follower's, so each is heard as one and they can be counted.
- * Nothing in it rises: the hunt's chitter is fast, high and squealing; this is slow, low and falling.
- */
-export const PACK_FOLLOW = {
-  level: 0.55, everySeconds: [3.2, 5.5], firstSeconds: 2.5, apartSeconds: 1,
-  clicks: 4, clicksPerSecond: 6, clickHz: 1500, clickQ: 4, clickSeconds: 0.016, fall: 0.8,
-  purrHz: 150, purrSeconds: 0.6, purr: 0.5, purrRattleHz: 22,
-  /**
-   * Sound twelve (sound eleven's finding: "Behind and in front sound alike to an ear"): while you stand still (not
-   * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
-   * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
-   * Sound thirteen (the night's order: the feet are the chuckle's "where", and must not say more than its "watching"): 2 to
-   * 0.7, and told by what they are, not by how loud: each foot's claws drawn over the ground (`scrape`, a band at `hz`).
-   * On a laptop the feet are 1.4 dB over the chuckle, not 6 (tools/sound/behind.ts: -29.6 against -31.0), and behind is
-   * still told from ahead (colour 4.4; at the chuckle's level with no scrape it was 3.1, under the table's line).
-   */
-  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 0.7, scrape: { hz: 5500, q: 2.5, seconds: 0.11, gain: 0.75 } },
-} as const
-
-/**
- * Sound eleven, the second fight: followers coming in (`packRises`, the rifle empty or you hurt): each one's chuckle
- * quickening into the hunt's chitter where it stands, `clicksPerSecond` from the first to the second over `seconds`, its
- * clicks rising from PACK_FOLLOW's to `toHz` and swelling (`swell`), a squeal at the end (`squealAt`). The coming
- * sound's cousin (it rises), not the same: the coming sound is a held rattle and growl in your frame for its last 2 s;
- * this is clicks, short, from each follower where it stood, and the hiss (attention 'warning') answers it.
- */
-export const PACK_RISE = { level: 3, seconds: 0.9, clicksPerSecond: [5, 26], toHz: 2900, swell: [0.35, 1.3], squealAt: 0.82, squealHz: 2000, squealSeconds: 0.12, squeal: 0.5 } as const
-
-/**
  * Sound eleven, the second fight: a pair hit turns and runs (`packRuns`): two squeals falling (`squeals`: [at, seconds],
  * from `fromHz` to `toHz`), and a few clicks slowing (`clicks`, `firstGap` growing by `slower` each), as the hunt's
  * chitter rises and quickens: going, not coming.
  */
 export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromHz: 2300, toHz: 1200, clicks: 5, firstGap: 0.07, slower: 1.35, clickHz: 2200 } as const
-
-/**
- * Sound eleven, the second fight (lane/pack's `packCries`, R162 (1): the mate of a hunter your round killed stands a
- * second in your frame and cries; "the only sound that tells a player the kill was what brought it"): a keen, its own
- * call and no other's: one long cry in its throat (`hz`, through `formants`), rising `riseCents` over `riseSeconds`,
- * held and rasped (`rasp` times a second, `raspDepth`), then breaking down `breakCents` over `breakSeconds`; then its two
- * barks (its call). Not the chitter (clicks), not the hiss (air), not the rise (clicks quickening): a voice, long.
- */
-export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
 
 /**
  * Sound twelve, step 3 (sound eleven's question 8, the owner's to choose by ear): with struck sounds as meant (the sounds
@@ -303,15 +260,6 @@ export const STRUCK_MEANT: {
 }
 
 /**
- * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
- * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
- * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn, fightFrames.cry,
- * frame 25), and its warning's hiss `cryHissAfter`, as the mourn ends turned on you. The hiss of a rise's warning answers the
- * rise once its clicks have quickened (PACK_RISE.seconds).
- */
-export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83, cryHissAfter: 2.13 } as const
-
-/**
  * Sound thirteen, a far wound (lane/pack 16:39Z: "nothing that tells a wound from a miss or that the pair ran" at 60 m;
  * sound twelve: there the hurt cry was 15 dB under its 10 m level and pack.flee one short squeal). Not louder: different.
  * `pack.wound` is the hunter's own hurt cry (PAIN, as animal.hurt) and then `yelps` (at seconds after it starts) high and
@@ -331,9 +279,6 @@ export const PACK_WOUND = {
  * Sound thirteen, the night's order (the brief: "one meaning at a time"; sound twelve's findings: a follower's chuckle
  * landed on a rise and inside a mate's cry, and the hurt heart and breath sat under everything): who holds the air, and
  * who gives way to it. A holder holds from `before` seconds ahead of its start to `seconds` after. Who gives way (`gives`):
- * - `followers`, the chuckles of those keeping their distance and the feet after them (follow.ts): they say "watching",
- *   which must never sit on "coming", "it is hurt" or "you killed its mate". Their clock waits until the hold is over, and
- *   any already on their way are cut (`db` is all but silence).
  * - `horn` and `siren`, the night's longest sounds (round three: the horn while an animal warns, calls or tells; round
  *   four: the siren under the big one's call), step down by `db` and come back over `backSeconds` after.
  * - `hurt`, your breath and heart while hurt (sound seven): for every other sound of the night within `withinMetres` (or at
@@ -345,39 +290,34 @@ export const PACK_WOUND = {
  */
 export const NIGHT_ORDER = {
   gives: {
-    followers: { db: -60, downSeconds: 0.03, backSeconds: 0.05 },
     horn: { db: -16.5, downSeconds: 0.02, backSeconds: 0.8 },
     siren: { db: -12, downSeconds: 0.08, backSeconds: 1.2 },
     hurt: { db: -14, downSeconds: 0.03, backSeconds: 1, withinMetres: 40 },
     breath: { db: -10, downSeconds: 0.03, backSeconds: 0.35, withinMetres: 25 },
   },
   holds: {
-    // The mate's keen (0.97 s from PACK_HEARD.cryAfter), its display turning on you to 2.13 s, then its hiss.
-    'pack.cry': { before: 0.4, seconds: 3.2, gives: ['followers', 'horn', 'hurt'] },
-    // The followers' clicks quickening (PACK_RISE.seconds 0.9), then the warning that answers them.
-    'pack.rise': { before: 0.4, seconds: 1.9, gives: ['followers', 'horn', 'hurt'] },
     // A wounded hunter's cry, on its buckle (and its yelps after it, PACK_WOUND); its pair turning to run.
-    'pack.wound': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
-    'animal.hurt': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
-    'pack.flee': { before: 0.2, seconds: 0.8, gives: ['followers', 'hurt'] },
+    'pack.wound': { before: 0.2, seconds: 1.2, gives: ['horn', 'hurt'] },
+    'animal.hurt': { before: 0.2, seconds: 1.2, gives: ['horn', 'hurt'] },
+    'pack.flee': { before: 0.2, seconds: 0.8, gives: ['hurt'] },
     // The warning, the call and the tell (a raptor crouched): "fire on the tell" (stranger W), and the run in your frame.
-    'animal.hiss': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
-    'animal.call': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
-    'animal.tell': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
-    'animal.coming': { before: 0, seconds: 0.6, gives: ['followers', 'hurt'] },
-    'animal.near': { before: 0.2, seconds: 1.4, gives: ['followers', 'hurt'] },
-    'animal.charge': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
-    'animal.roar': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
-    'animal.turn': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
-    'big.call': { before: 0, seconds: 2.4, gives: ['followers', 'horn', 'siren', 'hurt'] },
+    'animal.hiss': { before: 0.2, seconds: 1.4, gives: ['horn', 'hurt'] },
+    'animal.call': { before: 0.2, seconds: 1.4, gives: ['horn', 'hurt'] },
+    'animal.tell': { before: 0.2, seconds: 1.4, gives: ['horn', 'hurt'] },
+    'animal.coming': { before: 0, seconds: 0.6, gives: ['hurt'] },
+    'animal.near': { before: 0.2, seconds: 1.4, gives: ['hurt'] },
+    'animal.charge': { before: 0, seconds: 1.4, gives: ['hurt'] },
+    'animal.roar': { before: 0, seconds: 1.4, gives: ['hurt'] },
+    'animal.turn': { before: 0, seconds: 1.4, gives: ['hurt'] },
+    'big.call': { before: 0, seconds: 2.4, gives: ['horn', 'siren', 'hurt'] },
     'pack.chitter': { before: 0, seconds: 1.4, gives: ['horn', 'hurt'] },
     'animal.step': { before: 0, seconds: 1.4, gives: ['hurt'] },
     // R224: one prowling near, over the breath of a run.
     'animal.prowl': { before: 0, seconds: 0.8, gives: ['breath'] },
   },
-  /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
+  /** Every other cue of the night (your own steps, a step that goes nowhere apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
@@ -1348,11 +1288,6 @@ export const NIGHT_PROOF = {
    * `shapeDb`, over the steps where either is within `bodyDb` of its loudest (the sound, not its reverb).
    */
   /** Sound eleven: a hurt animal's limp going away behind you, from `fromMetres`, `sideMetres` to your right, its place every `sliceSeconds`. */
-  /** Sound eleven, the second fight: the followers heard ([x, z, metres off]: behind left, behind, behind right; pack.md's 16 to 24 m), for `followSeconds`; a pair running `fleeMetres` ahead. */
-  followers: [[-11.3, 11.3, 16], [0, 20, 20], [17, 17, 24]],
-  followSeconds: 16,
-  /** Sound twelve: one follower ahead or behind, heard this long (its packFollows chuckle and the next one or two). */
-  behindSeconds: 8,
   fleeMetres: 8,
   limp: { fromMetres: 3, sideMetres: 0.8, sliceSeconds: 0.05, walkSeconds: 8, runSeconds: 4 },
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },

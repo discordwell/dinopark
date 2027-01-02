@@ -5,16 +5,19 @@
  * (the scene's `coming`, coming.ts), and the striker's chitter gives way to it.
  */
 import { describe, expect, it } from 'vitest'
-import type { Tick } from '../../contract/ids.ts'
-import type { BreachAct, GameState } from '../../contract/game.ts'
-import { advanceGame } from '../../core/game.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import type { Seed, Tick } from '../../contract/ids.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import { withOneNight } from '../../core/breach/oneNight.ts'
+import { nightOf } from '../../core/frontback/night.ts'
+import { stepNight } from '../../core/testing/oneNight.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 import { FODDER, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { COMING_SOUND } from '../../core/data/sound.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { doorNight } from '../../../tools/night-lead.ts'
-import { openingStrikes } from '../../../tools/sound/strikes.ts'
 import { chitterHeld } from './rests.ts'
 import { animalAt } from './heard.ts'
 import { sceneOf } from './scene.ts'
@@ -25,11 +28,6 @@ const night = (): BreachAct => {
 }
 
 describe('a strike heard coming (sound nine)', () => {
-  it("hears the opening's raptor coming for its whole second in your frame before every catch", () => {
-    const catches = openingStrikes('compact', 1, 'glance')
-    expect(catches.length).toBeGreaterThan(0)
-    for (const c of catches) expect(c.coming, `${c.where} at ${c.t} s`).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - 2 / TICK_HZ)
-  })
 
   // Sound ten (round nine's own line: up to 7.5 s of the coming sound while a hunter stalked in view, 6% of a first-timer's
   // night): it belongs to the last COMING_SOUND.leadSeconds before the strike, not to the stalk or the show.
@@ -60,75 +58,27 @@ describe('a strike heard coming (sound nine)', () => {
     expect(heard({ ...a, mode: 'feeding', framed: { seconds: 2, at: b.tick } })).toBeUndefined()
   })
 
-  // Sound ten (the brief's step 3: "In the tunnel, place the sound where the picture puts the animal"): the opening's
-  // raptor is heard, coming or not, on the point the view draws it, every tick of a run that glances back at it.
-  it("hears the opening's raptor where the view draws it, every tick", () => {
-    let s: GameState = doorNight('compact', 1)
-    let ticks = 0
-    for (let tick = 0; tick < 30 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
-      const b = s.breach
-      let input = nextOpeningInput(s)
-      input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
-      const r = b.opening!.raptor
-      if (r !== null && tick % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
-        const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
-        input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
-      }
-      const next = advanceGame(s, { act: 'breach', input })
-      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-      s = next.state
-      const scene = sceneOf(s, null)
-      const heard = scene.kind === 'room' ? scene.animals.find((a) => a.key === 'opening:raptor') : undefined
-      const drawn = s.act === 'breach' ? breachView(s, []).entities.find((e) => e.key === 'opening:raptor') : undefined
-      expect(heard === undefined, `${tick}`).toBe(drawn === undefined)
-      if (!heard || !drawn) continue
+  // Sound ten and fifteen, on the one night (R446): what comes down the tunnel after him, where it fits, is heard on the point the view draws it, and its blow on the shut door is its own.
+  it('hears what comes down the tunnel after him where it is drawn, every tick, and its blow on the shut door as its own', () => {
+    const { park, seed } = referencePark('compact'), cut = withOneNight(nightOf(park, seed as Seed).act as BreachAct), { opening } = cut.level
+    let s: BreachAct = { ...cut, level: { ...cut.level, opening: { ...opening, pair: { ...opening.pair, large: 'velociraptor' } } } }, ticks = 0
+    const blows: (string | null)[] = [], seen = new Set<string>()
+    for (let tick = 0; tick < 60 * TICK_HZ && s.breach.opening !== null && s.breach.opening.beat !== 'map'; tick++) {
+      // He sits till it is all but through, runs, and stands at the open door till it is near.
+      const at = s.breach.opening, waits = at?.beat === 'door' && at.sinceCut - at.doorAt! < 1.5, next = stepNight(s, tick < 32 * TICK_HZ || waits ? IDLE_INPUT : nextOpeningInput(s))
+      s = next.act
+      const o = s.breach.opening
+      if (o === null) break
+      const view = breachView(s, next.events), scene = sceneOf(s, { screen: 'firstPerson', view } as never)
+      for (const c of [...view.sounds, ...(view.opening?.moments ?? []).filter((m) => !seen.has(m.key) && seen.add(m.key)).map((m) => m.cue)]) if (c.sound === 'animal.charge' && o.doorShut >= 1) blows.push(animalAt(scene, c.at)?.key ?? null)
+      if (o.raptor === null || o.doorShut > 0 || (o.beat !== 'tunnel' && o.beat !== 'door')) continue
+      const heard = scene.kind === 'room' ? scene.animals.find((a) => a.key === 'opening:raptor') : undefined, drawn = view.entities.find((e) => e.key === 'opening:raptor')!
+      expect(Math.hypot(heard!.at.x - drawn.at.x, heard!.at.z - drawn.at.z), `${tick}`).toBeLessThan(1e-9)
       ticks++
-      expect(Math.hypot(heard.at.x - drawn.at.x, heard.at.z - drawn.at.z), `${tick}`).toBeLessThan(1e-9)
     }
-    expect(ticks).toBeGreaterThan(5 * TICK_HZ)
-  })
-
-  // Found playing (sound fifteen, tools/sound/ears.ts --strays): the raptor hitting the door as it shuts was heard from no
-  // animal: the sound's scene let the raptor go as the door shut, though the rules keep it there (R182 (2)).
-  it('hears the raptor hit the shut door as the raptor, where it is', () => {
-    let s: GameState = doorNight('compact', 1)
-    const blows: (string | null)[] = []
-    for (let tick = 0; tick < 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
-      const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
-      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-      s = next.state
-      if (s.act !== 'breach' || !next.events.some((e) => e.kind === 'doorSlam')) continue
-      const view = breachView(s, next.events)
-      const scene = sceneOf(s, { screen: 'firstPerson', view } as never)
-      for (const c of view.sounds) if (c.sound === 'animal.charge') blows.push(animalAt(scene, c.at)?.key ?? null)
-    }
-    expect(blows).toEqual(['opening:raptor'])
-  })
-
-  // Found playing (sound fifteen, tools/sound/ears.ts --strays): the opening's blow on the dome and its tear had no animal
-  // in the sound's scene, and the pair's roar and death at the bite stood 7 to 8 m from both, so each fell to a default
-  // voice (a triceratops's feet, a raptor's death) whatever the pair was.
-  it("voices the opening's blow, tear, roar and death as the animals that make them, where they are", () => {
-    let s: GameState = doorNight('sprawling', 1)
-    const heard: { sound: string; kind: string | null; want: string }[] = []
-    const seen = new Set<string>()
-    for (let tick = 0; tick < 90 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
-      const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
-      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-      s = next.state
-      if (s.act !== 'breach' || s.breach.opening === null) break
-      const view = breachView(s, next.events)
-      const scene = sceneOf(s, { screen: 'firstPerson', view } as never)
-      const level = s.level
-      const cues = [...view.sounds, ...(view.opening?.moments ?? []).filter((m) => !seen.has(m.key) && seen.add(m.key)).map((m) => m.cue)]
-      for (const c of cues) {
-        const want = c.sound === 'animal.die' ? level.opening.pair.small : c.sound === 'animal.roar' || c.sound === 'animal.charge' ? level.headline.species : null
-        if (want === null || !c.at || c.sound === 'animal.charge' && s.breach.opening.raptor) continue
-        heard.push({ sound: c.sound, kind: animalAt(scene, c.at, c.by)?.kind ?? null, want })
-      }
-    }
-    expect(heard.map((h) => h.sound).sort()).toEqual(['animal.charge', 'animal.die', 'animal.roar', 'animal.roar'])
-    for (const h of heard) expect(h.kind, h.sound).toBe(h.want)
+    expect(ticks).toBeGreaterThan(TICK_HZ / 2)
+    expect(blows.length).toBeGreaterThan(0)
+    expect(new Set(blows)).toEqual(new Set(['opening:raptor']))
   })
 
   it("holds back the chitter of an animal coming, and no other's", () => {

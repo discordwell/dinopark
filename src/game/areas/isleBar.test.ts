@@ -12,32 +12,28 @@ import { isleLetters, islePages } from './isleBar.ts'
 import { forSaleNow, landSays, leastLandM } from '../../core/areas/landActs.ts'
 import { LAND, landM } from './landWords.ts'
 import { actOn, startIsle } from '../../core/areas/run.ts'
+import { lettersMet } from '../../core/areas/day.ts'
 import { ownDayDawn, ownDayNow } from '../../core/areas/ownDay.ts'
-import { HOME_AFTER, ownDayView } from '../../core/view/ownDayView.ts'
+import { ownDayView } from '../../core/view/ownDayView.ts'
 import { readsOf } from '../bar/reads.ts'
 import type { HudView } from '../running/hud.ts'
-import { ownDayHtml } from './ownDayCard.ts'
 import { askOf } from './isleView.ts'
 
 const { isle } = playIsle(1, landingZoo(1), 'sensible', 9)
 
-// Two of 2027-01-02 paid $51M and $69M for a parade to reach a goal: "196, goal 195" and "240, goal 225" stood on the bar with a full stripe, and their letters counted 174 and 198.
-it('counts for the goal on the bar whom the letter counts, and nobody who has come for the evening alone', () => {
+// Two of 2027-01-02 paid $51M and $69M for a parade to reach a goal: "196, goal 195" and "240, goal 225" stood on the bar with a full stripe, and their letters, which counted only who sleeps here, were missed.
+it('counts for the goal on the bar whom the letter counts, and that is everybody who is there', () => {
   const day = firstWith(5, (n) => {
     const { party: _, ...on } = playIsle(n, landingZoo(n), 'sensible', 6).isle, l = letterNow(on), r = startIsle({ ...on, cashM: 900, big: null }), v = l && ownDayView(r.isle, r.tick, null)
     if (!v || !actOn(r, { do: 'ownDay', asked: v.asked }).ok) return null
     // Its month has come, and so many more with it as the goal is short of.
     const day = r.isle.day + v.asked.ahead, here = ownDayDawn({ ...r.isle, day }).isle, full = { ...here, guests: l!.ask + 5 }
-    return ownDayNow(full) && readIsle(full).guests < l!.ask - 1 ? { isle: full, card: ownDayHtml(v, 'who') } : null
+    return ownDayNow(full) && readIsle(full).guests < l!.ask - 1 ? { isle: full, tick: r.tick } : null
   }, 6, 'a letter that waits and a parade this month')
-  const { ask } = letterNow(day.isle)!, [letter] = isleLetters(day.isle, [], [], null, null, () => null), counted = Number(/: (\d+) of \d+$/.exec(letter!.says)![1])
-  const { guests, goal } = readsOf({ counted: day.isle.guests, ask: askOf(day.isle), why: { ahead: null, text: '' }, since: 0, day: 1, cashM: 0, inM: 0, outM: 0, coming: null } as unknown as HudView)
-  expect(counted).toBeLessThan(ask)
-  expect([guests, goal!.of]).toEqual([String(ask + 5), `${counted} of ${ask}`])
-  expect(goal!.share).toBeCloseTo(counted / ask, 6)
-  expect(askOf(day.isle)!.says).toBe(HOME_AFTER)
-  // And the card that sells it says so before it is paid.
-  expect(day.card).toContain(HOME_AFTER)
+  const { ask } = letterNow(day.isle)!, { guests, goal } = readsOf({ counted: day.isle.guests, ask: askOf(day.isle), why: { ahead: null, text: '' }, since: 0, day: 1, cashM: 0, inM: 0, outM: 0, coming: null } as unknown as HudView)
+  expect([guests, goal!.of]).toEqual([String(ask + 5), String(ask)])
+  expect(goal!.share).toBeGreaterThanOrEqual(1)
+  expect(lettersMet(day.isle, day.tick).happened).toMatchObject([{ kind: 'letter', how: 'met' }])
 })
 
 describe('what lies under a sign on the island', () => {
@@ -106,7 +102,7 @@ describe('what stands in the island’s inbox', () => {
 
 // A letter of the inbox is a key: there is more of it, or it leads somewhere. The Tourist Board's, for so many guests by a day, did neither when it was pressed again (tools/areas/asRead.ts on islands 2, 4 and 6, 2027-01-02).
 it('has no letter that does nothing when it is pressed', () => {
-  const counted = firstWith(2, (n) => { const i = playIsle(n, landingZoo(n), 'sensible', 9).isle; return letterNow(i) ? i : null }, 24, 'a goal that counts guests'), letters = isleLetters(counted, [], [], null, null, () => null)
+  const counted = firstWith(20, (n) => { const i = playIsle(n, landingZoo(n), 'sensible', 9).isle; return letterNow(i) ? i : null }, 24, 'a goal that counts guests'), letters = isleLetters(counted, [], [], null, null, () => null)
   expect(letters.some((l) => l.key.startsWith('ask:'))).toBe(true)
   for (const l of letters) expect(l.goes === true || l.whole !== undefined || !!l.answers?.length || l.opens !== undefined || !!l.text?.length, l.says).toBe(true)
 })
