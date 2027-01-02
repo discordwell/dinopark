@@ -9,7 +9,7 @@ import type { Ring } from '../../core/control/crowd.ts'
 import { dangerOf, type Danger } from '../../core/control/forecast.ts'
 import { shutBy } from '../../core/control/gateWork.ts'
 import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/ground.ts'
-import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Guest, type Happening, type Unit } from '../../core/control/state.ts'
+import { armed, loose, onFoot, reachOf, type Arms, type Beast, type Escape, type Guest, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onGround, onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import { BEAST_IS, GATE_IS, KEEPERS_GO, LATER, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
@@ -50,6 +50,8 @@ export interface Hand {
   readonly over: number | null
   /** The team is picked, and the pointer is not on the map yet: where the next click would send it. */
   readonly next?: true
+  /** The pointer rests on this gun: how far it reaches, about the animal, and the guards' road to there. */
+  readonly gun?: Arms
 }
 
 interface Flash { readonly born: number; readonly h: Happening }
@@ -324,8 +326,20 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (u.mode === 'stand' && armed(u)) { ring(c, v, from, reachOf(e, u.arms)); c.strokeStyle = rgba(u.arms === 'lethal' ? LOOK.round : LOOK.asleep, 0.5); c.lineWidth = 1.4 * ui; c.stroke() }
       }
 
+      // ---- a gun he rests on: from where on it reaches the animal, the other's reach thin beside it. "Dead in 50 s" had stood by "reach Frank in 52 s", and nobody could see that live rounds reach farther (2027-01-02).
+      if (hand.gun && hand.beast !== null) {
+        const b = e.beasts[hand.beast]!, to = atOf(b), u = hand.unit === null ? null : e.units[hand.unit]!, metres = reachOf(e, hand.gun), colour = (arms: Arms): string => (arms === 'lethal' ? LOOK.round : LOOK.asleep), other: Arms = hand.gun === 'stun' ? 'lethal' : 'stun'
+        ring(c, v, to, reachOf(e, other)); c.strokeStyle = rgba(colour(other), 0.75); c.lineWidth = 1.6 * ui; c.setLineDash([3 * ui, 6 * ui]); c.stroke(); c.setLineDash([])
+        ring(c, v, to, metres); c.fillStyle = rgba(colour(hand.gun), 0.1); c.fill(); c.strokeStyle = colour(hand.gun); c.lineWidth = 2.6 * ui; c.stroke()
+        if (u && far(unitSpot(u), to) > metres) {
+          const from = unitSpot(u), road: Spot[] = [from]
+          for (const s of wayTo(e.ground, 'truck', from, to)) { const a = road.at(-1)!; if (far(s, to) > metres) { road.push(s); continue } const long = far(a, s); let k = 0; while (k < 1 && far({ x: a.x + (s.x - a.x) * k, y: a.y + (s.y - a.y) * k }, to) > metres) k += 1 / Math.max(1, long); road.push({ x: a.x + (s.x - a.x) * k, y: a.y + (s.y - a.y) * k }); break }
+          line(c, v, road); c.strokeStyle = LOOK.crew; c.lineWidth = 2.6 * ui; c.setLineDash([9 * ui, 8 * ui]); c.lineDashOffset = -now * 34 * ui; cased(c, 3, ui); c.setLineDash([]); c.lineDashOffset = 0
+        }
+      }
+
       // ---- the hand: which team would go, by which road, and when it could fire.
-      if (hand.unit !== null && hand.at && !hand.clears) {
+      if (hand.unit !== null && hand.at && !hand.clears && !hand.gun) {
         const u = e.units[hand.unit]!, beast = hand.beast === null ? null : e.beasts[hand.beast]!, from = unitSpot(u)
         const to = beast ? atOf(beast) : footing(e.ground, 'truck', hand.at), way = wayTo(e.ground, 'truck', from, to), seconds = beast ? hand.seconds ?? Infinity : lengthOf(from, way) / TEAM.truck + TEAM.down
         line(c, v, [from, ...way])

@@ -5,7 +5,7 @@
  */
 import { CONTROL_TICKS, LASTS, ticks } from '../data/control.ts'
 import { crew, has, secondsTo, send } from './crew.ts'
-import { giveOrder, stepEscape } from './escape.ts'
+import { LOOKS, giveOrder, stepEscape } from './escape.ts'
 import { armed, loose, type Arms, type Beast, type Escape, type Order, type Unit } from './state.ts'
 
 /** One that can be played on by itself: what is written in place is its own, the ground and the park are the same. */
@@ -19,31 +19,39 @@ export interface Stop { readonly tick: number; readonly arms: Arms }
 /** So much later a team has its animal than was promised, by what he ordered. */
 export interface Later { readonly seconds: number; readonly by: Order['kind']; readonly tick: number }
 export interface Ahead {
-  /** The orders there were as it was played on. */
-  readonly orders: number
+  /** What it was played on from (`stands`). */
+  readonly of: string
   /** The tick at which each team has what it is after, and which animal that is; also of those who come by the road and will go for one by themselves. */
   readonly has: ReadonlyMap<number, { readonly tick: number; readonly beast: number | null }>
   /** When each animal is stopped, and by what; and when one that runs is out of the park. */
   readonly stops: ReadonlyMap<number, Stop>
+  /** How many each of them has had by then, in all. */
+  readonly hadBy: ReadonlyMap<number, number>
   readonly gone: ReadonlyMap<number, number>
   /** By team; and by animal, of when it is stopped. */
   readonly later: ReadonlyMap<number, Later>
   readonly stopsLater: ReadonlyMap<number, Later>
 }
 
+/**
+ * What it hangs on that the rules alone do not bring: his orders. And whom each team is after, for guards who are out go for the next one by themselves, which may be long after what was looked at had ended: that one had no
+ * number, and was never seen to be caught (2027-01-02).
+ */
+const stands = (e: Escape): string => `${e.orders.length}|${e.units.map((u) => (u.kind === 'team' ? aimOf(u) ?? '' : '')).join()}`
 const aimOf = (u: Unit): number | null => (u.aim && 'beast' in u.aim ? u.aim.beast : null)
 /** Seconds more than were promised from which it is said why. */
 const TELLS = 2
 
 function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
-  const on = copyOf(e), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), gone = new Map<number, number>(), teams = on.units.filter((u) => u.kind === 'team')
+  const on = copyOf(e), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), hadBy = new Map<number, number>(), gone = new Map<number, number>(), teams = on.units.filter((u) => u.kind === 'team')
   const sees = (): void => {
     for (const u of teams) if (u.had >= 0 && u.aim && !got.has(u.id)) got.set(u.id, { tick: u.had, beast: aimOf(u) })
     for (const b of on.beasts) if (b.fate === 'gone' && !gone.has(b.id)) gone.set(b.id, on.tick)
-    for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' })
+    for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) { stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' }); hadBy.set(b.id, b.had) }
   }
-  // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks.
-  const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > on.tick)
+  // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks. Whoever comes by the road goes for one by himself a moment after he is there: it had ended
+  // on the very tick he came, and his card said "if sent to Tilly" to the last (2027-01-02).
+  const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > 0 && u.comesAt + LOOKS > on.tick)
   for (sees(); !on.over && on.clearAt < 0 && open(); sees()) {
     if (on.tick % 5 === 0) yield
     const at = teams.map(aimOf)
@@ -63,27 +71,27 @@ function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
     if (by && then && now.tick - then.tick > ticks(TELLS)) stopsLater.set(id, { seconds: (now.tick - then.tick) / CONTROL_TICKS, by, tick: e.tick })
     else if (told) stopsLater.set(id, told)
   }
-  return { orders: e.orders.length, has: got, stops, gone, later, stopsLater }
+  return { of: stands(e), has: got, stops, hadBy, gone, later, stopsLater }
 }
 /** Seconds to an animal that is stopped and stays where it is; none lead to one that is out of the park. */
 const standing = (e: Escape, u: Unit, b: Beast): number => (b.fate === 'gone' ? Infinity : secondsTo(e, u, b))
 
-const known = new WeakMap<Escape, Ahead>(), working = new WeakMap<Escape, { readonly orders: number; readonly steps: Generator<void, Ahead> }>(), drawn = new WeakSet<Escape>()
+const known = new WeakMap<Escape, Ahead>(), working = new WeakMap<Escape, { readonly of: string; readonly steps: Generator<void, Ahead> }>(), drawn = new WeakSet<Escape>()
 /**
- * As it stands, with the orders there are: worked out once, and again after each order. Some hundredths of a second, and up to two tenths after a CLEAR, for everybody looks for a way then. Of an escape that is drawn
+ * As it stands, with the orders there are: worked out once, and again after each order and as guards go for the next one by themselves. Some hundredths of a second, and up to two tenths after a CLEAR, for everybody looks for a way then. Of an escape that is drawn
  * (`moreAhead`) what was known before stands for the few frames that takes; of a team that is sent it is known at once.
  */
 export function aheadOf(e: Escape): Ahead {
-  const was = known.get(e), kind = e.orders.at(-1)?.order.kind
-  if (was?.orders === e.orders.length) return was
+  const was = known.get(e), kind = e.orders.at(-1)?.order.kind, of = stands(e)
+  if (was?.of === of) return was
   let w = working.get(e)
   // Its first step takes the escape as it is now.
-  if (w?.orders !== e.orders.length) {
-    working.set(e, (w = { orders: e.orders.length, steps: played(e, was) }))
+  if (w?.of !== of) {
+    working.set(e, (w = { of, steps: played(e, was) }))
     const step = w.steps.next()
     if (step.done) { known.set(e, step.value); return step.value }
   }
-  if (was && drawn.has(e) && (kind === 'clear' || kind === 'gate')) return was
+  if (was && drawn.has(e) && (kind === 'clear' || kind === 'gate' || was.of.startsWith(`${e.orders.length}|`))) return was
   for (;;) { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return step.value } }
 }
 /** A piece of it, in each frame of whoever draws this escape: another as long as `goesOn`. */
@@ -91,7 +99,7 @@ export function moreAhead(e: Escape, goesOn: () => boolean): void {
   drawn.add(e)
   aheadOf(e)
   const w = working.get(e)
-  if (!w || known.get(e)?.orders === w.orders) return
+  if (!w || known.get(e)?.of === w.of) return
   do { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return } } while (goesOn())
 }
 
@@ -176,6 +184,8 @@ export function stopIn(e: Escape, b: Beast): { readonly seconds: number; readonl
   const it = loose(b) ? aheadOf(e).stops.get(b.id) : undefined
   return it ? { seconds: left(e, it.tick), arms: it.arms } : null
 }
+/** Whether it has nobody more from now on before those who are after it have stopped it, if he does no more. Counted from his last order on, it was not so of one that had had somebody since (2027-01-02). */
+export const sparedBy = (e: Escape, b: Beast): boolean => aheadOf(e).hadBy.get(b.id) === b.had
 /** Seconds until one that runs is out of the park; null where it is stopped before that, or stays. */
 export const goneIn = (e: Escape, b: Beast): number | null => { const at = loose(b) ? aheadOf(e).gone.get(b.id) : undefined; return at === undefined ? null : left(e, at) }
 /** By what his last order made a team later, for as long as that is said. */

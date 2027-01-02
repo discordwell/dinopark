@@ -15,7 +15,7 @@ import type { CaseKind } from '../control/state.ts'
 import { KIND, N, TURNS, cellOf, type Turn } from '../frontback/park.ts'
 import { MONTH_TICKS, months, ofMonth } from '../running/clock.ts'
 import { landIsle, tryAct, type AreaAct } from './acts.ts'
-import { bigDue, bigNow, bigPutOff, bigSettled, bigSoon, chairIn, huntersOn, lightOn, nearer, ripe } from './bigOne.ts'
+import { bigDue, bigNear, bigNow, bigPutOff, bigSettled, bigSoon, chairIn, huntersOn, lightOn, nearer, ripe } from './bigOne.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { comesHome, fetchM } from './lost.ts'
@@ -23,7 +23,7 @@ import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
-import { actOn, enterIsle, isleRuns, monthsOf, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
+import { actOn, enterIsle, isleRuns, monthsOf, screenComes, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Area, type Isle, type ZooLeft } from './state.ts'
 import { wishNow } from './wishes.ts'
 
@@ -454,11 +454,15 @@ describe('the big one', () => {
     let came = false
     while (!came && r.tick < (isle.day + 1) * MONTH_TICKS) { tickIsle(r); came = bigNow(r) }
     expect(came).toBe(true)
+    // Its screen is worked out some seconds ahead, and no sooner.
+    expect([15, 1].map((s) => bigNear({ ...r, tick: r.tick - 10 * RUN_CLOCK.ticksASecond }, s))).toEqual([true, false])
     // Not just after a small one, and not before he has met one here.
     for (const more of [{ lastOver: r.tick - 50 }, { outs: 0 }]) expect(bigNow({ ...r, isle: { ...r.isle, ...more } })).toBe(false)
     expect(enterIsle(r, { tick: r.tick, kind: 'big' })).toBe(true)
     expect(chairIn(r.isle)).toBe('landing' satisfies HeartId)
     expect(r.cut).toBe(true)
+    // A press brings the screen at once, as at a small one; without one it comes once the light is gone.
+    expect([screenComes(r, true), screenComes(r, false)]).toEqual([true, false])
     // It comes by daylight, which goes while people run.
     const light: number[] = [lightOn(r)]
     while (isleRuns(r)) { tickIsle(r); light.push(lightOn(r)) }

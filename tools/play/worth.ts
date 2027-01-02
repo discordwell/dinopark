@@ -4,17 +4,19 @@
  *   node tools/play/worth.ts parks DIR [--part=1/4]                 the parks they happen in: zoos and islands of scripted builders, kept in the middle of each month
  *   node tools/play/worth.ts make DIR [--part=1/4]                  the sixty (`PLAN`): a zoo or an island of a scripted builder as it stood, and who gets out in it. Every kind of animal; a third in a storm; a third with no station more
  *                                                                  than stood there, a third with one as near to the gate as there is ground for, a third with one as far off
- *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400]      every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
+ *   node tools/play/worth.ts play DIR [--part=1/4] [--runs=45,80,130] [--tries=400] [--brief]      (brief: not the best without each kind of order) every hand on each of them, for each HUNT.runsM; into DIR/<n>.<runs>.json, and what is there already stays
  *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=1.2,4,1.5]   the scripted hands again, on what has been played already, the searches as they were
  *   node tools/play/worth.ts late DIR [--part=1/4] [--tries=150]    the best for one who gives no order in the first 10 or 20 seconds, with lethal and without: DIR/<n>.late.json
  *   node tools/play/worth.ts decides DIR [--part=1/4]               how much of an escape there is something to decide in: DIR/<n>.decides.json
+ *   node tools/play/worth.ts storm DIR [--part=1/4]                 each of the sixty as a storm's: what it comes to with the zone closed for it, and open to guests with each of four hands: DIR/<n>.storm.json
+ *   ... --set=CLEAR.every=20,HUNT.turns=0.4                         any of these under other numbers than the game's (data/control.ts)
  *   node tools/play/worth.ts looks DIR                              whether it looks lost: of each, the first red number with the guards' beside it, before anything is ordered, and what the best makes of it
  *   node tools/play/worth.ts table DIR                              the tables
  *
  * "Best" is by this order: fewest guests dead, then fewest animals dead or gone, fewest men hurt, least money, soonest over (`score`). The search changes, adds and drops orders of the best it has (so many `tries`), from all the
  * scripted hands on; it finds good orders and proves of none that there is no better, so "lost whatever he does" is "no orders were found".
  * Guests and money afterwards: the kept game is played on for two months with nobody building, once as if nothing had got out, and once for each different end.
- * The beginner is what strangers did on the page (`BEGINNER`).
+ * The beginner is what strangers did on the page (`BEGINNER`); who looks before CLEAR sends guards as he does, and presses only where fewer die for it (`isWorth`).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,7 +28,7 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { tickIsle, walkOf, type IsleRun } from '../../src/core/areas/run.ts'
 import { areaOf, withArea } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { ifSent, trackOf } from '../../src/core/control/ahead.ts'
+import { copyOf, ifSent, trackOf } from '../../src/core/control/ahead.ts'
 import { leadsOut } from '../../src/core/control/cases.ts'
 import { clearsFirst } from '../../src/core/control/clearing.ts'
 import { commander } from '../../src/core/control/commanders.ts'
@@ -36,7 +38,9 @@ import { far, gateOf, squareAt, type Spot } from '../../src/core/control/ground.
 import { resultOf, type EscapeResult } from '../../src/core/control/result.ts'
 import { about, armed, loose, type Case, type Escape, type Order } from '../../src/core/control/state.ts'
 import { MONTH_TICKS } from '../../src/core/data/breaks.ts'
-import { HUNT, WILD, ticks } from '../../src/core/data/control.ts'
+import * as NUMBERS from '../../src/core/data/control.ts'
+import { STORM } from '../../src/core/data/storm.ts'
+import { goesAt, type Storm } from '../../src/core/running/storm.ts'
 import { CELL_WORLD_METRES } from '../../src/core/data/scale.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { act } from '../../src/core/frontback/actions.ts'
@@ -55,6 +59,12 @@ import type { SpeciesId } from '../../src/contract/park.ts'
 import { nextFor } from '../../src/core/view/controlCard.ts'
 import { flag } from './newcomerHelper.ts'
 
+const { HUNT, WILD, ticks } = NUMBERS
+for (const one of flag('set', '').split(',').filter(Boolean)) {
+  const [, of, name, n] = /^(\w+)\.(\w+)=([\d.]+)$/.exec(one) ?? [], it = (NUMBERS as unknown as Record<string, Record<string, unknown>>)[of ?? '']
+  if (!it || typeof it[name!] !== 'number') throw new Error(`no such number: ${one}`)
+  it[name!] = Number(n)
+}
 const [mode, dir] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string]
 const [part, parts] = flag('part', '1/1').split('/').map(Number) as [number, number]
 const ESCAPES = 60
@@ -167,10 +177,12 @@ const fieldIn = (k: Kept): FbPark => { const g = gameOf(k); return 'zoo' in g ? 
 // ---------------------------------------------------------------- hands
 
 /** What is done, and from which tick on it is tried; for CLEAR whom it is for is settled then, as the button does. */
-type Do = { readonly at: number } & ({ readonly do: 'order'; readonly order: Order } | { readonly do: 'clear' } | { readonly do: 'click' })
+type Do = { readonly at: number } & ({ readonly do: 'order'; readonly order: Order } | { readonly do: 'clear'; /** As a hand presses that looks before it does (`isWorth`). */ readonly looks?: true } | { readonly do: 'click' })
 interface Played { readonly result: EscapeResult; readonly orders: number; readonly score: number; /** The tick each thing was done at, or -1: it could not be. */ readonly done: readonly number[] }
 /** A CLEAR that is pressed while nobody can be sent away waits so long. */
 const WAITS = ticks(30)
+/** Ticks from one look at the button to the next, of a hand that looks. */
+const LOOKS_EVERY = 5
 
 const lost = (r: EscapeResult): number => r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').length
 export const score = (r: EscapeResult): number => r.killed * 1e8 + lost(r) * 1e7 + r.menHurt * 1e6 + Math.round(r.billM * 100) * 1e3 + r.seconds
@@ -178,6 +190,11 @@ export const score = (r: EscapeResult): number => r.killed * 1e8 + lost(r) * 1e7
 function soonest(e: Escape, b: Escape['beasts'][number]): number | null {
   const free = e.units.filter((u) => u.kind === 'team' && armed(u) && (u.comesAt <= e.tick || u.comesAt > 0)), fresh = free.filter((u) => !(u.aim && 'beast' in u.aim && u.aim.beast === b.id))
   return (fresh.length ? fresh : free).map((u) => ({ id: u.id, s: ifSent(e, u, b) })).sort((p, q) => p.s - q.s || p.id - q.id)[0]?.id ?? null
+}
+/** Whether who looks presses CLEAR now: where fewer die for it, by the escape played to its end with no order more. */
+function isWorth(e: Escape, at: Spot): boolean {
+  const dead = (press: boolean): number => { const on = copyOf(e); if (press) giveOrder(on, { kind: 'clear', at }); while (!on.over) stepEscape(on); return on.killed - e.killed }, none = dead(false)
+  return none > 0 && dead(true) < none
 }
 /** Played with these; given up once it cannot be better than `bound`. */
 function plays(park: FbPark, c: Case, all: readonly Do[], bound = Infinity): Played | null {
@@ -191,10 +208,13 @@ function plays(park: FbPark, c: Case, all: readonly Do[], bound = Infinity): Pla
       else if (d.do === 'click') { const b = nextFor(e), u = b && soonest(e, b); if (b && u !== null && giveOrder(e, { kind: 'send', unit: u, aim: { beast: b.id } })) done[i] = e.tick }
       else if (giveOrder(e, d.order)) done[i] = e.tick
     }
+    let worth: boolean | undefined
     for (const i of [...waits]) {
-      if (e.tick - all[i]!.at > WAITS) { waits.splice(waits.indexOf(i), 1); continue }
+      const d = all[i]!
+      if (e.tick - d.at > WAITS) { waits.splice(waits.indexOf(i), 1); continue }
       const to = e.tick >= e.callsAt ? clearsFirst(e) : null
-      if (to && giveOrder(e, { kind: 'clear', at: to.at })) { done[i] = e.tick; waits.splice(waits.indexOf(i), 1) }
+      if (!to || (d.do === 'clear' && d.looks && (e.tick % LOOKS_EVERY !== 0 || !(worth ??= isWorth(e, to.at))))) continue
+      if (giveOrder(e, { kind: 'clear', at: to.at })) { done[i] = e.tick; waits.splice(waits.indexOf(i), 1) }
     }
     stepEscape(e)
     if (e.killed * 1e8 > bound) return null
@@ -213,11 +233,11 @@ function gateFirst(park: FbPark, c: Case, at: number): number | null {
 /** What nine strangers did on the page, in the middle (2027-01-02, newcomerDay.ts `escapes`): guards at the animal 1.2 s after the screen was up, at no plant-eater; where there are two animals and two teams the other team at 4 s; CLEAR at 1.5 s, and again each time it was lit. Time stood still for them while they read: `reads` is the same by one who takes 8 s to read first. */
 const BEGINNER = flag('beginner', '1.2,4,1.5').split(',').map(Number) as [number, number, number], READS = ticks(8)
 const LATER = ticks(10)
-const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'beginner, reads 8 s first', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'by the numbers'] as const
+const HANDS = ['nobody', 'click', 'click, CLEAR', 'lethal', 'gate', 'click late', 'click, CLEAR late', 'lethal late', 'beginner', 'beginner, reads 8 s first', 'CLEAR whenever lit', 'click, CLEAR whenever lit', 'looks before CLEAR', 'looks before CLEAR, reads 8 s first', 'by the numbers'] as const
 type Hand = (typeof HANDS)[number]
-function stranger(park: FbPark, c: Case, late: number): readonly Do[] {
+function stranger(park: FbPark, c: Case, late: number, looks = false): readonly Do[] {
   const e = startEscape(park, c), [first, second, clears] = BEGINNER.map((s) => ticks(s) + late) as [number, number, number], calm = e.beasts.every((b) => b.wild.nature === 'grazer')
-  return [...(calm ? [] : [click(first)]), ...(e.beasts.length > 1 && e.units.filter((u) => u.kind === 'team').length > 1 ? [click(second)] : []), ...Array.from({ length: 29 }, (_, i) => clear(clears + i * 60))]
+  return [...(calm ? [] : [click(first)]), ...(e.beasts.length > 1 && e.units.filter((u) => u.kind === 'team').length > 1 ? [click(second)] : []), ...Array.from({ length: 29 }, (_, i): Do => ({ at: clears + i * 60, do: 'clear', ...(looks ? { looks: true as const } : {}) }))]
 }
 function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
   const lethal = (at: number): Do[] => [order(at, { kind: 'arms', arms: 'lethal' }), click(at)]
@@ -237,6 +257,8 @@ function handOf(name: Hand, park: FbPark, c: Case): readonly Do[] | null {
     case 'lethal late': return lethal(LATER)
     case 'beginner': return stranger(park, c, 0)
     case 'beginner, reads 8 s first': return stranger(park, c, READS)
+    case 'looks before CLEAR': return stranger(park, c, 0, true)
+    case 'looks before CLEAR, reads 8 s first': return stranger(park, c, READS, true)
   }
 }
 
@@ -328,6 +350,43 @@ function twoMonths(k: Kept, r: EscapeResult | null): After {
   return { guests: guests / TWO, cashM: run.isle.cashM }
 }
 
+/** The same with a storm over the zone in these two months, closed for it or not, and its animal out in it. Nothing else gets out meanwhile. `r` null: no storm. */
+function stormMonths(k: Kept, r: EscapeResult | null, shut: boolean): After {
+  const g = gameOf(k), TWO = 2 * MONTH_TICKS, from = 'zoo' in g ? g.zoo.tick : g.isle.tick, on = from + Math.round(STORM.told * MONTH_TICKS), pen = k.case.pens[0]!
+  const storm: Storm = { ...(k.area ? { area: k.area } : {}), pen, on, told: from, ...(shut ? { shut: true as const } : {}) }, over = on + Math.round(STORM.lasts * MONTH_TICKS), c: Case = { ...k.case, rain: true, ...(shut ? { empty: true as const } : {}) }
+  const storms = (tick: number) => (r && tick < over ? { n: 1, since: 0, now: storm } : { n: 1, since: tick })
+  let guests = 0
+  if ('zoo' in g) {
+    const run = g.zoo
+    let had = run.today.guests, day = run.today.day
+    for (let i = 0; i < TWO; i++) {
+      run.storms = storms(run.tick); run.unrest = new Map()
+      if (r && run.tick === goesAt(storm)) { breakOut(run, c); endEscape(run, r) }
+      tickRun(run)
+      if (run.today.day !== day) { day = run.today.day; had = 0 }
+      guests += run.today.guests - had; had = run.today.guests
+    }
+    return { guests, cashM: cashOf(run) }
+  }
+  const run = g.isle
+  for (let i = 0; i < TWO; i++) {
+    run.isle = { ...run.isle, storms: storms(run.tick), unrest: [], big: null }
+    if (r && run.tick === goesAt(storm)) { if (!isOut(run, k.area!, c) || !escapeOver(run, r)) throw new Error(`${k.n}: the island does not take its end`) }
+    tickIsle(run)
+    guests += run.isle.guests
+  }
+  return { guests: guests / TWO, cashM: run.isle.cashM }
+}
+interface Storms { readonly n: number; readonly rows: Readonly<Record<string, { readonly killed: number; readonly lost: number; readonly guests: number; readonly moneyM: number }>> }
+const OPEN = ['nobody', 'click', 'beginner', 'click, CLEAR whenever lit'] as const
+function asStorm(n: number): void {
+  const k = keptAt(n), park = fieldIn(k), none = stormMonths(k, null, false), c: Case = { ...k.case, rain: true }
+  const row = (r: EscapeResult, shut: boolean) => { const then = stormMonths(k, r, shut); return { killed: r.killed, lost: lost(r), guests: none.guests ? (none.guests - then.guests) / none.guests : 0, moneyM: then.cashM - none.cashM - r.animals.reduce((m, a) => m + (a.fate === 'dead' || a.fate === 'gone' ? animalPriceM(park, a.species!) : 0), 0) } }
+  const rows = { closed: row(plays(park, { ...c, empty: true }, [])!.result, true), ...Object.fromEntries(OPEN.map((h) => [h, row(plays(park, c, handOf(h, park, c)!)!.result, false)])) }
+  writeFileSync(join(dir, `${nameOf(n)}.storm.json`), JSON.stringify({ n, rows } satisfies Storms))
+  console.log(`${nameOf(n)}: ${Object.entries(rows).map(([h, r]) => `${h} ${r.killed} dead, $${r.moneyM.toFixed(1)}M`).join('; ')}`)
+}
+
 // ---------------------------------------------------------------- one of the sixty
 
 interface Row { readonly killed: number; readonly faults: string; readonly menHurt: number; readonly fates: readonly string[]; readonly lost: number; readonly billM: number; readonly seconds: number; readonly orders: number; /** Share of two months' guests it costs, and $M of the purse after them, the animal bought again. */ readonly guests: number; readonly moneyM: number; readonly did?: readonly string[] }
@@ -349,7 +408,9 @@ function at(n: number, runs: number): { readonly park: FbPark; readonly c: Case;
 /** Where a search begins: the scripted hands, those who read the numbers, as soon as they may and a few seconds sooner, and everybody sent at once. */
 function begins({ park, c, e }: ReturnType<typeof at>): (readonly Do[])[] {
   const teams = e.units.filter((u) => u.kind === 'team').map((u) => u.id), all = teams.map((u, i) => order(0, { kind: 'send', unit: u, aim: { beast: i % e.beasts.length } })), three = [clear(0), clear(60), clear(120)]
-  return [...HANDS.flatMap((h) => { const of = handOf(h, park, c); return of ? [of] : [] }), ...([{}, { arms: 'lethal' }, { arms: 'stun' }, { gates: false }, { clears: false }] as const).flatMap((bent) => [scripted(park, c, bent), scripted(park, c, bent, 30)]), [order(0, { kind: 'arms', arms: 'lethal' }), ...all, ...three], [...all, ...three]]
+  // Of who looks before he presses it is what he did: to look again at each try made a search of a minute one of an hour.
+  const did = (of: readonly Do[]): readonly Do[] => { if (!of.some((d) => d.do === 'clear' && d.looks)) return of; const { done } = plays(park, c, of)!; return of.flatMap((d, i) => (done[i]! < 0 ? [] : [d.do === 'clear' ? clear(done[i]!) : d])) }
+  return [...HANDS.flatMap((h) => { const of = handOf(h, park, c); return of ? [did(of)] : [] }), ...([{}, { arms: 'lethal' }, { arms: 'stun' }, { gates: false }, { clears: false }] as const).flatMap((bent) => [scripted(park, c, bent), scripted(park, c, bent, 30)]), [order(0, { kind: 'arms', arms: 'lethal' }), ...all, ...three], [...all, ...three]]
 }
 const handsOf = (o: ReturnType<typeof at>): Of['hands'] => Object.fromEntries(HANDS.flatMap((h) => { const all = handOf(h, o.park, o.c); return all ? [[h, o.row(plays(o.park, o.c, all)!)]] : [] }))
 
@@ -358,7 +419,7 @@ function play(n: number, runs: number, tries: number): void {
   if (existsSync(file)) return
   const o = at(n, runs), { park, c } = o, hands = handsOf(o), from = begins(o), top = best(park, c, 'nothing', from, tries, n), late = plays(park, c, top.all.map((d) => ({ ...d, at: d.at + LATER })))!
   const without: Partial<Record<Without, Row>> = {}
-  if (runs === 45) for (const w of WITHOUT.slice(1)) { const b = best(park, c, w, [top.all, ...from], Math.round(tries / 2), n); without[w] = o.row(b.played, b.all) }
+  if (runs === 45 && !process.argv.includes('--brief')) for (const w of WITHOUT.slice(1)) { const b = best(park, c, w, [top.all, ...from], Math.round(tries / 2), n); without[w] = o.row(b.played, b.all) }
   const all: Of = { n, runs, hands, best: o.row(top.played, top.all), late: o.row(late), without }
   writeFileSync(file, JSON.stringify(all, null, 1))
   console.log(`${nameOf(n)} runs ${runs}: nobody ${hands.nobody!.killed}, click ${hands.click!.killed}, best ${all.best.killed} dead ${all.best.fates.join('+')}; ${all.best.did!.join(', ')}`)
@@ -481,6 +542,12 @@ function table(): void {
     console.log('\n## The best of one who gives no order in the first seconds (runsM 45)\n\n| no order before | escapes | dead | none dead | animals lost in | men hurt | the same without lethal: dead | escapes in which lethal saves somebody |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
     for (const i of [0, 1]) { const of = lates.map((l) => l.of[i]!); console.log(`| ${of[0]!.from} s | ${of.length} | ${of.reduce((n, x) => n + x.best.killed, 0)} | ${of.filter((x) => x.best.killed === 0).length} | ${of.filter((x) => x.best.lost).length} | ${of.reduce((n, x) => n + x.best.menHurt, 0)} | ${of.reduce((n, x) => n + x.noLethal.killed, 0)} | ${of.filter((x) => x.noLethal.killed > x.best.killed).length} |`) }
   }
+  const storms = files.filter((f) => f.endsWith('.storm.json')).sort().map((f) => read<Storms>(f))
+  if (storms.length) {
+    const hands = ['closed', ...OPEN] as const
+    console.log(`\n## Each as a storm's, the zone closed for it or not (${storms.length}): purse after two months against no storm, $M, in the middle and on average; dead in all\n\n| | ${hands.join(' | ')} | closing is dearer than open and the strangers' hand |\n| --- |${' --- |'.repeat(hands.length + 1)}`)
+    for (const [name, is] of GROUPS) { const of = storms.filter((x) => is(cases.get(x.n)!)); if (of.length) console.log(`| ${name} | ${hands.map((h) => { const rows = of.map((x) => x.rows[h]!); return `${mid(rows.map((r) => r.moneyM)).toFixed(1)}, ${mean(rows.map((r) => r.moneyM)).toFixed(1)}; ${rows.reduce((m, r) => m + r.killed, 0)}` }).join(' | ')} | ${of.filter((x) => x.rows.closed!.moneyM < x.rows.beginner!.moneyM).length} of ${of.length} |`) }
+  }
   const d = files.filter((f) => f.endsWith('.decides.json')).sort().map((f) => read<Decides>(f))
   if (!d.length) return
   console.log(`\n## What there is to decide, after one click at the first tick (${d.length} escapes, every ${EVERY / 10} s)\n\n| | seconds, middle | moments in which an order does anything | in which one changes what comes of it | in which one makes it better | the last moment in which one changes it, s |\n| --- | --- | --- | --- | --- | --- |`)
@@ -498,7 +565,8 @@ else if (mode === 'play') { for (const runs of flag('runs', '45').split(',').map
 else if (mode === 'hands') { for (const n of mine()) again(n) }
 else if (mode === 'late') { for (const n of mine()) isLate(n, Number(flag('tries', '150'))) }
 else if (mode === 'decides') { for (const n of mine()) decides(n) }
+else if (mode === 'storm') { for (const n of mine()) asStorm(n) }
 else if (mode === 'looks') looks()
 else if (mode === 'table') table()
-else throw new Error('worth.ts parks|make|play|hands|late|decides|looks|table DIR')
+else throw new Error('worth.ts parks|make|play|hands|late|decides|storm|looks|table DIR')
 void about

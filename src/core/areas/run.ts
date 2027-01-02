@@ -135,6 +135,8 @@ export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => ((read) =
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
 export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + (r.cut ? BIG_ONE.goes.ticks : RUN_ESCAPE.beforeTicks))
+/** Whether the control screen comes now: the moment the clock has after something is out has gone by, or he has pressed on it. On the great evening as on any other: there his press had waited for the daylight to go, so that nobody should notice another alarm, and each of four who pressed did (2027-01-02). */
+export const screenComes = (r: IsleRun, pressed: boolean): boolean => pressed || !isleRuns(r)
 
 export function tickIsle(r: IsleRun): void {
   if (!isleRuns(r)) return

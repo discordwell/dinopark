@@ -273,8 +273,8 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
 
 const QUESTIONS = ['WHO', 'WHY', 'WHAT', 'SOON', 'CAME'] as const
 type Question = (typeof QUESTIONS)[number]
-/** What each moment has to say: before it is over nothing can have come of it, and after it there is nothing left to be in time for. */
-const ASKED: Readonly<Record<Moment, readonly Question[]>> = { warned: ['WHO', 'WHY', 'WHAT', 'SOON'], out: ['WHO', 'WHY', 'WHAT', 'SOON'], screen: ['WHO', 'WHY', 'WHAT', 'SOON'], home: ['WHO', 'WHY', 'CAME'], month: ['WHO', 'WHY', 'CAME'] }
+/** What each moment has to say: before it is over nothing can have come of it, and after it there is nothing left to be in time for. Once it is out the line does not say how soon: that was pressed as if it sent the guards (2027-01-02), and the screen it leads to has it. */
+const ASKED: Readonly<Record<Moment, readonly Question[]>> = { warned: ['WHO', 'WHY', 'WHAT', 'SOON'], out: ['WHO', 'WHY', 'WHAT'], screen: ['WHO', 'WHY', 'WHAT', 'SOON'], home: ['WHO', 'WHY', 'CAME'], month: ['WHO', 'WHY', 'CAME'] }
 const WHY_SAYS: Readonly<Record<Cause, RegExp>> = { storm: /storm/i, wire: /wire gave way|only a wire|wire holds .*months/i, hungry: /hungry|not fed/i, first: /first (escape )?always/i, ride: /coaster|gondola/i }
 /** Whether a text answers a question; and, of the seconds, whether they are those it took. */
 function answers(p: Played, { text }: Read, q: Question): boolean {
