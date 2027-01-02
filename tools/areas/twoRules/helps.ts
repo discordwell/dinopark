@@ -177,6 +177,8 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
       if (isle && !(await shown(page, '.ar [data-a="buildHere"], .ar .just [data-a="buildBest"]')) && await press(asked, '.ar .just [data-a="makeRoom"]')) { await step(1.2); if (await press(asked, '.ar .just [data-a="showRoom"]')) await step(1.4) }
       await setsDown(asked)
       await step(0.6)
+      // That it costs more than he has is said only once the hand is on its place.
+      if ((await built(page)) === was && /you have/i.test(await text(page, '.ar .tip, .run-hand, .fb-hand'))) { await purse(asked, 900); await step(0.3); await setsDown(asked); await step(0.6) }
       const now = await built(page)
       return now !== was ? { how: 'done', via: via.join(' > ') } : { how: 'stuck', via: `${via.join(' > ')}: ${(await text(page, '.ar .tip, .run-hand, .fb-hand, .ar .just')).slice(0, 90)}` }
     }
@@ -314,14 +316,14 @@ async function lines(asked: Asked, isle: boolean, pens: readonly (Of & { readonl
     ...are(HUNGRY).slice(0, 2).flatMap((p) => [LANES_LAID(fed ? [fed.name] : [], [p.name]), LACK_FIRST.bowl(p.name, isle || yardToFeed(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: HUNGRY(p) }))),
     ...are(WORKS).slice(0, 2).flatMap((p) => { const by = betweenFor(g.park(p.area), p.pen); return [by ? HEDGE_FIRST(p.name, by.kind, by.n) : SEES_STAFF(p.name, isle || moveSpot(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: WORKS(p) })) }),
     // The page's own words of who may go, whole: in the zoo as it says them now, on the island of whoever stands behind wire. (Till 2026-12-31 a shorter line was asked, of whoever no road leads to.)
-    ...(g.run ? [threatView(g.run)].flatMap((v) => (v?.warns && v.pen !== null ? [{ says: v.warns, of: { area: null, pen: v.pen }, bad: /hungry/.test(v.warns) ? HUNGRY({ area: null, pen: v.pen }) : named({ area: null, pen: v.pen }) }] : []))
+    ...(g.run ? [threatView(g.run)].flatMap((v) => (v?.warns && v.pen !== null ? [{ says: v.warns, of: { area: null, pen: v.pen }, bad: /hungry/.test(v.warns) ? HUNGRY({ area: null, pen: v.pen }) : GOES({ area: null, pen: v.pen }) }] : []))
       : are(named).slice(0, 2).flatMap((p) => (HUNGRY(p)(g) > 0 ? [{ says: THREAT_ALOUD.hungry([p.name]), of: p, bad: HUNGRY(p) }] : g.park(p.area).pens.find((x) => x.id === p.pen)?.fence === 'wire' ? [{ says: THREAT_ALOUD.fence([p.name]), of: p, bad: named(p) }] : []))),
   ]
   for (const { says, of, bad } of all) {
     const open = async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, says); await step(0.4) }
     await clear(asked); await again(page); await open()
     if (!(await text(page, '.b-news')).includes(says.slice(0, 20))) continue
-    await ask(asked, isle, { at: 'line', says, bad, open, sel: '.b-news button.goes[data-b="news"]', pen: of }, names)
+    await ask(asked, isle, { at: 'line', says, bad, open, sel: '.b-news button.goes[data-b="news"]', pen: of, ...(/may escape soon/.test(says) ? { least: 0.2 } : {}) }, names)
   }
 }
 /** A press on an animal's sign, on its name and on what it lacks: its card, always. */
