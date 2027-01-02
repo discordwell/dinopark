@@ -9,7 +9,7 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
-import { heldFor } from '../breach/silences.ts'
+import { heldFor, nothingAtAll } from '../breach/silences.ts'
 import { STIRS } from '../data/silences.ts'
 import { grateDown } from './liftView.ts'
 import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
@@ -207,7 +207,7 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     for (const [i, s] of [3.3, 4.1, 4.9, 5.7].entries()) once(`foot:${i}`, s, 'animal.step', it, 0.35, young)
     once('there', S.there, 'animal.snort', it, 0.8, young)
     if (t < S.lies) every('breath', S.there + 4, 6.5, 'animal.breath', it, 0.5, young)
-    else every('sleeps', S.lain, 5, 'animal.sleep', it, 0.5)
+    else every('sleeps', S.lain, 5, 'animal.sleep', it, 0.5, young)
     return out
   }
   if (u.what === 'hollow') {
@@ -222,6 +222,8 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     const it = n.small === undefined ? hand : v3(n.small.at.x, foot + 0.4, n.small.at.z)
     once('peeps', U.hollow.looks + 0.3, 'hall.peep', it, 0.7)
     // Left behind, or at the foot of the ladder he goes up, it calls for him.
+    // In the silence after the wires it is silent as everything is.
+    if (nothingAtAll(level, b)) return out
     if (n.small !== undefined && (distance(n.small.at, b.player.at) > U.chick.lost || b.rooms?.move?.kind === 'up')) every('calls', U.hollow.goes, U.chick.calls, 'hall.peep', it, 1)
     else every('talks', U.hollow.goes + 2, 9, 'hall.peep', it, 0.35)
   }
@@ -230,10 +232,10 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     const C = U.coat, low = v3(hand.x, foot + 0.3, hand.z), young = { by: 'stegosaurus', cents: 800 } as const, up = wakened(b, u)
     if (up !== null && up < 0.4) say('wakes', 'animal.snort', low, 0.7, young)
     if (up !== null && up > STIRS.down[0] - STIRS.up[0] && up < STIRS.down[0] - STIRS.up[0] + 0.4) say('sinks', 'animal.breath', low, 0.6, young)
-    if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'hall.give', hand, 0.35); return out }
+    if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'aid.wind', hand, 0.35); return out }
     once('sighs', C.still, 'animal.breath', low, 0.8, young)
     once('looks', C.looks + 0.6, 'animal.snort', low, 0.45, young)
-    every('sleeps', C.down + 2, 5.5, 'animal.sleep', low, 0.45)
+    every('sleeps', C.down + 2, 5.5, 'animal.sleep', low, 0.45, young)
   }
   if (u.what === 'grate') {
     const G = U.grate, front = ahead(u.facing), mid = add(u.at, scale(front, -G.hand.out)), head = v3(mid.x, foot + 1.3, mid.z), over = v3(mid.x, foot + 7.4, mid.z), big = { by: 'diplodocus' } as const

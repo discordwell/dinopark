@@ -1712,6 +1712,8 @@ export const PROWL = {
   duckDb: -7,
   duckSeconds: 0.6,
   backSeconds: 2.5,
+  /** What eats plants has neither such teeth nor claws: after him it blows through its nose, and not so often. (Newcomer B, 2027-01-02, of a triceratops: "Something is stalking over there", and stood up to look.) */
+  blows: { everySeconds: [3, 5.2] },
 } as const
 
 /**
