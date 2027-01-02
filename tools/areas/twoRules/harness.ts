@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { chromium, type Page } from 'playwright'
 import type { Isle } from '../../../src/core/areas/state.ts'
 import type { HeartId } from '../../../src/core/data/areas.ts'
@@ -19,6 +20,69 @@ export interface Rule { /** In the zoo one may break out by itself: its line is 
 export interface Asked { readonly page: Page; readonly seed: number; readonly only: string; /** All there is to ask on each seed, and not a third of it, another for each. */ readonly every: boolean; row(kind: string, what: string, fault: Row['fault'], says?: string): void; step(seconds?: number): Promise<void> }
 
 export const AGE = [4, 8, 12, 18] as const, ZOO_AGE = [3, 6, 9, 12] as const, PURSE = [null, 14, 60, 600] as const
+const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
+export interface Opens {
+  /** A build that lies there. */
+  readonly dist: string
+  readonly where: 'isles' | 'zoos'
+  readonly seed: number
+  readonly age: number
+  /** A folder in which games that were played once are kept and opened again: their months took two thirds of all the time (2026-12-31). '' for none. */
+  readonly kept?: string
+  /** A game a player has left (tools/play/newcomerDay.ts, games/0451.json.gz), opened in place of a played one. */
+  readonly game?: string
+  readonly size?: { readonly width: number; readonly height: number }
+  readonly noCard?: boolean
+  /** In the zoo one may break out by itself. */
+  readonly escapes?: boolean
+  /** The browser waits for no screen between two moves of the mouse: each had taken its sixtieth of a second and more. */
+  readonly fast?: boolean
+  readonly threw: (says: string) => void
+}
+export interface Opened { readonly page: Page; step(seconds?: number): Promise<void>; close(): Promise<void> }
+/** What a player's kept game holds: the zoo or the island, as the page's own test door opens it. */
+export function keptGame(file: string): { readonly where: 'isles' | 'zoos'; readonly text: string } {
+  const all = JSON.parse(gunzipSync(readFileSync(file)).toString()) as Record<string, string>, { stands } = Object.entries(all).filter(([k]) => /^dinopark\.game/.test(k)).map(([, v]) => JSON.parse(v) as { savedAt: number; stands: { at: string; zoo?: unknown; isle?: string } }).sort((a, b) => b.savedAt - a.savedAt)[0]!
+  return stands.at === 'zoo' ? { where: 'zoos', text: JSON.stringify(stands.zoo) } : { where: 'isles', text: stands.isle! }
+}
+/** A game on a page of its own, its clock in the tool's hand and standing, with nothing painted. */
+export async function openGame({ dist, where, seed, age, kept = '', game, size = { width: 1280, height: 800 }, noCard: none = false, escapes = false, fast = false, threw }: Opens): Promise<Opened> {
+  const server = createServer((q, a) => {
+    const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), file = join(dist, path === '/' ? 'index.html' : path)
+    if (!file.startsWith(dist + sep) || !existsSync(file)) return void a.writeHead(404).end()
+    a.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+    createReadStream(file).pipe(a)
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const address = server.address(), port = typeof address === 'object' && address ? address.port : 0
+  const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(fast ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] }), close = async (): Promise<void> => { await browser.close(); server.close() }
+  try {
+    const page = await browser.newPage({ viewport: size })
+    page.setDefaultTimeout(120_000)
+    await page.addInitScript(keepPointerInPage)
+    if (none) await page.addInitScript(noCard)
+    await page.addInitScript(() => {
+      for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {
+        const does = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void
+        ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...a: unknown[]) { if (!(window as Hooked).__blind) does.apply(this, a) }
+      }
+      ;(window as Hooked).__blind = true
+    })
+    page.on('pageerror', (e) => threw(e.message))
+    const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file), text = game ? keptGame(game).text : lies ? readFileSync(file, 'utf8') : null
+    if (text !== null) await page.addInitScript(([k, t]) => window.localStorage.setItem(k!, t!), [store, text] as const)
+    await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${escapes ? '' : '&escape=none'}`}${kept || game ? '&kept=1' : ''}`)
+    await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
+    if (file && !lies && !game) { mkdirSync(kept, { recursive: true }); const left = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await left.jsonValue())!) }
+    const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
+    await step(0.8)
+    await page.keyboard.press('Space')
+    await page.evaluate(() => { const w = window as Hooked, g = w.__areas; if (g && g.run().escape) g.answer() })
+    await step(0.4)
+    return { page, step, close }
+  } catch (e) { await close(); throw e }
+}
+
 /** What of a list this seed asks. */
 export const itsShare = <T>({ every, seed }: Pick<Asked, 'every' | 'seed'>, all: readonly T[]): readonly T[] => (every ? all : all.filter((_, i) => (i + seed) % 3 === 0))
 /** `file`: the tool, which is started anew for each part of a seed; `rules`: what it can be asked. */
@@ -28,54 +92,18 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
   const dist = resolve(flag('dist', join(import.meta.dirname, '../../../dist'))), only = flag('only', ''), kept = flag('kept', '') && resolve(flag('kept', ''))
   const [from, to = from] = range.split('-').map(Number) as [number, number?]
 
-  const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
-
   /** One seed on a page of its own. */
   async function ask(seed: number): Promise<Row[]> {
-    const server = createServer((q, a) => {
-      const path = decodeURIComponent(new URL(q.url ?? '/', 'http://localhost').pathname), file = join(dist, path === '/' ? 'index.html' : path)
-      if (!file.startsWith(dist + sep) || !existsSync(file)) return void a.writeHead(404).end()
-      a.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
-      createReadStream(file).pipe(a)
-    })
-    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
-    const address = server.address(), port = typeof address === 'object' && address ? address.port : 0
-    const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), rows: Row[] = []
+    const rows: Row[] = [], age = Number(flag('days', '')) || (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
+    const game = await openGame({ dist, where, seed, age, kept, noCard: args.includes('--no-card'), escapes: rules[rule]!.escapes === true, threw: (says) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says }) }), { page, step } = game
     try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-      page.setDefaultTimeout(120_000)
-      await page.addInitScript(keepPointerInPage)
-      if (args.includes('--no-card')) await page.addInitScript(noCard)
-      await page.addInitScript(() => {
-        for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {
-          const does = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void
-          ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...a: unknown[]) { if (!(window as Hooked).__blind) does.apply(this, a) }
-        }
-        ;(window as Hooked).__blind = true
-      })
-      page.on('pageerror', (e) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says: e.message }))
-      const age = Number(flag('days', '')) || (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
-      // `--kept=DIR`: a game that lies there is opened as it is, and one that does not is played, and put there: its months took two thirds of all the time (2026-12-31).
-      const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file)
-      if (lies) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [store, readFileSync(file, 'utf8')] as const)
-      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${kept ? '&kept=1' : ''}`)
-      await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
-      if (file && !lies) { mkdirSync(kept, { recursive: true }); const text = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await text.jsonValue())!) }
-      const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
-      await step(0.8)
-      await page.keyboard.press('Space')
-      await page.evaluate(() => { const w = window as Hooked, g = w.__areas; if (g && g.run().escape) g.answer() })
-      await step(0.4)
       if (purse !== null) await page.evaluate((m) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: m } } else { const r = w.__run!.run() as { park: { cashM: number } }; r.park = { ...r.park, cashM: m } } }, purse)
       await step(0.2)
       const asked: Asked = { page, seed, only, every: args.includes('--every'), step, row: (kind, what, fault, says = '') => { rows.push({ kind, what, fault, says }) } }
       if (process.env.PROF) console.error(`PROF open after ${Math.round(performance.now())} ms`)
       await asks[where](asked)
       if (process.env.PROF) console.error(`PROF asked after ${Math.round(performance.now())} ms`)
-    } finally {
-      await browser.close()
-      server.close()
-    }
+    } finally { await game.close() }
     return rows
   }
 

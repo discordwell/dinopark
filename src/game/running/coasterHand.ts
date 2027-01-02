@@ -175,8 +175,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (key === aimKey && aimPark === park && aimHold === hold) return aim
     aimKey = key; aimPark = park; aimHold = hold
     if (homing) {
-      const on = groundOf(park, hold), way = on && hold.station ? cheapestHome(park, hold, on) : null
-      return (aim = { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' }, asked: true })
+      // The same way home as on the station, and as the sum beside it is of: "Finished: $44.9M" stood by the button, and it asked $47.1M (tools/areas/asRead.ts, 2027-01-02).
+      const on = groundOf(park, hold), best = on && hold.station ? homeNow(park, hold, on) : null
+      return (aim = { station: null, add: best?.add ?? [], ...(best?.back ? { back: best.back } : {}), closes: best !== null, fault: best ? null : { code: 'half-track' }, asked: true })
     }
     const to = aimCoaster(park, hold, p!)
     // On a ring that leads to where the glass gets in the track is laid as without it, and the glass stays in the hand.
