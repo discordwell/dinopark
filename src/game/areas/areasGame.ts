@@ -2275,7 +2275,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const itsCard = (): readonly Box[] => [...overlay.querySelectorAll<HTMLElement>('.just.held,.chip.here.does,.dp-edge')].flatMap((e) => { const b = e.getBoundingClientRect(); return b.width > 0 ? [b] : [] })
   /** Beside a ride in his hand. Of ground outside its frame the ride knows only that it is none of its own: where that is the next zone's, it is his. */
   const ropeSays = (h: ReturnType<RideHand['hand']>): ReturnType<RideHand['hand']> =>
-    handOut && lining() ? { rows: [{ icon: null, text: handOut, bad: true }], at: pointer && { x: pointer.x + 14, y: pointer.y }, left: false } : h && rideOut ? { ...h, rows: h.rows.map((x) => (x.bad && x.text === NO_WHY.land ? { ...x, text: rideOut! } : x)) } : h
+    crosses && lining() ? null : handOut && lining() ? { rows: [{ icon: null, text: handOut, bad: true }], at: pointer && { x: pointer.x + 14, y: pointer.y }, left: false } : h && rideOut ? { ...h, rows: h.rows.map((x) => (x.bad && x.text === NO_WHY.land ? { ...x, text: rideOut! } : x)) } : h
   /** The cell of an area under the pointer, or null. */
   const cellAt = (p: { x: number; y: number } | null, on: HeartId = active): number | null => {
     const g = p && scene.groundAt(p.x, p.y)
@@ -3650,7 +3650,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The piece looked at: only down in an area of ours. What is in the garden's hand stays there from over the whole island.
     if (((whole || left) && garden.hand.holding() === null) || looking) garden.hand.putDown()
     if (whole || left) garden.hand.rests()
-    const forThem = whole || looking || left ? null : byRoadNow(), planted = whole || looking || left ? null : garden.frame(forThem || handOut || (press?.moved && !garden.hand.holding()) ? null : pointOf(pointer, handOn), (2 * view.half) / Math.max(1, innerHeight))
+    const forThem = whole || looking || left ? null : byRoadNow(), planted = whole || looking || left ? null : garden.frame(forThem || handOut || crosses || (press?.moved && !garden.hand.holding()) ? null : pointOf(pointer, handOn), (2 * view.half) / Math.max(1, innerHeight))
     // What he had set by a road is taken up from there as anything of the garden (R432, roadHand.ts).
     const planting: AreaPlanting | null = forThem ? { held: { entities: [], pieces: [] }, washes: [], three: null, bad: false, lines: [`${esc(forThem.text)}: <span class="n">+${small(-forThem.priceM)}</span>`] } : planted && handOut ? { ...planted, lines: [`<span class="bad">${esc(handOut)}</span>`], bad: true } : planted
     // Something in his hand, or something that wants him here: he is not going down.
