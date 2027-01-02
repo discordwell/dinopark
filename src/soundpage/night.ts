@@ -120,7 +120,6 @@ const cueRows: readonly Row[] = [
   { id: 'station.dead', sound: 'station.dead', cue: ahead('station.dead', 1), tells: 'No power here', event: 'stationDead', reach: 'at the station', deserves: 4 },
   { id: 'rack.empty', sound: 'rack.empty', cue: ahead('rack.empty', 1), tells: 'Nothing left to take here', event: 'rackEmpty', reach: 'at the station', deserves: 4 },
   { id: 'rack.full', sound: 'rack.full', cue: ahead('rack.full', 1), tells: 'Rounds here, but my rifle is full', event: 'rifleFull', reach: 'at the station', deserves: 4 },
-  { id: 'door.open@0.5', sound: 'door.open', cue: ahead('door.open', 0.5), tells: 'A door opens', event: 'saved (with station.save)', reach: 'at the station', deserves: 4 },
   { id: 'door.barred', sound: 'door.barred', cue: mine('door.barred'), tells: 'Locked. Not yet', event: 'doorBarred', reach: 'at your hand', deserves: 4 },
   // R222: the town's gate shutting behind you, 6.5 m off, and what was after you against it.
   { id: 'gate.bell', sound: 'gate.bell', cue: ahead('gate.bell', 1, 6), tells: 'The great gate is about to move', event: 'gateWarns (the map\'s night)', reach: 'at the gate', deserves: 3 },
