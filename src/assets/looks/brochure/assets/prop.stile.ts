@@ -27,6 +27,14 @@ export default define('prop.stile', (press, variant) => {
         m.beam(timber, [x, 0.95, s * board], [x, foot[0] + 0.95, foot[1]], 0.07, 0.07)
         for (let k = 0; k <= 2; k++) { const u = k / 2, y = foot[0] * u, z = s * board + (foot[1] - s * board) * u; m.box(iron, x, y + 0.42, z, 0.06, 1.06, 0.06) }
         m.box(iron, x, (foot[0] - 0.2) / 2, s * (board + 0.02), 0.09, -foot[0] + 0.2, 0.09)
+        // Boarded up under the flight to the ground, as it is for whoever walks at it there: one saw under it and was held by nothing (2027-01-02). Three boards to a side, the nearer the foot the lower, from either side of them.
+        for (const [u0, u1] of [[0, 0.34], [0.34, 0.67], [0.67, 0.97]] as const) {
+          const at = (u: number): [number, number] => [foot[0] * u - 0.1, s * board + (foot[1] - s * board) * u], [a, b] = [at(u0), at(u1)], low = foot[0] - 0.25
+          m.tri(dark, [x, a[0], a[1]], [x, b[0], b[1]], [x, low, b[1]])
+          m.tri(dark, [x, b[0], b[1]], [x, a[0], a[1]], [x, low, b[1]])
+          m.tri(u0 === 0.34 ? timber : dark, [x, a[0], a[1]], [x, low, b[1]], [x, low, a[1]])
+          m.tri(u0 === 0.34 ? timber : dark, [x, low, b[1]], [x, a[0], a[1]], [x, low, a[1]])
+        }
       }
     }
     for (const x of [-half, half]) m.box(timber, x, 0.95, 0, 0.07, 0.07, 2 * board)

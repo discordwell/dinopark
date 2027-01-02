@@ -100,6 +100,8 @@ export const MEANT: readonly { readonly list: List; readonly how?: How; readonly
   { list: 'shut', what: / \[over a sill\]$/, why: 'what is left of the glass in a broken pane: he climbs in over its sill (555)' },
   { list: 'shut', what: /^built\.mover/, why: 'cases that go round on an hotel’s belt: he shoves them on' },
   { list: 'open', how: 'floor', what: /^he stands in built\.mover/, why: 'the same cases, which he shoves on' },
+  { list: 'open', how: 'floor', what: /^he stands in prop\.stile/, why: 'under the flight of a stile: the net has a place there and nobody gets to it, for it is boarded up' },
+  { list: 'shut', what: /^prop\.stile/, why: 'the same place' },
   { list: 'open', what: /^built:[^:]+:[^:]+:gable:/, how: 'walk', why: 'a roof that goes up before him steeper than he can stand on, from a gutter: seen for a roof, over his knees only farther in' },
   { list: 'open', what: /^land:log/, how: 'round', why: 'a trunk’s boughs and roots: its body stands an arm’s breadth out from the bark, so that none of them is in his face (391)' },
 ]
