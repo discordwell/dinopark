@@ -212,19 +212,13 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.hit.takenBy === 'player' ? dying(hearing?.assetOf?.(event.by)) : []
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
-    // the opening (R51, R64); src/core/view/opening.ts momentsOf hears the thump, the raptor's chitter and the bite
-    case 'clawTear':
-      return [cue('animal.roar', ground(event.at)), cue('door.open', ground(event.at))]
-    case 'grab':
-      return [cue('member.shout', ground(event.at))]
+    // the opening (R51, R64, R446); more of it is heard on its own clock (src/core/view/opening.ts momentsOf)
     case 'deskAsks':
       return []
     case 'domeBlow':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'doorBites':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
-    case 'raptorDrop':
-      return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
       return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
     // R446: heard on the scene's own clock, as it is drawn (outThereView.ts); and his own death, as anywhere in the night.
@@ -232,9 +226,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'openingTakes':
       return dying(SPECIES[event.by].asset, event.taken.teeth)
-    case 'chomp':
-      // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
-      return []
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
     // Round six (05 rule 6): a pack a horn's blast calls answers it from the scene (engine.ts), whether it was awake or
@@ -303,9 +294,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('rack.full')]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
-      return []
-    case 'pairLooks':
-      // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
     // R423: one with a round in its tail or a foot screams at once, as it throws itself round.
     case 'grazed':

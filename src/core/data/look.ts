@@ -365,14 +365,11 @@ export const NIGHT_LIGHTS = {
   /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
   relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
   /**
-   * Look round twenty-eight (actors' 17:25Z; stranger W at sprawling's claw, f256 to f261: "nothing draws you round to the
-   * EXIT behind you"): in the dome, from `after` seconds past the grab until you are in the tunnel, the EXIT's red spills
-   * from behind you over the floor and the console ahead, from `behind` metres back from the eye toward the dome's two
-   * lamps (the tunnel's side) and `up` metres high, beating between `low` and full at `hz`. Within the room's lamp reach
-   * (the look's interior lamp.reach, 9 m): from between the dome's lamps, 5 m behind the eye, at -9 it moved 0.6% of
-   * the frame by 8 grey levels and at -30 2% (tools/look/claw-frames.ts, png-diff.ts), the console being 8.8 m off.
+   * Look round twenty-eight (stranger W: nothing draws you round to the EXIT behind you): in the dome, from `after` seconds on until you are in the tunnel, the EXIT's red spills from behind you over the floor and the
+   * console ahead, from `behind` metres back from the eye toward the dome's two lamps (the tunnel's side) and `up` metres high, beating between `low` and full at `hz`. Within the room's lamp reach (the look's interior
+   * lamp.reach, 9 m): from between the dome's lamps, 5 m behind the eye, at -9 it moved 0.6% of the frame by 8 grey levels and at -30 2%, the console being 8.8 m off.
    */
-  exitSpill: { power: -16, behind: 1.5, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
+  exitSpill: { power: -16, behind: 1.5, up: 2.6, after: 2.2, hz: 1.4, low: 0.25 },
 } as const
 
 /**

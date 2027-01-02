@@ -3,8 +3,7 @@
  * that looks at you shows a level pair of eyes read from its own posed head, and one warning you or
  * coming for you is eased back along its own -Z so a long muzzle stays in front of the eye.
  *
- * In the dome the monitor charts the real breach (`breachChart`) and the claw takes the man (`stageGrab`).
- * Outside the door the large one takes the small one on a fixed mark under one lamp post (`stageBite`).
+ * In the dome the monitor charts the real breach (`breachChart`).
  * A member who dies for you steps into the leap and takes it on the shoulder (`stageHit`).
  *
  * The screen (fpScreen.ts) calls `begin` with each frame's view, the entity layer calls `placed` on
@@ -12,14 +11,14 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, Vector3, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, coatTin, farAnimal, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, coatTin, farAnimal, fallenPieces, setCoat, spoorLamp, spoorPieces, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, SceneryView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NIGHT_PRINT, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
+import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NIGHT_PRINT, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
@@ -36,9 +35,9 @@ export interface Actors {
   /** `seconds`: the screen's own clock, which only runs forward (the drawn turns of NOTICE are timed on it). */
   begin(view: FirstPersonView, seconds: number): void
   placed(e: EntityView, instance: AssetInstance): void
-  /** The eyes of every animal placed since `begin` that the view says is looking at you, and the bite's large one once it looks up. */
+  /** The eyes of every animal placed since `begin` that the view says is looking at you. */
   pairs(): readonly Gaze[]
-  /** The lights of the bite's lamp post while it stands. */
+  /** The lights of the lamp post outside the door while it stands. */
   lights(): readonly Light[]
   /**
    * Look's ask (asks/actors.md 2026-12-19T03:32Z, for `saveFlash`): the men whose scene crossed one of his shots (save.ts
@@ -62,9 +61,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   const gaits = gait()
   let now = 0
   let pairs: Gaze[] = []
-  let bite: OpeningView['bite']
-  let large: AssetInstance | null = null
-  let largeAs: EntityView | null = null
   let post: { key: string; lights: Light[] } | null = null
   let posted = false
   let intercept: FirstPersonView['intercept']
@@ -90,8 +86,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   /** Each corpse's gap from you when it fell on you (Infinity: it was not falling on you), kept for the night. */
   const fallen = new Map<string, number>()
   const charted = new WeakSet<AssetInstance>()
-  let dome: AssetInstance | null = null
-  let claw: { instance: AssetInstance; sweep: number } | null = null
   // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are,
   // or (tools/actors/edge.ts) with every animal flat magenta, to find its whole outline; play never sets it.
   let bare: 'eyes' | 'animals' | 'mask' | undefined
@@ -106,7 +100,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   let only: string | undefined
   /** R232: this frame's prowling pairs (FirstPersonView.prowls). */
   let prowls: NonNullable<FirstPersonView['prowls']> = {}
-  let laid = new Map<string, Vec3>()
   /** Each caller's turn onto you, latched on the first frame of its `turnCall` (art/night-reads' `callYaw`). */
   const calls = new Map<string, number>()
   let gazed: string[] = []
@@ -120,7 +113,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       // A staging tool may paint a staged night's animals (tools/actors/coat-stage.ts); play never sets it.
       coats = view.coats ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats ?? {}
       prowls = view.prowls ?? {}
-      laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       // R439, 651: what is far off is far from where it is seen: in a telescope from near it.
       eye = view.scope?.at ?? view.camera.at
@@ -128,8 +120,6 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       pairs = []
       // A staging tool reads whose eyes were drawn this frame (tools/actors/rise-frames.ts); play never reads it.
       ;(globalThis as { __fpGazed?: string[] }).__fpGazed = gazed = []
-      bite = view.opening?.bite
-      large = null
       posted = false
       intercept = view.intercept
       falls = view.falls ?? {}
@@ -174,28 +164,12 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       drawn = new Map()
       menBefore = men
       men = []
-      dome = null
-      claw = null
     },
     placed(e, instance) {
       // art/night-life: the first frame shows the real breach on the dome's monitor, once per dome.
       if (e.key === 'opening:dome' && e.asset === 'opening.dome') {
         if (!charted.has(instance)) breachChart(instance, { animals: pens })
         charted.add(instance)
-        dome = instance
-      }
-      if (e.key === 'opening:claw') claw = { instance, sweep: e.clipTime }
-      // The man at the console panics as the claw comes through, is hooked at half sweep and lifted with it, in the dome's frame.
-      if (e.key.startsWith('opening:member:') && dome) stageGrab(dome, instance, claw?.instance, e.clipTime, claw?.sweep)
-      // R82, art/night-life: the bite, staged by the kit after ordinary placement; the opening's chase stays as it is.
-      if (e.key === 'opening:large') {
-        ;[large, largeAs] = [instance, e]
-        // R221: the opening's animal is the one the night has out, in the coat it was painted.
-        wears(e.key, instance)
-      }
-      if (e.key === 'opening:small' && bite && large) {
-        const eyes = stageBite(bite.large, large, instance, bite.mark, bite.facing, bite.seconds)
-        if (eyes) pairs.push(eyes)
       }
       if (e.key === 'opening:post') {
         // Its light goes with its glass: out as the lamp gives, and to and fro with it in the wind (446).
@@ -226,6 +200,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         return
       }
       if (e.key.startsWith('opening:') && isAnimal(e.asset)) {
+        // R221: the opening's animals are the ones the night has out, in the coats they were painted.
+        wears(e.key, instance)
         // R334: the raptor a guard's shot takes off you is his scene's, as any that strikes in the night.
         const on = [...saves.values()].findLast((x) => x.by === e.key)
         if (on) {
@@ -235,9 +211,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         }
         const at = instance.root
         drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
-        // The bite poses the large one when the small one comes: both are whole only then.
-        if (e.key === 'opening:small' && bite && large) horror?.animal(largeAs ?? e, large)
-        if (e.key !== 'opening:large' || !bite) horror?.animal(e, instance)
+        horror?.animal(e, instance)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)

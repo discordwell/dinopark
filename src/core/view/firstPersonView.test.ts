@@ -168,7 +168,7 @@ describe('the breach HUD', () => {
     expect(rows(act).filter((r) => r.endsWith(':waiting'))).toEqual(['Dana:waiting'])
     // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
     // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
-    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou'])
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening() }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 

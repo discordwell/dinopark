@@ -40,7 +40,7 @@ export const seated = (level: BreachLevel, was: PlayerState): PlayerState => ({ 
 export function startShutters(deaths = 0): OpeningState {
   // After a death the dark is over as the first blow falls.
   const sinceCut = deaths === 0 ? 0 : T.blows[0] - WAKE.holdSeconds - WAKE.darkSeconds
-  return { beat: 'dome', beatSeconds: 0, sinceCut, claw: null, taken: null, raptor: null, doorShut: 0, view: null, pair: null, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still } }
+  return { beat: 'dome', beatSeconds: 0, sinceCut, raptor: null, doorShut: 0, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still } }
 }
 
 // ---------------------------------------------------------------- the two

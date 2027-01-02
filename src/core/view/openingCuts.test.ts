@@ -8,12 +8,13 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { biteStage } from '../breach/biteStage.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { openingGround } from '../breach/outPlace.ts'
 import { inTheLight } from '../breach/wayLamps.ts'
-import { BITE_STAGE } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL } from '../data/look.ts'
 import { DOOR_TRIES } from '../data/opening.ts'
 import { SHUTTERS } from '../data/openingNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -22,8 +23,8 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
-import { breachView } from './firstPersonView.ts'
-import { doorTry } from './opening.ts'
+import { breachScenery, breachView } from './firstPersonView.ts'
+import { doorTry, doorWheel, SET } from './opening.ts'
 
 const cutOf = (name: ReferenceParkName): BreachAct => { const { park, seed } = referencePark(name); return withOneNight(nightOf(park, seed as Seed).act as BreachAct) }
 const cut = cutOf('compact'), { level } = cut
@@ -128,6 +129,33 @@ describe('445, 461: at the open door', () => {
     expect(after.breach.dead).toEqual([])
     expect(after.breach.hurt !== undefined || after.breach.hurtTold !== undefined).toBe(true)
   })
+})
+
+test('the wheel is on the open leaf beside the doorway, and shut, in its frame', () => {
+  const on = (shut: number): { readonly u: number; readonly v: number } => planPoint(level, doorWheel(level, shut))
+  expect(on(0).u).toBeGreaterThan(1.2)
+  expect(on(0).v).toBeLessThan(-0.5)
+  expect(on(1).u).toBeCloseTo(DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x)
+  expect(on(1).v).toBeCloseTo(-(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z))
+})
+
+// R160, stranger W: a guard lay before them whose face no row had ever held.
+test('from the cut to the way on, every man of his who is drawn dead is one the row holds', () => {
+  const unheld: string[] = []
+  play(() => holds, (_a, v) => {
+    const row = new Set(v.hud.detail.map((d) => `member:${d.member}`))
+    for (const e of v.entities) if (e.key.startsWith('member:') && e.clip === 'death' && !row.has(e.key)) unheld.push(e.key)
+  })
+  expect(unheld).toEqual([])
+})
+
+test('nothing of the park stands inside the dome or the tunnel', () => {
+  const inside = breachScenery(level, cut.park).entities.filter((e) => {
+    if (e.key.startsWith('opening:') || assetSpec(e.asset).size[1] * e.scale <= 0.1) return false
+    const p = planPoint(level, e.at)
+    return (Math.abs(p.u) < 1.2 && p.v > 0 && p.v < 24) || p.u ** 2 + (p.v - SET.domeCentre) ** 2 < 64
+  })
+  expect(inside.map((e) => e.key)).toEqual([])
 })
 
 test('the mark of a night from before is as far from him as the kit draws it', () => {

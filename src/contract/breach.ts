@@ -569,38 +569,24 @@ export interface OpeningState {
   readonly beat: OpeningBeat
   /** Seconds into this beat. */
   readonly beatSeconds: number
-  /** Seconds since the cut; a restart after a death goes back to the grab's time. */
+  /** Seconds since the cut. */
   readonly sinceCut: number
-  /** The claw while it is in the dome: where its tip is, and how far through its sweep (0 breaking in, 0.5 has the member, 1 gone). Null before and after. */
-  readonly claw: { readonly at: Vec2; readonly sweep: number } | null
-  /** R52: the member who was in the room, where they are, and whether the claw has them. Null if nobody was (the whole detail injured). */
-  readonly taken: { readonly member: MemberId; readonly at: Vec2; readonly held: boolean } | null
   /** R51 `tunnel`: the raptor once it has dropped in; `attack` when it reaches you or hits the shut door. */
   readonly raptor: SceneAnimal | null
   /** How far the door is shut, 0 open to 1 shut. */
   readonly doorShut: number
   /** 531 (DOGS): how far he has turned its wheel since, 0 to 1: till then he stands at it, and what followed him comes to its window. Absent: it is open yet, or a night on which it only falls shut. */
   readonly dogs?: number
-  /** R51 `outside`: the game owns the view; your yaw goes from `fromYaw` to `toYaw`, `share` of the way so far. Null otherwise. */
-  readonly view: { readonly fromYaw: number; readonly toYaw: number; readonly lookAt: Vec2; readonly share: number } | null
-  /** R41 beat 5: the large animal taking the small one, from the `outside` beat on. Null before. */
-  readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
   /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
   readonly deaths: number
   /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
   readonly doorAt?: number
-  /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
-  readonly movedAt?: number
   /**
    * Round sixteen (R139 for the opening's catch; night-local-6: six catches "with nothing ever seen"): seconds the raptor
    * has stood in your frame without a break, to now. It catches you only after `STRIKE_WARNING.framedSeconds` of it.
    * Absent: not in your frame.
    */
   readonly raptorFramed?: number
-  /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
-  readonly keyAt?: number
-  /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
-  readonly lookedAt?: number
   /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`). */
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
   /** He has pushed the door himself (OPENING_DOOR): his own arm does it for him no more. */
@@ -609,7 +595,7 @@ export interface OpeningState {
   readonly tapped?: true
   /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
   readonly bitten?: number
-  /** R446, the one night since 2026-12-27: the shutters, the two who run, and what comes through (src/core/breach/shutters.ts); `claw`, `taken` and `pair` are then null. */
+  /** R446, the one night since 2026-12-27: the shutters, the two who run, and what comes through (src/core/breach/shutters.ts). */
   readonly shutters?: ShutterNight
   /** And outside, once the door is shut: the man under the lamp (src/core/breach/outThere.ts). */
   readonly out?: OutNight
@@ -998,10 +984,6 @@ export type BreachEvent =
   /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number; /** The jeep he sat in. */ readonly jeep?: number }; readonly mapUp?: true }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
-  /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
-  | { readonly kind: 'clawTear'; readonly at: Vec2 }
-  | { readonly kind: 'grab'; readonly member: MemberId; readonly at: Vec2 }
-  | { readonly kind: 'raptorDrop'; readonly at: Vec2 }
   /** R334: the set on the desk asks for the man just taken (`member`), in the voice of one of the others (`asks`). */
   | { readonly kind: 'deskAsks'; readonly member: MemberId; readonly asks: MemberId; readonly at: Vec2 }
   /** R334: its blow, that throws you on your back. */
@@ -1010,7 +992,6 @@ export type BreachEvent =
   | { readonly kind: 'doorBites'; readonly at: Vec2 }
   /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
   | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
-  | { readonly kind: 'chomp'; readonly at: Vec2 }
   /** R446: the man outside is taken, by his lamp; null: he is none of the detail. */
   | { readonly kind: 'eaten'; readonly member: MemberId | null; readonly at: Vec2 }
   /** R446: it has the player, in the room, in the tunnel or outside; the scene begins again. */
@@ -1029,8 +1010,6 @@ export type BreachEvent =
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean; /** With hands of his own: the gun in hand as he wakes, and whether there is a live round in it. */ readonly has?: { readonly gun: Gun; readonly live: boolean }; readonly lost?: MemberId; readonly nightLost?: true }
   /** R89: a truce pack (`LevelPack.truce`) on the route has noticed you: it lifts its head and looks at you for `seconds` from `at` toward `toward`, then eats. */
   | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
-  /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
-  | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
   | { readonly kind: 'refilled'; readonly rounds: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }

@@ -4,10 +4,9 @@ import { lookOf, type Genes } from '../data/genes.ts'
 import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { withWay } from '../breach/mapNight.ts'
+import { withOneNight } from '../breach/oneNight.ts'
 import { nightOf } from '../frontback/night.ts'
 import { seedOf } from '../ids.ts'
-import { atTheDoor } from '../testing/cut.ts'
 import { wellBred } from '../testing/wellBred.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
@@ -55,11 +54,10 @@ it('leads every pack strewn over an island\'s park with one of the bred hunters 
   expect(met.size).toBe(new Set(act.level.animals.filter((a) => strewn.some((p) => p.species === a.species)).map((a) => JSON.stringify(lookOf(a.species, a.genes)))).size)
 }, 120_000)
 
-it('shows the big one as it was bred from its first sight, where the opening shows its kill', () => {
+it('shows the big one as it was bred from its first sight, at the shutters, and the one that eats the man outside', () => {
   const { seed, park } = referencePark('sprawling')
-  const act = withWay(nightOf({ ...park, pens: park.pens.map((p) => ({ ...p, genes })) }, seedOf(seed)).act, 'map')
-  const large = breachView(atTheDoor(act), []).entities.find((e) => e.key === 'opening:large')
-  expect(large?.traits?.crowns).toEqual([expect.objectContaining({ what: 'frill', n: 2 })])
+  const act = withOneNight(nightOf({ ...park, pens: park.pens.map((p) => ({ ...p, genes })) }, seedOf(seed)).act), { entities } = breachView(act, [])
+  for (const key of ['opening:breaker', 'opening:eater']) expect(entities.find((e) => e.key === key)?.traits?.crowns, key).toEqual([expect.objectContaining({ what: 'frill', n: 2 })])
 })
 
 it('gives nothing to a park whose animals nobody bred', () => {

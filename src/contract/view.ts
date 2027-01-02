@@ -575,7 +575,7 @@ export interface OpeningView {
   readonly beat: OpeningBeat | 'inHand'
   /** How far the door is shut, 0 to 1, from the first moment use is held at it until it is shut; null otherwise. */
   readonly doorShut: number | null
-  /** 1 the moment the raptor catches you, fading to 0 as the scene starts again at the grab. */
+  /** 1 the moment he is caught, fading to 0 as the scene starts again. */
   readonly caught: number
   /** R446: with no word on it and no red over it: he is seen to die, and the scene is seen to begin again. */
   readonly unsaid?: true
@@ -583,13 +583,6 @@ export interface OpeningView {
   readonly mapRaised: boolean
   /** Moments of the last second or so: the screen plays each key's cue once. */
   readonly moments: readonly OpeningMoment[]
-  /**
-   * R82, art/night-life: while the bite outside plays (outside and map), what the renderer stages it
-   * from (the kit's `stageBite`): the large one's species, the fixed ground mark, the facing back at
-   * the door (Three yaw) and the seconds into the pair's scene. The pair's entities are
-   * `opening:large` and `opening:small`.
-   */
-  readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
   /** 461: he stands at the open door and does not hold the key that shuts it: it is named to him now. Absent: not. */
   readonly asks?: true
 }

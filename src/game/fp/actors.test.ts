@@ -10,9 +10,9 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NIGHT_PRINT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NIGHT_PRINT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
-import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
+import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { guardSceneOf, saveDownAt } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
@@ -604,10 +604,9 @@ describe('the night animals', () => {
     // In a drawn scene his mark and rifle are there from its start: the scene grows the mark under him and keeps his rifle in his own clip (art/guard).
     expect(lone(0.1, { member: 'member:2', by: 'actor:7', seconds: 0.1 })).toHaveLength(3)
     expect(lone(0.1, { member: 'member:2', by: null, seconds: 0.1 })).toHaveLength(1)
-    // One who lived and stops the blow stays as he is; so does the man the claw takes.
+    // One who lived and stops the blow stays as he is.
     const lived = { ...him(0.5), clip: 'fire' as const }
-    const claw = { ...him(0.5), key: 'opening:member:0' }
-    expect(fallen([lived, claw], undefined)).toEqual([lived, claw])
+    expect(fallen([lived], undefined)).toEqual([lived])
     // The settle is the kit's own: his death clip's length.
     const kit = getAsset('person.detail', assetSpec('person.detail').size, 14, 'breach')
     made.push(kit)
@@ -715,82 +714,6 @@ describe('the night animals', () => {
     made.push(watcher)
     at(watcher, watching, 18, [{ key: 'actor:3', kind: 'look' }])
     expect(kinds(watcher)).toEqual(['ShaderMaterial:body'])
-  })
-
-  it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
-    const actors = createActors()
-    const mark = { x: 40, y: 0, z: 60 }
-    const bite = { large: 'tyrannosaurus' as const, mark, facing: Math.PI, seconds: 3.1 + 0.62 }
-    actors.begin({ ...view([]), opening: { beat: 'outside', doorShut: null, caught: 0, mapRaised: false, moments: [], bite } }, 0)
-    // The view's own placement (an enlarged prey far off) is replaced by the kit's.
-    const large = place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'attack'), clipTime: 0.6 })
-    const small = place(actors, { ...animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'), scale: 2.5 })
-    for (const a of [large, small]) {
-      expect(a.root.scale.x).toBe(1)
-      expect(Math.hypot(a.root.position.x - mark.x, a.root.position.z - mark.z)).toBeLessThan(8)
-    }
-    // In its jaws: within a body's length of the large one's head.
-    const head = large.root.getObjectByName('skull') ?? large.root.getObjectByName('head')!
-    expect(head.getWorldPosition(new Vector3()).distanceTo(small.root.position)).toBeLessThan(4)
-    const post = place(actors, { ...animal('opening:post', 'prop.lamp', mark.x + 3.2, mark.z + 1.35, Math.PI * 1.5, 'on'), asset: 'prop.lamp' })
-    expect(post).toBeDefined()
-    const lights = actors.lights()
-    expect(lights.length).toBeGreaterThan(0)
-    for (const [x, , z] of lights) expect(Math.hypot(x - mark.x, z - mark.z)).toBeLessThan(5)
-    // The large one looks up at you after the bite: its eyes join the batch.
-    actors.begin({ ...view([]), opening: { beat: 'map', doorShut: null, caught: 0, mapRaised: false, moments: [], bite: { ...bite, seconds: 3.1 + 1.6 } } }, 0)
-    place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'eat'), clipTime: 0 })
-    place(actors, animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'))
-    expect(actors.pairs()).toHaveLength(1)
-  })
-
-  // Lane/pack's cold read of its own frames (notes/design/round-6/pack-frames/wounded-008.png): "nothing says it was hurt rather
-  // than missed": the round's long white flash hid the stagger and the rules had it running from the next tick.
-  it('plays Astra\'s struck where a round wounded a pack hunter, flashed only at its start, then turns it out after the rules\' run', () => {
-    const actors = createActors()
-    const meshes = (a: AssetInstance) => { const out: Mesh[] = []; a.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh)); return out }
-    const flashed = (a: AssetInstance) => meshes(a).every((m) => ((m.material as Material as MeshBasicMaterial).color?.getHex?.() ?? -1) === HIT_READ.colour)
-    // 7 m ahead along -Z, it was coming at you; the rules turn it at once and it limps away (facing -Z).
-    const at = (z: number) => ({ ...animal('actor:4', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
-    const H = TURNED_READ.hurt
-    const struck = 14 / 30
-    actors.begin({ ...view([]), entities: [at(-7)], struck: ['actor:4'] }, 0)
-    const first = place(actors, at(-7))
-    expect(flashed(first)).toBe(true)
-    expect(first.root.userData.woundSide).toBe(-1)
-    actors.begin({ ...view([]), entities: [at(-7.6)] }, H.flashSeconds + 0.02)
-    const recoiling = place(actors, at(-7.6))
-    expect(flashed(recoiling)).toBe(false)
-    // Where the rules hold it for its stagger (WOUND.staggerSeconds), on the heading it had when the round met it (toward you, +Z).
-    expect(recoiling.root.position.z).toBeCloseTo(-7.6)
-    expect(Math.abs(recoiling.root.rotation.y)).toBeLessThan(1e-6)
-    // Past its struck it is where the rules have it, going away, its wound on the same side.
-    actors.begin({ ...view([]), entities: [at(-11)] }, struck + 0.01)
-    const going = place(actors, at(-11))
-    expect(going.root.position.z).toBeCloseTo(-11)
-    expect(Math.abs(Math.atan2(Math.sin(going.root.rotation.y - Math.PI), Math.cos(going.root.rotation.y - Math.PI)))).toBeLessThan(1e-6)
-    expect(going.root.userData.woundSide).toBe(-1)
-    // Round eighteen (art/night-bodies' knockdown; round seventeen's far flash gone): met 18 m off, where struck is a smear,
-    // it is knocked down facing the shot, flashed no longer than near.
-    const far = (z: number) => ({ ...animal('actor:5', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
-    actors.begin({ ...view([]), entities: [far(-18)], struck: ['actor:5'] }, 10)
-    expect(flashed(place(actors, far(-18)))).toBe(true)
-    actors.begin({ ...view([]), entities: [far(-18)] }, 10 + H.flashSeconds + 0.03)
-    const knocked = place(actors, far(-18))
-    expect(flashed(knocked)).toBe(false)
-    expect(Math.abs(knocked.root.rotation.y)).toBeLessThan(1e-6)
-    // On its side: its skull lies lower than standing, at her frame 5 (0.17 s).
-    const skullY = (a: AssetInstance) => { a.root.updateMatrixWorld(true); return a.root.getObjectByName('skull')!.getWorldPosition(new Vector3()).y }
-    actors.begin({ ...view([]), entities: [far(-18)] }, 10 + 5 / 30)
-    const down = skullY(place(actors, far(-18)))
-    const near = { ...animal('actor:11', 'animal.velociraptor', 0, -7, Math.PI, 'limpRun'), clipTime: 0 }
-    actors.begin({ ...view([]), entities: [near], struck: ['actor:11'] }, 20)
-    place(actors, near)
-    actors.begin({ ...view([]), entities: [near] }, 20 + 5 / 30)
-    expect(down).toBeLessThan(skullY(place(actors, near)) - 0.2)
-    // Whole again (a reload back past its wound), the rig is told so.
-    actors.begin({ ...view([]), entities: [at(-11)] }, 5)
-    expect(place(actors, { ...at(-11), clip: 'run' }).root.userData.woundSide).toBeUndefined()
   })
 
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member

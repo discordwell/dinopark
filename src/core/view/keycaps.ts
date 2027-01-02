@@ -18,9 +18,7 @@ import { rackAt, rackInReach, rackPoint, relayInReach } from '../breach/power.ts
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { KEYCAP_AT } from '../data/look.ts'
 import { distance } from '../geom/vec2.ts'
-import { cellX, cellY } from '../ids.ts'
 import { mapRaisedFor, openingKeycaps } from './opening.ts'
-import * as exact from '../geom/exactMath.ts'
 import { wayViewOf } from './wayView.ts'
 
 /** The things done with a key after the opening, each taught once at the thing (`keycapsOf`). */
@@ -44,7 +42,6 @@ export function taught(b: Pick<BreachState, 'relaysOn' | 'racksTaken' | 'racksLe
 
 export function keycapsOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
-  const m = level.cellWorldMetres
   // R222: out through the town's gate no key does anything.
   if (b.leaving !== undefined) return []
   switch (b.phase) {

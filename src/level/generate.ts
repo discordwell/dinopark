@@ -737,7 +737,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)
-  const headlinePen = ctx.pens.find((p) => p.id === headline.pen)
   const level: BreachLevel = {
     version: 1,
     rulesVersion: RULES_VERSION,
