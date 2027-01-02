@@ -46,12 +46,12 @@ it('holds a window back while the morning is quiet, and not from whoever presses
   expect([held.holds(), own.hushes(0.3)]).toEqual([false, false])
   // While something of his own has the page, what stood open waits; what he presses for then does not; and the next time it waits again.
   for (const _ of [1, 2]) {
+    held.page(false)
     held.page(true)
     expect(held.holds()).toBe(true)
     held.asks()
     held.page(true)
     expect(held.holds()).toBe(false)
-    held.page(false)
   }
 })
 
