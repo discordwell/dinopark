@@ -339,7 +339,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let asked: { readonly key: string; readonly now: ClearNow } | null = null, meant: number | null = null
   const clearing = (): ClearNow => { const key = `${e.tick}|${meant}|${e.orders.length}`; return (asked?.key === key ? asked : (asked = { key, now: clearNow(e, meant) })).now }
   /** Whom a press on CLEAR would send away now; null while the button is grey. */
-  const clearsNow = (): Clears | null => (inside() && !big ? clearing().to : null)
+  const clearsNow = (): Clears | null => (inside() ? clearing().to : null)
   const clearRing = createClearRing()
   /** What his last press on CLEAR has won: of which animal, its seconds then, and at which tick. */
   let won: { readonly beast: number; readonly had: number; readonly tick: number } | null = null
@@ -540,7 +540,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
-    const can = inside() && !big, { to: next, grey } = clearing(), to = can ? next : null
+    const can = inside(), { to, grey } = clearing()
     if ((beat === 'fetch' || beat === 'bill') && e.beasts.some((b) => b.fate === 'carried')) picture.fetch(k, e, (fetched = beat === 'fetch' ? Math.min(t, FETCH.all) : fetched), clock)
     else picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? clearRing.of(e, clearing()).ring : null, wonNow(), asks())
     bar.sync(e, held ?? chosen(), armsNow(), !can ? null : to ? { by: e.beasts[to.beast]!.name } : grey, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])), stopsIn())
