@@ -647,9 +647,9 @@ export const BAND_05 = {
    */
   closeRoundsPerRaptor: 0.5,
   /**
-   * R172 (3) (the owner's: no test park gets more rounds than it had before the measuring for this ruling,
+   * R172 (3) (the coordinating session's: no test park gets more rounds than it had before the measuring for this ruling,
    * 21 to 23; his side's "Do not raise it to make the night kinder"): the most a night's rounds
-   * come to, the rifle's included, whatever the fights. [the owner's] Undo: Infinity.
+   * come to, the rifle's included, whatever the fights. Undo: Infinity.
    */
   roundsMost: 23,
   /**

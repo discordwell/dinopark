@@ -213,7 +213,7 @@ describe('the one arrow', () => {
 
   // Look round twenty-four (R157 (4), stranger S read the arrow as "above" for 2.6 minutes): with the way lit in the
   // world, the arrow is there only when nothing lit is in view to walk to.
-  // R157 (4), the owner's: the arrow is kept, ranked after the lit way: off in play (LEAD_ONE.downWhileLit), the trial kept.
+  // R157 (4), the coordinating session's: the arrow is kept, ranked after the lit way: off in play (LEAD_ONE.downWhileLit), the trial kept.
   it('stays up with a lamp of the lit way in the frame; on trial, stands down for it and comes back when none is', () => {
     const lamp = { x: 2, y: 3, z: -15 }
     expect(createLeadMark()(way(10, { lit: [lamp] }), eye(), 0, W, H)?.form).toBe(LEAD_ONE.downWhileLit ? undefined : 'arrow')

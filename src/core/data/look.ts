@@ -1303,7 +1303,7 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * Look round twenty-four (R157 (4), stranger S: "I read it as 'above' for the first 2.6 minutes"): with the way lit in
  * the world, the arrow stands down while a lamp of the lit way or the next job's light (FirstPersonView.litAhead) is
  * within `litInset` of the frame's edges, in device units; it shows when nothing lit is in view to walk to. false
- * keeps it up all the time, and false it stays: R157 (4), the owner's: the arrow is kept, ranked after the lit way.
+ * keeps it up all the time, and false it stays: R157 (4), the coordinating session's: the arrow is kept, ranked after the lit way.
  * Tried (tools/look/way-seen.ts, tools/look/step5-frames.ts): it would stand up for 29 to 38% of a walk by the lit way.
  * True is the trial, for the owner to take or leave.
  */
