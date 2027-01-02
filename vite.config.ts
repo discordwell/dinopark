@@ -35,7 +35,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     // A plain test's limit: the default 5 s is wall-clock, and the suite runs beside other work on a loaded machine.
-    testTimeout: 30_000,
+    // Alone the longest of those without a time of their own take some ten seconds; on a machine that four jobs share they took thirty, five in each suite of 2027-01-02.
+    testTimeout: 90_000,
     // A scripted player's game is played by the first test file that asks for it, and kept for the rest (src/testing/playsKept.ts).
     setupFiles: ['src/testing/playsKept.ts'],
     // A test that found nothing to ask fails. Some looked for a zone by a name no island has since version 270, got none, and skipped every check they had: green, and it said nothing (2026-12-28).
