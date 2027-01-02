@@ -20,6 +20,7 @@ import { reading } from '../../../src/core/frontback/hand.ts'
 import { closeKinds } from '../../../src/core/frontback/scenery.ts'
 import { isShipped, shipM } from '../../../src/core/frontback/coasterAct.ts'
 import { leaseMonth } from '../../../src/core/frontback/move.ts'
+import { betterZoo, servedBest } from '../../../src/core/frontback/serves.ts'
 import { isDressed } from '../../../src/core/frontback/packing.ts'
 import { councilOf } from '../../../src/core/running/council.ts'
 import { attentionOrder } from '../../../src/core/frontback/attention.ts'
@@ -51,6 +52,8 @@ export interface Closing {
   readonly ship: boolean
   /** He goes on with the garden, and gives every pen a look of its own. */
   readonly fine?: boolean
+  /** From the month on in which the island is named he leaves, sooner than he meant to, once a month has brought under half of what the best of them did. */
+  readonly tires?: boolean
 }
 /** The round whose letter is the Ministry's. */
 const ENDS_AT = 3
@@ -75,6 +78,12 @@ export interface How {
   readonly coasters?: number
   /** Nothing beyond the party's ask. */
   readonly onlyAsk?: boolean
+  /** A person's eye: whatever brings a smaller share of the guests there are than this he lets lie, and `least` counts for him, once his zoo promises what he is asked for; till then he takes what helps. */
+  readonly notices?: number
+  /** What he buys before anything else, and for as long as it brings anybody at all. */
+  readonly loves?: 'hunters' | 'rides' | 'pairs'
+  /** His animals are served by tunnels, with a walk all round, where that pays (frontback/serves.ts). */
+  readonly tunnels?: boolean
   /** 'last': the Ministry's letter alone lies till it opens itself. */
   readonly post?: 'opens' | 'waits' | 'last'
   readonly desk?: CommanderName
@@ -154,6 +163,8 @@ function furnish(park: FbPark, pen: FbPen): Action | null {
   return null
 }
 
+/** Whether one more of this kind is what he is here for: any that hunts; or the second of a kind he has one of. */
+const lovedPen = (park: FbPark, how: How, s: SpeciesId): boolean => (how.loves === 'hunters' ? FB_SPECIES[s].tags.includes('hunter') : how.loves === 'pairs' && park.pens.filter((p) => p.species === s).length === 1)
 interface Mind { laid: number; coasters: number; tried: Set<string>; memo: ReturnType<typeof newMemo> }
 /** The next thing worth buying, or null. */
 function decide(run: Run, park: FbPark, how: How, mind: Mind): Action | null {
@@ -165,29 +176,34 @@ function decide(run: Run, park: FbPark, how: How, mind: Mind): Action | null {
   if (how.yards) for (const p of reading(park).pens) if (p.lack === 'bowl' && once(`feed:${p.pen.id}:${park.pens.length}:${park.day}`)) { const a = feedPen(park, p.pen.id, 'optimiser'); if (a) return a }
   if (enough) return null
   if (how.base) { const a = closing ? sensibleClick(park) : PLAYER[how.base](park, mind.memo); if (a) return a }
-  const rows: { a: Action; worth: number }[] = [], least = how.least ?? 0
+  const short = ask !== null && now < ask * 1.05, rows: { a: Action; worth: number }[] = [], least = how.notices !== undefined && short ? 0 : how.least ?? 0
   const weigh = (a: Action): void => {
     const out = act(park, a)
     if (!out.ok || out.priceM > park.cashM) return
-    const gain = drawsOf(out.park) - now, rate = gain / Math.max(out.priceM, 0.1)
-    if (gain <= 0 || rate < least) return
-    rows.push({ a, worth: how.by === 'gain' ? gain : how.by === 'big' && a.type === 'pen' ? sideOf(a.species) * 1000 + rate : rate })
+    const gain = drawsOf(out.park) - now, rate = gain / Math.max(out.priceM, 0.1), dear = a.type === 'pen' && lovedPen(park, how, a.species)
+    if (gain <= 0 || (!dear && (rate < least || gain < (short ? 0 : how.notices ?? 0) * now))) return
+    rows.push({ a, worth: (dear ? 1e6 : 0) + (how.by === 'gain' ? gain : how.by === 'big' && a.type === 'pen' ? sideOf(a.species) * 1000 + rate : rate) })
   }
   if (!how.base && park.pens.length < (how.pens ?? 99)) {
     const of = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
     for (const s of unlockedSpecies(park)) if ((how.kinds ?? ALL).includes(s) && of(s) < (how.ofAKind ?? 9) && animalPriceM(park, s) <= park.cashM) for (const a of penOptions(park, [s], fenceOf, 24)) weigh(a)
   }
   if (how.towers && park.round >= 2) for (const p of park.pens) if (p.tower !== 5) weigh({ type: 'tower', id: p.id })
+  const ride = (): Action | null => {
+    if (how.coasters && run.coaster !== undefined && mind.coasters < how.coasters && park.cashM >= 30 && once(`c:${park.day}`)) {
+      const a = COASTER_BUILDER.good(park, createRng(run.seed).fork(`coaster:${park.day}`), Math.min(60, park.cashM))
+      if (a) { mind.coasters++; return a }
+    }
+    if (how.lines && park.round >= 1 && mind.laid < how.lines && park.pens.length >= (how.ofAKind === 1 ? 1 : 2) && park.cashM >= 8 && once(`l:${mind.laid}:${park.day}`)) {
+      const a = LINE_BUILDER.good(park, createRng(run.seed).fork(`line:${mind.laid}:${park.day}`), Math.min(16, park.cashM))
+      if (a) { mind.laid++; return a }
+    }
+    return null
+  }
+  if (how.loves === 'rides') { const a = ride(); if (a) return a }
   if (rows.length) return rows.reduce((a, b) => (b.worth > a.worth ? b : a)).a
   if (how.furniture) for (const p of park.pens) if (once(`f:${p.id}:${park.day}`)) { const a = furnish(park, p); if (a) { mind.tried.delete(`f:${p.id}:${park.day}`); return a } }
-  if (how.coasters && run.coaster !== undefined && mind.coasters < how.coasters && park.cashM >= 30 && once(`c:${park.day}`)) {
-    const a = COASTER_BUILDER.good(park, createRng(run.seed).fork(`coaster:${park.day}`), Math.min(60, park.cashM))
-    if (a) { mind.coasters++; return a }
-  }
-  if (how.lines && park.round >= 1 && mind.laid < how.lines && park.pens.length >= (how.ofAKind === 1 ? 1 : 2) && park.cashM >= 8 && once(`l:${mind.laid}:${park.day}`)) {
-    const a = LINE_BUILDER.good(park, createRng(run.seed).fork(`line:${mind.laid}:${park.day}`), Math.min(16, park.cashM))
-    if (a) { mind.laid++; return a }
-  }
+  { const a = ride(); if (a) return a }
   if (how.land && park.cashM > 8 && once(`land:${park.pens.length}:${park.day}`)) { const l = landPlan(park); if (l) return l.buy }
   return null
 }
@@ -215,7 +231,8 @@ function leave(run: Run, c: Closing, mind: Mind, put: (e: Entry) => boolean): 'd
   }
   if (!move.said.includes('lease')) return null
   if (c.goodbye && put({ tick, kind: 'goodbye' })) return 'did'
-  if (move.month < leaseMonth(move) + c.stays) return null
+  const tired = c.tires === true && move.month >= leaseMonth(move) && (run.past.at(-1)?.takenM ?? 0) < Math.max(...run.past.map((d) => d.takenM)) / 2
+  if (!tired && move.month < leaseMonth(move) + c.stays) return null
   const ship = c.ship ? run.park.coasters?.find((x) => x.open !== undefined && !isShipped(run.park, x) && shipM(x) <= cashOf(run)) : undefined
   if (ship && put({ tick, kind: 'act', action: { type: 'coaster', do: 'ship', id: ship.id } })) return 'did'
   return put({ tick, kind: 'move' }) ? 'gone' : null
@@ -242,6 +259,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
       if (said === 'gone') break
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
       let a = said || (run.stage === 'closing' && !c.builds) ? null : decide(run, park, how, mind)
+      if (how.tunnels && !said) a = a ? servedBest(park, a as Action) : betterZoo(park)
       if (!a && how.garden && (run.stage === 'rounds' || (c.fine && run.stage === 'closing')) && !how.onlyAsk) a = gardenNow(park)
       if (!a && c.fine && run.stage === 'closing') { const p = park.pens.find((x) => !isDressed(x)); if (p) a = { type: 'dress', id: p.id, look: { fence: 1, ground: 1, plants: 1, sign: 1 } } }
       due = run.tick + (a && put({ tick: run.tick, kind: 'act', action: a }) ? 6 + rng.next() * 8 : 4) * S

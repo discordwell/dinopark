@@ -46,7 +46,8 @@ export interface Habits {
   /** Beds: when what stands wants them; before anything else; no more than the hotel. */
   readonly beds?: 'held' | 'first' | 'never'
   readonly areas?: 'soon' | 'never' | 'late'
-  readonly loan?: 'sensible' | 'never' | 'all'
+  /** 'beds': for a hotel alone, while nobody finds a bed and the purse does not buy one, as the assistant says. */
+  readonly loan?: 'sensible' | 'never' | 'all' | 'beds'
   readonly wishes?: boolean
   /** Those who want something else than guests: answered, or left alone. */
   readonly parties?: boolean
@@ -64,6 +65,10 @@ export interface Habits {
   readonly order?: readonly Kind[]
   /** A person's pace: no more than so many clicks a day. */
   readonly aDay?: number
+  /** A person's eye: whatever brings a smaller share of those who want to come than this he lets lie. */
+  readonly notices?: number
+  /** Kinds he buys before any other, and for as long as they bring anybody at all. */
+  readonly loves?: readonly SpeciesId[]
   /** From this day on he saves for the town: nothing dearer than a few millions, but for what is asked by letter, and what he owes is paid back first. */
   readonly saves?: number
 }
@@ -99,6 +104,9 @@ function look(isle: Isle, rng: Rng, n: number, make: (corner: number, turn: (typ
 }
 
 const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
+/** How many more there have to be for him to see it; and one of a kind he loves comes first. */
+const noticed = (isle: Isle): number => Math.max(1, (H.notices ?? 0) * readIsle(isle).wanted)
+const dear = (t: Ok, s: SpeciesId): number => (H.loves?.includes(s) && t.wanted > 0.5 ? 100 : 0)
 /** The same with what it does to the nests of the area it stands in. */
 const penWorthIn = (id: HeartId) => (t: Ok): number => (t.wanted + nestsWorth(t, id)) / (t.priceM + 2)
 
@@ -112,15 +120,15 @@ export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, ag
     if (heartOf(a).jeepGate && !a.ranges.length) continue
     for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorthIn(id)(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
-    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => H.buys !== false && (H.kinds?.includes(x) ?? true) && animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === (H.kinds ? here.has(x) : again))) {
-      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: fenceOf(s) } }), penWorthIn(id)))
+    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => H.buys !== false && (H.kinds?.includes(x) ?? true) && animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === (H.kinds || H.loves?.includes(x) ? here.has(x) : again))) {
+      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: fenceOf(s) } }), (t) => penWorthIn(id)(t) + dear(t, s)))
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
     // Beds where the walk is long bring the far pens their guests.
     if (H.beds !== 'never' && a.site.pens.length >= 3 && resortPriceM(isle) <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), penWorth))
   }
   const top = best(out)
-  return top && top.tried.wanted > 1 && top.worth > 0 ? top : null
+  return top && top.worth > 0 && (top.worth >= 100 || top.act.do === 'uncrate' ? top.tried.wanted > 0 : top.tried.wanted > noticed(isle)) ? top : null
 }
 
 /** One that got away sent for once it has been seen; and somebody into a pen whose animal is dead, or has got away from those sent for it. */
@@ -304,6 +312,7 @@ function nextOf(isle: Isle, player: IslePlayer, breeds: Breeds): AreaAct | null 
   if (H.saves !== undefined && isle.day >= H.saves) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : choose({ ...isle, cashM: Math.min(isle.cashM, SMALL_CHANGE) }, player)
   if (H.loan === 'all' && isle.loanM + LOAN.stepM <= loanMostM(isle)) return { do: 'loan', take: true }
   if (H.orders) { const a = orderClick(isle); if (a) return a }
+  if (H.loan === 'beds') return readIsle(isle).heldBy === 'beds' && isle.cashM < resortPriceM(isle) + 1 && isle.loanM + LOAN.stepM <= loanMostM(isle) ? { do: 'loan', take: true } : choose(isle, player) ?? (isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : null)
   if (H.loan === 'never') return choose(isle, player)
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
@@ -401,7 +410,7 @@ function rideClick(isle: Isle, rng: Rng): Choice | null {
       const id = `${what}${a.id}:${isle.seed}:${isle.day}`
       if (!rideFound.has(id)) rideFound.set(id, make())
       const action = rideFound.get(id), act: AreaAct | null = action ? { do: 'site', area: a.id, action } : null, t = act && tryAct({ ...isle, cashM: 999 }, act)
-      if (act && t?.ok && t.wanted > 1) out.push({ act, tried: t, worth: penWorth(t) })
+      if (act && t?.ok && t.wanted > noticed(isle)) out.push({ act, tried: t, worth: penWorth(t) })
     }
     if (lines < (H.rides ?? 0)) found('line', () => goodLine(lent(a, isle.day), rng.fork(`line${a.id}`), 20))
     if (coasters < (H.coasters ?? 0)) found('coaster', () => goodCoaster(lent(a, isle.day), rng.fork(`coaster${a.id}`), 45, 40))
