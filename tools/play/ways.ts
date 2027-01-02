@@ -118,7 +118,6 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   /** What he met in the areas' own ways down, how often he went in by one, and the seconds he was in them. */
   const own: Record<string, number> = {}
   const row = (ended_: string | null) => ({ own, menHeard: men, by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
-  n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     const before = has(act.breach), said = rather(act, plays(act, ticks - stood.since)), input = IN === 'own' && (way === 'sneak' || way === 'driver' || way === 'clever' || way === 'never') ? mindsTheWay(act, said) : said, t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
     if (took > 25) n.slow++
@@ -165,6 +164,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (ARCH === 'open' && act.breach.rooms !== undefined && act.breach.rooms.arches === undefined && act.level.land?.below !== undefined) act = { ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms, arches: act.level.land.below.mouths.map(() => 1) } } }
     if (lamp !== undefined && (lamp === 'on' || act.journey!.seen.length > 2 || (act.journey!.seen.length === 2 && act.level.relays.every((x) => act.breach.relaysOn[x.id] === true))) && act.breach.hands !== undefined && act.breach.hands.lamp?.on !== true) act = { ...act, breach: { ...act.breach, hands: { ...act.breach.hands, lamp: { on: true, at: act.breach.tick, told: true } } } }
     watch?.(act, next.events, ticks)
+    // They are with him from the guard post on.
+    n.men = Math.max(n.men, act.breach.withYou.length)
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
     if (b.hurt !== undefined) n.bled++
