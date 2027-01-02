@@ -106,7 +106,7 @@ describe('what stands in the island’s inbox', () => {
 
 // A letter of the inbox is a key: there is more of it, or it leads somewhere. The Tourist Board's, for so many guests by a day, did neither when it was pressed again (tools/areas/asRead.ts on islands 2, 4 and 6, 2027-01-02).
 it('has no letter that does nothing when it is pressed', () => {
-  const counted = firstWith(2, (n) => { const i = playIsle(n, landingZoo(n), 'sensible', 9).isle; return letterNow(i) ? i : null }, 24, 'a goal that counts guests'), letters = isleLetters(counted, [], [], null, null, () => null)
+  const counted = firstWith(20, (n) => { const i = playIsle(n, landingZoo(n), 'sensible', 9).isle; return letterNow(i) ? i : null }, 24, 'a goal that counts guests'), letters = isleLetters(counted, [], [], null, null, () => null)
   expect(letters.some((l) => l.key.startsWith('ask:'))).toBe(true)
   for (const l of letters) expect(l.goes === true || l.whole !== undefined || !!l.answers?.length || l.opens !== undefined || !!l.text?.length, l.says).toBe(true)
 })

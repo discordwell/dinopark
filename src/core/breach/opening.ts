@@ -40,8 +40,11 @@ export const startOpening = (): OpeningState => ({ beat: 'dome', beatSeconds: 0,
 /** One tick of the opening. Returns the breach with its opening moved on, or, when it is over, `done`: the caller starts the breach proper from it. */
 export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstPersonInput): { readonly state: BreachState; readonly done: boolean; readonly events: readonly BreachEvent[] } {
   const o = b.opening as OpeningState, dt = TICK_SECONDS, sinceCut = o.sinceCut + dt
-  // A night that is laid without its control room, as a test lays one, has no scene: he stands at the door.
-  if (o.shutters === undefined && o.out === undefined) return { state: o.beat === 'map' ? b : { ...b, player: outAtTheDoor(level, b.player) }, done: true, events: [] }
+  // A night that is laid without its control room, as a test lays one, has no scene: he stands at the door, or where the guard post lets him go.
+  if (o.shutters === undefined && o.out === undefined) {
+    const post = level.way?.checkpoint.back ?? null, player = o.beat === 'map' ? b.player : outAtTheDoor(level, b.player)
+    return { state: { ...b, player: post === null ? player : { ...player, at: post.at, yaw: post.yaw, pitch: 0 } }, done: true, events: [] }
+  }
   if (o.beat !== 'outside' && o.beat !== 'map') return advanceShutters(level, b, o, input, sinceCut)
   // 531: first its wheel, his face to it.
   if (o.beat === 'outside' && o.dogs !== undefined && o.dogs < 1) {
