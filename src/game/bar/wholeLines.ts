@@ -19,6 +19,8 @@ export function between(lines: readonly Line[], top: number, bottom: number): Li
 
 /** Pixels of the row with the arrow. */
 const MORE = 15
+/** What the Tab key comes to is scrolled so far that it stands clear of that row, which had hidden it. */
+const CLEAR = MORE + 5
 /** Seconds between two looks at what has changed in a window without being scrolled. */
 const LOOKS = 0.3
 const WINDOWS = '.b-win,[data-win],.ar .card,.land-card,.town-card,.fb-card,.run-card,.breed .p'
@@ -56,6 +58,9 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
     return parts
   }
   const strip = (cls: string): HTMLElement => { const e = document.createElement('div'); e.classList.add('b-end', cls); e.setAttribute('aria-hidden', 'true'); return e }
+  /** The arrow is a key, and goes on down the page: painted on, it had let the press through to what lies cut off under it (a newcomer, 2027-01-02). */
+  const onArrow = (e: Event): void => { const page = e.target instanceof HTMLElement && e.target.matches('.b-end.more') ? e.target.parentElement : null; if (page) { e.stopPropagation(); page.scrollBy({ top: page.clientHeight * 0.8, behavior: 'smooth' }) } }
+  overlay.addEventListener('click', onArrow, { capture: true })
   const onScroll = (e: Event): void => { if (e.target instanceof HTMLElement && ends.has(e.target)) ends.get(e.target)!.is = '' }
   overlay.addEventListener('scroll', onScroll, { capture: true, passive: true })
   return {
@@ -73,7 +78,7 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
       for (const page of pages) {
         if (!page.isConnected) continue
         let e = ends.get(page)
-        if (!e) ends.set(page, (e = { head: strip('up'), foot: strip('down'), is: '' }))
+        if (!e) { ends.set(page, (e = { head: strip('up'), foot: strip('down'), is: '' })); page.style.scrollPaddingBlock = `0 ${CLEAR}px` }
         // Written anew, the page has lost them.
         if (e.foot.parentElement !== page) { page.prepend(e.head); page.append(e.foot); e.is = '' }
         const now = `${page.scrollTop}|${page.clientHeight}|${page.scrollHeight}|${page.childElementCount}`
@@ -91,11 +96,12 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
         e.foot.classList.toggle('more', more)
       }
     },
-    dispose() { overlay.removeEventListener('scroll', onScroll, { capture: true }); for (const e of ends.values()) { e.head.remove(); e.foot.remove() } },
+    dispose() { overlay.removeEventListener('scroll', onScroll, { capture: true }); overlay.removeEventListener('click', onArrow, { capture: true }); for (const e of ends.values()) { e.head.remove(); e.foot.remove() } },
   }
 }
 export const ENDS_CSS = `
-.b-end{position:sticky!important;z-index:1;flex:none!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;background:var(--b-paper);pointer-events:none}
+.b-end{position:sticky!important;z-index:1;flex:none!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;background:var(--b-paper);pointer-events:auto}
+.b-end.more{cursor:pointer}
 /* An animal's card has a key of its own there (animalCard.ts). */
 .b-end.more:not(.run-animal *)::after{content:"";position:absolute;left:50%;bottom:4px;margin-left:-6px;border:6px solid transparent;border-bottom-width:0;border-top-color:var(--b-dim)}
 `

@@ -33,7 +33,7 @@ import { STAR_ROUND, hasKeepers, mindsWorks } from '../../core/frontback/rules.t
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
-import { FITS_EDGE, GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
+import { FITS_EDGE, GOLD_EDGE, createEdgeButton, edgeOf, offWindow } from './edgeMark.ts'
 import { boardHangs, buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldWay, fitsKept, lostLines, momentPast, openFirst, ownerMoment, saleSign, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { YARD_DOES, ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
@@ -71,6 +71,7 @@ import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type S
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import type { WayPlate } from '../../core/view/wayPlates.ts'
+import { heldOver, type HeldOver } from '../../core/view/heldOver.ts'
 import { zooPlates } from '../../core/view/zooPlates.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
@@ -295,7 +296,8 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 /* While he speaks of viewing platforms: each stands under its pen's board, which hid the light on it. */
 .fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:var(--b-round-key)}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
-.fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+/* Over the boards' unseen buttons: under one of them "Buy" had opened an animal's card (a newcomer, 2027-01-02). */
+.fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;z-index:2}
 .fb-sale:hover{
 outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
 .fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid var(--b-sign-gold);white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
@@ -440,7 +442,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   /** The two ways to serve what is in the hand, for as long as it is there (wayPlates.ts platesHeld). */
-  let platesAt: ReturnType<typeof zooPlates> = null, plates: readonly WayPlate[] = []
+  let platesAt: ReturnType<typeof zooPlates> = null, plates: readonly WayPlate[] = [], heldAt: HeldOver | null = null
   /** What is in the hand would bring a tunnel; and he has held it over ground that takes it: the plates are there before that, and the map is not dark for them. */
   let digs = false, pointed = false
   const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === plates[0]?.is ? 'first' : 'back') })
@@ -599,7 +601,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const bestM = ({ park, held }: FbModel): string | null => { const m = held && bestPlaceM(park, held); return m === null ? null : money(m) }
   /** The place the star is for, and where the star stands if that is over the place itself; at the window's edge it is a button (edgeMark.ts). On the star he means the place: at the edge no pen was to be seen while he pointed at it (player a of 2026-12-30). */
   let star: { readonly cell: number; readonly over: { readonly x: number; readonly y: number } | null } | null = null
-  const mouse = { x: -1, y: -1 }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
+  const mouse = { x: -1, y: -1, /** Over the land, his own or not, and not over a panel. */ land: false }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.land = e.target === canvas }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onMouse, { capture: true })
   const onStar = (): typeof star => (star && (star.over ? Math.hypot(mouse.x - star.over.x, mouse.y - star.over.y) < STAR_PX : towerEdge.pointed()) ? star : null)
   const drawEdge = (spots: readonly { corner: number; colour: string; icon: string; says?: string }[], side: number): void => {
@@ -776,7 +778,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
-    plates = (platesAt = zooPlates(platesAt, m.park, m.held, m.frame.hand))?.plates ?? []
+    const { hand } = m.frame, boxes = m.held ? [...overlay.querySelectorAll<HTMLElement>('.ways-at:not([hidden]),.dp-edge:not([hidden]):not(.through)')].map((e) => e.getBoundingClientRect()) : []
+    heldAt = heldOver(heldAt, m.held, mouse, mouse.land, boxes, clock)
+    plates = (platesAt = zooPlates(platesAt, m.park, m.held, heldAt?.going ? null : hand))?.plates ?? []
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
     if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
   }
@@ -859,6 +863,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
+  /** Each of them, and where it is drawn on the page. */
+  const boardsOf = (of: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[] => {
+    const drawnBoards = scene.boards().filter((d) => d.asset === of)
+    return lastBoards.filter((e) => e.asset === of).flatMap((e) => {
+      const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
+      return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
+    })
+  }
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
     const on = m.phase.kind === 'build' && m.held === null && !m.running.garden
@@ -1389,7 +1401,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Refused by the ground, the nearest that would take it (view/nearFit.ts): what the hand calls white is pointed at too while it is off the window.
       const blocked = hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code) ? { hand, held: m.held } : null
       const white = blocked ? nearFit(m.park, blocked.held, cellOf(xOf(blocked.hand.corner) + (blocked.hand.side >> 1), yOf(blocked.hand.corner) + (blocked.hand.side >> 1)), ways(m))?.cells ?? [] : []
-      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: FITS_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE, says: BEST_PLACE(bestM(m)) }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
+      // What stands there for as long as it is in the hand, whatever he points at on the way to it: "Best place $17.3M" had become the white one as he came over a pen, and the press was that pen's (a newcomer, 2027-01-02).
+      drawEdge(edgeOf<Parameters<typeof drawEdge>[0][number]>(towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })), m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE, says: BEST_PLACE(bestM(m)) }] : [], white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: FITS_EDGE }] : []), towerAt.length || !f.suggested.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
@@ -1450,7 +1463,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
-      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign, pointer: mouse, now: clock, box: (pen) => { const b = boardsOf('prop.sign.gate').find((s) => s.pen === pen); return b ? { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height } : null } }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
       drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
@@ -1512,13 +1525,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
     },
-    signs(of = 'prop.sign.gate') {
-      const drawnBoards = scene.boards().filter((d) => d.asset === of)
-      return lastBoards.filter((e) => e.asset === of).flatMap((e) => {
-        const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
-        return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
-      })
-    },
+    signs: (of = 'prop.sign.gate') => boardsOf(of),
     lostOpen: () => !lostCard.el.hidden,
     react(text, secs) {
       advisor.react(text, secs)

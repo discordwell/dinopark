@@ -222,7 +222,7 @@ const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
 /** Less than is written as a tenth is said in thousands: "+$0.0M a month" would be no reason to sell anything. */
 export const LOSES = (netM: number): string => `: ${Math.abs(netM) < 0.05 ? `${netM < 0 ? '-' : '+'}${small(Math.abs(netM))}` : moneyDelta(netM)} a month`
-export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
+export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; /** What a press on it does, as it is said there (areasGame.ts `Deed`). */ readonly deed?: number; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
  * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.

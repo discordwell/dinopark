@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { edgeMark, offWindow } from './edgeMark.ts'
+import { H, W } from '../../core/frontback/park.ts'
+import { playRunning } from '../../core/running/play.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
+import { handFrame, type Held } from '../../core/view/fbView.ts'
+import { goodSpot } from '../../core/view/goodSpot.ts'
+import { nearFit } from '../../core/view/nearFit.ts'
+import { edgeMark, edgeOf, offWindow } from './edgeMark.ts'
 
 const win = { width: 1280, height: 800 }
 const none = () => false
@@ -35,5 +41,27 @@ describe('the star for gold spots off the window', () => {
   it('is gone once one of them is seen, and where there are none', () => {
     expect(offWindow(win, [{ x: 1500, y: 900 }, { x: 900, y: 600 }], 26, panel)).toBeNull()
     expect(offWindow(win, [], 26, panel)).toBeNull()
+  })
+})
+
+// "Best place $17.3M" at the window's edge had become the white mark of the nearest ground as the pointer came over a pen on its way there: the press was for that pen, and the animal was gone from the hand (a newcomer, 2027-01-02).
+describe('what the edge points to', () => {
+  it('is the best place for as long as there is one, over every square of the zoo', () => {
+    const { park, held } = firstWith(3, (seed) => {
+      const { run } = playRunning(seed, 'optimiser', { days: 2, post: 'waits' }), park = { ...run.park, cashM: 200 }, species = (['velociraptor', 'triceratops', 'gallimimus'] as const).find((s) => goodSpot(park, s) !== null)
+      return species ? { park, held: { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true } as Held } : null
+    }, 24, 'a best place for an animal')
+    let refused = 0
+    for (let hover = 0; hover < W * H; hover++) {
+      const hand = handFrame(park, { held, turn: 'south', hover }), near = hand && !hand.preview.ok ? nearFit(park, held, hover) : null
+      if (near?.cells.length) refused++
+      expect(edgeOf<string>([], ['the best place'], near?.cells.length ? ['the nearest'] : [])).toEqual(['the best place'])
+    }
+    expect(refused).toBeGreaterThan(20)
+  })
+  it('is the nearest that takes it where nothing is best, and a tower before both', () => {
+    expect(edgeOf([], [], ['the nearest'])).toEqual(['the nearest'])
+    expect(edgeOf(['a tower'], ['the best place'], ['the nearest'])).toEqual(['a tower'])
+    expect(edgeOf([], [], [])).toEqual([])
   })
 })
