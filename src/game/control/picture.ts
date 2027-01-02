@@ -329,7 +329,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- a gun he rests on: from where on it reaches the animal, the other's reach thin beside it. "Dead in 50 s" had stood by "reach Frank in 52 s", and nobody could see that live rounds reach farther (2027-01-02).
       if (hand.gun && hand.beast !== null) {
         const b = e.beasts[hand.beast]!, to = atOf(b), u = hand.unit === null ? null : e.units[hand.unit]!, metres = reachOf(e, hand.gun), colour = (arms: Arms): string => (arms === 'lethal' ? LOOK.round : LOOK.asleep), other: Arms = hand.gun === 'stun' ? 'lethal' : 'stun'
-        ring(c, v, to, reachOf(e, other)); c.strokeStyle = rgba(colour(other), 0.4); c.lineWidth = 1.2 * ui; c.setLineDash([3 * ui, 6 * ui]); c.stroke(); c.setLineDash([])
+        ring(c, v, to, reachOf(e, other)); c.strokeStyle = rgba(colour(other), 0.75); c.lineWidth = 1.6 * ui; c.setLineDash([3 * ui, 6 * ui]); c.stroke(); c.setLineDash([])
         ring(c, v, to, metres); c.fillStyle = rgba(colour(hand.gun), 0.1); c.fill(); c.strokeStyle = colour(hand.gun); c.lineWidth = 2.6 * ui; c.stroke()
         if (u && far(unitSpot(u), to) > metres) {
           const from = unitSpot(u), road: Spot[] = [from]
