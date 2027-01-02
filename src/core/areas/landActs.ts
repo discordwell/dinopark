@@ -154,6 +154,11 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
   }
 }
 
+/** What the cheapest square more for a zone costs; null where it can have none. */
+export function moreLandM(isle: Pick<Isle, 'areas'>, area: Area): number | null {
+  const all = moreFor(isle, area).flatMap((q) => { const out = withMore(isle, area, [q]); return 'priceM' in out ? [out.priceM] : [] })
+  return all.length === 0 ? null : Math.min(...all)
+}
 /** Squares nobody has, that are for sale. */
 export const forSaleNow = (isle: Pick<Isle, 'areas'>): readonly number[] => { const all = owned(isle); return SQUARES.filter((q) => squareIs(q) === 'land' && !all.has(q)) }
 const least = new WeakMap<Isle['areas'], number | null>()

@@ -365,14 +365,11 @@ export const NIGHT_LIGHTS = {
   /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
   relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
   /**
-   * Look round twenty-eight (actors' 17:25Z; stranger W at sprawling's claw, f256 to f261: "nothing draws you round to the
-   * EXIT behind you"): in the dome, from `after` seconds past the grab until you are in the tunnel, the EXIT's red spills
-   * from behind you over the floor and the console ahead, from `behind` metres back from the eye toward the dome's two
-   * lamps (the tunnel's side) and `up` metres high, beating between `low` and full at `hz`. Within the room's lamp reach
-   * (the look's interior lamp.reach, 9 m): from between the dome's lamps, 5 m behind the eye, at -9 it moved 0.6% of
-   * the frame by 8 grey levels and at -30 2% (tools/look/claw-frames.ts, png-diff.ts), the console being 8.8 m off.
+   * Look round twenty-eight (stranger W: nothing draws you round to the EXIT behind you): in the dome, from `after` seconds on until you are in the tunnel, the EXIT's red spills from behind you over the floor and the
+   * console ahead, from `behind` metres back from the eye toward the dome's two lamps (the tunnel's side) and `up` metres high, beating between `low` and full at `hz`. Within the room's lamp reach (the look's interior
+   * lamp.reach, 9 m): from between the dome's lamps, 5 m behind the eye, at -9 it moved 0.6% of the frame by 8 grey levels and at -30 2%, the console being 8.8 m off.
    */
-  exitSpill: { power: -16, behind: 1.5, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
+  exitSpill: { power: -16, behind: 1.5, up: 2.6, after: 2.2, hz: 1.4, low: 0.25 },
 } as const
 
 /**
@@ -1501,21 +1498,6 @@ export const BITE_STAGE = {
 } as const
 
 /**
- * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no
- * eyes"): a turned pair keeping you in view (Actor.turned 'keep', 'rise', 'in') shows its eyes while you stand within
- * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
- */
-export const WATCHING = { facingDegrees: 120 } as const
-
-/**
- * Look round twenty-eight (pack's 16:39Z and 17:38Z, a wound at 60 m: "a faint hurt sound, a small square icon over the rifle,
- * two specks; nothing that tells a wound from a miss or that the pair ran"; actors: the one thing at that distance is the
- * eyes): a pair that turns and runs (Actor.turned 'run') keeps its eyes on the screen for `holdSeconds` of the run, as it
- * turns away and makes off, so the points are seen to move off and go out after the shot's flash rather than in it.
- */
-export const RUN_EYES = { holdSeconds: 1.2 } as const
-
-/**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
  * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box
@@ -1987,12 +1969,7 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * head on you comes round to its bearing at up to `degreesPerSecond` [guess].
  */
 export const TURNED_READ = {
-  leave: { lookBackMetres: [3, 5.6] as readonly number[] },
-  travel: { degreesPerSecond: 360 },
-  mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
-  pace: { acrossDegrees: 50 },
-  rise: { inSeconds: 0.5 },
 } as const
 
 export const HIT_READ = {

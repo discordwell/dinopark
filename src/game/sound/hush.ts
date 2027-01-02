@@ -49,7 +49,6 @@ export const HUSHED: NightTuning = {
   worst: { bedDb: -34, seconds: 0.18, afterSeconds: 0.7 },
   as: {
     'pack.chitter': { sound: 'animal.prowl', volume: 0.8, withinMetres: 14 },
-    'pack.follow': { sound: 'animal.prowl', volume: 0.7, withinMetres: 18 },
     'animal.hiss': { sound: 'animal.hiss', volume: 0.55, withinMetres: 16 },
   },
 }

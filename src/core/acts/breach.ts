@@ -10,8 +10,7 @@ import type { Actor, ActorAttention, BodyPart, BreachEvent, BreachState, FirstPe
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
-import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
-import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { bigOneHears, jobWakes, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
 import { standClear } from '../breach/animals/standClear.ts'
 import { goesAbout } from '../breach/animals/knowsHim.ts'
 import { begunAgain, doneBy } from '../journey/deeds.ts'
@@ -116,7 +115,7 @@ import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM, SLIPS } from '../data/ownHands.ts'
 import { AGAIN, GRAZE } from '../data/prowl.ts'
-import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
+import { AMMO, DOOR, HELI_BOARD, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
@@ -389,8 +388,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lit = litAt(level, player.at)
 
   // ---- the animals and the headline (unit breach-animals)
-  // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
-  const stepped = stepPackAnimals(level, {
+  const stepped = stepAnimals(level, {
     tick: b.tick,
     ...(act.journey?.hunters?.heads === undefined ? {} : { same: sameOnes(level, b) }),
     player: asTheyHaveHim(level, b, player),
@@ -436,7 +434,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'arch' ? { busy: true as const } : {}),
-  }, b.fight, preyOf(b))
+  })
   const cleared = { ...stepped, actors: animalsAtGate(level, b, standClear(level, b, player, goesAbout(level, b.prowl, player, b.actors, stepped.actors, b.tick))) }
   // R371: a large one that walks on shoulders him aside.
   const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
@@ -488,7 +486,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     for (const e of events.slice(from)) if (e.kind === 'pane' && e.what === 'gone') b = { ...b, prowl: goesToLook(level, b, e.at, GLASS_NIGHT.heardCells * level.cellWorldMetres) ?? b.prowl! }
   }
   // lane/pack, 2026-12-19: the second fight's wounds, runs, follows and rises, from this tick's change (none under today's).
-  events.push(...packEventsOf(unstepped, b))
 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
   b = stepCarScene(level, goesOffTheRoad(level, crossing(level, b)), events)

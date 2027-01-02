@@ -14,6 +14,7 @@ import { areaOf } from '../areas/state.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { FB_FENCE } from '../data/frontBack.ts'
 import { STORM } from '../data/storm.ts'
+import { goesAt } from './storm.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { comingNow, dueEscape as dueNow } from './escapes.ts'
@@ -109,7 +110,10 @@ describe('on the island', () => {
         if (r.tick < s.on || had.at(-1) === s.on) return
         had.push(s.on)
         expect(areaOf(r.isle, s.area)!.site.pens.some((p) => p.fence !== 'wire')).toBe(true)
-        expect(comingOn(r.isle, r.tick)[0]).toMatchObject({ area: s.area, pen: s.pen, storm: true })
+        // It is named as the storm's, or by what makes it restless where that lets it out before the storm does (island 101: nobody had fed it for half a month).
+        const first = comingOn(r.isle, r.tick)[0]!
+        expect(first).toMatchObject({ area: s.area, pen: s.pen })
+        expect(first.storm === true || first.months < (goesAt(s) - r.tick) / MONTH_TICKS).toBe(true)
       } })
       for (let i = 1; i < had.length; i++) expect(had[i]! - had[i - 1]!).toBeGreaterThanOrEqual(STORM.apart * MONTH_TICKS)
       for (let i = 1; i < outs.length; i++) expect(outs[i]! - outs[i - 1]!).toBeGreaterThanOrEqual(UNREST.rests * MONTH_TICKS)

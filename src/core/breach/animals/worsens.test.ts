@@ -44,7 +44,7 @@ describe('a job done wakes the sleeping pairs nearest the jobs left', () => {
   })
 
   it('wakes none awake to you, searching, dead or turned (a pair sent home stays home)', () => {
-    const busy = actors.map((a): Actor => (a.pack === packId(1) ? { ...a, turned: { phase: 'gone', since: tickOf(0) } } : a.pack === packId(2) && a.id === actorId(5) ? { ...a, mode: 'dead' } : a))
+    const busy = actors.map((a): Actor => (a.pack === packId(1) ? { ...a, mode: 'search', timer: 5 } : a.pack === packId(2) && a.id === actorId(5) ? { ...a, mode: 'dead' } : a))
     expect(jobWakes(NO_ROOM, busy, attention, left, YOU, OUT, 3)).toBe(busy)
     expect(jobWakes(NO_ROOM, actors, attention.map((x, i) => (i === 2 ? HOSTILE : x)), left, YOU, OUT, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
     expect(jobWakes(NO_ROOM, actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'search' as const } : a)), attention, left, YOU, OUT, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])

@@ -69,7 +69,7 @@ It starts at the door, as the test door's `attack=door` does (`--fight=wound` an
 The clock moves only when you act.
 
 **The goal.** Each job marked on the shelter's door (a relay restored by holding E at its lever, say) fills
-a socket. When the sockets are full the door opens: walk in and, if asked, choose `escape` or `contain`. Under
+a socket. When the sockets are full the door opens: walk in. Under
 `--way=map` the shelter never opens; the way out is the town's gate.
 
 `--night=one` with `--way=map` is the night with no screen (R237, R238): the verbs `aim` and `hip` raise and lower the gun, `open` and `shut`
@@ -103,8 +103,7 @@ Verbs, joined with commas to do them at once (`do=stop,fire`):
   changes it. A run lasts 6 s, then goes at a walk; each second not running gives one back.
 - `turn&deg=` turns right (left when negative) from where you face, all in one tick. Aim by the look's degrees.
   `tilt&up=` looks up.
-- `stop` lets go of every key but the map; `use` holds E, standing; `fire`; `raise`, `lower` (the map);
-  `choose&pick=escape|contain`; `wait`.
+- `stop` lets go of every key but the map; `use` holds E, standing; `fire`; `raise`, `lower` (the map); `wait`.
 
 An act takes effect a reaction after the look it answers; until then what you held stays held. The reaction is
 250 ms rounded to whole ticks, so 8 ticks (267 ms). It is the tool's choice (`REACTION_MS` in `nightPlay.ts`);

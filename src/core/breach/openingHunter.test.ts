@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { DOGS } from '../data/opening.ts'
+import { DOGS, OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -60,6 +60,32 @@ describe('one that fits the tunnel comes down it after him', () => {
     expect(p.bites[0]!.at - p.growl!).toBeGreaterThan(1.6)
     for (const pace of p.paces) expect(['0', '5']).toContain(pace)
   })
+})
+
+// R139: what comes at him is seen only where it is drawn, the walls whole.
+describe('one that fits the tunnel, and him in it', () => {
+  // Stranger W: caught facing the tunnel's wall after a second of warning with nothing to see.
+  test('behind the wall of the tunnel it is not in his sight; in the tunnel ahead of him it is', () => {
+    const framedAt = (you: { u: number; v: number }, it: { u: number; v: number }): number | undefined => {
+      const o = slim.breach.opening!, at = openingPoint(level, you), its = openingPoint(level, it)
+      const opening = { ...o, beat: 'tunnel' as const, sinceCut: 40, shutters: { ...o.shutters!, torn: 40, through: 39 }, raptor: { kind: 'velociraptor' as const, at: its, facing: 0, clip: 'run' as const, clipSeconds: 0 } }
+      return stepNight({ ...slim, breach: { ...slim.breach, player: { ...slim.breach.player, at, yaw: yawTo(at, its) }, opening } }, IDLE_INPUT).act.breach.opening?.raptorFramed
+    }
+    expect(framedAt({ u: 1, v: 20 }, { u: 6, v: 27 })).toBeUndefined()
+    expect(framedAt({ u: 0, v: 10 }, { u: 0, v: 16 })).toBeGreaterThan(0)
+    expect(framedAt({ u: 0, v: 18 }, { u: 0, v: 30 })).toBeGreaterThan(0)
+  })
+})
+
+test('R71: whoever walks straight on from the cut is stopped by the console', () => {
+  const { u, v, halfWidth, halfDepth } = OPENING_PLAN.console
+  let act = cut, nearest = Infinity
+  for (let i = 0; i < 3 * TICK_HZ; i++) {
+    act = stepNight(act, { ...IDLE_INPUT, moveZ: 1, sprint: true }).act
+    const p = planPoint(level, act.breach.player.at)
+    nearest = Math.min(nearest, Math.max(Math.abs(p.u - u) - halfWidth, Math.abs(p.v - v) - halfDepth))
+  }
+  expect(nearest).toBeGreaterThan(0)
 })
 
 // far-11, 2026-12-27, who mends lifts: "the wheel was not turned by me, hand only lay on it; I would have wanted to dog it" (531).

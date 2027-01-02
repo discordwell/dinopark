@@ -95,7 +95,6 @@ const cueRows: readonly Row[] = [
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
   { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
   { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
-  { id: 'pack.cry', sound: 'pack.cry', cue: ahead('pack.cry', 1, NIGHT_PROOF.followers[0]![2]), kind: 'velociraptor', tells: 'You killed its mate, and it is coming for that', event: "packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame)", reach: 'in your frame, 16 m or nearer', deserves: 2 },
   // Sound thirteen, a far wound (PACK_WOUND): the wounded hunter's own cry, near and as far as a shot reaches.
   { id: 'pack.wound', sound: 'pack.wound', cue: ahead('pack.wound', 1), kind: 'velociraptor', tells: 'My round met it: it is hurt', event: 'packWounded (the second fight)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'pack.wound@60m', sound: 'pack.wound', cue: ahead('pack.wound', 1, 60), kind: 'velociraptor', tells: 'My round met it, far off', event: 'packWounded at 60 m', reach: '60 m', deserves: 3 },
@@ -130,7 +129,7 @@ const cueRows: readonly Row[] = [
   { id: 'door.open', sound: 'door.open', cue: mine('door.open'), tells: 'The way out is open', event: 'doorOpen', reach: 'at your hand', deserves: 3 },
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },
-  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty (and in the second fight, the followers come in)', event: 'dryFire', reach: 'at your hand', deserves: 2 },
+  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty', event: 'dryFire', reach: 'at your hand', deserves: 2 },
   // Sound fifteen: the map's night's pistol; its event (the way lane's `shot` with gun 'pistol') is not on main yet.
   { id: 'pistol.shot', sound: 'pistol.shot', cue: mine('pistol.shot'), tells: 'You fired the pistol', event: "shot, gun 'pistol' (the way lane; waiting)", reach: SHOT_REACH, deserves: 1 },
   { id: 'pistol.lock', sound: 'pistol.lock', cue: mine('pistol.lock'), tells: 'You fired its last round; it is empty', event: "shot, gun 'pistol', its last round (the way lane; waiting)", reach: SHOT_REACH, deserves: 2 },
@@ -659,26 +658,6 @@ const heldRows: readonly NightSound[] = [
     id: 'animal.limp:velociraptor:run', sound: 'held', tells: 'A hunter you hurt is running away behind you', event: "the scene: a wounded pack hunter running (the second fight's packRuns; Actor.damaged)", reach: `behind you, from ${NIGHT_PROOF.limp.fromMetres} m, going`, deserves: 3, metres: NIGHT_PROOF.limp.fromMetres,
     make: () => limpAway('velociraptor', SPECIES.velociraptor.breach.speedWorld * SAVE.damagedPace, NIGHT_PROOF.limp.runSeconds),
   },
-  // Sound eleven, the second fight (lane/pack, behind the test door's &fight=wound).
-  {
-    id: 'pack.follow:3', sound: 'held', tells: 'Three of them keep with you, out there, and are not coming', event: "the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep')", reach: `behind you and to the sides, ${NIGHT_PROOF.followers.map((f) => f[2]).join(', ')} m`, deserves: 4, metres: NIGHT_PROOF.followers[0]![2],
-    make: () => followers(NIGHT_PROOF.followSeconds),
-  },
-  // Sound twelve, step 2 (sound eleven's finding: "Behind and in front sound alike to an ear"): one follower 16 m straight
-  // ahead and one 16 m straight behind, the same chuckles, so the table says whether behind is told from ahead.
-  ...(['ahead', 'behind'] as const).map((side) => ({
-    id: `pack.follow@${NIGHT_PROOF.followers[0]![2]}m:${side}`, sound: 'held' as const, tells: `One of them keeps with you, ${side === 'ahead' ? 'in front' : 'behind you'}`, event: "the scene: one follower (Actor.turned.phase 'keep')", reach: `${NIGHT_PROOF.followers[0]![2]} m ${side}`, deserves: 4 as const, metres: NIGHT_PROOF.followers[0]![2],
-    make: () => oneFollower(side === 'ahead' ? -NIGHT_PROOF.followers[0]![2] : NIGHT_PROOF.followers[0]![2], NIGHT_PROOF.behindSeconds),
-  })),
-  {
-    id: 'pack.rise:2', sound: 'pack.rise', tells: 'They are coming in now', event: "packRises (the rifle empty or you hurt; the hiss of attention 'warning' answers it)", reach: 'where each follower stands', deserves: 2, metres: NIGHT_PROOF.followers[0]![2],
-    make: () => {
-      const [a, b] = NIGHT_PROOF.followers
-      const animals = [beast(a![0], a![1], 'velociraptor', { key: 'actor:1', voice: 0.3 }), beast(b![0], b![1], 'velociraptor', { key: 'actor:2', voice: 0.3 })]
-      const scene: SoundScene = { kind: 'quiet', space: 'night', animals }
-      return { seconds: NIGHT_PROOF.seconds, slices: [{ t: 0, scene, listener: EAR }], cues: animals.map((x, i) => ({ t: NIGHT_PROOF.startSeconds + i * 0.15, cue: { sound: 'pack.rise' as const, at: v3(x.at.x, x.at.z), volume: 1 } })) }
-    },
-  },
   {
     id: 'relay.hold', sound: 'held', tells: 'Keep holding: it is working', event: 'the scene: a hold counting, half held', reach: 'at the box', deserves: 4, metres: AHEAD,
     make: () => {
@@ -687,19 +666,6 @@ const heldRows: readonly NightSound[] = [
     },
   },
 ]
-
-/** Sound eleven, the second fight: the followers of NIGHT_PROOF.followers ([x, z, metres]) keeping their distance for `seconds`. */
-function followers(seconds: number): Timeline {
-  const animals = NIGHT_PROOF.followers.map(([x, z], i) => beast(x, z, 'velociraptor', { key: `actor:${i + 1}`, voice: 0.3, following: true }))
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
-  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
-}
-
-/** Sound twelve: one follower straight ahead (z < 0) or behind (z > 0) for `seconds`, its first chuckle at once. */
-function oneFollower(z: number, seconds: number): Timeline {
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(0, z, 'velociraptor', { key: 'actor:1', voice: 0.3, following: true })], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
-  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: NIGHT_PROOF.startSeconds, cue: { sound: 'pack.follow', at: v3(0, z), volume: 1 } }] }
-}
 
 /** Sound eleven: a hurt animal of `kind` going away behind you at `pace` m/s for `seconds`, from NIGHT_PROOF.limp.fromMetres, a little to your right. */
 function limpAway(kind: AnimalKind, pace: number, seconds: number): Timeline {

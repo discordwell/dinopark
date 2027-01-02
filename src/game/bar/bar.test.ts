@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
-import { goesOn, linesOf, newsPages, pagesOf } from './bar.ts'
+import { goesOn, linesOf, newsPages, pagesOf, placeOf, putAt } from './bar.ts'
 import { LOOK_A } from './lookA.ts'
 import { LOOK_B } from './lookB.ts'
 import { BAR_CSS } from './style.ts'
@@ -69,4 +69,39 @@ it('keeps what he looks at in a list where it is, whatever comes or goes over it
   // The one at the top is gone: by the next that he saw.
   expect(goesOn(seen, [{ b: 'letter:new', down: 5 }, { b: 'letter:eggs', down: 55 }])).toBe(-5)
   expect(goesOn(seen, [{ b: 'letter:new', down: 5 }])).toBe(0)
+})
+
+// 2027-01-02, once in 44 alarms: as letters had gone the whole list was seen, which put it at its top; and there it stayed as others came, whatever he had been reading.
+describe('a list written anew', () => {
+  const HIGH = 200, ROW = 50
+  /** As much of a list as the bar asks of one: rows of fifty, two hundred of them seen, and no farther to scroll than there is. */
+  function list(rows: readonly string[]): HTMLElement {
+    let top = 0
+    const page = {
+      offsetHeight: HIGH, clientHeight: HIGH, getBoundingClientRect: () => ({ top: 0, height: HIGH }),
+      get scrollTop() { return top }, set scrollTop(to: number) { top = Math.max(0, Math.min(to, rows.length * ROW - HIGH)) },
+      querySelectorAll: () => rows.map((b, i) => ({ dataset: { b }, offsetHeight: ROW, getBoundingClientRect: () => ({ top: i * ROW - top }) })),
+    }
+    return page as unknown as HTMLElement
+  }
+  const anew = (was: HTMLElement, rows: readonly string[]): HTMLElement => { const at = placeOf(was), now = list(rows); putAt(now, at); return now }
+  const stands = (page: HTMLElement, b: string): number | undefined => placeOf(page).seen.find((m) => m.b === b)?.down
+  it('stands at what he read, also after it was so short for a while that all of it was seen', () => {
+    const first = list(['a', 'b', 'c', 'd', 'e', 'f'])
+    first.scrollTop = 100
+    expect(stands(first, 'c')).toBe(0)
+    const short = anew(first, ['c', 'd', 'e'])
+    expect(short.scrollTop).toBe(0)
+    const long = anew(anew(short, ['g', 'c', 'd', 'e', 'f']), ['i', 'h', 'g', 'c', 'd', 'e', 'f', 'k'])
+    expect(long.scrollTop).toBeGreaterThan(0)
+    expect(stands(long, 'c')).toBe(0)
+  })
+  it('stays at its top where he has left it there, and shows what comes', () => {
+    const page = list(['a', 'b', 'c', 'd', 'e'])
+    expect(stands(anew(page, ['new', 'a', 'b', 'c', 'd', 'e']), 'new')).toBe(0)
+    page.scrollTop = 50
+    const on = anew(page, ['a', 'b', 'c', 'd', 'e'])
+    on.scrollTop = 0
+    expect(stands(anew(on, ['new', 'a', 'b', 'c', 'd', 'e']), 'new')).toBe(0)
+  })
 })

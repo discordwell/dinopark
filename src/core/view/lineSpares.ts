@@ -11,7 +11,7 @@ import { reachShare, stepsTo } from '../running/sights.ts'
 
 /** From so much larger a share of its guests the walk to a pen counts as shorter. */
 export const NEARER = 0.05
-/** Whether the walk to a pen's front is too far for anybody. Whoever is sent on round the pen turns back as well, and for him nothing stands nearer: "Too far to walk: Otto" led to a gondola for $12.5M, and as many turned back (2027-01-02). */
+/** Whether the walk to a pen's front is too far for anybody. "Too far to walk: Otto" led to a gondola for $12.5M, and as many turned back (2027-01-02): only those sent on to a rail had, who look from the front since. */
 export const tooFarFor = (share: number): boolean => share <= 1 - NEARER
 /** So many places for its other end are tried, the nearest to where guests come from first: where a line spares a walk one of them does, but for two pens in 116. */
 const TRIED = 6

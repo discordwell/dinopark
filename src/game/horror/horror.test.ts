@@ -10,7 +10,6 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import type { Does } from '../../contract/prowl.ts'
 import { COPIES, bornScale, lookOf, type Genes } from '../../core/data/genes.ts'
-import { CHOMP } from '../../core/data/opening.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
 import { groundOf, sampleAt, surfaceAt } from '../../core/land/ground.ts'
@@ -310,13 +309,6 @@ describe('the horror look', () => {
   it('watches you from side on without turning its face round over its own back', () => {
     for (const side of [1, -1])
       expect(faceOff((s) => animal('animal.velociraptor', 8, 'watch', s, (side * Math.PI) / 2), () => ({ ...view(), glints: [{ key: 'actor:1', kind: 'watching' }] }) as unknown as FirstPersonView, 10)).toBeLessThan(Math.PI / 2)
-  })
-
-  it("keeps its face to the small one while its jaws are shut on it, in the opening's kill", () => {
-    const from = CHOMP.biteSeconds + 0.1
-    const killing = (s: number) => ({ ...view(), opening: { beat: 'outside', bite: { seconds: from + s } } }) as unknown as FirstPersonView
-    const large = (s: number): EntityView => ({ ...animal('animal.velociraptor', 8, 'attack', s, -Math.PI / 2), key: 'opening:large' })
-    expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
   })
 
   it('backs off from you a step at a time, and turns to run', () => {

@@ -5,25 +5,18 @@
  * nights nobody was hurt, and a player who never looked back was never caught, because what came up behind waited there.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachEvent, type HeadlineState, type PlayerState } from '../../contract/breach.ts'
+import { type Actor, type AnimalTickInput, type AnimalTickResult, type BreachEvent, type HeadlineState, type PlayerState } from '../../contract/breach.ts'
 import { ANIMAL_UNSEEN } from '../data/animals.ts'
-import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { generateBreachLevel } from '../../level/generate.ts'
-import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { HOSTILE } from '../../testing/attention.ts'
-import { advanceBreach } from '../acts/breach.ts'
 import { PLAYER } from '../data/breach.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
-import { OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { seedOf, tickOf } from '../ids.ts'
+import { tickOf } from '../ids.ts'
 import { add, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { stepAnimals } from './animals/step.ts'
-import { GRAB_AT, openingPoint, planPoint } from './opening.ts'
-import { startBreach } from './start.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -42,10 +35,6 @@ interface Seen {
   readonly yaw: number
   readonly at: Vec2
 }
-
-/** Whether, in each of the last second's ticks, the striker stood on the screen. */
-const framedLastSecond = (past: readonly Seen[]): boolean =>
-  past.length >= TICK_HZ && past.slice(-TICK_HZ).every((p) => offLook(p.eye, p.yaw, p.at) <= HALF_FRAME + 1e-6)
 
 /** A player walking east at a walk for `seconds`, never turning; each tick's animals stepped. Returns the first hit and what was seen before it. */
 function walkAway(level: BreachLevel, actors: readonly Actor[], headline: HeadlineState, seconds: number) {
@@ -104,42 +93,6 @@ describe('R182: a turned back is not safety; what runs you down growls from behi
     const g = growled(events, 'headline', at)
     expect(g?.seen).toBe(false)
     expect(g?.before).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - 1e-9)
-  })
-})
-
-describe('R154 in the opening: the raptor comes round into the frame of one who never looks back', () => {
-  const park = buildPark(PLANS.THRILL_SEEKER)
-  const risk = riskOf(PLANS.THRILL_SEEKER)
-  const level = generateBreachLevel(park, risk, seedOf(1))
-
-  /** Walk (or run) for the door from the grab, looking only where you go; the catch, and whether the raptor was framed the second before. */
-  function toTheDoor(sprint: boolean): { readonly caught: boolean; readonly seen: boolean; readonly out: boolean } {
-    let act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }
-    const past: Seen[] = []
-    for (let i = 0; i < 40 * TICK_HZ; i++) {
-      const b = act.breach
-      const o = b.opening
-      if (o === null || o.beat === 'outside') return { caught: false, seen: false, out: true }
-      if (o.raptor !== null) past.push({ eye: b.player.at, yaw: b.player.yaw, at: o.raptor.at })
-      const here = planPoint(level, b.player.at)
-      const goal = here.v > OPENING_PLAN.tunnel.lengthMetres - 1 && Math.abs(here.u) > 0.3 ? openingPoint(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }) : level.opening.door
-      const yaw = Math.atan2(-(goal.x - b.player.at.x), -(goal.z - b.player.at.z))
-      const input = o.beat === 'door' ? { ...IDLE_INPUT, use: true } : o.sinceCut < GRAB_AT ? IDLE_INPUT : { ...IDLE_INPUT, yawDelta: yaw - b.player.yaw, moveZ: 1, sprint }
-      const next = advanceBreach(act, input)
-      if (!next.ok || next.state.act !== 'breach') throw new Error('the breach ended in the opening')
-      if ((next.state.breach.opening?.deaths ?? 0) > o.deaths) return { caught: true, seen: framedLastSecond(past), out: false }
-      act = next.state
-    }
-    return { caught: false, seen: false, out: false }
-  }
-
-  it('one who walks for the door and never looks back is caught, by a raptor that stood in the frame the whole second first', () => {
-    // Round sixteen it held at his back and he walked out uncaught every time.
-    expect(toTheDoor(false)).toEqual({ caught: true, seen: true, out: false })
-  })
-
-  it('one who runs for the door gets out', () => {
-    expect(toTheDoor(true)).toEqual({ caught: false, seen: false, out: true })
   })
 })
 

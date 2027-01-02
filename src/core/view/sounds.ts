@@ -17,7 +17,7 @@ import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
 import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
-import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
+import { BUMP, HURT, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TERMINAL } from '../data/terminal.ts'
@@ -212,19 +212,13 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.hit.takenBy === 'player' ? dying(hearing?.assetOf?.(event.by)) : []
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
-    // the opening (R51, R64); src/core/view/opening.ts momentsOf hears the thump, the raptor's chitter and the bite
-    case 'clawTear':
-      return [cue('animal.roar', ground(event.at)), cue('door.open', ground(event.at))]
-    case 'grab':
-      return [cue('member.shout', ground(event.at))]
+    // the opening (R51, R64, R446); more of it is heard on its own clock (src/core/view/opening.ts momentsOf)
     case 'deskAsks':
       return []
     case 'domeBlow':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'doorBites':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
-    case 'raptorDrop':
-      return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
       return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
     // R446: heard on the scene's own clock, as it is drawn (outThereView.ts); and his own death, as anywhere in the night.
@@ -232,9 +226,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'openingTakes':
       return dying(SPECIES[event.by].asset, event.taken.teeth)
-    case 'chomp':
-      // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
-      return []
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
     // Round six (05 rule 6): a pack a horn's blast calls answers it from the scene (engine.ts), whether it was awake or
@@ -304,34 +295,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
-    case 'pairLooks':
-      // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
-      return []
-    // lane/pack, 2026-12-19 (sound's ask 13:18Z): the second fight's four. Sound twelve: a pair hunter your round hurt cries
-    // where it buckles, on the drawn beat after its flash (PACK_HEARD); its pair turning to run is heard going where it
-    // turned (PACK_FLEE); settling at its distance, one chuckle (the scene's follower clock takes turns with it: follow.ts);
-    // rising on easy prey, its clicks quickening into the chitter where it stands (PACK_RISE), the hiss after them.
-    // Sound thirteen (a far wound): its own cry, the hurt one with yelps after it that carry (PACK_WOUND).
-    // R423: and one with a round in its tail or a foot screams at once, as it throws itself round.
+    // R423: one with a round in its tail or a foot screams at once, as it throws itself round.
     case 'grazed':
       return [cue('pack.wound', ground(event.at))]
-    case 'packWounded':
-      return [{ ...cue('pack.wound', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
-    case 'packRuns':
-      return [cue('pack.flee', ground(event.at))]
-    case 'packFollows':
-      return [cue('pack.follow', ground(event.at))]
-    case 'packRises':
-      return [cue('pack.rise', ground(event.at))]
-    // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
-    // Sound twelve: the mate's keen where it stands, as it rears from the body (PACK_HEARD.cryAfter, actors 15:18Z). A pair
-    // coming in is the hunt's from then: its call as it turns hostile (`attention`) is the coming, so nothing more here.
-    case 'packCries':
-      return [{ ...cue('pack.cry', ground(event.at)), after: PACK_HEARD.cryAfter }]
-    case 'packComes':
-    // lane/pack, 2026-12-19 (R167 (1)): a pair giving you up is seen go (it stands, turns, its eyes go out); nothing heard yet.
-    case 'packGivesUp':
-      return []
     // lane/way, 2026-12-19 (src/contract/way.ts, told sound in asks/sound.md): the map's night's events; nothing heard until sound gives them cues.
     // Sound fifteen, the map's night (the way lane's events, on main 2026-12-20): the paper, the pencil, your hands, and
     // what you find, each from where it is.
@@ -636,9 +602,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
 export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing | null = null): SoundCue[] {
   // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
   const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
-  // Sound twelve: the warning by sight that comes with a rise answers it after its clicks; with the mate's cry, after the
-  // cry and its turn to you (actors 15:18Z: the call 0.7 to 1.8 s, then 0.35 s turning, then its warning).
-  const answer = events.some((e) => e.kind === 'packCries') ? PACK_HEARD.cryHissAfter : events.some((e) => e.kind === 'packRises') ? PACK_RISE.seconds : null
   return events.flatMap((e) => {
     if (youDied && e.kind === 'actorDown') return []
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
@@ -651,13 +614,10 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
     // Sound eleven: a large animal struck is heard in its flinch (that event's), not twice.
     // Sound twelve: a pair hunter's wound is heard on its buckle (packWounded's), not also on the round.
-    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'packWounded' || d.kind === 'grazed') && d.actor === e.hit)) {
+    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'grazed') && d.actor === e.hit)) {
       const at = hearing?.actorAt(e.hit)
       return [...cuesOf(e, hearing), cue('animal.hurt', at ? ground(at) : null)]
     }
-    // Sound twelve (lane/pack 15:12Z: "the rifle emptied with two followers in view brought animal.hiss twice at once (the
-    // rise)"): the followers' warning by sight comes with their rise, and answers it once its clicks have quickened.
-    if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && answer !== null) return cuesOf(e, hearing).map((c) => ({ ...c, after: answer }))
     return cuesOf(e, hearing)
   })
 }

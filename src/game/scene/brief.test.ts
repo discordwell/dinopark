@@ -4,7 +4,6 @@ import { Vector3 } from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { createBriefLights, exitSpill } from './brief.ts'
-import { GRAB_AT } from '../../core/breach/opening.ts'
 
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'] = null): EntityView =>
   ({ key, asset, at: { x: 10, y: 0, z: 10 }, facing: 0, clip, clipTime: 0, scale: 1, length: null, tint: 'none' })
@@ -25,14 +24,14 @@ describe('brief lights', () => {
     const lamp = (key: string, x: number, z: number) => ({ key, at: { x, y: 0, z }, colour: 0xffffff, on: true })
     const dome = (beat: string) => ({ entities: [], lamps: [lamp('lamp:opening:dome:0', -3, 30), lamp('lamp:opening:dome:1', 3, 30), lamp('lamp:opening:tunnel:0', 0, 22)], opening: { beat } }) as unknown as FirstPersonView
     const eye = new Vector3(0, 1.65, 35)
-    expect(exitSpill(dome('dome'), eye, GRAB_AT)).toBeNull()
-    const lit = exitSpill(dome('dome'), eye, GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.01)!
+    expect(exitSpill(dome('dome'), eye, NIGHT_LIGHTS.exitSpill.after - 0.1)).toBeNull()
+    const lit = exitSpill(dome('dome'), eye, NIGHT_LIGHTS.exitSpill.after + 0.01)!
     expect(lit.power).toBeLessThan(0)
     // Behind the eye (facing the console, +z), toward the lamps between it and the tunnel.
     expect([lit.at.x, lit.at.y, lit.at.z]).toEqual([0, NIGHT_LIGHTS.exitSpill.up, 35 - NIGHT_LIGHTS.exitSpill.behind])
     expect(exitSpill(dome('tunnel'), eye, 10)).toBeNull()
     // It beats: half a beat later it is at its low.
-    const low = exitSpill(dome('dome'), eye, GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.5 / NIGHT_LIGHTS.exitSpill.hz)!
+    const low = exitSpill(dome('dome'), eye, NIGHT_LIGHTS.exitSpill.after + 0.5 / NIGHT_LIGHTS.exitSpill.hz)!
     expect(low.power / lit.power).toBeCloseTo(NIGHT_LIGHTS.exitSpill.low, 2)
   })
 })

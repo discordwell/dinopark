@@ -56,13 +56,20 @@ export function railsOf(pen: FbPen, walked: Int16Array): { readonly rails?: read
   })
   return rails.length ? { rails } : {}
 }
-/** Where a party stands to look at what it came for: at the platform, or at one of the rails, each taking its part of them; the same one whenever it is asked. */
-export function spotOf(party: number, s: Sight): number {
+/**
+ * Where a party stands to look at what it came for: at the platform, or at one of the rails, each taking its part of them; the same one whenever it is asked. One its legs do not `reach` is passed over for the next it would have been given: whoever was
+ * sent round a pen to a rail too far for him went home, though he could have looked from the front (2027-01-02). Where they reach none, it is the front it sets out for, as far as they last.
+ */
+export function spotOf(party: number, s: Sight, reach: (cell: number) => boolean): number {
   if (!s.rails) return s.front
-  const all = s.rails.reduce((n, r) => n + r.room, s.room)
-  let at = (party * 7 + s.pen * 3) % all - s.room
-  if (at < 0) return s.front
-  for (const r of s.rails) if ((at -= r.room) < 0) return r.cell
+  const places = [{ cell: s.front, room: s.room }, ...s.rails]
+  // What lies out of reach stays so on the way to another, and the draw goes on past it in one order: so it is the same place at every step.
+  while (places.length) {
+    let at = (party * 7 + s.pen * 3) % places.reduce((n, p) => n + p.room, 0)
+    const i = places.findIndex((p) => (at -= p.room) < 0), { cell } = places[i]!
+    if (reach(cell)) return cell
+    places.splice(i, 1)
+  }
   return s.front
 }
 /** The parties there is room for at one of its places. */
@@ -126,13 +133,19 @@ export function linksOf(park: FbPark): readonly Link[] {
   }
   return out
 }
-const ridden = new WeakMap<Uint8Array, Map<string, Int16Array>>()
+const ridden = new WeakMap<Uint8Array, Map<string, Map<number, Int16Array>>>(), doors = new WeakMap<readonly Link[], string>()
+/** The doors of these lines, all there is of them in the steps. */
+function doorsOf(of: readonly Link[]): string {
+  let key = doors.get(of)
+  if (key === undefined) doors.set(of, (key = of.map((l) => l.stations.map((s) => s.door).join()).join('|')))
+  return key
+}
 /** `stepsTo` where a gondola counts as LINE_CARRIES.steps from any of its doors to any other. */
 function stepsRiding(park: FbPark, of: readonly Link[], cell: number): Int16Array {
-  let by = ridden.get(park.kind)
-  if (!by) ridden.set(park.kind, (by = new Map()))
-  const key = `${cell}:${of.map((l) => l.stations.map((s) => s.door).join()).join('|')}`
-  const known = by.get(key)
+  let all = ridden.get(park.kind), by = all?.get(doorsOf(of))
+  if (!all) ridden.set(park.kind, (all = new Map()))
+  if (!by) all.set(doorsOf(of), (by = new Map()))
+  const known = by.get(cell)
   if (known) return known
   const steps = new Int16Array(W * H).fill(-1), at: number[][] = [[cell]]
   for (let d = 0; d < at.length; d++) {
@@ -147,7 +160,7 @@ function stepsRiding(park: FbPark, of: readonly Link[], cell: number): Int16Arra
       for (const l of of) if (l.stations.some((s) => s.door === c)) for (const s of l.stations) if (s.door !== c) (at[d + LINE_CARRIES.steps] ??= []).push(s.door)
     }
   }
-  by.set(key, steps)
+  by.set(cell, steps)
   return steps
 }
 /** How the way to a platform is furnished (R300): how often one sits down on it, and whether it is lit. */

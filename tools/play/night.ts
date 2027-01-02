@@ -5,7 +5,7 @@
 //     park: compact | sprawling | exposed (the test door's reference parks)
 //           | landing | stables | safari (an area of the island of areas as a scripted player has it on day 16: ?areas=1&seed=5&days=16&cut=; landing@22: on day 22)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
-//     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
+//     --way=map: the test door's &way=map (the map's night, no arrow);
 //     --night=one with --way=map: &night=one, the land, the keepers' rooms and the hunters' rounds
 //   curl 'localhost:47890/?op=look'                     what you see, hear and read on the screen, as text
 //   curl 'localhost:47890/?op=act&do=walk&dir=12&ms=2000'
@@ -26,7 +26,6 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { HEARTS } from '../../src/core/data/areas.ts'
 import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -41,9 +40,8 @@ export const NIGHT_PLACES = [...NIGHT_PARKS, ...HEARTS] as const
 /** The seed and the day an area's night is cut at where none is said: five hearts stand, each built on. */
 export const AREA_NIGHT = { seed: 5, days: 16 } as const
 
-/** The test door's switches for a night (src/game/app/testDoor.ts): the second fight and the map's night. */
+/** The test door's switches for a night (src/game/app/testDoor.ts): the map's night. */
 export interface DoorSwitches {
-  readonly fight?: 'wound'
   readonly way?: 'map'
   /** R260, R264: with `way`: 'map', the one night: rounds, keeper rooms, ground with height, and its face. */
   readonly night?: 'one'
@@ -56,10 +54,7 @@ export interface DoorSwitches {
 export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwitches = {}): { readonly act: BreachAct; readonly seed: number } {
   /** The builder's park where there is one, for the printed map's names and coats. */
   let built: FbPark | undefined
-  const fought = (act: BreachAct): BreachAct => {
-    const hurt = switches.fight === 'wound' ? withFight(act, 'wound') : act
-    return switches.night === 'one' ? withOneNight(hurt, { built }) : withWay(hurt, switches.way)
-  }
+  const fought = (act: BreachAct): BreachAct => (switches.night === 'one' ? withOneNight(act, { built }) : withWay(act, switches.way))
   if ((REFERENCE_PARK_NAMES as readonly string[]).includes(park)) {
     const found = referencePark(park as ReferenceParkName)
     const seed = seedArg ?? found.seed
@@ -150,8 +145,8 @@ function main(): void {
   const flags = new Map(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
   // The tool's choice (2026-12-20): 47890, the first port of this tool's range.
   const [park, seedArg, portArg = '47890'] = args.filter((a) => !a.startsWith('--'))
-  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--night=one]; parks: ${NIGHT_PLACES.join(', ')}`)
-  const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('night') === 'one' ? { night: 'one' as const } : {}) }
+  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--way=map] [--night=one]; parks: ${NIGHT_PLACES.join(', ')}`)
+  const switches: DoorSwitches = { ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('night') === 'one' ? { night: 'one' as const } : {}) }
   const { act, seed } = nightAtTheDoor(park, seedArg === undefined || seedArg === '' || seedArg === '-' ? undefined : Number(seedArg), switches)
   const reactionMs = flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS
   let out = resolve(flags.get('out') ?? `.audit/play/night-${park}-${seed}`)
@@ -200,7 +195,7 @@ function main(): void {
   server.listen(Number(portArg), '127.0.0.1', () => {
     const address = server.address()
     const port = typeof address === 'object' && address !== null ? address.port : portArg
-    console.log(`night on ${park} (seed ${seed}${switches.fight ? ', fight=wound' : ''}${switches.way ? ', way=map' : ''}${switches.night ? ', night=one' : ''}) at port ${port}, reaction ${reactionMs} ms; transcript in ${out}`)
+    console.log(`night on ${park} (seed ${seed}${switches.way ? ', way=map' : ''}${switches.night ? ', night=one' : ''}) at port ${port}, reaction ${reactionMs} ms; transcript in ${out}`)
   })
 }
 

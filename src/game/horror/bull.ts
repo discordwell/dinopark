@@ -1,6 +1,4 @@
 import * as T from 'three'
-import type { AssetInstance } from '../../contract/assets.ts'
-import { CHOMP } from '../../core/data/opening.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { fillTrunk, girthOf } from '../../assets/looks/brochure/bodies/build.ts'
 import { SKULLS, grown, taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
@@ -8,7 +6,6 @@ import { horns } from '../../assets/looks/brochure/bodies/crowns/shapes.ts'
 import { SPANS, dress } from '../../assets/looks/brochure/bodies/markings.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { Cut, loft, type Press } from '../../assets/looks/brochure/ink.ts'
-import { ease } from '../../assets/looks/brochure/motion.ts'
 import { hide } from './wetSkin.ts'
 import { jaws } from './skull.ts'
 
@@ -148,7 +145,7 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
   // The grip in stageBite is measured inside the scaled skull socket.
   head.scale.set(4.13, 4.78, 3.99).multiply(skull.scale)
   head.rotation.order = skull.rotation.order
-  return (e: EntityView, seconds: number, since: number, phase: number, bite?: number, saving = false) => {
+  return (e: EntityView, seconds: number, since: number, phase: number, saving = false) => {
     trunk.visible = false
     support.scale.copy(rig.scale)
     support.quaternion.copy(rig.quaternion)
@@ -160,13 +157,11 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
     head.position.copy(skull.position)
     head.quaternion.copy(skull.quaternion)
     const look = e.clip === 'idle' || e.clip === 'walk' || e.clip === 'warn' || e.clip === 'run'
-    const caught = bite !== undefined && bite >= 0
-    if (look && !caught && !saving && since > 0.48) {
+    if (look && !saving && since > 0.48) {
       const breathing = Math.sin(1.31 * seconds + phase)
-      const settle = bite === undefined ? 1 : ease(-bite / 0.32)
-      head.position.y -= (0.44 + trunk.position.y) * settle
-      head.rotation.x = T.MathUtils.lerp(skull.rotation.x, 0.197 - trunk.rotation.x + 0.008 * breathing, settle)
-      head.rotation.y *= 1 - 0.46 * settle
+      head.position.y -= 0.44 + trunk.position.y
+      head.rotation.x = 0.197 - trunk.rotation.x + 0.008 * breathing
+      head.rotation.y *= 0.54
     }
     let gape = look && !saving ? 0.025 : Math.max(0.02, chin.rotation.x - 0.16)
     if (e.over !== undefined && e.over.foot === undefined) {
@@ -178,17 +173,10 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
       head.position.y -= LOOKS_DOWN.low
       gape = e.over.gape
     }
-    if (bite !== undefined) {
-      const open = ease((bite + 0.29) / 0.255)
-      const biteDown = ease((bite - 0.385) / 0.218)
-      const release = ease((bite - 0.96) / 0.14) - ease((bite - 1.144) / 0.151)
-      gape = 0.005 + 0.535 * open - 0.385 * biteDown + 0.266 * release - 0.126 * ease((bite - 1.21) / 0.19)
-      if (bite > 2.65) gape += (0.085 + 0.07 * Math.cos(seconds * 2.52)) * ease((bite - 2.65) / 0.54)
-    }
     jaw.rotation.x = gape
     // The deeper mandible hits the paving a little before the day's one.
     // Constrain its two lowest corners while it feeds, never during the grip.
-    if ((bite !== undefined && bite > 2.45) || (bite === undefined && e.clip === 'eat')) {
+    if (e.clip === 'eat') {
       jaw.updateWorldMatrix(true, false)
       const floor = root.matrixWorld.elements[13]
       const low = Math.min(tip.set(0, -0.201, 0.542).applyMatrix4(jaw.matrixWorld).y, tip.set(0, -0.183, 0.582).applyMatrix4(jaw.matrixWorld).y)
@@ -206,25 +194,3 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
   }
 }
 
-// The grip owns the saddle. Arrest the stride under it, let the beak
-// swing below it, then hand the landing back to the kit's death clip.
-export function seized(prey: AssetInstance, t: number) {
-  const neck = prey.root.getObjectByName('neck')!
-  const head = prey.root.getObjectByName('head')!
-  const tail = prey.root.getObjectByName('tail')!
-  const take = ease((t - 0.47) / 0.23)
-  const slack = ease((t - 0.61) / 0.28) * (1 - ease((t - 1.13) / 0.36))
-  if (t > 0.47 && t < 1.02) {
-    const brake = 1 - Math.exp(-11 * (t - 0.47))
-    prey.setPose('run', CHOMP.biteSeconds + 0.47 + brake / 11)
-  }
-  if (t < 1.02) {
-    neck.rotation.x += 0.22 * (1 - take)
-    tail.rotation.y *= 1 - take
-  }
-  if (slack > 0) {
-    neck.rotation.x += slack * (2.27 - neck.rotation.x)
-    head.rotation.x += slack * (-0.56 - head.rotation.x)
-    tail.rotation.x -= 0.43 * slack
-  }
-}

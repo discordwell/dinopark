@@ -89,11 +89,15 @@ export interface AreaGarden {
   frame(point: { readonly x: number; readonly z: number } | null, mpp: number): AreaPlanting | null
   /** Takes into the hand what would hide those who would lay here, and the young, from what hunts; the middle of the first row of it, in the site's metres. */
   hide(): { readonly x: number; readonly z: number } | null
-  /** All of the violet spots at once, for what is in hand; null while there are none. */
-  row(): { readonly priceM: number; lay(): boolean } | null
+  /** What all of the violet spots cost at once, for what is in hand; null while there are none. */
+  row(): { readonly priceM: number } | null
+  /** Lays them. What is in hand stays there while it can free another pair (2027-01-02: it was taken up anew for each), and `next` is the middle of that one's; after the last it is put down. Null: nothing was laid. */
+  layRow(): { readonly next: { readonly x: number; readonly z: number } | null } | null
   dispose(): void
 }
 
+/** The middle of some spots, in the site's metres. */
+const amid = (spots: readonly number[]): { readonly x: number; readonly z: number } => ({ x: spots.reduce((n, s) => n + sxOf(s) + 0.5, 0) * SPOT.metres / spots.length, z: spots.reduce((n, s) => n + syOf(s) + 0.5, 0) * SPOT.metres / spots.length })
 type HidesKind = Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>
 const isHides = (k: SceneryKind): k is HidesKind => HIDES.some((h) => h === k)
 
@@ -230,6 +234,12 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     })
   }
 
+  /** The violet spots for what is in hand, and what that is. */
+  const spotsNow = (): { readonly kind: HidesKind; readonly spots: readonly number[] } | null => {
+    const kind = hand.piece(), area = areaOf(host.isle(), here()), spots = area && kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind).frees?.row ?? [] : []
+    return spots.length ? { kind: kind as HidesKind, spots } : null
+  }
+
   return {
     // A click and a pull are for the ground he points at; the tray, the card and the plates are of the one in view.
     hand: { ...hand, click: (point) => there(() => hand.click(point)), drawn: (point, done, pressed) => there(() => hand.drawn(point, done, pressed)) },
@@ -253,15 +263,18 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     hide() {
       const area = areaOf(host.isle(), host.active())!, kind = HIDES.find((k) => rowNow(area, k).frees) ?? 'hedge', first = rowNow(area, kind).frees?.row
       hand.hold(kind)
-      if (!first) return null
-      const at = first.map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres }))
-      return { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length }
+      return first ? amid(first) : null
     },
     row: () => there(() => {
-      const kind = hand.piece(), on = here(), area = areaOf(host.isle(), on)
-      if (!area || !kind || kind === 'take' || !isHides(kind)) return null
-      const spots = rowNow(area, kind).frees?.row ?? [], plain = rowLaid(spots, kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
-      return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(on, rowLaid(spots, kind)) } : null
+      const now = spotsNow(), plain = now && rowLaid(now.spots, now.kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
+      return now && { priceM: Math.max(0, now.spots.length - ours) * SCENERY[now.kind].priceM }
+    }),
+    layRow: () => there(() => {
+      const now = spotsNow()
+      if (!now || !host.act(here(), rowLaid(now.spots, now.kind))) return null
+      const next = spotsNow()
+      if (!next) hand.putDown()
+      return { next: next && amid(next.spots) }
     }),
     dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }

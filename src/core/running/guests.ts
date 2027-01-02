@@ -196,17 +196,28 @@ const homeOf = (run: Run, p: Party): number => (isPath(run.park.kind[p.home]!) ?
 /** Why a party would not ride that one. */
 const offRide = (run: Run, p: Party, ride: number): 'tame' | 'wild' | null => putOff(run, p, rideRead(run, ride)!.thrill, rideById(run.park, ride)!.kind === 'coaster')
 
+/** Whether its legs take a party to a square from where it is, with the way home kept; `gate`: the steps home. */
+function reaches(run: Run, p: Party, cell: number, walks = onFoot(run, p), gate = stepsTo(run.park, homeOf(run, p), walks)): boolean {
+  const d = stepsTo(run.park, cell, walks)[p.at]!
+  return d >= 0 && p.legs >= d + gate[cell]!
+}
+/** Where it stands for a sight: of its places one it reaches. */
+function standsAt(run: Run, p: Party, s: Sight): number {
+  if (!s.rails) return s.front
+  const walks = onFoot(run, p), gate = stepsTo(run.park, homeOf(run, p), walks)
+  return spotOf(p.id, s, (cell) => reaches(run, p, cell, walks, gate))
+}
+
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
   if (p.wants <= 0) return null
-  const gate = stepsTo(run.park, homeOf(run, p))
   let best: Sight | null = null, bestW = 0
   for (const s of sightsIn(run)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || tooDark(run, s)) continue
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
-    const to = spotOf(p.id, s), d = stepsTo(run.park, to)[p.at]!
-    if (d < 0 || p.legs < d + gate[to]!) continue
-    const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
+    const to = standsAt(run, p, s)
+    if (!reaches(run, p, to)) continue
+    const w = (s.guests / (stepsTo(run.park, to)[p.at]! + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
   return best
@@ -296,11 +307,12 @@ function setOut(run: Run, p: Party): boolean {
     return true
   }
   const home = stepsTo(park, gate, onFoot(run, p))
-  let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
+  const goal = (): Sight | null => (p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null)
+  let sight = goal(), stand = sight ? standsAt(run, p, sight) : -1
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
-  else if (sight && p.at !== spotOf(p.id, sight) && p.legs <= home[p.at]!) giveUp(run, p, 'far')
-  sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
-  if (sight && p.at === spotOf(p.id, sight)) { reach(run, p, sight); return true }
+  else if (sight && p.at !== stand && p.legs <= home[p.at]! && !reaches(run, p, stand)) giveUp(run, p, 'far')
+  if (sight !== (sight = goal())) stand = sight ? standsAt(run, p, sight) : -1
+  if (sight && p.at === stand) { reach(run, p, sight); return true }
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
     const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && s.pen !== p.missed && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
@@ -325,7 +337,7 @@ function setOut(run: Run, p: Party): boolean {
       return true
     }
   }
-  const field = sight ? stepsTo(park, spotOf(p.id, sight), onFoot(run, p)) : home
+  const field = sight ? stepsTo(park, stand, onFoot(run, p)) : home
   if (!sight && p.at === gate) return false
   const to = nextCell(field, p.at, p.id)
   if (to < 0) {

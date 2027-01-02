@@ -270,11 +270,6 @@ export interface BreachLevel {
      * in a dark station.
      */
     readonly rounds: number
-    /**
-     * R164 (lane/pack, 2026-12-19): the rack under the second fight (`BAND_05.woundRoundsPerFight`); `withFight(act,
-     * 'wound')` lays it in `rounds`' place. Absent (a level made before R164): the same as `rounds`.
-     */
-    readonly woundRounds?: number
     /** R333: whether a dressing hangs in its box, for one mending (src/core/breach/aid.ts). Absent (a night before the one night): it mends whoever comes in, as often as he comes. */
     readonly aid?: boolean
     /** Which way its open side looks (src/level/hutTurn.ts). Absent: south. */
@@ -307,13 +302,6 @@ export interface BreachLevel {
     readonly scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: RiskActIndex }[]
     /** Who lives and no station of his holds: they come out of the command center with him (breach/party.ts). On a landing where he built none, all of them. Absent: nobody. */
     readonly center?: readonly MemberId[]
-    /**
-     * R129 (6) (2026-12-18), "the row of faces starts whole": when the opening takes each culled member,
-     * for the view to cross him out then and not before. The member in the room at the grab (`grab`,
-     * `seconds` 0); each other one during the `outside` beat, `seconds` into it, one at a time. Every one
-     * of them is gone once the map is taken. Absent on a level from before round eleven.
-     */
-    readonly cuts?: readonly { readonly member: MemberId; readonly beat: 'grab' | 'outside'; readonly seconds: number }[]
   }
   /** r66: the radio's lines at the bunker door, in order. */
   readonly rollCall: readonly string[]

@@ -18,7 +18,7 @@ import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
-import { OPENING, biteOf } from '../core/data/opening.ts'
+import { biteOf } from '../core/data/opening.ts'
 import { NO_PEN, cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
@@ -733,12 +733,10 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ ...(nightPark.hutTurns?.[cell] === undefined ? {} : { turn: nightPark.hutTurns[cell] }), cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
   // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
-  // Edited by pack, 2026-12-19 (R164; gameplay's yes, 17:09Z): the second fight's racks beside them, which `withFight` lays in their place.
-  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0, woundRounds: band.woundRacks.get(s.cell) ?? 0 }))
+  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0 }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)
-  const headlinePen = ctx.pens.find((p) => p.id === headline.pen)
   const level: BreachLevel = {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -767,7 +765,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       const d = buildingDoor(park, 'bunker', corner)
       return { corner, door: d.inside, step: d.outside }
     }),
-    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, ...(center.length === 0 ? {} : { center }), cuts: cutsOf(culled, ctx.inRoom) },
+    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, ...(center.length === 0 ? {} : { center }) },
     rollCall,
     start: { rounds: AMMO.doorRifle.rounds },
     held05: held,
@@ -826,18 +824,6 @@ function doorPair(walk: readonly Vec2[], colliders: ReturnType<typeof createColl
   const p = pointAt(DOOR.pair.alongMetres[0])
   const cell = p === null ? null : cellOfWorld(p.at, m)
   return p === null || cell === null ? null : { cell, at: p.at }
-}
-
-/**
- * R129 (6) (2026-12-18): who the opening takes and when: the member in the room at the grab; the rest
- * one at a time, evenly through the `outside` beat while the game holds your view (OPENING.viewTurnSeconds).
- */
-function cutsOf(culled: readonly MemberId[], inRoom: MemberId | null): NonNullable<BreachLevel['detail']['cuts']> {
-  const others = culled.filter((c) => c !== inRoom)
-  return [
-    ...(inRoom === null ? [] : [{ member: inRoom, beat: 'grab' as const, seconds: 0 }]),
-    ...others.map((member, k) => ({ member, beat: 'outside' as const, seconds: ((k + 1) * OPENING.viewTurnSeconds) / (others.length + 1) })),
-  ]
 }
 
 /**
