@@ -2,14 +2,16 @@
  * The park built by somebody who has never seen the game: a page held open whose clock stands between two moves, and a player who has the mouse, the keyboard and a notebook, and nothing else. The night's is newcomer.ts.
  *
  *   pnpm vite build
- *   node tools/play/newcomerDay.ts open DIR PORT ['seed=7']          a new game at its first page; stays up in the background
- *   node tools/play/newcomerDay.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=150] [--effort=high]      helper after helper plays it, till a year of its calendar is over
+ *   node tools/play/newcomerDay.ts open DIR PORT ['seed=7'] [--game=FILE.json.gz]      a new game at its first page, or one that was kept (of any DIR's games/); stays up in the background
+ *   node tools/play/newcomerDay.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=150] [--effort=high] [--told=FILE: other words than TOLD]      helper after helper plays it, till a year of its calendar is over
+ *   node tools/play/newcomerDay.ts play DIR PORT --helper=7 --isle=6 ...      somebody goes on with a kept game till six months of the island are over; said-6.md in DIR is what he is given to read
  *   node tools/play/newcomerDay.ts move DIR PORT '{"do":"click","at":[65,698],"seconds":2}'      one move by one's own hand
  *   node tools/play/newcomerDay.ts read DIR 130 154                    his words beside what was true: month, money, guests, what his hand did, what it changed, and what he wrote of it
  *   node tools/play/newcomerDay.ts spent DIR                           what his time went on, in seconds of the game, a line a month; and the longest stretches in which he decided nothing
  *   node tools/play/newcomerDay.ts from DIR N PORT                     the game as it was kept at picture N, opened on a page of its own, to look a fault up
  *   node tools/play/newcomerDay.ts sheet OUT.jpg 'DIR/137=the plate that is gone' ...      chosen pictures on one sheet, two in a row, each with its words under it
- *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there
+ *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there (--first=8: from the eighth on)
+ *   node tools/play/newcomerDay.ts account DIR OUT.md 'Player C'        all he wrote, word for word: his notes with the picture and the month, and what each helper left for the next
  *
  * A move is what a hand does (the pointer goes to a place in the picture and rests there, clicks, drags, turns the wheel; a key) and then some seconds of the game at the speed he has set. Back come the picture at its end,
  * 1280 x 720, so that a place in it is a place on the page, three small ones from on the way, and in words what was heard. It ends by itself when something new comes up on the page (`FRESH`).
@@ -23,7 +25,7 @@ import { join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, notesOf, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg)
@@ -34,6 +36,8 @@ const LONGEST = 60
 const OUT = 5
 /** A year of the calendar, and so many escapes dealt with, are enough (the task's of 2027-01-01). */
 const MONTHS = 12, ESCAPES = 3
+/** So many months of the island, for one who goes on with a kept game (`--isle`): then neither the year nor the escapes end it. */
+const ISLE = Number(flag('isle', '0'))
 
 const DOES = ['rest', 'click', 'doubleclick', 'rightclick', 'drag', 'wheel'] as const
 interface Move { readonly do?: (typeof DOES)[number]; readonly at?: [number, number]; readonly to?: [number, number]; readonly wheel?: number; readonly key?: string; readonly hold?: string[]; readonly type?: string; readonly seconds?: number }
@@ -77,8 +81,8 @@ const STANDS = String.raw`(had) => {
   const date = text('.b-date .long') || text('.b-date'), m = /([A-Z][a-z]{2})[a-z]*, year (\d+)/.exec(date);
   const month = m ? (Number(m[2]) - 1) * 12 + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(m[1]) - 2 : -1;
   const counts = {}, add = (k, n) => { if (n) counts[k] = (counts[k] ?? 0) + n };
-  for (const p of at ? [at.park] : isle ? isle.isle.areas.map((x) => x.site?.park ?? x.park).filter(Boolean) : []) for (const k of ['pens', 'buildings', 'decor', 'lines', 'coasters', 'rides']) add(k, Array.isArray(p[k]) ? p[k].length : 0);
-  if (isle) { add('zones', isle.isle.areas.length); add('crates', isle.isle.crates.length) }
+  for (const p of at ? [at.park] : isle ? isle.isle.areas.map((x) => x.site) : []) for (const k of ['pens', 'buildings', 'decor', 'lines', 'coasters', 'rides']) add(k, Array.isArray(p[k]) ? p[k].length : 0);
+  if (isle) { add('zones', isle.isle.areas.length); add('crates', isle.isle.crates.length); for (const x of isle.isle.areas) { add('resorts', x.resorts.length); add('ranges', x.ranges.length); add('young', x.brood?.young.length ?? 0) } }
   const entries = z ? (z.log().entries ?? []) : [], short = (x) => { const s = JSON.stringify({ ...x, tick: undefined }); return x.tick + ' ' + (s.length > 260 ? s.slice(0, 260) + '…' : s) };
   // What is new since the last picture: in the zoo his own log, on the island what happened.
   const told = isle ? isle.events.slice(Math.max(0, isle.events.length - Math.max(0, isle.told - had.events))) : [];
@@ -225,26 +229,40 @@ async function page(query: string, port: number, kept: string | null): Promise<n
 
 async function open(query: string): Promise<void> {
   for (const d of ['pictures', 'games']) mkdirSync(join(dir, d), { recursive: true })
-  const frame = await page(query, Number(portArg), null)
+  const game = flag('game', ''), frame = await page(query, Number(portArg), game === '' ? null : unpacked(resolve(game)))
   writeFileSync(join(dir, 'begun.json'), JSON.stringify({ frame, query }))
-  console.log(`${dir}: a new game on port ${portArg}, ${query || 'its own site'}`)
+  console.log(`${dir}: ${game === '' ? 'a new game' : game} on port ${portArg}, ${query || 'its own site'}`)
 }
 
-const kept = (n: number): string => gunzipSync(readFileSync(join(dir, 'games', `${pad(n)}.json.gz`))).toString()
+const unpacked = (file: string): string => gunzipSync(readFileSync(file)).toString()
+const kept = (n: number): string => unpacked(join(dir, 'games', `${pad(n)}.json.gz`))
 
 // ---------------------------------------------------------------- to read it afterwards
 
 /** His game as one reads it afterwards: each picture with its month, his money, guests and what his hand did; what it changed in the park, by the game's own log; what made the move end; and under it what he wrote then. */
 function read(from: number, to: number): void {
-  const notes = existsSync(join(dir, 'notes.md')) ? [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper \d+, picture (\d+), second \d+\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)] : []
+  const notes = notesOf(dir)
   let month = ''
   for (const l of rows()) {
     if (l.n < from || l.n > to) continue
     if (l.truth.date !== month) console.log(`=== ${(month = l.truth.date)}: ${l.truth.cash}, ${l.truth.guests} guests, ${Object.entries(l.truth.counts).map(([k, v]) => `${v} ${k}`).join(', ')}`)
     console.log(`${l.n} s${l.second.toFixed(0)} ${l.truth.cash} ${l.truth.guests}${l.truth.control ? ' CONTROL' : ''} ${l.took} s ${JSON.stringify(l.move)}${l.broke ? ` << ${l.broke}` : ''}${l.errors.length ? ` !! ${l.errors.join(' ; ')}` : ''}`)
     for (const x of l.truth.did) console.log(`      + ${x}`)
-    for (const [, n, text] of notes) if (Number(n) === l.n) console.log(`      "${text!.replace(/\s+/g, ' ')}"`)
+    for (const { n, text } of notes) if (n === l.n) console.log(`      "${text.replace(/\s+/g, ' ')}"`)
   }
+}
+
+/** Word for word, for whoever reads the report: nothing of it is left out or mended. */
+function account(out: string, who: string): void {
+  const all = rows(), dates = new Map(all.map((l) => [l.n, l.truth.date || l.truth.where])), notes = notesOf(dir), helpers = [...new Set(all.map((l) => l.helper))], first = join(dir, `said-${helpers[0]! - 1}.md`)
+  // A head of his own stands below ours.
+  const left = (file: string): string => readFileSync(file, 'utf8').trim().replace(/^#+ /gm, '##### ')
+  const parts = helpers.map((h) => {
+    const file = join(dir, `said-${h}.md`)
+    return `## Helper ${h}\n\n${notes.filter((x) => x.helper === h).map((x) => `**${x.n}** (${dates.get(x.n) ?? '?'}). ${x.text.trim()}`).join('\n\n')}\n${existsSync(file) ? `\n### For the one after him\n\n${left(file)}\n` : ''}`
+  })
+  writeFileSync(out, `# ${who}, word for word\n\nWhat each helper wrote in the notebook as he played, with the picture he was at and the month of his park, and at the end of each what he left for the one after him.\n\n${helpers[0]! > 1 && existsSync(first) ? `## What the first of them was given to read\n\n${left(first)}\n\n` : ''}${parts.join('\n')}`)
+  console.log(`${out}: ${notes.length} notes of ${helpers.length} helpers`)
 }
 
 /** What a move was for. `built`: his hand changed the park in it, or he had something from a tray in it and was finding the place; `read`: a window of the bar, a letter or a card stood open; `waited`: he let it run for five seconds or more; `looked`: all else. */
@@ -286,14 +304,23 @@ function spent(): void {
 async function quarters(out: string): Promise<void> {
   const all = rows(), cells: string[] = [], port = Number(flag('port', '4899'))
   await hold(dir, '', port)
-  for (let q = 1; q <= MONTHS / 3; q++) {
+  for (let q = Number(flag('first', '1')); q <= Math.ceil((1 + Math.max(...all.map((x) => x.truth.month))) / 3); q++) {
     const l = all.filter((x) => x.truth.month >= 0 && x.truth.month < q * 3).at(-1)
-    if (!l || (q > 1 && l.truth.month < (q - 1) * 3)) continue
+    if (!l || l.truth.month < (q - 1) * 3) continue
     const shot = join(dir, `quarter-${q}.jpg`)
     await begin('', port, kept(l.n))
     const url = await pieceOf<string>(port, String.raw`
 for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window.__run ?? window.__areas))); i++) { const go = await e.find('Go on') ?? await e.find('Continue'); if (go) await e.click(go.x, go.y); await e.run(10) }
 await e.run(30);
+// The island takes no photograph of itself: from under the plate with the title, the view is set over all of his zones, near enough for the near drawing (up to 320 m of half its height).
+if (await page.evaluate(() => !!window.__areas)) {
+  const on = await e.find('Continue'); if (on) await e.click(on.x, on.y);
+  const at = [];
+  for (const id of await page.evaluate(() => window.__areas.isle().areas.map((a) => a.id))) { await page.evaluate((id) => window.__areas.enter(id), id); await page.evaluate(() => window.__handClock.run(60, 60)); at.push(await page.evaluate(() => window.__areas.view())) }
+  const xs = at.map((v) => v.x), zs = at.map((v) => v.z), mid = (l) => (Math.min(...l) + Math.max(...l)) / 2, wide = (l) => Math.max(...l) - Math.min(...l);
+  await page.evaluate((v) => window.__areas.look(v), { x: mid(xs), z: mid(zs), half: Math.min(310, 170 + 0.45 * Math.max(wide(xs), wide(zs))) });
+  await e.run(20);
+}
 return JSON.stringify(await page.evaluate(() => window.__run?.photo?.()?.whole ?? '') || 'data:image/jpeg;base64,' + (await e.picture()).toString('base64'))`)
     writeFileSync(shot, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
     cells.push('-label', `${l.truth.date}: ${l.truth.cash.replace(/[+-].*/, '')}, ${l.truth.guests.replace(/goal.*/, '')} guests`, shot)
@@ -328,8 +355,12 @@ const TOOLS: readonly Tool[] = [
 ]
 
 const overNow = (): string | null => {
-  const l = rows().at(-1)
+  const all = rows(), l = all.at(-1)
   if (!l) return null
+  if (ISLE > 0) {
+    const landed = all.find((x) => x.truth.where === 'island' && x.truth.month >= 0)
+    return landed && l.truth.month - landed.truth.month >= ISLE ? `${ISLE} months of the island are over` : l.truth.where === 'night' ? 'the night has come' : l.second > MINUTES * 60 ? `${MINUTES} minutes` : null
+  }
   return l.truth.month >= MONTHS ? 'a year is over' : l.truth.where === 'night' ? 'the night has come' : l.escapes >= ESCAPES ? `${ESCAPES} escapes dealt with` : l.second > MINUTES * 60 ? `${MINUTES} minutes` : null
 }
 const STOPPED = 'The game has stopped by a fault of its own. Play no further, and write down what you know.'
@@ -351,8 +382,8 @@ function hands(): void {
 }
 
 const play = (): Promise<void> => playOn({
-  dir, told: TOLD, stopped, over: overNow,
-  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`],
+  dir, told: flag('told', '') === '' ? TOLD : readFileSync(resolve(flag('told', '')), 'utf8').trim(), stopped, over: overNow,
+  hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(portArg), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--isle=${ISLE}`],
   where: () => { const l = rows().at(-1); return `picture ${l?.n}, second ${l?.second}, ${l?.truth.date}, ${l?.truth.cash}, ${l?.truth.guests} guests` },
 })
 
@@ -361,8 +392,9 @@ else if (mode === 'move') { const m = await moved(JSON.parse(rest ?? '{}') as Mo
 else if (mode === 'from') console.log(`frame ${await page('', Number(rest), kept(Number(portArg)))}: picture ${portArg} of ${dir} on port ${rest}`)
 else if (mode === 'read') read(Number(portArg ?? 1), Number(rest ?? 1e9))
 else if (mode === 'spent') spent()
+else if (mode === 'account') account(resolve(portArg!), rest ?? 'The player')
 else if (mode === 'sheet') sheet(resolve(dirArg), process.argv.slice(4))
 else if (mode === 'quarters') await quarters(resolve(portArg!))
 else if (mode === 'hands') hands()
 else if (mode === 'play') await play()
-else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|from|quarters DIR ...')
+else throw new Error('node tools/play/newcomerDay.ts open|play|move|read|spent|account|from|sheet|quarters DIR ...')
