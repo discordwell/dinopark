@@ -178,7 +178,7 @@ export function giveOrder(e: Escape, order: Order): boolean {
 }
 
 /** So many ticks from one look round to the next of guards who have no order. */
-const LOOKS = 5
+export const LOOKS = 5
 /**
  * Guards who are out, by the road or since he sent them, and have no order go by themselves for the animal that attacks first of those they can reach, and for one nobody is after before one somebody
  * is. They had come, and stood at the far side while "Attacks in 0.9 s" ran out, and nothing said that he was to click her (jobs-3, 2026-12-29). Those who wait at their own station wait for him, a

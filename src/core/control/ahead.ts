@@ -5,7 +5,7 @@
  */
 import { CONTROL_TICKS, LASTS, ticks } from '../data/control.ts'
 import { crew, has, secondsTo, send } from './crew.ts'
-import { giveOrder, stepEscape } from './escape.ts'
+import { LOOKS, giveOrder, stepEscape } from './escape.ts'
 import { armed, loose, type Arms, type Beast, type Escape, type Order, type Unit } from './state.ts'
 
 /** One that can be played on by itself: what is written in place is its own, the ground and the park are the same. */
@@ -44,8 +44,9 @@ function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
     for (const b of on.beasts) if (b.fate === 'gone' && !gone.has(b.id)) gone.set(b.id, on.tick)
     for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) { stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' }); if (b.had === had[b.id]) spares.add(b.id) }
   }
-  // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks.
-  const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > on.tick)
+  // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks. Whoever comes by the road goes for one by himself a moment after he is there: it had ended
+  // on the very tick he came, and his card said "if sent to Tilly" to the last (2027-01-02).
+  const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > 0 && u.comesAt + LOOKS > on.tick)
   for (sees(); !on.over && on.clearAt < 0 && open(); sees()) {
     if (on.tick % 5 === 0) yield
     const at = teams.map(aimOf)

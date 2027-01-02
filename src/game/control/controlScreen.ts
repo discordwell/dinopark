@@ -298,7 +298,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Seconds till it is stopped so. With the gun they have, of one they are after, it is the number that stands over the animal. */
   const stopsIn = (): Record<Arms, number | null> => {
     const out: Record<Arms, number | null> = { stun: null, lethal: null }
-    for (const g of guns()) { const now = stopIn(e, g.beast); out[g.arms] = now?.arms === g.arms ? now.seconds : scout.stops(g) }
+    for (const g of guns()) { const now = stopIn(e, g.beast); out[g.arms] = g.sent && now?.arms === g.arms ? now.seconds : scout.stops(g) }
     return out
   }
   /** Who goes to an animal that is clicked with no team chosen: whoever can fire at it soonest and is not after it already. */
@@ -494,7 +494,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     // The ring that a press on the button would clear, or a click on those under the pointer.
     const button = clearRing.of(e, clearing()), under = p && id === null && beast === null && gate === null && over === null ? guestsAt(p) : null, ring: Ring | null = beat !== 'fight' ? null : button.hand ? button.ring : under && { at: under, metres: CLEAR.metres, left: 0, told: false }
     if (ring) return { unit: null, at: ring.at, beast: null, seconds: null, gate: null, clears: ring, over }
-    const whom = id !== null && overBar && beat === 'fight' && isWaiting(e, e.units[id]!) ? nextFor(e, meant) : null
+    const whom = id !== null && overBar && beat === 'fight' && armed(e.units[id]!) && e.units[id]!.aim === null ? nextFor(e, meant) : null
     if (whom) return { unit: id, at: whom.at, beast: whom.id, seconds: null, gate: null, clears: null, over, next: true }
     const unit = id ?? (beast !== null ? soonest(e.beasts[beast]!) : null)
     return { unit, at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, seconds: unit !== null && beast !== null ? soonFor(e.units[unit]!, e.beasts[beast]!) : null, gate, clears: null, over }

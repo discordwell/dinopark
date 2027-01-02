@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { ticks } from '../data/control.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
-import { cardLine } from '../view/controlCard.ts'
+import { cardLine, isWaiting } from '../view/controlCard.ts'
 import { aheadOf, copyOf, hasIn, ifSent, laterBy, moreAhead, stopIn } from './ahead.ts'
 import { caseOf } from './cases.ts'
 import { clearsFirst } from './clearing.ts'
-import { giveOrder, startEscape, stepEscape } from './escape.ts'
+import { LOOKS, giveOrder, startEscape, stepEscape } from './escape.ts'
 import { loose, type Beast, type CaseKind, type Escape, type Unit } from './state.ts'
 
 const KINDS: readonly CaseKind[] = ['first', 'hunter', 'rain', 'large']
@@ -117,4 +117,31 @@ it('of one that is drawn it is worked out a piece a frame after a CLEAR, and com
     expect([...aheadOf(e).has], what).toEqual([...aheadOf(whole).has])
     expect([...aheadOf(e).stops], what).toEqual([...aheadOf(whole).stops])
   }
+})
+
+// "if sent to Tilly, 35 s" stood on the card of the truck that comes by the road; it came, drove up and fired, and nobody had sent it (a player of 2027-01-02: guards do not go by themselves, and then they did).
+it('the truck that comes by the road never says "if sent": it says when it has whom it goes for by itself, or when it is there', () => {
+  let went = 0
+  for (const { e, b, what } of begun().filter((x) => x.what.endsWith('by the road'))) {
+    const teams = e.units.filter((u) => u.kind === 'team'), said = new Map(teams.map((u) => [u.id, hasIn(e, u)]))
+    while (!e.over && loose(b) && e.tick < teams[0]!.comesAt + LOOKS) {
+      for (const u of teams) {
+        const line = cardLine(e, u, isWaiting(e, u) ? { beast: b, seconds: ifSent(e, u, b), runsOn: false } : null)
+        expect(line?.says, what).toMatch(/^(reach .+ in|arrive in|no route)$/)
+        expect(line?.waits, what).toBeUndefined()
+      }
+      stepEscape(e)
+    }
+    for (const u of teams) {
+      const has = said.get(u.id)
+      if (!has || !Number.isFinite(has.seconds)) continue
+      const at = ticks(1) + Math.round(has.seconds * 10)
+      while (!e.over && e.tick <= at) stepEscape(e)
+      // It was home, or taken, before he had it.
+      if (!loose(b)) continue
+      went++
+      expect([u.had, u.used], what).toEqual([at, true])
+    }
+  }
+  expect(went).toBeGreaterThan(5)
 })
