@@ -33,7 +33,7 @@ export function judged(said: Seen, zone: string | null, tool: string | null, was
   if (builds && !acts.length && sum !== null) return `nothing was built, and what stands there is "${now.held.slice(0, 60)}"`
   if (said.key.startsWith('drawn|') || said.key.includes('action=name')) return now.open.includes(said.words) && said.words ? '' : `the card of ${now.open.slice(0, 30) || 'nobody'} opened`
   if (said.where === 'tile' && /a=hold|action=hold|action=shelf/.test(said.key) && now.held === was.held && now.open === was.open && now.view === was.view && now.text === was.text) return 'nothing came into the hand, and nothing was said'
-  // Turned, it is another on the ground alone, which nothing here sees.
-  if (/=(turn|co-glass)\b/.test(said.key)) return ''
+  // Turned, it is another on the ground alone, which nothing here sees; and at its highest and lowest a track says no with a sound.
+  if (/=(turn|co-glass|co-up|co-down)\b/.test(said.key)) return ''
   return !said.lit && now.text === was.text && now.held === was.held && now.open === was.open && now.view === was.view && !acts.length ? 'nothing happened' : ''
 }

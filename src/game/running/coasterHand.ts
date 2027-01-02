@@ -546,7 +546,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
 
   const wish = (by: number): void => {
     const up = Math.max(COASTER.up.least, Math.min(COASTER.up.most, hold.wish + by))
-    if (up === hold.wish) return
+    // At its end: the height stands between the two keys.
+    if (up === hold.wish) return host.play('ui.refuse', 0.6)
     setHold({ wish: up })
     host.play('ui.click', 0.35)
   }
@@ -717,7 +718,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       if (inHand && hold.station) {
         // Offered from the station on, as soon as a way home is known.
         const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0 || (on !== null && homeSeek.knows(on.park, halfOf(hold, on), []) === true))
-        under = `<div class="fb-line-next"><button data-action="co-down" ${hold.wish <= COASTER.up.least ? 'disabled' : ''}>&minus; ${esc(COASTER_CARD.lower)}<kbd>${esc(KEY.trackDown)}</kbd></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up" ${hold.wish >= COASTER.up.most ? 'disabled' : ''}>+ ${esc(COASTER_CARD.higher)}<kbd>${esc(KEY.trackUp)}</kbd></button></div>` +
+        under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<kbd>${esc(KEY.trackDown)}</kbd></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<kbd>${esc(KEY.trackUp)}</kbd></button></div>` +
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
           `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<br><small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}</small></button>` +
           (home ? `<button data-action="co-home">${esc(hold.after.length ? COASTER_TILES.join : COASTER_TILES.home)}</button>` : '') + (hold.of && hold.after.length > 1 ? `<button data-action="co-more">${esc(COASTER_TILES.nextToo)}</button>` : '') +
