@@ -303,12 +303,16 @@ describe("the high land's cable (R402)", () => {
     expect(gateShut(g, shut.breach)).toBe(true)
     const pushes = goes(goes(shut, 0.2, () => ({})).act, 2, () => ({ moveZ: 1 })).act.breach.player
     expect((pushes.at.x - g.at.x) * inward.x + (pushes.at.z - g.at.z) * inward.z, 'he is on the deck still').toBeGreaterThan(0.2)
-    // One of a pair on the stair, that comes at him.
-    const below = add(g.at, scale(g.out, 2.4)), who = b.actors.findIndex((x) => x.pack !== null && x.kind !== 'compy' && x.mode !== 'dead'), pack = b.actors[who]!.pack!
-    // It may go down again and round him on the ground: up on the deck with him it never is.
-    let up = 0
-    goes({ ...shut, breach: { ...shut.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: floorAt(worldOf(night.level), below, g.at.y) } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: shut.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, (a) => { const x = a.breach.actors[who]!; if ((x.feet ?? 0) > g.at.y - 0.6 && (x.at.x - g.at.x) * g.out.x + (x.at.z - g.at.z) * g.out.z < 0.3) up++; return { moveZ: -1 } })
-    expect(up, 'ticks it was on the deck').toBe(0)
+    // One of a pair on the stair, that comes at him: how long it is up on the deck with him. How a pair goes about it is its own (animals/temper.ts), so it is one that does come up where the gate stands open.
+    const below = add(g.at, scale(g.out, 2.4)), up = (from: BreachAct, who: number): number => {
+      const { pack } = b.actors[who]!
+      let ticks = 0
+      goes({ ...from, breach: { ...from.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: floorAt(worldOf(night.level), below, g.at.y) } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: from.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, (a) => { const x = a.breach.actors[who]!; if ((x.feet ?? 0) > g.at.y - 0.6 && (x.at.x - g.at.x) * g.out.x + (x.at.z - g.at.z) * g.out.z < 0.3) ticks++; return { moveZ: -1 } })
+      return ticks
+    }
+    const who = b.actors.findIndex((x, i) => x.pack !== null && x.kind !== 'compy' && x.mode !== 'dead' && up(stood, i) > 0)
+    expect(who, 'one that comes up where the gate stands open').toBeGreaterThanOrEqual(0)
+    expect(up(shut, who), 'ticks it is on the deck with the gate shut').toBe(0)
   }, 60_000)
 
   it('a night left in the cabin over the land goes on there, and one kept before the cable went to the hall opens with it', () => {
