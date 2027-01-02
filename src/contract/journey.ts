@@ -316,6 +316,11 @@ export interface RoadSpec {
   readonly shut?: readonly ShutArea[]
   /** R449: areas he has still to see to and that none of its arms goes to: no road off it that lies shut is one of theirs. Absent: there are none. */
   readonly later?: readonly HeartId[]
+  /**
+   * The areas he has seen tonight in their order, the one this road leaves the last: a road off it that he came along may lie shut by now, but his pen leaves it alone; and none lies shut that leads to the town or to an area he
+   * has still to see to, however far behind another. Absent: a road from before 2027-01-02, on which the town's was shut and lay open again on the last one.
+   */
+  readonly came?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
   /**
@@ -338,7 +343,7 @@ export type StubBy = 'mast' | 'truck' | 'bus' | 'wire'
 /** A piece of a road as the island's sheet has it, metres of the island: from the junction on. */
 export interface PrintedRoad { readonly from: Vec2; readonly to: Vec2 }
 /** One as it leaves the road: at which place of its middle, the way it goes, how far to where it is shut, which place its board names, and how the paper has it. */
-export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy; readonly printed: PrintedRoad }
+export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy; readonly printed: PrintedRoad; /** He came along it tonight: whatever lies there now, his pen does not strike it out. */ readonly came?: true }
 
 /**
  * R434: what stands by itself in the open land between the roads (data/field.ts): hives, a scarecrow in a visitor's raincoat, a line of washing, a horse trough, a boat turned over, a field gate, a balloon caught on a fence, a hat put on a

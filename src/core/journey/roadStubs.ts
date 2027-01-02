@@ -43,12 +43,16 @@ function shutBy(spec: RoadSpec): StubBy[] {
   return [...(first ? [] : ['wire' as const]), ...own, 'wire', 'wire']
 }
 
+/** Whether he came along it tonight: the roads of an island have one way between two places, so he did where one of two areas he saw one after the other lies down that road and the other does not. */
+const cameBy = ({ came = [] }: RoadSpec, { leads }: Branch): boolean => came.some((a, i) => i > 0 && leads.includes(a) !== leads.includes(came[i - 1]!))
+
 export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'lines' | 'river'> & { readonly prints: readonly Print[] }, ways: readonly (readonly Vec2[])[]): readonly Stub[] {
   const { min, max } = ROAD_GROUND, out: Stub[] = [], deck = shutBy(spec), parts = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
   // One that leads to where he can go is none; and one that is but the few steps to an entrance of his has that, shut (shutGates.ts).
   // Nor is one shut that leads to an area he has still to see to: by that he may come there from the next.
   const none = new Set<Goal>([spec.from, ...spec.to, ...(spec.later ?? [])]), his = new Set<Goal>((spec.shut ?? []).filter((s, i) => s.near !== true || i === 0).map((s) => s.area))
-  const isle = waysFor(spec), all = branchesOf(isle, ways).filter((b) => !none.has(b.to) && !(his.has(b.to) && distance(b.printed.from, isle.halt(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
+  const isle = waysFor(spec), needs = spec.came === undefined ? null : new Set<Goal>(['town', ...spec.to, ...(spec.later ?? [])])
+  const all = branchesOf(isle, ways).filter((b) => !none.has(b.to) && (needs === null || !b.leads.some((g) => needs.has(g))) && !(his.has(b.to) && distance(b.printed.from, isle.halt(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m), came: cameBy(spec, b) })).sort((a, b) => Number(a.came) - Number(b.came) || a.off - b.off || a.b.m - b.b.m)
   const offRoads = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d))
   // Between two arms that the paper prints as one a wall of rock stands (landEnds.ts): none runs into that.
   const walls = lies.lines.flatMap((l, i) => lies.lines.slice(i + 1).flatMap((o, k) => (crosses(ways, i, i + 1 + k) ? [] : [[l, o] as const]))), offWalls = (p: Vec2): number => Math.min(99, ...walls.map(([l, o]) => Math.abs(offLine(l, p).d - offLine(o, p).d) / 2))
@@ -62,7 +66,8 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
   }
   // Its board names the nearest place it leads to; of two that lead to one, the second the next.
   const nameOf = (b: Branch): Goal => b.leads.find((g) => !none.has(g) && out.every((o) => o.to !== g)) ?? b.to
-  for (const { b } of all) {
+  // Those his pen has something to do with come first.
+  for (const { b, came } of all) {
     if (out.length === S.most) break
     const line = lies.lines[b.way]!, long = metresOf(line), m = onTheGround(lies.prints[b.way]!, b.m)
     const found = [0, 5, -5, 10, -10, 15, -15].flatMap((slide) => S.far.flatMap((far) => [0, 12, -12, 24, -24].map((lean) => ({ s: m + slide, far, lean })))).find(({ s, far, lean }) => {
@@ -72,7 +77,7 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
     })
     if (found === undefined) continue
     const { s, far, lean } = found, a = goesOff(b, line, s) + (lean * Math.PI) / 180, at = pointAlong(line, s).at, u = { x: exact.cos(a), z: exact.sin(a) }
-    out.push({ arm: b.way, along: s, at, out: u, far, to: nameOf(b), by: deck.shift() ?? 'wire', printed: b.printed })
+    out.push({ arm: b.way, along: s, at, out: u, far, to: nameOf(b), by: deck.shift() ?? 'wire', printed: b.printed, ...(came ? { came } : {}) })
   }
   return out
 }

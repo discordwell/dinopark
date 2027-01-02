@@ -20,7 +20,7 @@ function sees(level: BreachLevel, you: PlayerState, done: readonly number[]): nu
   return (level.road?.stubs ?? []).findIndex((s, i) => {
     // What lies there, from a step before it: it stops the eye itself.
     const at = add(s.at, scale(s.out, s.far - S.before))
-    return !done.includes(i) && distance(at, you.at) <= S.metres && offLook(you.at, you.yaw, at) <= S.look && youSee(level, you, { at }, S.over)
+    return !done.includes(i) && s.came !== true && distance(at, you.at) <= S.metres && offLook(you.at, you.yaw, at) <= S.look && youSee(level, you, { at }, S.over)
   })
 }
 
