@@ -42,7 +42,7 @@ import { LENT_M, groundOf, lent } from '../../core/areas/site.ts'
 import { loudCells, lookedAt, readIsle, viewCells } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
-import { holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
+import { crossingsCost, holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
 import { enterIsle, isleRuns, monthsOf, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
@@ -133,6 +133,7 @@ import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { isleLetters, islePages, isleWhen, lostKey } from './isleBar.ts'
 import { createHeldOut } from '../../core/running/heldOut.ts'
+import { tooFarFor } from '../../core/view/goodSpot.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { largest, type Short } from '../../core/view/whyGuests.ts'
@@ -2696,7 +2697,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 }, { cells: ride.crossed, colour: '#ed4034', opacity: 0.8 })
       const shuts = shutsHome(area, whole), own = aim !== null && !stretch && inOwnWay(area, line, aim), not = aim === null || stretch ? null : own ? SAY.ownWay : trailNo(area, aim), lines = not !== null ? [`<span class="bad">${esc(not)}</span>`, ...(own ? [`<span class="dim">${SAY.loop}</span>`] : [])] : [
-        `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="bad">${SAY.fewRiders(ride.crossings)}</span>` : ''}</span>`,
+        `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="${crossingsCost(ride) < 0.005 ? '' : 'bad'}">${SAY.fewRiders(ride)}</span>` : ''}</span>`,
         ...(area.ride ? [`<span class="warn">${SAY.replaces}</span>`] : []),
         ...(shuts ? [`<span class="bad">${SAY.noHome}</span>`, `<span class="dim">${SAY.loop}</span>`] : []),
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
@@ -3444,7 +3445,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (!site) continue
       const known = farBy.get(site) ?? new Map<number, boolean>()
       farBy.set(site, known)
-      if (!known.has(id)) { if (farLooked) break; farLooked = true; known.set(id, gondolaBy(site, id) !== null) }
+      if (!known.has(id)) { if (farLooked) break; farLooked = true; known.set(id, tooFarFor(readIsle(r.isle).areas.find((a) => a.area.id === area)!.pens.find((p) => p.pen === id)?.walk ?? 1) && gondolaBy(site, id) !== null) }
       if (known.get(id)) return first(at)
       if (!moves && movesClear(r.isle, area, id, 'walk')) moves = at
     }

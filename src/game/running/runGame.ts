@@ -2157,7 +2157,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (bare) { once('plate', PLATE.offer(bare.name), FB_VIEW.reactSeconds * 2.5, () => bareOfPlate(run.park) !== null); garden.invite(bare.id) }
     if (openTo(run.park) >= CABIN_ROUND.chair && chairless() && silent()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
     // That there is a coaster is said to whoever sits here, not on the day it came: a zoo gone on with later had been told it before he was there (co-new-2: $66M, and never noticed).
-    const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.chalk !== undefined || rides.holding()
+    // One of his own lies packed under that very sign, and is free: "You can afford a coaster, about $40M" (2027-01-02).
+    const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.drawings?.some((d) => d.shipped) === true || run.park.chalk !== undefined || rides.holding()
     if (run.coaster !== undefined && !saidOnce.has('coaster') && chat.length === 0 && !run.sealed && !laid()) {
       saidOnce.add('coaster')
       coasterSaid = run.park.day

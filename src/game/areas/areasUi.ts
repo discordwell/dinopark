@@ -703,7 +703,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
     // How many the animals carry is said while it is they that hold the number down.
-    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="r"><button class="bad helps" data-a="hold" data-v='{"kind":"loop"}'>${SAY.fewRiders(r.crossings)} &#9656;</button></div>` : ''}`
+    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="r"><button class="bad helps" data-a="hold" data-v='{"kind":"loop"}'>${SAY.fewRiders(r)} &#9656;</button></div>` : ''}`
   }
 
   const drawAcct = (m: UiModel): void => {
@@ -847,7 +847,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (a.ride && m.tool?.kind !== 'loop') {
           const n = ridersOf(a, a.ride)
           const g = a.area.ride![0]!
-          pin('ride', `chip${a.ride.crossings ? ' warn' : ''}`, `<div class="ic">${LOOP}</div><span class="n">${a.ride.crossings ? SAY.fewRiders(a.ride.crossings) : `${SAY.riders(n)}${a.ride.saddles < a.ride.wanted - 1 ? ', full' : ''}`}</span>`, on3(((g % 30) + 2) * 24, (Math.floor(g / 30) - 1) * 24, 10), { a: 'inspect', kind: 'loop', id: '0' })
+          pin('ride', `chip${a.ride.crossings ? ' warn' : ''}`, `<div class="ic">${LOOP}</div><span class="n">${a.ride.crossings ? SAY.fewRiders(a.ride) : `${SAY.riders(n)}${a.ride.saddles < a.ride.wanted - 1 ? ', full' : ''}`}</span>`, on3(((g % 30) + 2) * 24, (Math.floor(g / 30) - 1) * 24, 10), { a: 'inspect', kind: 'loop', id: '0' })
           // Whoever is out with somebody on its back goes by its name: from over the whole area it is small (day-3, D83).
           for (const [pen, at] of m.riding) { const p = penById(a.area.site, pen); if (p) pin(`rider:${pen}`, 'chip rider', `<div class="ic">${LOOP}</div>${esc(p.name)}`, on3(at.x, at.z, at.tall + 3), { a: 'inspect', kind: 'pen', id: String(pen) }) }
         }

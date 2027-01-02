@@ -18,6 +18,8 @@ it('what is offered against a walk that is too far spares it, by a gondola or fr
     // As it is, and as it was before there were gondolas.
     for (const park of [played, { ...played, round: GONDOLA.round - 1, opened: 0 }]) for (const { id, name } of park.pens) {
       const was = walkTo(park, id)
+      // To a pen that everybody can walk to a gondola brings nobody nearer: those who turn back there were sent on round it (2027-01-02, $12.5M).
+      if (was > 0.99) expect(farEnds(park, id), name).not.toBe('gondola')
       if (was > 0.9) continue
       const by = farEnds(park, id), spot = stationBy(park, id), at = moveSpot(park, id), there = at && heldThere(park, { kind: 'moving', id, hand: true }, at.corner, at.turn).preview, helps = there?.ok === true && walkTo(there.after, id) > was + 0.05
       met[by ?? 'none']++

@@ -70,6 +70,22 @@ function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | n
   }
   return out
 }
+const quiets = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly priceM: number } | null>>()
+/** How many more rooms of a house are taken where it is moved to its best place in the zone, and what that costs; null where none are. */
+function quieter(isle: Isle, id: HeartId, resort: number, corner: number): { readonly rooms: number; readonly priceM: number } | null {
+  let of = quiets.get(isle.areas)
+  if (!of) quiets.set(isle.areas, (of = new Map()))
+  const key = `${id}:${resort}`
+  let out = of.get(key)
+  if (out === undefined) {
+    const steps = bestOf({ ...isle, cashM: LENT_M }, id, { part: { resort: true }, ignore: resort, act: (area, c, turn) => ({ do: 'resort', area, corner: c, turn, moving: resort }) }, SOUGHT, corner, true)
+    let s = steps.next()
+    while (!s.done) s = steps.next()
+    const t = s.value?.way.tried
+    of.set(key, (out = t && t.rooms >= 1 ? { rooms: t.rooms, priceM: t.priceM } : null))
+  }
+  return out
+}
 const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
 /** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he can pay for within a month (soonM), or of the cheapest while there is none; where none has, land is what is missing. */
 function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
@@ -110,10 +126,11 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
   if (r.heldBy !== 'wanted') {
     const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
-    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else.
-    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given ? [] : [{ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }]))).sort((p, q) => q.n - p.n)[0]
-    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, empty.n), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
-    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
+    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else; nor of one that has no quieter ground: it had led to such a house, and
+    // kept a new hotel, which would have helped, out of the list (2027-01-02).
+    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => { const q = h.resort.given || h.beds - h.rooms <= 0 ? null : quieter(isle, a.area.id, h.resort.id, h.resort.corner); return q ? [{ area: a.area.id, id: h.resort.id, ...q }] : [] })).sort((p, q) => q.rooms - p.rooms)[0]
+    if (empty) out.push({ why: 'empty', guests: Math.min(roomy, empty.rooms), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }), priceM: empty.priceM })
+    out.push({ why: 'beds', guests: roomy - (empty?.rooms ?? 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
     return out
   }
   r.areas.forEach((a) => {
