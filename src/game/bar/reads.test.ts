@@ -16,7 +16,7 @@ describe('what the bar reads', () => {
   })
 
   it('goes on on the island where the zoo left off, the goal as well', () => {
-    const { date, goal } = readsOf(view({ since: 14, day: 2, ask: { ask: 100, byDay: 4 } }))
+    const { date, goal } = readsOf(view({ since: 14, day: 2, ask: { ask: 100, byDay: 4, counted: 0 } }))
     expect([date.long, goal!.by]).toEqual(['June, year 2', 'August'])
   })
 
@@ -33,8 +33,8 @@ describe('what the bar reads', () => {
 
   it('has the goal at the guests, and never more than the whole of it', () => {
     expect(readsOf(view()).goal).toBeNull()
-    expect(readsOf(view({ counted: 450, ask: { ask: 1800, byDay: 7 } })).goal).toEqual({ of: '1,800', by: 'September', share: 0.25 })
-    expect(readsOf(view({ counted: 4000, ask: { ask: 1800, byDay: 7 } })).goal!.share).toBe(1)
+    expect(readsOf(view({ counted: 450, ask: { ask: 1800, byDay: 7, counted: 450 } })).goal).toEqual({ of: '1,800', by: 'September', share: 0.25 })
+    expect(readsOf(view({ counted: 4000, ask: { ask: 1800, byDay: 7, counted: 4000 } })).goal!.share).toBe(1)
   })
 
   it('says how many on last month, and in which month somebody he asked to come is there', () => {

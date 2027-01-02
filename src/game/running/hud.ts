@@ -19,7 +19,8 @@ export const SEALS: ReadonlySet<string> = new Set([...parties, 'council', 'cruis
 export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : party === 'cruise' ? cruiseSeal() : party === 'record' ? recordSeal() : party === 'paper' ? paperSeal() : party === 'television' ? televisionSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
 
 export interface HudView {
-  readonly ask: (Pick<AskView, 'ask' | 'byDay'> & { /** Why it is not met by those who are here. */ readonly says?: string }) | null
+  /** `counted`: how many of those who are here the one who asks counts, and no others. */
+  readonly ask: (Pick<AskView, 'ask' | 'byDay' | 'counted'> & { /** Why that is not all of them. */ readonly says?: string }) | null
   /** Rows of the game's own in the money's window, as html. */
   readonly foot?: string
   /** What shuts the park, in the Act's red, or null. */

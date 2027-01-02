@@ -44,8 +44,6 @@ export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The isl
 export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
 export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
-/** Under a letter whose number is only passed by those who have come for an evening of his own (D324). */
-export const HOME_AFTER = 'Evening guests do not count for the goal.'
 /** Under a letter's stamp; `month`: the one they wait for, from 1 of the calendar. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, month: number) => string>> = {
   met: (paid) => `${paid}.`,
