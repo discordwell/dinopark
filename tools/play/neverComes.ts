@@ -20,6 +20,8 @@ import { dinedLastNight, fedLastNight, ledLastNight, rodeHome, trainLastNight } 
 import { enterIsle, type IsleRun } from '../../src/core/areas/run.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { cameBy } from '../../src/core/breach/field.ts'
+import { moonNow } from '../../src/core/breach/moon.ts'
+import { inTheRoom } from '../../src/core/breach/roomPlace.ts'
 import { spotOf } from '../../src/core/ground/world.ts'
 import { nightDeeds } from '../../src/core/journey/deeds.ts'
 import { closedLeg } from '../../src/core/journey/gates.ts'
@@ -95,6 +97,14 @@ export function played(built: Isle, way: Way, seed: number): Omit<Row, 'island' 
       if (b.felt !== undefined) goes('scene', `felt ${b.felt.way}`)
       for (const s of act.level.land?.stands ?? []) if (s.kind === 'place' && distance(s.at, b.player.at) < SEES / 2) goes('scene', `place ${s.place}`)
       for (const s of act.level.road?.stubs ?? []) if (distance(s.at, b.player.at) < SEES) goes('scene', `shut ${s.by}`)
+      const room = b.player.underground === null || b.rooms?.move !== undefined ? undefined : act.level.rooms?.find((r) => inTheRoom(r, b.player.at))
+      if (room !== undefined) goes('hall', room.plan ?? room.hall ?? 'landing')
+      if (b.tide !== undefined) {
+        goes('tide', 'they are gone')
+        if (b.tide.one !== undefined) { goes('tide', 'one stands before the gate'); if (b.tide.one.seen !== undefined) goes('tide', 'he sees it'); if (b.tide.one.goes !== undefined) goes('tide', 'it goes') }
+        if (act.level.tide?.wire !== undefined) goes('tide', 'wire lies by the gate')
+      }
+      if (moonNow(b) !== null) goes('tide', 'the moon is out')
       going = now
     }
     if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: leg }

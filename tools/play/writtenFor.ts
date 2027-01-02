@@ -9,6 +9,8 @@ import { join } from 'node:path'
 import { ASSETS } from '../../src/contract/asset-names.ts'
 import { FIELD_KINDS } from '../../src/contract/journey.ts'
 import { PASSING_KINDS } from '../../src/core/data/passing.ts'
+import { HALL_IDS } from '../../src/core/data/halls.ts'
+import { LATER_IDS } from '../../src/core/data/laterHalls.ts'
 import { LINES } from '../../src/core/data/speech.ts'
 import { WILD_PLACES } from '../../src/core/data/wild.ts'
 
@@ -18,10 +20,12 @@ const bare = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, ' ').re
 /** The types, those that stand beside their numbers too. */
 const CONTRACT = [...filesIn('src/contract'), ...filesIn('src/core/data')].map((f) => bare(readFileSync(join(ROOT, f), 'utf8'))).join('\n')
 
+/** What stands between the brace before `start` and the one that closes it, in braces. */
+function bodyFrom(start: number): string { let depth = 1, i = start; for (; depth > 0; i++) { if (CONTRACT[i] === '{') depth++; else if (CONTRACT[i] === '}') depth-- } return `{${CONTRACT.slice(start, i - 1)}}` }
 /** The body of `export type NAME = ...` or of an array the type is taken from, up to where its brackets close and the next statement begins. */
 function typeOf(name: string): string | null {
   const from = new RegExp(`export type ${name}\\b[^=]*=`).exec(CONTRACT)
-  if (from === null) return null
+  if (from === null) { const face = new RegExp(`export interface ${name}\\b[^{]*\\{`).exec(CONTRACT); return face === null ? null : bodyFrom(face.index + face[0].length) }
   let depth = 0, i = from.index + from[0].length
   const start = i
   for (; i < CONTRACT.length; i++) {
@@ -92,10 +96,7 @@ function events(): string[] {
 export function wordsIn(face: string, field: string): readonly string[] {
   const at = new RegExp(`export interface ${face}\\b[^{]*\\{`).exec(CONTRACT)
   if (at === null) throw new Error(`no interface ${face} in the contract`)
-  let depth = 1, i = at.index + at[0].length
-  const start = i
-  for (; depth > 0; i++) { if (CONTRACT[i] === '{') depth++; else if (CONTRACT[i] === '}') depth-- }
-  const type = fieldsOf(CONTRACT.slice(start, i - 1)).find(([n]) => n === field)?.[1]
+  const type = fieldsOf(bodyFrom(at.index + at[0].length)).find(([n]) => n === field)?.[1]
   if (type === undefined) throw new Error(`${face} has no ${field}`)
   const words = wordsOf(type)
   if (words === null) throw new Error(`${face}.${field} is no list of words: ${type.slice(0, 80)}`)
@@ -116,8 +117,9 @@ let text: string | undefined
 /** Of these names those the night's own code speaks of. */
 export function spokenOfByNight(names: readonly string[]): string[] {
   text ??= nightFiles().map((f) => bare(readFileSync(join(ROOT, f), 'utf8'))).join('\n')
-  const words = new Set([...text.matchAll(/['"`]([a-z][\w.]*)['"`]/gi)].map((m) => m[1]!))
-  return names.filter((n) => words.has(n))
+  // A name may be put together there: `still.${kind}`.
+  const words = new Set([...text.matchAll(/['"`]([a-z][\w.]*)['"`]/gi)].map((m) => m[1]!)), begins = [...new Set([...text.matchAll(/`([a-z]\w*\.[\w.]*)\$\{/gi)].map((m) => m[1]!))]
+  return names.filter((n) => words.has(n) || begins.some((b) => n.startsWith(b)))
 }
 const sounds = (): readonly string[] => spokenOfByNight(namedWords('SoundName'))
 
@@ -129,6 +131,9 @@ export const WRITTEN = {
   /** What an animal does: how it is, in a pen and out of it; what a pair knows of him, how it leaves off and what it does about his gun; and the big one. */
   act: (): string[] => [...each('mode', namedWords('ActorMode').filter((m) => m !== 'dead')), ...each('penned', wordsIn('Actor', 'penned')), ...each('does', namedWords('Does')), ...each('knows', namedWords('Knows')), ...each('ends', [...namedWords('End'), ...namedWords('OwnEnd')].filter((w) => w !== 'gone')), ...each('plan', ['sides', 'waits']), ...each('big', wordsIn('HeadlineState', 'phase'))],
   scene: (): string[] => [...each('passing', PASSING_KINDS), ...each('field', FIELD_KINDS), ...each('dear', wordsIn('DearNight', 'does')), ...each('home', wordsIn('HomeNight', 'does')), ...each('felt', namedWords('FeltWay')), ...each('place', Object.keys(WILD_PLACES)), ...each('shut', namedWords('StubBy'))],
+  /** The halls he tears the wires out in, each zone's own and the later ones of its kind; and what is over the ground once the last are out. */
+  hall: (): string[] => [...HALL_IDS, ...LATER_IDS, 'landing'],
+  tide: (): string[] => ['they are gone', 'one stands before the gate', 'he sees it', 'it goes', 'wire lies by the gate', 'the moon is out'],
   /** What of the night's is on a picture: the assets its own code draws. */
   thing: (): string[] => spokenOfByNight(ASSETS.map((a) => a.name)).sort(),
   morning: (): string[] => [...each('card', ['survived', 'died', 'culled', 'injured', 'says who lives', 'says who died']), ...each('deed', ['lamp', 'held', 'way', 'fell', 'home', 'led', 'rode', 'bottle', 'dinner', 'train']), ...each('lost', ['room', 'first', 'fell']), ...each('memorial', ['stone', 'wreath']), ...each('litter', ['helicopter', 'jeep', 'tree']), ...each('told of', ['led', 'dined', 'fed', 'rode', 'train']), 'greeted'],

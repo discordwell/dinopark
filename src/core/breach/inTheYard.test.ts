@@ -26,8 +26,11 @@ it('are none of them in the walled yard behind its shut gate', () => {
       asked++
       for (const r of free) {
         const fit = fitOf(level.packs.find((p) => p.id === r.pack)!.species) as 'small' | 'big', name = `island ${isle.seed}, ${id}: pair ${r.pack}, ${distance(r.home, gate.at).toFixed(0)} m from the gate`
-        expect(openNear(level, fit, on(r.home), 3, from(inside, fit)), `${name}, comes out to him`).not.toBeNull()
-        expect(his.reaches(on(r.home), 3), `${name}, he comes to it`).toBe(true)
+        // One that walks a round is where its places are, and else where it eats or sleeps.
+        for (const at of r.places.length > 0 ? r.places.map((p) => p.at) : [r.home]) {
+          expect(openNear(level, fit, on(at), 3, from(inside, fit)), `${name}, comes out to him`).not.toBeNull()
+          expect(his.reaches(on(at), 3), `${name}, he comes to it`).toBe(true)
+        }
       }
     }
   }, () => asked > 0, 'a zone whose gate stands so, and two pairs in it', 12)
