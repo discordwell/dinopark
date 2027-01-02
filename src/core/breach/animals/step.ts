@@ -5,6 +5,7 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
+import { assetSpec } from '../../../contract/asset-names.ts'
 import { shoneOn } from './beam.ts'
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
@@ -16,6 +17,8 @@ import { leapsThrough } from '../holes.ts'
 import { LAND } from '../../data/land.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
 import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
+import { allInside } from './longBody.ts'
+import { wrapAngle } from '../player.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -1210,9 +1213,18 @@ function stepFlock(t: Tick, a: Actor): Actor {
   if (t.level.heights !== undefined) {
     const open = openAway(t, a.at)
     // In a corner it stands with its eye on him. (Newcomer C of 2027-01-02 had one 2 m before him that ran on the spot with its head out through the fence, and did not know it for an animal.)
-    return open === null ? { ...STANDS_THERE({ ...a, facing: yawTo(a.at, t.player.at) }), mode: 'wander' } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
+    return open === null ? { ...STANDS_THERE({ ...a, facing: sideOn(t, a) }), mode: 'wander' } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
   }
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
+}
+
+/** Half of it as it is drawn, from nose to tail, metres. */
+const FLOCK_HALF = assetSpec('animal.gallimimus').size[2] / 2
+/** How one in a corner stands: with an eye on him, which it has at the side of its head, and neither its nose nor its tail through the fence. As it is, while that will do; else as near face on to him as there is room. */
+function sideOn(t: Tick, a: Actor): number {
+  const to = yawTo(a.at, t.player.at), fits = (yaw: number): boolean => allInside(t.level, a, yaw, FLOCK_HALF)
+  if (Math.abs(wrapAngle(a.facing - to)) <= FLOCK.eye && fits(a.facing)) return a.facing
+  return [0, 25, -25, 50, -50, 75, -75, 100, -100].map((d) => to + (d * Math.PI) / 180).find(fits) ?? to
 }
 
 /**
@@ -1221,7 +1233,7 @@ function stepFlock(t: Tick, a: Actor): Actor {
  */
 function openAway(t: Tick, at: Vec2): Vec2 | null {
   const out = scale(sub(at, t.player.at), 1 / distance(at, t.player.at))
-  const nav = levelNav(t.level), long = trunkOf('gallimimus')?.half ?? 0
+  const nav = levelNav(t.level), long = FLOCK_HALF
   for (const degrees of [0, 25, -25, 50, -50, 75, -75, 95, -95]) {
     const [c, s] = [exact.cos((degrees * Math.PI) / 180), exact.sin((degrees * Math.PI) / 180)]
     const way = { x: out.x * c - out.z * s, z: out.x * s + out.z * c }

@@ -171,7 +171,7 @@ export const LARGE = {
 } as const
 
 /** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
-export const FLOCK = { /** The least open ground it runs for, metres (a night with heights). */ runsMetres: 5,
+export const FLOCK = { /** The least open ground it runs for, metres (a night with heights). */ runsMetres: 5, /** So far round from face on to him, radians, it still has an eye on him. */ eye: 1.8,
   fleeCells: 2,
 } as const
 
