@@ -203,7 +203,7 @@ import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf, viewingSides } from './partyView.ts'
 import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, nameOfHeld, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { trailNo, ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS, LOSES } from './areasWords.ts'
+import { trailNo, ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, STAY, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS, LOSES } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { createViewsOf } from './viewUi.ts'
@@ -2580,8 +2580,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** `costsM`: what it costs itself by the month, for a house whose card says so too. */
   const worth = (t: Extract<Tried, { ok: true }>, costsM = 0): string[] => {
     const out: string[] = []
-    const w = Math.round(t.wanted)
-    if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${COME(w)}</span>`)
+    // A house while rooms are what is wanting: who finds one, not who would come for it. "Too few hotel rooms +21" led to one in the hand that said +11, and 33 more stayed (2027-01-02).
+    const stay = tool?.kind === 'resort' && tool.moving === undefined && t.before.heldBy === 'beds', w = Math.round(stay ? t.guests : t.wanted)
+    if (stay && w > 0) out.push(`<span class="n good">${STAY(w)}</span>`)
+    else if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${COME(w)}</span>`)
     if (w > 1 && t.guests < w * 0.4 && t.after.heldBy !== 'wanted') out.push(`<span class="bad">${t.after.heldBy === 'beds' ? SAY.noRooms : SAY.noSeats}</span>`)
     if (Math.abs(t.rooms) >= 1) out.push(`<span class="n ${t.rooms > 0 ? 'good' : 'bad'}">${t.rooms > 0 ? '+' : ''}${t.rooms} rooms</span>`)
     if (costsM > 0) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${HAND_SAYS.monthly(costsM, Math.abs(t.netM + costsM) >= 0.05 ? t.netM : null)}</span>`)

@@ -50,8 +50,8 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
   for (const l of all) if (l.guests > 0.5) by.set(l.why, [...(by.get(l.why) ?? []), l])
   const sorted = [...by].map(([key, of]): Short => {
     const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? []), to = of.flatMap((l) => l.to ?? [])
-    const { priceM, from, house, tray, species, moves } = worst!
-    // The price is that of the worst of them, which a press goes to.
+    const { priceM, from, house, tray, species, moves } = of.find((l) => l.to !== undefined) ?? worst!
+    // The price is that of the one a press goes to: the worst of those that something helps.
     return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(tray ? { tray } : {}), ...(species ? { species } : {}), ...(house ? { house } : {}), ...(moves ? { moves } : {}), ...(priceM === undefined ? {} : { priceM, ...(from || of.length > 1 ? { from: true as const } : {}), ...(priceM > cashM + 1e-9 ? { dear: true as const } : {}) }) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests)
   const can = (s: Short): boolean => s.priceM !== undefined && !s.dear, rows = sorted.slice(0, ROWS), more = rows.some(can) ? undefined : sorted.slice(ROWS).find(can)

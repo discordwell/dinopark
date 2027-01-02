@@ -161,6 +161,8 @@ export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): stri
 
 /** Beside what is in hand: how many more or fewer it would bring to the island; more of them may want to than there are rooms and seats for. */
 export const COME = (n: number): string => (n < 0 ? `${-n} fewer ${n === -1 ? 'guest' : 'guests'}` : `+${n} ${n === 1 ? 'guest wants' : 'guests want'} to come`)
+/** Of a house: how many more find a room. */
+export const STAY = (n: number): string => `+${n} ${n === 1 ? 'guest' : 'guests'}`
 /** Why rooms of a house stand empty, the reason with the most of them, and how many; null where none does for a fault of its place. */
 export const EMPTY_ROOMS = (area: Area, h: ResortReading): { readonly n: number; readonly why: string } | null => {
   if (!h.joined) return { n: h.beds, why: 'no path' }
