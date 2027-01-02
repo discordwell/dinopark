@@ -39,7 +39,8 @@ import { LOOK } from './look.ts'
 import { face } from './plates.ts'
 import type { Rect } from './signs.ts'
 import { FETCH } from './fetching.ts'
-import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
+import { REACTS, TURNS_SOUND, takenAs, type Beat } from './taken.ts'
+import { TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 /** With this screen comes what the zoo's page knows of it before it is up: how soon guards are at whom, and the closing card. */
 export { comesAs, soonAt, worksOutAt } from '../../core/control/soon.ts'
@@ -51,8 +52,7 @@ export interface ControlHost {
   readonly overlay: HTMLElement
 }
 
-/** `fetch`: nothing is loose any more, and what sleeps is loaded and driven off. */
-export type Beat = 'there' | 'fight' | 'fetch' | 'bill' | 'back'
+export type { Beat } from './taken.ts'
 
 export interface ControlHooks {
   beat(): Beat
@@ -80,8 +80,6 @@ export interface ControlView {
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a team is taken from, a gate, and an animal, which does not stand still for the hand. */
 const GRAB = 30, GRAB_GATE = 26, GRAB_BEAST = 40, GRAB_GUEST = 26
-/** Seconds from what a player sees to the click it brings. */
-const REACTS = 0.4
 /** Seconds for which what CLEAR has won stands beside the red number, and the least that is worth saying. */
 const WON = { shows: 7, least: 1.5 } as const
 /** No nearer than this, in pixels a metre at 720 high. */
@@ -307,7 +305,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: soonFor(x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
   }
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
-  const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
+  const inside = (): boolean => takenAs(beat, t) === 'glass'
   /** Where the glass has lain on the page as it came up, the last of them last; it is coming up, or has filled the window for less than a hand takes to answer. */
   const lain: Box[] = []
   const glassNow = (): Box => { const b = root.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height } }
@@ -390,13 +388,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const clicked = (el: HTMLElement): void => { if (answered !== el) presses(el); answered = null }
   const onDown = (ev: PointerEvent): void => {
     if (!holder.contains(ev.target as Node)) return
+    const taken = takenAs(beat, t)
     // A click on the result has read it, and one more is back at the desk at once; not one that was meant for the map as the result came.
-    if (beat === 'bill' && t >= REACTS && !(ev.target instanceof Element && ev.target.closest('.b-ask'))) { read = true; return }
+    if (taken === 'read') { if (!(ev.target instanceof Element && ev.target.closest('.b-ask'))) read = true; return }
     // And one on the loading has seen it.
-    if (beat === 'fetch') return bills()
+    if (taken === 'seen') return bills()
     if (beat === 'back' && !waiting && read) { t = TURN_SECONDS; return }
     // While the chair turns there is nothing under the hand: heard, and no more.
-    if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
+    if (taken === 'turns') return sound.play(TURNS_SOUND, 0.35)
+    if (taken !== 'glass') return
     ev.preventDefault()
     const may = means(ev), p = may.find((q) => cardAt(q) !== undefined || unitNear(q) !== null || beastNear(q) !== null || gateNear(q) !== null) ?? may[0]!, here = { x: ev.clientX, y: ev.clientY }
     point = p
@@ -433,7 +433,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (unit !== null && unit !== id) { held = unit; pressed = here; sound.play('ui.pick', 0.6); return }
     // Guests he clicks on while the button is not ready: as a press on it.
     if (guests) return void (e.tick < e.callsAt ? clears() : give({ kind: 'clear', at: guests }))
-    if (id !== null) { sendTo(id, p); choice.sent() } else if (beat === 'there') sound.play('ui.refuse', 0.35)
+    if (id !== null) { sendTo(id, p); choice.sent() }
   }
   const onMove = (ev: PointerEvent): void => {
     point = onRoot(ev)
@@ -456,9 +456,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     sendTo(id, may.find((q) => beastNear(q) !== null) ?? may[0]!)
   }
   const onKey = (ev: KeyboardEvent): void => {
-    if (beat === 'fetch' && !ev.repeat && (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ')) return bills()
-    if (beat === 'bill' && t >= REACTS && !ev.repeat && (ev.key === 'Escape' || ev.key === 'Enter')) read = true
-    if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
+    if (ev.repeat) return
+    const taken = takenAs(beat, t)
+    if (taken === 'seen' && (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ')) return bills()
+    if (taken === 'read' && (ev.key === 'Escape' || ev.key === 'Enter')) read = true
+    if (taken !== 'glass' || ev.metaKey || ev.ctrlKey) return
     // The teams' own keys, from the left.
     const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
     if (ev.code === 'KeyS') loads('stun')
