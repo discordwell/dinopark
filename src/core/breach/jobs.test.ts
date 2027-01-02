@@ -1,5 +1,5 @@
 /**
- * 05 rule 6 (step 5) on the three reference parks, from stranger K (docs/play/breach-k, round fourteen): "Relays
+ * 05 rule 6 (step 5) on the three reference parks, from stranger K (notes/play/breach-k, round fourteen): "Relays
  * take E from one small spot; facing away the bar crawls, sprawling relay 2 takes E only from the pole side", 35 s
  * and 55 s of E for nothing. A job takes E anywhere within arm's reach of its lever, whatever the player faces, at
  * one speed. This walks a ring round every job's case, at every spot of it a person can stand.

@@ -1,7 +1,7 @@
 /**
  * The coordinating session's ruling R216 (2026-12-21): from the walk, a lit station shows whether its rack holds rounds.
  * Sprawling's step-mode player went twelve minutes with an empty pistol, tried three stations with empty racks and left
- * 16 rounds on four others (docs/play/night-step-42): past about 21 m every lit station's counter window was the same lit
+ * 16 rounds on four others (notes/play/night-step-42): past about 21 m every lit station's counter window was the same lit
  * glass, whatever its rack held (the near glass warmed to the far front's lit window, frontage.ts). Now the
  * windows of a station whose rack holds rounds are lit from afar on all four sides, its rounds brass inside the counter's
  * near; an empty rack's are dark at every distance, near and far, and a rack taken is drawn empty (src/core/view/firstPersonView.ts stationLook).

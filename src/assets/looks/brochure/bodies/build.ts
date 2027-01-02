@@ -1,4 +1,4 @@
-/** Lean to stout (docs/design/11 section 4): the same skeleton with less or more on it. Metres, before any joint is known. */
+/** Lean to stout (notes/design/11 section 4): the same skeleton with less or more on it. Metres, before any joint is known. */
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import type { Cut, V } from '../ink.ts'
 import { ease } from '../motion.ts'

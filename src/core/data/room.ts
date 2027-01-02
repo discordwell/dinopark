@@ -1,6 +1,6 @@
 /**
- * The keepers' rooms under every zone's pens on the one night (src/contract/room.ts; docs/design/09-zones-and-screens.md,
- * docs/design/round-13/night-rules.md): one table of constants. Every number is marked with whose it is: [09] the design round's
+ * The keepers' rooms under every zone's pens on the one night (src/contract/room.ts; notes/design/09-zones-and-screens.md,
+ * notes/design/round-13/night-rules.md): one table of constants. Every number is marked with whose it is: [09] the design round's
  * (09 and the 08 it keeps), [art] the size `art/rooms` gave its piece (a0f70f61), [guess] the builder's
  * where neither gives one. Each says its undo. Read only under `BreachLevel.rooms`.
  */

@@ -1,5 +1,5 @@
 /**
- * The one table (docs/design/01-mechanics.md section 3): every rule constant, by name. The data
+ * The one table (notes/design/01-mechanics.md section 3): every rule constant, by name. The data
  * lives in one file per topic so units edit different files; this gathers them for the
  * simulation, the tests and a tuning pass. A number changes in its topic file, never in logic.
  */

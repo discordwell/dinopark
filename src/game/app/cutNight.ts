@@ -1,5 +1,5 @@
 /**
- * The night the game cuts to (R267, docs/design/round-13/one-night.md): the one night, from the zoo of a test park, from the island, and
+ * The night the game cuts to (R267, notes/design/round-13/one-night.md): the one night, from the zoo of a test park, from the island, and
  * again as it was left in this browser. It takes some seconds to lay, so it is laid in a worker, ahead of time where the rules know that it comes (`layAhead`), and what the player has
  * before him between the two is his builder's picture failing (`whileItIsLaid`): the owner's "your view fuzzing", at the moment the park goes.
  */
@@ -14,7 +14,7 @@ import { layAnyway } from '../../core/journey/layAnyway.ts'
 import type { VisitKind } from '../../core/visit/lay.ts'
 import type { Laid, LayAsk, LayWord, LIES_READY } from './oneNight.worker.ts'
 
-/** Whether the game's own big night goes across the island (R339), or stays on the landing: since 2026-12-24, when a stranger had played it whole and said Yes (docs/play/far-4). `&journey=0` in the address: the landing alone. */
+/** Whether the game's own big night goes across the island (R339), or stays on the landing: since 2026-12-24, when a stranger had played it whole and said Yes (notes/play/far-4). `&journey=0` in the address: the landing alone. */
 const JOURNEY_AT_THE_CUT = true
 export const journeyOn = (params: URLSearchParams = new URLSearchParams(location.search)): boolean => (params.has('journey') ? params.get('journey') !== '0' : JOURNEY_AT_THE_CUT)
 

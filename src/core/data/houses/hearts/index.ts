@@ -1,5 +1,5 @@
 /**
- * What each piece of an area's heart is at night (src/contract/houses.ts PieceNight; docs/design/round-13/heart-houses.md): by the
+ * What each piece of an area's heart is at night (src/contract/houses.ts PieceNight; notes/design/round-13/heart-houses.md): by the
  * piece's key where a heart has two of a kind that differ (the barns), else by what it is (data/areas.ts PieceKind). A new heart is
  * one file beside these: its plans, and for each of its pieces the houses, the ways in, the rounds, a stall, the mast.
  */

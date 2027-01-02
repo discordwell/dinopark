@@ -1,6 +1,6 @@
 // Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--slips 0|people|<share>] [--night all|none|level] [--jobs 3] [--json out.json]
 // Plays the builder's new core (src/core/frontback) with the three scripted players of
-// docs/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
+// notes/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
 // --goals scales every round's demand (the engineer's cliff: run 0.9 and 1.1). --jobs splits the
 // seeds over that many processes (at most 4 on the shared machines). FB_ROUNDS and FB_BRIDGE (JSON) patch
 // the round table and the bridge for a sweep; the table's own numbers live in src/core/data/frontBack.ts.

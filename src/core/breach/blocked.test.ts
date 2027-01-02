@@ -1,5 +1,5 @@
 /**
- * Sound's ask of 2026-12-19T03:40Z (stranger M ran in place at the lake's edge "with no bump or sound", docs/play/breach-m
+ * Sound's ask of 2026-12-19T03:40Z (stranger M ran in place at the lake's edge "with no bump or sound", notes/play/breach-m
  * finding 7): a step the input asks for that goes less than half its length is `blocked`, against the water or anything
  * solid, once per PLAYER.strideMetres of asked travel; a step that goes is not.
  */

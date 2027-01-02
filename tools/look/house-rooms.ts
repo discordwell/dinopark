@@ -5,7 +5,7 @@
 //     --from=16,4   how far off those are photographed from
 //     the page is opened at each leg of the night across the island (R339); a picture is LEG-AREA-HOUSE-NAME.jpg, without hands
 //
-// 2026-12-24, after a playtester's 90 seconds in a gun room that had twelve rounds in it, "in black with nothing I could find" (docs/play/far-3).
+// 2026-12-24, after a playtester's 90 seconds in a gun room that had twelve rounds in it, "in black with nothing I could find" (notes/play/far-3).
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'

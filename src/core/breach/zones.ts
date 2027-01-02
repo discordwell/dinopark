@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`, home/rooms, 2026-12-22 (R234, R235; docs/design/round-11/rooms.md): the park's pens in zones, each with a keeper
+ * Unit `breach-core`, home/rooms, 2026-12-22 (R234, R235; notes/design/round-11/rooms.md): the park's pens in zones, each with a keeper
  * room under its middle, a tunnel to each of its pens' hatches and the all-clear inside; and what spends the night in
  * each pen. Laid once, inside `withWay(act, 'map', { rooms: true })` (mapNight.ts), after the map's night's own things and before its
  * approaches, lamps and bodies, so all of those are made for the zones. Pure: the same park and seed give the same zones.

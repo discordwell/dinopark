@@ -1,5 +1,5 @@
 /**
- * Operations (docs/design/01-mechanics.md rules 46 to 56 and table 3.4). Points are percentage
+ * Operations (notes/design/01-mechanics.md rules 46 to 56 and table 3.4). Points are percentage
  * points a day.
  */
 export const OPERATIONS = {

@@ -1,5 +1,5 @@
 /**
- * The stables at night (docs/design/round-13/heart-houses.md): the two barns, the riding yard and the treat store the player bought,
+ * The stables at night (notes/design/round-13/heart-houses.md): the two barns, the riding yard and the treat store the player bought,
  * on their own cells. Known in the dark by two long steep roofs over an open yard, and an arch at each end of its rail. What
  * nobody forgets is behind the last half door of the second barn: one of the player's own animals, brought in for the night,
  * breathing. The keepers' hatch is in the straw beside it.

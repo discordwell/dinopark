@@ -1,5 +1,5 @@
 /**
- * home/rooms, 2026-12-22 (R234 to R236; docs/design/round-11/rooms.md): the night of rooms on the test parks and islands as the test door
+ * home/rooms, 2026-12-22 (R234 to R236; notes/design/round-11/rooms.md): the night of rooms on the test parks and islands as the test door
  * makes it (`&way=map&night=one`): the zones and what they promise, each way into a pen, the door down to the hall, the wound all-clear
  * and the gate it opens, the lost night in the last room reached; and the switch off.
  */

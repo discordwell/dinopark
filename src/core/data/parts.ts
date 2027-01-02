@@ -1,5 +1,5 @@
 /**
- * Table 3.6 of docs/design/01-mechanics.md (parts and their two meanings), with the costs of table
+ * Table 3.6 of notes/design/01-mechanics.md (parts and their two meanings), with the costs of table
  * 3.1 and the fence factors of table 3.2. Prices are millions of dollars.
  */
 import type { BuildingKind } from '../../contract/builder.ts'

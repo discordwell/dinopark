@@ -1,5 +1,5 @@
 /**
- * The example parks of docs/design/01-mechanics.md as fixtures: section 8's careful first-timer
+ * The example parks of notes/design/01-mechanics.md as fixtures: section 8's careful first-timer
  * and thrill-seeker (section 9's fixture), and section 4's linear and sprawling parks. Each plan is
  * read off the document's map; `renderPark` draws a park back in the same characters, and
  * src/testing/parks.test.ts checks every plan against its map, so a fixture cannot drift from the

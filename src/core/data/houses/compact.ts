@@ -1,5 +1,5 @@
 /**
- * The compact park's ready-built heart (R255; docs/design/round-13/night-rules.md): which houses stand where, the ground they take,
+ * The compact park's ready-built heart (R255; notes/design/round-13/night-rules.md): which houses stand where, the ground they take,
  * the ways through its wall, where its pens' keeper's gates and hatches go and how each pen spends the night, and the rounds
  * the park's pairs walk through it. World metres. An area of the island gets its own table like this one.
  */

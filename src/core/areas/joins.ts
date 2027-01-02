@@ -1,5 +1,5 @@
 /**
- * Zones that touch share an arch (R449; docs/design/13, "From zone to zone"): as he buys a zone beside one of his, or squares that bring two together, a walk is laid from the walks at each one's
+ * Zones that touch share an arch (R449; notes/design/13, "From zone to zone"): as he buys a zone beside one of his, or squares that bring two together, a walk is laid from the walks at each one's
  * door to the line between them, the shortest there is over what lies free, and guests go over by it (crossOver.ts). It costs nothing, and is a root like the walk that came with the house: what
  * he takes away takes none of it with it. Where something of his stands in the way on every side there is none. Pure.
  */

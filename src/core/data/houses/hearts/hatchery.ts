@@ -1,5 +1,5 @@
 /**
- * The hatchery at night (docs/design/round-13/heart-houses.md): the three nest houses, the incubator hall, the nursery yard and the
+ * The hatchery at night (notes/design/round-13/heart-houses.md): the three nest houses, the incubator hall, the nursery yard and the
  * silo the player bought, on their own cells. Known in the dark by the chick on the silo, a head as big as a house looking down
  * into the yard. What nobody forgets is in the sleeping hut: one crawls in to hide, and it is not empty. What is in it is small.
  *

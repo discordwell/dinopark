@@ -1,5 +1,5 @@
 /**
- * Personal risk (docs/design/01-mechanics.md rules 3, 6, 11, 17, 42 to 45; R2, R39). Nothing in the
+ * Personal risk (notes/design/01-mechanics.md rules 3, 6, 11, 17, 42 to 45; R2, R39). Nothing in the
  * first half can hurt the player; that is for designers and tests only (r6). The advisor calls a near
  * seat risky instead (r44, src/core/data/advisor.ts).
  */

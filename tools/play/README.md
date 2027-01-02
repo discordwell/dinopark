@@ -140,7 +140,7 @@ node tools/play/quiet.ts --policy=replay:<shots/played.json> --places=compact --
 
 The scripted first-timer walks the short way and is out in about 14 minutes, so its nights do not show a quiet that a
 lost person meets. `lost` (`lost.ts`) is that same player, but after half its readings of the map it takes the way it
-faces wrong, as three agent playtesters did (`docs/play/night-step-41` to `-43`). `replay:` walks the path of a step-mode
+faces wrong, as three agent playtesters did (`notes/play/night-step-41` to `-43`). `replay:` walks the path of a step-mode
 night's own record (`op=played`), at the person's pace, fighting as the first-timer does.
 
 Each night is heard through the game's sound engine with no sound made. A row gives the longest stretch with no animal
@@ -250,8 +250,20 @@ node tools/play/newcomerDay.ts spent DIR
 
 The same by day: a new game from its first page on, with the mouse, the keyboard and a notebook, till a year of its calendar is over, three escapes are dealt with, or 150 minutes have gone by (a year took six to eight helpers of 70 pictures and two and a quarter hours,
 four games at once on eight cores). `read DIR 40 60` sets his words beside his presses, his money and what the game's own log has of it. Each picture has its game beside it as the page itself keeps it: `from DIR 53 4821` opens it on a page of its own, where a complaint can be
-looked up. `spent DIR` says month by month what his time went on and where he decided nothing; `quarters DIR OUT.jpg` has his whole park at the end of each quarter; `sheet OUT.jpg 'DIR/53=words'` lays chosen pictures side by side. Beside four players keep at most one
+looked up. `spent DIR` says month by month what his time went on and where he decided nothing; `quarters DIR OUT.jpg` has his whole park at the end of each quarter; `account DIR OUT.md` writes down all he
+wrote, word for word; `sheet OUT.jpg 'DIR/53=words'` lays chosen pictures side by side. Beside four players keep at most one
 page of your own open: each takes a processor and a half. What both tools share is newcomerHelper.ts.
+
+Somebody goes on with a kept park, through the zoo's closing year and onto the island:
+
+```sh
+node tools/play/newcomerDay.ts open DIR 4903 '' --game=OTHER/games/0409.json.gz      # said-6.md in DIR is what he is given to read: the notes up to that picture, and not later ones
+node tools/play/newcomerDay.ts play DIR 4903 --helper=7 --isle=6                       # till six months of the island are over
+```
+
+`--isle=6` ends it there and by nothing else but the minutes. An island's picture takes half a minute and more of a busy machine, against ten to twenty seconds in the zoo: the closing year and half a year of the island took one player 412 pictures and another 767 (2027-01-01).
+A helper whose words the model's own safety check refuses begins a new session with the same words and his notes, three times at most; then the words want changing, `--told=FILE`.
+Opening a kept game again is not the played page: what the page remembers is gone, and a zoo can have a way it had not.
 
 Every complaint is asked of the running game and of the code before it is called a fault, and then given to somebody who did not find it, to be refuted: of 26 looked up on 2027-01-01 seven were a page misread, or the tool's own.
 

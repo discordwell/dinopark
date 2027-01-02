@@ -1,5 +1,5 @@
 /**
- * How much of a night's ground hides you (docs/design/10-release-quality.md section 6, "The world"), and whether it lets you
+ * How much of a night's ground hides you (notes/design/10-release-quality.md section 6, "The world"), and whether it lets you
  * go where the night sends you and out again:
  *
  *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--no-heart] [--json out.json]

@@ -1,5 +1,5 @@
 /**
- * Animals of their own (R306, docs/design/round-13/bodies.md): whatever one was born with is cut into the pieces its kind has,
+ * Animals of their own (R306, notes/design/round-13/bodies.md): whatever one was born with is cut into the pieces its kind has,
  * so twenty different ones cost what twenty alike do; a marking stays where it lies on the hide; nothing grown hangs in the air.
  */
 import { InstancedMesh, Mesh, type Object3D } from 'three'

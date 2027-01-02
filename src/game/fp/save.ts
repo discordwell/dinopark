@@ -1,5 +1,5 @@
 /**
- * R140, the owner's ruling of 2026-12-19 (docs/owner-notes.md, "The guard who saves you"; 05 rule 3): "if a dinosaur is
+ * R140, the owner's ruling of 2026-12-19 (notes/owner-notes.md, "The guard who saves you"; 05 rule 3): "if a dinosaur is
  * about to claw you to death or eat you there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
  * him instead. Both die". The owner's Addendum 15 (R141): "Larger threats are stunned and damaged but not killed."
  * One scene in front of the player, through their own eyes, the view never turned.

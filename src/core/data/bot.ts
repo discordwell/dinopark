@@ -119,7 +119,7 @@ export const BREACH_PROFILES = {
      */
     lookSeconds: 0,
     /**
-     * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md): with turned pairs following it, it goes for rounds
+     * lane/pack, 2026-12-19 (the second fight, notes/design/round-6/pack.md): with turned pairs following it, it goes for rounds
      * before the rifle holds fewer than this, so the followers never see it empty (0: it does not think of them).
      */
     keepsForFollowers: 2,

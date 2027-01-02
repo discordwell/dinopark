@@ -1,6 +1,6 @@
 /**
  * One small break on the control screen: a case goes in, orders are given at their ticks, a result comes out
- * (docs/design/round-15/small-break.md). The one call for whoever runs the park:
+ * (notes/design/round-15/small-break.md). The one call for whoever runs the park:
  *
  *   const c = dueEscape(run)            which animals get out, and in what weather (running/escapes.ts, areas/escapes.ts)
  *   openControl(host, park, c, done)    the player answers it (src/game/control), or

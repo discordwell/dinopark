@@ -1,6 +1,6 @@
 /**
  * Unit `breach-animals`. R219, R220 (the coordinating session's, 2026-12-22, reversible; `BIG_ONE_NIGHT` in
- * src/core/data/animals.ts; docs/design/round-10/big-one.md): where the big one goes on the map's night. The animal the
+ * src/core/data/animals.ts; notes/design/round-10/big-one.md): where the big one goes on the map's night. The animal the
  * opening shows walks off from its bite and is about all night, out of sight; each sensor's horn is answered by its call;
  * from the second on it crosses the way ahead of you, not hunting; and after the last it hunts the walk to the town's gate:
  * it goes to stand on your way, comes down it to near where it last heard you, looks round, and begins again.

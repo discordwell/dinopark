@@ -1,6 +1,6 @@
 # The first half's sounds (round five)
 
-Stranger I played the rebuilt first half cold for 2 h 24 min and heard nothing: "`op=heard` returned nothing from the first screen to the cut, through 14 days, four breakouts and every verdict stamp. The night had sound at once" ([docs/play/first-half-i](../../play/first-half-i/README.md), finding 4).
+Stranger I played the rebuilt first half cold for 2 h 24 min and heard nothing: "`op=heard` returned nothing from the first screen to the cut, through 14 days, four breakouts and every verdict stamp. The night had sound at once" ([notes/play/first-half-i](../../play/first-half-i/README.md), finding 4).
 
 ## Why it was silent
 

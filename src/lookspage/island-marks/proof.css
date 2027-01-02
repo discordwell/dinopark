@@ -41,7 +41,7 @@ canvas { position:absolute; inset:0 }
 .step.on { background:#ffb928; outline:2px solid }
 .quest { padding:3px 8px; height:44px; gap:6px }
 .letter { font:600 17px Georgia,serif; gap:10px; height:56px; padding:5px 16px 5px 6px }
-.wax { width:42px; height:42px; background:url(../../../docs/play/island-screen-3/1a-month-one.jpg) -402px -19px }
+.wax { width:42px; height:42px; background:url(../../../docs/art/looks/brochure/ref/island-month-one.jpg) -402px -19px }
 .say { padding:9px 14px; border-radius:14px; max-width:434px; font:600 15px/1.35 system-ui; height:auto }
 .land main { background-image:url(../../../docs/art/looks/brochure/island/beach-final.png) }
 .tip { width:max-content; border-radius:5px; display:block; padding:2px 8px; height:auto; font:800 14px/1.35 Arial,sans-serif; box-shadow:1px 2px #03263355 }

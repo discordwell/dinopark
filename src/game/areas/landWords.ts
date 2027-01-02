@@ -1,4 +1,4 @@
-/** What the page says of land: one short line each (docs/design/13, "Words"). */
+/** What the page says of land: one short line each (notes/design/13, "Words"). */
 import type { LandNo } from '../../core/areas/landActs.ts'
 import { FROM, HAS } from '../../core/view/noWords.ts'
 import { USE, type SquareLand, type Use } from '../../core/data/squares.ts'

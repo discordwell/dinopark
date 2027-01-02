@@ -1,5 +1,5 @@
 /**
- * The zones round him who walks in his park, or rides over it in a cabin (R444, docs/design/13 "From zone to zone"): those near enough stand there themselves, with everybody in them, and the others are
+ * The zones round him who walks in his park, or rides over it in a cabin (R444, notes/design/13 "From zone to zone"): those near enough stand there themselves, with everybody in them, and the others are
  * the still ones of around.ts. One comes to stand there far off, or while he looks another way, and only once what he would see of it is made; so nothing springs up before him. Near him each he sees is drawn
  * in every picture; farther off, and behind him, they take turns, and one he turns round to is drawn in the picture he first sees it in. Which zone he is in makes no difference to any of them: at the line nothing begins and nothing ends.
  */

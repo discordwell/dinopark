@@ -1,4 +1,4 @@
-// Agent playtester step-52, 2026-12-21 (docs/play/night-step-52): "Twice (5:10 and 13:56) I heard two animals call from the
+// Agent playtester step-52, 2026-12-21 (notes/play/night-step-52): "Twice (5:10 and 13:56) I heard two animals call from the
 // very place where I had just killed two. The first time I dropped the map and spun round, and only the dead lay there."
 // A pair a shot wakes warns and then turns on you three seconds later (R81), which is its call; killed within the three
 // seconds, both turned all the same, and called from where they lay. The gun stayed up for them, too, half a minute.

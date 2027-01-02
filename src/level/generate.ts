@@ -1,6 +1,6 @@
 /**
  * Unit `level`. `generateBreachLevel(park, risk, seed)`: the contract between the two halves
- * (rules 61 to 79, R5, R7, R11, R13; section 4 of docs/design/01-mechanics.md). Pure: the same park,
+ * (rules 61 to 79, R5, R7, R11, R13; section 4 of notes/design/01-mechanics.md). Pure: the same park,
  * risk and seed give the same level, and every random draw (tie rolls, the cull, strike distances,
  * member rolls) is resolved here from `createRng(seed).fork(label)`.
  */

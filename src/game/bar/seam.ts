@@ -102,5 +102,5 @@ export interface BarPage {
   /** The inbox, with this letter open. */
   reads(letter: string): void
 }
-/** Half the height of the view, metres, up to which one is near (docs/design/13-the-park-builder.md). */
+/** Half the height of the view, metres, up to which one is near (notes/design/13-the-park-builder.md). */
 export const NEAR_HALF = 130

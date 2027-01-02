@@ -1,5 +1,5 @@
 /**
- * Every number of what the player built for pleasure as he meets it at night (R287, R294; docs/design/round-13/night-uses.md):
+ * Every number of what the player built for pleasure as he meets it at night (R287, R294; notes/design/round-13/night-uses.md):
  * his scenery (src/core/breach/ownScenery.ts) and his gondolas (src/core/breach/cableways.ts, ride.ts). Metres and seconds; each a [guess]
  * tried by playing, unless it is measured from the art's own meshes (src/assets/looks/brochure/garden/hand.ts).
  */

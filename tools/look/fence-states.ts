@@ -3,7 +3,7 @@
 // (`op=goto&u=?state=look-states/<name>.json` on a built dist/ served by `vite preview`), each a moment of the map's night
 // where night-step-41 and -43 stood held, or at the town's gate:
 // - `fences-compact-held`, `fences-exposed-held`: where each player stood against a ground's fence (the record of the
-//   night, docs/play/night-step-41 and -43), facing the sensor they walked for; `-back`: 10 m back from there, facing it;
+//   night, notes/play/night-step-41 and -43), facing the sensor they walked for; `-back`: 10 m back from there, facing it;
 //   `-down`: there, looking down at what stops them; `-gate`: 10 m inside from the gate R214 built in that fence, facing it.
 // - `fences-<park>-town-<side>-<state>`: the town's gate from its front 30, 20 and 10 m out, 20 m off each end and from its
 //   back, `locked` (the lockdown told) and `open` (every sensor done, the gate open these MAP_LIE.gateOpenSeconds);
@@ -78,7 +78,7 @@ function opened(act: BreachAct): BreachAct {
   return { ...act, breach: { ...act.breach, relaysOn, mapNight: { ...night, gateOpens, rings: night.rings.map((r) => (r.kind === 'job' ? { ...r, crossed: true } : r)) } } }
 }
 
-/** Where night-step-41 and -43 stood held (their records, docs/play/night-step-41 and -43), the sensor they walked for, and R214's gate in that fence. */
+/** Where night-step-41 and -43 stood held (their records, notes/play/night-step-41 and -43), the sensor they walked for, and R214's gate in that fence. */
 const HELD: Readonly<Record<string, { at: V; to: V; back: V; gate: string }>> = {
   compact: { at: { x: 8.1, z: 335.5 }, to: { x: 4.5, z: 412.5 }, back: { x: 8.1, z: 325.5 }, gate: 'groundFence:24:gate:420:' },
   exposed: { at: { x: 216.5, z: 442.5 }, to: { x: 187.5, z: 412.5 }, back: { x: 226.5, z: 442.5 }, gate: 'groundFence:27:gate:548:' },

@@ -1,5 +1,5 @@
 /**
- * What the player built for pleasure, as the night has it (R287; docs/design/11-something-to-build.md section 6): his scenery
+ * What the player built for pleasure, as the night has it (R287; notes/design/11-something-to-build.md section 6): his scenery
  * (R299) and his gondolas (R288), carried from the builder's park as data (`ParkState.own`, src/core/frontback/ownPark.ts), and
  * laid on the one night (`BreachLevel.own`, src/core/breach/ownScenery.ts). Absent, every night is as it was.
  */

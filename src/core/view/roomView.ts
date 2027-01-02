@@ -1,5 +1,5 @@
 /**
- * The keeper rooms in the first-person frame (src/contract/room.ts; docs/design/round-11/rooms.md): above ground every zone's
+ * The keeper rooms in the first-person frame (src/contract/room.ts; notes/design/round-11/rooms.md): above ground every zone's
  * gates, doors, beds and masts that stand near enough to be seen; below it the zone you are under, whole. Their look
  * is branch home/room-art's, laid by roomPieces.ts and named there (ART). A thing stands on the ground of its place, and a
  * zone's room lies as much deeper as its lowest pen is sunk (depthUnder). A night without rooms gets nothing from here.

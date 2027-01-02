@@ -1,5 +1,5 @@
 // Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled,finisher,holder] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
-// lane/pack, 2026-12-19: the two fights side by side (docs/design/round-6/pack.md). One JSON row a night, played from the door
+// lane/pack, 2026-12-19: the two fights side by side (notes/design/round-6/pack.md). One JSON row a night, played from the door
 // by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
 // the night ended, and under the second fight how often the followers rose and came in and what brought them.
 // `--check` (07 section 19, step 3): every rise happened on easy prey (the rifle empty or the player hurt), and every hit a

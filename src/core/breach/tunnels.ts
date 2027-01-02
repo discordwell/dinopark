@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The glass tunnels of his rides as they stand at night (R351; docs/design/round-15/tunnel.md): each where he laid it by day
+ * Unit `breach-core`. The glass tunnels of his rides as they stand at night (R351; notes/design/round-15/tunnel.md): each where he laid it by day
  * (`ParkState.own.tunnels`), at half the size the plan draws it, which is a person's: 6 m wide, a gateway in the fence at either end, and panes between
  * its ribs that stop a body and no eye. It is a straight way through a pen that is otherwise a way round, and what lives there sees him in it.
  *

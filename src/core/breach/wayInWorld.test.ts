@@ -1,5 +1,5 @@
 /**
- * R157 (2), the measure of round eighteen (stranger S, docs/play/breach-s: lost 65% of the compact night and 41% of
+ * R157 (2), the measure of round eighteen (stranger S, notes/play/breach-s: lost 65% of the compact night and 41% of
  * the exposed one "behind an arrow that your scripted walkers follow to every job in seconds"). A walker that knows no
  * nav graph and reads no arrow (tools/night-blind.ts --world): it walks to the lamps that burn on the lead's way
  * (`Lead.lamps`), the farthest it can see a straight walk to, else at the light over the lead's place; turns along

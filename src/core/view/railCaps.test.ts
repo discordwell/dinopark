@@ -1,5 +1,5 @@
 /**
- * Look round twenty-six, step 1 (stranger U, docs/play/first-half-u frame 336: 124 s inside one paddock against rails it
+ * Look round twenty-six, step 1 (stranger U, notes/play/first-half-u frame 336: 124 s inside one paddock against rails it
  * could not see, "Fences at night are invisible walls"): every rail, fence and wall that stops the walk carries a pale
  * cap in the night's scenery, and a gate's gap carries none, so it is dark ground between two posts.
  */

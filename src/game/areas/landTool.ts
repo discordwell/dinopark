@@ -1,5 +1,5 @@
 /**
- * Land (R449; docs/design/13, "The land"): the grid over the whole island, and what he does on it. He drags over squares that touch; the card says what they cost and which kinds they are
+ * Land (R449; notes/design/13, "The land"): the grid over the whole island, and what he does on it. He drags over squares that touch; the card says what they cost and which kinds they are
  * large enough for, and of the others how many each wants; he picks one, names it if he likes, and buys. A zone he has pressed takes more squares of its block, sells empty ones, and is
  * named. Every rule is core/areas/landActs.ts; here is only the hand, the wash on the ground and the card.
  */

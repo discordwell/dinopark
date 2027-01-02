@@ -1,5 +1,5 @@
 // Usage: node tools/pack-stage.ts <out dir> [--park compact] [--seed 1] [--who firstTimer]
-// lane/pack, 2026-12-19: three moments of the second fight (docs/design/round-6/pack.md), from a scripted night under it, as
+// lane/pack, 2026-12-19: three moments of the second fight (notes/design/round-6/pack.md), from a scripted night under it, as
 // breach states the built game opens (`?headless=1&state=...`; tools/actors/rise-frames.ts takes them): `wounded` the tick a
 // hit raptor runs, the view turned on it; `following` a pair kept at its distance five seconds, the view as the player had
 // it; `rise` the tick the followers rise on easy prey, the view turned on them. Each writes <name>.json and a line of what it is.

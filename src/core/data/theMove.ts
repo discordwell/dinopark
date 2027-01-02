@@ -1,7 +1,7 @@
 /**
  * The move off the zoo's site (06, "Zoo, then island"; R150): the regulatory clock, the assistant's lines and
  * the lobbyists. Read by src/core/frontback/move.ts only. Every line quoted below is the owner's, word for word,
- * his spelling kept (move.test.ts checks each against docs/owner-notes.md); who says it and how it shows are
+ * his spelling kept (move.test.ts checks each against notes/owner-notes.md); who says it and how it shows are
  * core's guesses, as are the numbers marked so.
  */
 

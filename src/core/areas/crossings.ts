@@ -1,5 +1,5 @@
 /**
- * Where his paths cross from one zone into the next (docs/design/13, "From zone to zone"): two squares of walk side by side, one on each side of the line between two zones that touch. There
+ * Where his paths cross from one zone into the next (notes/design/13, "From zone to zone"): two squares of walk side by side, one on each side of the line between two zones that touch. There
  * the fences are open and an arch stands. Pure.
  */
 import { SQUARE_M, type HeartId } from '../data/areas.ts'

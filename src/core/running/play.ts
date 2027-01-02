@@ -38,7 +38,7 @@ export interface Pace {
   /** The clock's speed he plays at, as a multiple of the first (RUN_CLOCK.speeds); the first when left out. */
   readonly speed?: number
 }
-/** Strangers on the day by the button took 10 to 30 seconds over a click (docs/play); on a clock a person is quicker. [guess] */
+/** Strangers on the day by the button took 10 to 30 seconds over a click (notes/play); on a clock a person is quicker. [guess] */
 export const PERSON: Pace = { click: [9, 24], letter: 8, look: 4 }
 /** Two fresh players of 2026-12-22 (play-run-2, play-run-3): they paused to build and ran the rest at the fastest speed, a whole zoo in 5 to 7 minutes of running clock. */
 export const HURRIED: Pace = { click: [0, 1], letter: 0, look: 0.5, speed: 6 }

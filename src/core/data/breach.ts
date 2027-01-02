@@ -1,5 +1,5 @@
 /**
- * The breach (docs/design/01-mechanics.md rules 61 to 94 and tables 3.5 and 3.7). Cells are paper
+ * The breach (notes/design/01-mechanics.md rules 61 to 94 and tables 3.5 and 3.7). Cells are paper
  * cells; speeds are world metres a second. Numbers marked [contract J] are the contract's
  * judgment for the walked world where the document gives none; the referee may change any of them.
  */
@@ -496,7 +496,7 @@ export const JOB = {
    * gone for good) is not asleep and is never woken, and one that turns later goes to its own home. Under the map's night
    * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
    * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
-   * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
+   * [tuned, notes/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
    *
    * R193 (the coordinator, 2026-12-20): the map's night lands at 0 too. The lane measured it at 1 (last-third fights
    * +0.68 for a first-timer, +0.97 for a skilled player), and with it a first-timer's men lost went from 2.73 to 3.62 a
@@ -508,7 +508,7 @@ export const JOB = {
   wokenFeedMetres: 20,
   /**
    * The pairs this near the way out (the shelter's step; under the map's night the town's gate) are never woken by a job:
-   * they are what the night's end meets (05 rule 11: the siren wakes them; measured, docs/design/round-8/worsens.md: the
+   * they are what the night's end meets (05 rule 11: the siren wakes them; measured, notes/design/round-8/worsens.md: the
    * siren's pairs stood 18 to 62 m from the step on the islands, and moved away the last third emptied). [guess]
    */
   wakeSparesOutMetres: 96,
@@ -556,7 +556,7 @@ export const JOB = {
    */
   warmUnitsPerTick: 20_000,
   /**
-   * R157 (2) (stranger S, docs/play/breach-s: "red barriers and pillars I couldn't see the ends of"): the lead's way keeps
+   * R157 (2) (stranger S, notes/play/breach-s: "red barriers and pillars I couldn't see the ends of"): the lead's way keeps
    * to ground a person can see is open. Off the park's paths and gates, ground narrower than `metres` (the clear width
    * between what blocks either side) costs `cost` times as much to the lead, so its way goes by the path or round by a
    * wide gap. Only with `LEAD_WORLD`. Mine, reversible. [guess]
@@ -567,7 +567,7 @@ export const JOB = {
 } as const
 
 /**
- * R215 (the coordinating session's, 2026-12-21, reversible; docs/design/round-9/quiet.md): the quiet sends a pair. Three
+ * R215 (the coordinating session's, 2026-12-21, reversible; notes/design/round-9/quiet.md): the quiet sends a pair. Three
  * agent playtesters lost on the map's night heard nothing for 19 and 11 minutes on two parks ("After 358 nothing made a
  * sound"): the pairs feed where they fed all night, and nothing brings one to a player off the short way. Now, once
  * `afterSeconds` have gone with no hunter within `nearMetres` of you, nothing awake to you or searching and the big one
@@ -587,7 +587,7 @@ export const QUIET_SENDS = {
    * How far short of you each pair searches, the first the quiet sends, then the next, the last for every one after: each
    * nearer than the last, and none inside a hunter's sight of you in the dark (HUNTER_SIGHT.darkMetres, 18 m), so it finds
    * you when one of you goes to the other. With 18 and 12 m at the end a lost player lost three men in one night of 30 and
-   * died in one, and the first-timer took 58 blows in 30 nights for 51 (docs/design/round-9/quiet.md).
+   * died in one, and the first-timer took 58 blows in 30 nights for 51 (notes/design/round-9/quiet.md).
    */
   shortMetres: [30, 26, 22, 20] as readonly number[],
   /** As a horn's search (RELAY_SEARCH.seconds), with its walk there `RELAY_SEARCH.travelSlack` times the straight line. */
@@ -624,7 +624,7 @@ export const HOLDS = {
  * r94 and R1: the founder share, only as the ending card's score line. R97 (2026-12-18): contain is a
  * gamble whose stakes are on its card (src/core/ratings/stakes.ts). Priced over the scripted players'
  * nights, seeds 1 to 30, both profiles, each choice played from the same arrival at the strongpoint
- * (`pnpm play:node choice all 1 30 4`, docs/design/economy-account.md round five): a contain is
+ * (`pnpm play:node choice all 1 30 4`, notes/design/economy-account.md round five): a contain is
  * finished by 24 of 39 arrivals with two or more of the detail, 3 of 38 with one and none of 60 with
  * nobody. At these prices contain pays 1.26 times the escape on average with two of the detail and
  * 1.55 with three or more, and 0.25 with one and 0.20 with nobody; at r94's (35, a death the same

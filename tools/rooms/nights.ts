@@ -1,5 +1,5 @@
 // Scripted players through whole nights of rooms (`&night=one`): each goes in by one way where a zone has it, and how long a zone takes and
-// what it costs is counted zone by zone. home/rooms, 2026-12-22; docs/design/round-11/rooms.md quotes it. The players read the
+// what it costs is counted zone by zone. home/rooms, 2026-12-22; notes/design/round-11/rooms.md quotes it. The players read the
 // whole state (src/core/scripted/roomsBot.ts): no row is what a person would do.
 //
 //   node tools/rooms/nights.ts [--places=compact,sprawling,exposed] [--seeds=1-3] [--ways=any,out,asleep,feeding,held,shot]

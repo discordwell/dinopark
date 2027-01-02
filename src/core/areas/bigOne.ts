@@ -1,5 +1,5 @@
 /**
- * When the big one comes (R274; docs/design/13-the-park-builder.md, "When it comes"). The rules know it a month ahead and say it nowhere: from the island's first year on, once animals
+ * When the big one comes (R274; notes/design/13-the-park-builder.md, "When it comes"). The rules know it a month ahead and say it nowhere: from the island's first year on, once animals
  * live in areas enough and kinds enough of them hunt (BIG_ONE), a count goes on month by month, the slower the safer he keeps the island. It comes at any moment of its month, by
  * daylight, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */

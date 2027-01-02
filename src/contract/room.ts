@@ -1,5 +1,5 @@
 /**
- * The keepers' halls of the night and the pens about them (R228, R234 to R236, R465; docs/design/round-11/rooms.md, round-13/night-rules.md). A hall lies below ground, behind one door in the wall of his tunnel at a yard (`HallWay`); in it is the
+ * The keepers' halls of the night and the pens about them (R228, R234 to R236, R465; notes/design/round-11/rooms.md, round-13/night-rules.md). A hall lies below ground, behind one door in the wall of his tunnel at a yard (`HallWay`); in it is the
  * sensor the gate waits for. Each pen of its zone has a night of its own (`PenNight`): what is in it, how its fence stands, and the gate or the round door one goes in and out by. Laid by the one night alone
  * (src/core/breach/zones.ts); every number is in src/core/data/room.ts.
  */
@@ -159,7 +159,7 @@ export type RoomEvent =
 // ---------------------------------------------------------------- every zone's room (home/rooms, R234 to R236)
 
 /**
- * The night's objective everywhere (docs/design/round-11/rooms.md): the park's pens in three to five zones, each with a
+ * The night's objective everywhere (notes/design/round-11/rooms.md): the park's pens in three to five zones, each with a
  * keeper room under its middle and in it the terminal of its sensor (R447). `BreachLevel.rooms` holds them, laid by src/core/breach/zones.ts.
  * A zone's sensor is a job of the night like any other: `BreachLevel.relays` holds one a zone (`LevelRelay.zone`), so
  * the map's rings, the town's gate, a lost night and the big one's errands read it as they read a sensor.

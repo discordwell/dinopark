@@ -1,5 +1,5 @@
 /**
- * The houses (docs/design/round-13/night-rules.md; made as round eleven's built world): an area's ready-built heart (R255),
+ * The houses (notes/design/round-13/night-rules.md; made as round eleven's built world): an area's ready-built heart (R255),
  * houses with rooms inside them, floors above floors, stairs, decks and the space beneath them, laid by hand on one zone of
  * the compact park's one night (`BreachLevel.houses`, src/core/breach/houses.ts). Absent, there are none.
  *

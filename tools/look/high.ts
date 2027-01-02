@@ -81,7 +81,7 @@ async function pictures(page: Page, build: string, isle: string): Promise<void> 
     await point(p.x, p.y); await shot('whole-point'); await point(width - 8, 60)
   }
   if (also.includes('names')) {
-    // Every zone's name on a small plate: a picture for the choice, and nothing the game does (docs/design/13: from far the names are on the pointer).
+    // Every zone's name on a small plate: a picture for the choice, and nothing the game does (notes/design/13: from far the names are on the pointer).
     const { isle: his } = openIsle(readFileSync(join(from, `${isle}.txt`), 'utf8'))!.run, plates = his.areas.map((a) => { const m = placeOnIsle(waysOn(his), a.id); return { name: areaName(his, a.id), x: m.x + 40, z: m.z + 40 } })
     for (const h of at.filter((h) => h === 'whole' || h === 'high')) {
       await look(h)

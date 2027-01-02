@@ -1,5 +1,5 @@
 /**
- * The page with one bar at its foot (R442; docs/design/13-the-park-builder.md): six signs to build with, one line of news, the inbox, and what the park has and is;
+ * The page with one bar at its foot (R442; notes/design/13-the-park-builder.md): six signs to build with, one line of news, the inbox, and what the park has and is;
  * a tray over the sign that was pressed; one window at a time over the reading it is of. Nothing opens by itself. It takes the hud's place (running/hud.ts) and the
  * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
  */

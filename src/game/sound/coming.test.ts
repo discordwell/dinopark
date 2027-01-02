@@ -1,5 +1,5 @@
 /**
- * Sound nine, step 3. Stranger R (docs/play/first-half-r): seven catches in the opening, "No sound at all came before any
+ * Sound nine, step 3. Stranger R (notes/play/first-half-r): seven catches in the opening, "No sound at all came before any
  * of the seven catches.", and the pack's chitter "played about once a second for the whole 249 s and never changed
  * before a catch". R139 read strictly: a striker stands in your frame a second before it may strike; that second is heard
  * (the scene's `coming`, coming.ts), and the striker's chitter gives way to it.

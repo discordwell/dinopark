@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The train of his own coaster, let off its brake at night (R326; docs/design/round-13/coaster-night.md): the lever under the hand, the bell
+ * Unit `breach-core`. The train of his own coaster, let off its brake at night (R326; notes/design/round-13/coaster-night.md): the lever under the hand, the bell
  * before it lets go, the one round it goes, lit, and the air its brake has to have again before it can go once more. Where each train is, is worked out from the
  * state and the tick alone (`trainFronts`). It touches nothing. It goes empty, or with him in its front seat (R438, seat.ts).
  *

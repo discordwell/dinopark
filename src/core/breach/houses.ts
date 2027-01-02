@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. An area's ready-built heart laid on the one night (src/contract/houses.ts; docs/design/round-13/night-rules.md,
+ * Unit `breach-core`. An area's ready-built heart laid on the one night (src/contract/houses.ts; notes/design/round-13/night-rules.md,
  * heart-houses.md): houses with rooms, floors, stairs and decks, written by hand. An area of the island has the pieces its player
  * saw by day (`ParkState.stands`), each on its own cells and the way it faced, and what each is at night is written once, in its
  * own frame (src/core/data/houses/hearts), so a resort the player built has its rooms too; the compact park has a heart of its

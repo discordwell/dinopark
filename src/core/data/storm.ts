@@ -1,5 +1,5 @@
 /**
- * Storms (the coordinating session, 2026-12-29; docs/design/round-15/small-break.md): the current fails in the fences of one zone, and whoever is most restless there gets out. A strong
+ * Storms (the coordinating session, 2026-12-29; notes/design/round-15/small-break.md): the current fails in the fences of one zone, and whoever is most restless there gets out. A strong
  * fence holds a fed animal for good, so that what he pays for keeps its word; without storms whoever had bought them all would have sat at the control screen once a year, or never,
  * and it is one of the game's three parts. By day it rains in a storm and at no other time, so that the sky says it too. Lengths in months.
  */

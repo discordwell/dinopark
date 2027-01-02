@@ -1,5 +1,5 @@
 /**
- * Every number of the coaster (docs/design/11-something-to-build.md section 2b, R324 to R326). The rules that read them live
+ * Every number of the coaster (notes/design/11-something-to-build.md section 2b, R324 to R326). The rules that read them live
  * in src/core/frontback/coaster.ts (the track and its speed), coasterAct.ts (where it may go and what it costs) and
  * answers.ts (what the animals do); the words are src/core/view/coasterWords.ts's.
  *

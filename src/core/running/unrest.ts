@@ -1,5 +1,5 @@
 /**
- * What sets off a small break (R450; docs/design/round-15/small-break.md): each animal's unrest. It climbs by its temper and by what it lacks,
+ * What sets off a small break (R450; notes/design/round-15/small-break.md): each animal's unrest. It climbs by its temper and by what it lacks,
  * and sinks where it lacks nothing; its fence says how high it can climb, and at the top it goes. A strong fence holds whoever lacks nothing.
  * No throw decides whether one gets out, only the moment within the last half month; and nobody goes who has not stood in the Threat window
  * for half a month (`comingOf`). The zoo keeps its animals' in `Run.unrest`, the island its areas' in `Isle.unrest`; both step by the

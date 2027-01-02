@@ -1,5 +1,5 @@
 /**
- * The map's night (R173 to R175; docs/design/08-finding-your-way-out.md sections 2 to 4), built beside today's behind
+ * The map's night (R173 to R175; notes/design/08-finding-your-way-out.md sections 2 to 4), built beside today's behind
  * one field, `BreachState.way`, as the second fight is behind `fight`. The owner, 2026-12-19: "we do not want a guiding
  * arrow. It should indicate that you need to look at the map. In order to figure out where to go and the game does not
  * pause while you look at the map." Set only by the test door's `&way=map` (`withWay`, src/core/breach/mapNight.ts);

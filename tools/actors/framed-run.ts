@@ -44,7 +44,7 @@ const EARLIER_SECONDS = 1.5
 /** The startled player's turn: this long after his shot, this far, at this rate (a quick flick of the mouse). */
 const TURN = { afterShot: 0.2, degrees: 30, perSecond: 300 }
 /**
- * The HUD's corners as shares of the window (the strangers' 1280 x 800 frames, docs/play/breach-s 010, 083): the row of
+ * The HUD's corners as shares of the window (the strangers' 1280 x 800 frames, notes/play/breach-s 010, 083): the row of
  * faces, the door's sign of relays (top right) and the rounds (bottom left).
  */
 const HUD = [

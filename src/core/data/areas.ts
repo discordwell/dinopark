@@ -1,11 +1,11 @@
 /**
- * The island's areas (docs/design/10 section 7, round-12/areas.md; R251 to R254): an island of nine areas joined by
+ * The island's areas (notes/design/10 section 7, round-12/areas.md; R251 to R254): an island of nine areas joined by
  * roads, each as large as the zoo's whole site and built with the zoo's hands, each round a heart that comes with it.
  * Every number of it, the island's plan and the three hearts that are built, as data. Read by src/core/areas only, and
  * by its screen. Behind `?areas=1`; the island of squares (island.ts) is untouched.
  *
- * A number is a [guess] unless it says otherwise: [07] kept from docs/design/07-island.md, [zoo] the zoo's own
- * (frontBack.ts), [tuned] set from tools/areas/table.ts (docs/design/round-13/isle-days.md prints the runs).
+ * A number is a [guess] unless it says otherwise: [07] kept from notes/design/07-island.md, [zoo] the zoo's own
+ * (frontBack.ts), [tuned] set from tools/areas/table.ts (notes/design/round-13/isle-days.md prints the runs).
  *
  * Every rate is a day's, on the zoo's clock (R272): what was a month on the island is a day, a minute of the player's has
  * become the zoo's 108 seconds, and the money moves as guests set out and arrive.
@@ -326,7 +326,7 @@ export const NET = {
 /** The road from the beds to an area: the share of guests who go, by roads between (0: they sleep there). */
 export const ROAD = {
   share: [1, 0.85, 0.65, 0.5, 0.4] as const,
-  /** By a gondola from one zone to the other, however far that is: one step for each line on the way. [docs/design/13, "From zone to zone"] */
+  /** By a gondola from one zone to the other, however far that is: one step for each line on the way. [notes/design/13, "From zone to zone"] */
   line: 0.95,
   /** Roads between, for those the rooms nearest by cannot hold. */
   unhoused: 2,
@@ -633,7 +633,7 @@ export const LOST = {
 } as const
 
 /**
- * The big one (R274; docs/design/13-the-park-builder.md, "When it comes"). Not before this month on the island, nor before animals live in so many areas
+ * The big one (R274; notes/design/13-the-park-builder.md, "When it comes"). Not before this month on the island, nor before animals live in so many areas
  * and so many kinds of them hunt. Then a count nobody hears of runs to `count`, and it comes in the month after.
  */
 export const BIG_ONE = {

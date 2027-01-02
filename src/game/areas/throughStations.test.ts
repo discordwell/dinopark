@@ -1,5 +1,5 @@
 /**
- * By day a gondola that goes from zone to zone takes him along (docs/design/13, "After the night"): on twenty islands, from every station of such a line to every other, by the keys, with the page's own
+ * By day a gondola that goes from zone to zone takes him along (notes/design/13, "After the night"): on twenty islands, from every station of such a line to every other, by the keys, with the page's own
  * seat, boards, ground and line. He walks up the stairs, gets on by E, comes over whatever lies between without a jump, gets off by E in the other zone, and walks down and on.
  */
 import { describe, expect, it } from 'vitest'

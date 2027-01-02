@@ -1,5 +1,5 @@
 /**
- * lane/pack, 2026-12-19. The second fight (docs/design/round-6/pack.md; 07 rule 18 and section 12), chosen only at the test
+ * lane/pack, 2026-12-19. The second fight (notes/design/round-6/pack.md; 07 rule 18 and section 12), chosen only at the test
  * door: a round before the leap wounds, one in the leap kills, and either way the pair runs; then it keeps its distance in
  * view and follows, and comes in only on easy prey (the rifle empty, or you hurt). The owner, motive and never text:
  * "Wounding them and not killing is a strat, and not just because you're short on ammo." "They'll retreat quickly." "they're
@@ -156,7 +156,7 @@ const walksWith = (a: Actor): boolean => a.mode !== 'dead' && a.turned !== undef
  * R169 (2): no more than `WOUND.followersMost` pairs walk with you at once. Over it, the farthest of the pairs keeping their
  * distance go home for good (`quitting` with no `until`: it stays `gone` at its food, out of the hunt, until a round turns
  * it again), as many as it is over by and as many as are keeping: one rising or coming in is not called off, and one
- * running goes once it keeps. Measured in round five (docs/design/round-6/pack-table.md): one that was a pair of the night
+ * running goes once it keeps. Measured in round five (notes/design/round-6/pack-table.md): one that was a pair of the night
  * again at its food hunted the player afresh, and the first-timer lost more nights with the cap than without it.
  */
 function sendHomeOverMost(input: AnimalTickInput, actors: Actor[], attention: ActorAttention[]): void {

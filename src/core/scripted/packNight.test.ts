@@ -1,5 +1,5 @@
 /**
- * lane/pack, 2026-12-19: a whole night under each fight to its ending (docs/design/round-6/pack.md): the first-timer on the
+ * lane/pack, 2026-12-19: a whole night under each fight to its ending (notes/design/round-6/pack.md): the first-timer on the
  * compact test park from the door, today's fight and the second (the test door's `&fight=wound`).
  */
 import { describe, expect, it } from 'vitest'

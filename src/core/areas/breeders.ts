@@ -1,5 +1,5 @@
 /**
- * How the scripted players breed (docs/design/11 section 4): one toward an animal he has drawn, one who takes whatever comes,
+ * How the scripted players breed (notes/design/11 section 4): one toward an animal he has drawn, one who takes whatever comes,
  * and one not at all. Read by players.ts, which has them build and spend; here is what they do with a nursery, the eggs on
  * its lamp, a grown one, the board and the laboratory. They see what the screen shows and no more.
  */

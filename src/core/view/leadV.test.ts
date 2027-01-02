@@ -1,5 +1,5 @@
 /**
- * Look round twenty-one, stranger P (docs/play/breach-p, verdict line 9: "the relay shows its V from twenty metres"): on
+ * Look round twenty-one, stranger P (notes/play/breach-p, verdict line 9: "the relay shows its V from twenty metres"): on
  * main 92fa8b9c no V stood over a job past 15 m, at no place 15 to 25 m out of 912 round compact's jobs, because the rules'
  * straight walk ends at the last open nav cell, a few metres off the lever's box, and the view asked it to end on the box.
  * The V stands over a job whenever the straight walk down the rules' way ends within the lever's reach.
@@ -55,7 +55,7 @@ describe('the V over a job a straight walk away', () => {
   it('does not stand over it from 22 m when the way turns first', () => {
     expect(leadAt(605, 21)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
   })
-  // Look round twenty-four (stranger S, docs/play/breach-s: "~46: held E at a post under the bolt mark: nothing. The post
+  // Look round twenty-four (stranger S, notes/play/breach-s: "~46: held E at a post under the bolt mark: nothing. The post
   // was behind a barrier"; the rules lane measured the V over a place with something solid between 11 to 39 s a night):
   // within WAY.nearMetres of the job, the V stands over it only where nothing solid stands between.
   it('does not stand over the job from near when something solid stands between', () => {

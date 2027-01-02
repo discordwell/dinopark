@@ -371,7 +371,7 @@ export interface LeadMark {
 /**
  * The lead's mark frame by frame; it keeps what it drew last: the way its arrow aimed and where it stood.
  *
- * Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "The guiding arrow takes three
+ * Look round twenty-two (three players at full speed, notes/play/night-local-5 to -7: "The guiding arrow takes three
  * forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
  * kept switching sides. When I turned toward it, it moved away."): the lead is one arrow in one place (LEAD_ONE.x, .y,
  * the top's middle, clear of the faces, the shelter's door, the rifle, the hands and the brass row), which turns there

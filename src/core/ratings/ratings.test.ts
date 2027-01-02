@@ -3,7 +3,7 @@
  * gates (r59), the drill and the IPO valuation (r51, r52, r57, r58).
  *
  * The thrill-seeker's numbers are seat-a's measured table [Ma] (section 8 of
- * docs/design/01-mechanics.md and drafts/seat-a/sim/ratings.mjs); the careful first-timer's are
+ * notes/design/01-mechanics.md and drafts/seat-a/sim/ratings.mjs); the careful first-timer's are
  * hand numbers [D], so their bounds are loose. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'

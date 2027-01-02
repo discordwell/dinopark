@@ -131,14 +131,14 @@ export const SHUT_TICKET: Readonly<Record<Exclude<SectionId, 's11'>, string>> = 
 /**
  * s.11's ticket counts the weapons: 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's ghost however many armouries
  * there were, and stranger U built three ($16M) when the shut was weapons, sold once the predator stands (round
- * twenty-one, docs/play/first-half-u frame 209; her own suggestion, "weapons 0/3").
+ * twenty-one, notes/play/first-half-u frame 209; her own suggestion, "weapons 0/3").
  */
 export const WEAPONS_TICKET = (held: number, needed: number): string => `SHUT. WEAPONS ${held} OF ${needed}`
 /** The advisor's line with a station in hand when no spot on our land would reach the red path. */
 export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
 
 /**
- * The words lane's list (docs/design/words.md), each said at the moment it first matters, once, by the advisor:
+ * The words lane's list (notes/design/words.md), each said at the moment it first matters, once, by the advisor:
  * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
  */
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */

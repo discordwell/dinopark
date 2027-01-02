@@ -1,5 +1,5 @@
 /**
- * The hearts of the island's areas on the one night (R279, R280; docs/design/round-13/heart-houses.md): each laid from the pieces its
+ * The hearts of the island's areas on the one night (R279, R280; notes/design/round-13/heart-houses.md): each laid from the pieces its
  * player saw by day, gone through in ways that differ, with a hatch of its own and a room under its mast.
  */
 import { beforeAll, describe, expect, it } from 'vitest'

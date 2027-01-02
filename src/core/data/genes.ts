@@ -1,5 +1,5 @@
 /**
- * What an animal is born with (docs/design/11 section 4; R290): nine traits, two copies of each, one from each parent.
+ * What an animal is born with (notes/design/11 section 4; R290): nine traits, two copies of each, one from each parent.
  * One copy shows a little, two show fully, and nothing is hidden. One record of them goes wherever `coat` goes: the pen,
  * the egg, the young one, the crate, the night and its map. It holds only what differs from the usual animal of the kind,
  * so `{}` is a plain one and an animal with no record at all is one nobody has looked at yet (`genesOf`).

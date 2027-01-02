@@ -15,7 +15,7 @@ export interface Factor {
   readonly label: string
   readonly op: 'times' | 'plus'
   readonly value: number
-  /** The rule in section 2 of docs/design/01-mechanics.md this factor comes from. */
+  /** The rule in section 2 of notes/design/01-mechanics.md this factor comes from. */
   readonly rule: number
 }
 

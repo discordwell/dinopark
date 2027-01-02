@@ -1,5 +1,5 @@
 /**
- * By day he goes on foot from one zone of his into the next (docs/design/13, "After the night"): through every arch between two of them, both ways, on twenty islands as a scripted player builds them, on
+ * By day he goes on foot from one zone of his into the next (notes/design/13, "After the night"): through every arch between two of them, both ways, on twenty islands as a scripted player builds them, on
  * the very ground the page draws and by the page's own rules for walking and for which zone he is in. He comes out beyond it, stands on ground and can walk on; and beside an arch the rope holds him.
  */
 import { describe, expect, it } from 'vitest'

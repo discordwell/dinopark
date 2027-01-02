@@ -1,5 +1,5 @@
 /**
- * The island's roads (docs/design/13, "From zone to zone"): they run on the lines of the grid between squares nobody owns, from the landing to the halt of every zone and to the town, each the
+ * The island's roads (notes/design/13, "From zone to zone"): they run on the lines of the grid between squares nobody owns, from the landing to the halt of every zone and to the town, each the
  * shortest way there. Where a zone lies beside the line the road keeps off its fence. Between two zones that touch there is no road: his path crosses there (`hidden` stretches, which the
  * night's map follows and the day does not draw). All of it follows from which squares are whose, by day and by night alike. Metres of the island. Pure.
  */

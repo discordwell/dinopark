@@ -9,7 +9,7 @@
  * night player and reads each frame with the night's eye (tools/nightEye.ts). A word or a picture on the night's
  * screen that no row claims and nobody has judged plain (WORDS_JUDGED, PICTURES_JUDGED) fails.
  * A word is coined when a person who has never seen the game could not say what it means here; a plain
- * word used plainly is not (docs/design/words.md says how each was judged). `means` is for maintainers and
+ * word used plainly is not (notes/design/words.md says how each was judged). `means` is for maintainers and
  * is never shown. The zoo's and the island's words have no such check: the one there was read the six rounds' screen.
  */
 
@@ -38,12 +38,12 @@ export interface Coined {
 
 /**
  * A night row introduced by what it does the first time it is met, or met next to what it stands for before it
- * is needed (docs/design/words.md: the night has no advisor and no sentence of teaching, only 05's keycaps and pictures).
+ * is needed (notes/design/words.md: the night has no advisor and no sentence of teaching, only 05's keycaps and pictures).
  */
 export const ITSELF = 'itself'
 
 export const COINED: readonly Coined[] = [
-  // ---------------------------------------------------------------- the night: words (docs/design/words.md, the night's rows 1 to 10)
+  // ---------------------------------------------------------------- the night: words (notes/design/words.md, the night's rows 1 to 10)
   {
     id: 'breach-monitor',
     name: '"BREACH" on the opening’s monitor',
@@ -114,7 +114,7 @@ export const COINED: readonly Coined[] = [
     shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap', 'fold'] },
     means: 'The key that works the thing it stands on, shown there the first time it can be used and not after; HOLD fills as it is held.',
     introduced: { moment: 'A key on what it works; pressing it does it.', by: [ITSELF] },
-    // Look round thirty, step 1: "Hold", on a held key's plate (docs/design/words.md, "The night's verbs").
+    // Look round thirty, step 1: "Hold", on a held key's plate (notes/design/words.md, "The night's verbs").
     vocabulary: ['hold'],
   },
   {
@@ -296,7 +296,7 @@ export const WORDS_JUDGED: readonly string[] = `
 
 
 /**
- * The map's night (the test door's `&way=map`; docs/design/words.md, "The map's night's words"): the words it shows that
+ * The map's night (the test door's `&way=map`; notes/design/words.md, "The map's night's words"): the words it shows that
  * WORDS_JUDGED lacks, judged plain, read off the night by tools/nightEye.ts as src/game/fp writes them. His lesson line
  * and its key line ("Press M to bring up the map."), word for word; the margin's "I'm somewhere in here" and "facing about so"; his
  * two radio lines; who says a said line ("Radio:", "You:"); the names the paper prints and the places carry

@@ -1,5 +1,5 @@
 /**
- * How a road lies (R340, R437; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses and the roads that leave it and are shut, from its spec alone. It turns as the printed map
+ * How a road lies (R340, R437; notes/design/12 section 4): its gates, its fork, its bends, the river it crosses and the roads that leave it and are shut, from its spec alone. It turns as the printed map
  * has it (asPrinted.ts); between two corners it bends a little, by its seed. Pure.
  */
 import type { RoadEnd, RoadSpec, RoadStub } from '../../contract/journey.ts'

@@ -20,7 +20,7 @@ describe('a relay held part way', () => {
 })
 
 describe('the box\'s windows while a relay is held', () => {
-  // Found by stranger F (docs/play/breach-f/165.jpg, round ten's build): every window of a box lit and HOLD E
+  // Found by stranger F (notes/play/breach-f/165.jpg, round ten's build): every window of a box lit and HOLD E
   // still shown, three holds more before the breaker came. A window lit at the start of its part (a ceiling), so
   // the last lit with a sixth of the hold to go. Now each lights for a whole part held, as the HUD's bar marks it.
   it('lights all of them only when the hold is done, and as many as the bar\'s whole parts', () => {

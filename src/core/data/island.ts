@@ -1,9 +1,9 @@
 /**
- * The island's numbers (docs/design/07-island.md, R155): the day on the island as rules, read by src/core/island only.
+ * The island's numbers (notes/design/07-island.md, R155): the day on the island as rules, read by src/core/island only.
  * Each number carries one word for where it comes from:
- *   [owner]  his words in docs/owner-notes.md ("Zoo, then island", "Corrections to 06"), quoted where it is a sentence;
+ *   [owner]  his words in notes/owner-notes.md ("Zoo, then island", "Corrections to 06"), quoted where it is a sentence;
  *   [built]  the game as built (a constant of src/core/data/frontBack.ts, named);
- *   [sim]    measured: set by docs/design/round-5/synthesis/sim.mjs against a target 07 section 20 prints;
+ *   [sim]    measured: set by notes/design/round-5/synthesis/sim.mjs against a target 07 section 20 prints;
  *   [guess]  07's guess (or a draft's guess it kept), not measured against anything.
  * 07 section 18's open decisions (the owner's to overturn) each sit behind one constant or one function, named there.
  */

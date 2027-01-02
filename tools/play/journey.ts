@@ -1,4 +1,4 @@
-// The night across the island (R339 to R343; docs/design/12-the-night-across-the-island.md): what it does to a player, by how he plays.
+// The night across the island (R339 to R343; notes/design/12-the-night-across-the-island.md): what it does to a player, by how he plays.
 //
 // Islands played natively by day (src/core/areas/play.ts, the sensible player), and their big night leg by leg as the page plays it
 // (src/core/journey/legs.ts), by a scripted player: `sneak` (sneakBot.ts), or `driver` (driverBot.ts: sneaks, and takes the road's jeep where one runs).

@@ -1,5 +1,5 @@
 /**
- * Unit `ground`. The walking net of the one night (`BreachLevel.heights`; docs/design/round-13/night-rules.md): a node every
+ * Unit `ground`. The walking net of the one night (`BreachLevel.heights`; notes/design/round-13/night-rules.md): a node every
  * half metre for the ground and one more for every floor, stair, bridge and culvert over or under it, open where a body of
  * each build fits (HEIGHTS.fits). The hunters walk it, their rounds are laid over it, the scripted players find their way by
  * it and the tools ask it what can be reached. A person takes a step up and no more; a hunter takes a cut's edge in a bound,

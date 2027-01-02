@@ -1,6 +1,6 @@
 // Plays a page by hand from the shell: one headless Chromium held open, driven with real mouse
 // and keyboard events sent one at a time over HTTP, a screenshot after each. For playing the game
-// as a person would, from the picture alone. docs/play/HOW.md says how an agent playtester uses it.
+// as a person would, from the picture alone. notes/play/HOW.md says how an agent playtester uses it.
 //
 //   node tools/proof/hand.ts <url> [outDir] [port] [--step [--reaction-ms=250]]   (then, from another shell)
 //

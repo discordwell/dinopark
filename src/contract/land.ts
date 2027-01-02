@@ -1,5 +1,5 @@
 /**
- * The land (docs/design/round-13/land-by-rule.md; 10 section 3; R255, R263): the night's ground with height, laid by rule from
+ * The land (notes/design/round-13/land-by-rule.md; 10 section 3; R255, R263): the night's ground with height, laid by rule from
  * what the player placed by day (`landOf`, src/core/land/lay.ts), laid by the one night (`withOneNight`,
  * src/core/breach/oneNight.ts). Absent `BreachLevel.land` every night is as it was.
  *

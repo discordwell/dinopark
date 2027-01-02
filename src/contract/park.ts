@@ -1,5 +1,5 @@
 /**
- * The park (docs/design/01-mechanics.md section 10): what the builder writes, what operations
+ * The park (notes/design/01-mechanics.md section 10): what the builder writes, what operations
  * appends, and what the level generator reads. Plain JSON data. It stores decisions, never facts
  * that follow from them: pen cells, gates, habitat, hungry, defects, service roads, the walk's
  * moments, coverage and every rating are computed by pure functions in src/core, named beside

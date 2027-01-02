@@ -1,5 +1,5 @@
 /**
- * The land by rule (R255, R263; docs/design/round-13/land-by-rule.md): any park's night ground, from what its player placed.
+ * The land by rule (R255, R263; notes/design/round-13/land-by-rule.md): any park's night ground, from what its player placed.
  * `landOf` reads the park once (site.ts), digs (cuts.ts), lays the lines feet and water go by (paths.ts) and stands on it what the day has there (dress.ts). Pure: the same level and park give the same
  * land on every machine. `landColliders` and `flatKept` say what of it stops a body or an eye, and what of the flat
  * night's own still does.

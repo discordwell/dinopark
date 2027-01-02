@@ -117,7 +117,7 @@ describe('helpLine', () => {
 })
 
 describe('the hold at a relay, from every side', () => {
-  // Stranger F (docs/play/breach-f/README.md, R126 (d)): "HOLD E shows only from a metre away on one side". On the
+  // Stranger F (notes/play/breach-f/README.md, R126 (d)): "HOLD E shows only from a metre away on one side". On the
   // three reference nights it says Hold E wherever you stand within the hand's reach of a dead relay's box, on
   // every side you can stand.
   it.each(REFERENCE_PARK_NAMES)('says Hold E all round every relay of %s at the hand\'s reach', (name) => {
@@ -160,7 +160,7 @@ describe('a relay two steps away', () => {
 })
 
 describe('a relay and a station answer from all four sides, as a person meets them', () => {
-  // Stranger H (docs/play/breach-h, finding 5): "It answers HOLD E from one face only, the one with the lever. Finding
+  // Stranger H (notes/play/breach-h, finding 5): "It answers HOLD E from one face only, the one with the lever. Finding
   // that face took ~40 s ... and ~10 tries". The check above stands a person anywhere within reach; a person walks
   // up. From 6 m out square to each of the box's four faces (its front is the way its lever faces, as drawn), the
   // view level, W held: wherever the walk stops against the box, or at its nearest as it slides round, Hold E is up.

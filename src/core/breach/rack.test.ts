@@ -1,5 +1,5 @@
 /**
- * Round nineteen (RACK; stranger T, docs/play/breach-t: "rack.take:4 sounded as I walked past SECURITY buildings, five
+ * Round nineteen (RACK; stranger T, notes/play/breach-t: "rack.take:4 sounded as I walked past SECURITY buildings, five
  * times. I never chose to take rounds and never saw a rack."): a rack gives its rounds when you ask at it (use, at its
  * locker or inside), once, and nothing as you walk in or past.
  */

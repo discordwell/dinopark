@@ -238,7 +238,7 @@ describe('R190 (1): a growl is kept through a short step indoors', () => {
   })
 })
 
-// Round twenty (stranger W, docs/play/breach-w n612: "a guard died for a raptor my shot killed in the same instant"): a
+// Round twenty (stranger W, notes/play/breach-w n612: "a guard died for a raptor my shot killed in the same instant"): a
 // man steps in only for a hit that lands, and a raptor your round drops lands none in the tick it drops. W's sounds put
 // the man's scene first and the round after it (W's round reached a raptor the man had already killed).
 describe('no hit, and so no man stepping in, from a raptor your round drops', () => {

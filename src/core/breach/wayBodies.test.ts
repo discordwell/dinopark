@@ -1,6 +1,6 @@
 /**
  * The coordinating session's ruling F (2026-12-20, R199): the checkpoint's booth, the wrecked helicopters and the town's
- * gate stop a walk. Before it a player walked through all three (docs/play/night-step-21 to -23). What a player meets
+ * gate stop a walk. Before it a player walked through all three (notes/play/night-step-21 to -23). What a player meets
  * now: walking at any of them stops at its face; and nothing they must reach (the counter where control comes back, the
  * radio, the place to stand at the gate, a job's lever, a rack) is walled in by one.
  */

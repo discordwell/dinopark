@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { heardWords } from './heardWords.ts'
 
-const ACCOUNTS = ['night-step-11', 'night-step-12', 'night-step-13'].map((d) => readFileSync(`docs/play/${d}/notes.md`, 'utf8'))
+const ACCOUNTS = [11, 12, 13].map((n) => readFileSync(`src/core/data/heard/night-${n}.md`, 'utf8'))
 const NAME = /\b(?:animal|pack|member|player|rifle|rack|relay|job|step|radio|door|station|big|night|sting|way)\.[a-zA-Z.]*[a-zA-Z](?::[a-z]+)?/g
 
 describe('the plain words for what is heard', () => {

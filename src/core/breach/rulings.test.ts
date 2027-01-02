@@ -1,5 +1,5 @@
 /**
- * The coordinator's rulings from play, R17 to R23 and R25 (docs/design/02-rulings-from-play.md), on
+ * The coordinator's rulings from play, R17 to R23 and R25 (notes/design/02-rulings-from-play.md), on
  * the hand-built corridor level: what each ruling makes the breach do, through `stepAnimals`,
  * `resolveHits`, `reload`, `movePlayer` and `advanceBreach`.
  */
@@ -160,7 +160,7 @@ describe('05 rules 6 and 7: jobs and the sockets', () => {
     expect(done.act.breach.relaysOn[0]).toBe(true)
   })
 
-  // Stranger K (docs/play/breach-k): "relays take E from one small spot; facing away the bar crawls". R132 (1)
+  // Stranger K (notes/play/breach-k): "relays take E from one small spot; facing away the bar crawls". R132 (1)
   // and the owner's side: the player may look round while pulling.
   it('a pull runs at one speed from every side within reach, whatever way you face, and while you look round', () => {
     const ticks = (a: BreachAct, each: (t: number) => FirstPersonInput): number => {

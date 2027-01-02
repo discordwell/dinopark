@@ -1,6 +1,6 @@
 /**
  * Whether what lies loose in a night can be found: a person stands by it on the floor it lies on, sees it there, and it comes to hand. Till 2026-12-24 the rounds in a house lay under its
- * floor and those by a siren over its room, in every night that was live; a playtester "found no loose rounds all night" (docs/play/far-3) and no test had asked.
+ * floor and those by a siren over its room, in every night that was live; a playtester "found no loose rounds all night" (notes/play/far-3) and no test had asked.
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { LooseRounds } from '../../contract/ownHands.ts'

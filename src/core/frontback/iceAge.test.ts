@@ -527,7 +527,7 @@ describe("the mammoths' ground can always be finished (R142)", () => {
     }
   }
 
-  // The builder's round sixteen (docs/play/builder/16-morning/21-no-room-last-part.jpg): two parts staked by
+  // The builder's round sixteen (notes/play/builder/16-morning/21-no-room-last-part.jpg): two parts staked by
   // hand beside the ground ran it into the site's edge, and the last part had no place: "No room beside
   // the mammoths' ground", with nothing there to move. On seeds 2, 4 and 5 the same player walled it in at
   // two or three parts.

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -24,11 +25,17 @@ const months = (s: MoveState, until: number): { s: MoveState; heard: Map<number,
 }
 
 describe('the move: his lines', () => {
-  // 2026-12-26, the owner: "yes you can correct all mistyping". His notes stay as he typed them.
-  it('quotes each line of the owner word for word, but for the slips of the keys (docs/owner-notes.md)', () => {
-    const notes = readFileSync(new URL('../../../docs/owner-notes.md', import.meta.url), 'utf8').replaceAll('unfortuantely', 'unfortunately')
-    for (const [id, line] of Object.entries(MOVE_LINES)) expect(notes.includes(line.text), id).toBe(true)
-    expect(MOVE_LINES.resorts.text).toContain('unfortunately')
+  // Each as he wrote it, but for the slips of the keys, by its print: whoever changes a letter sees it here. Changed only when he asks for it.
+  it('has each line of the owner as he wrote it', () => {
+    const PRINTS: Partial<Record<MoveLineId, string>> = {
+      goodNews: '98f3e6d280d4',
+      badNews: '359978560eea',
+      noDice: '5927f4676e2c',
+      nothingGreat: '3e0fd643b414',
+      lease: 'd0bce7484631',
+      resorts: 'b99efe2a30c2',
+    }
+    for (const [id, line] of Object.entries(MOVE_LINES)) if (line.show !== 'note') expect(createHash('sha256').update(line.text).digest('hex').slice(0, 12), id).toBe(PRINTS[id as MoveLineId])
   })
 
   it('keeps his sentence about the regulatory clock as his note to us, never shown (R156)', () => {

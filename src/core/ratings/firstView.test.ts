@@ -1,11 +1,11 @@
 /**
  * The demo animal's first view. Making an animal seen must show a gain (R66, R76): the builder's
- * frame docs/play/builder/8-walk/02-platform-brings-its-path-after.jpg (trunk 3b9d446) showed the
+ * frame notes/play/builder/8-walk/02-platform-brings-its-path-after.jpg (trunk 3b9d446) showed the
  * demo stegosaurus's platform at "Value -$6.2M" (the ticket of $30 plus $1 per point of appeal; R83's
  * one price fixed it), and a lone gallimimus demo read -$10.4M (a $4M base running cost it did not
  * cover). And R78: Series A opens with the demo platform's path laid, so the demo pen is seen from
  * its first frame: a fourth stranger's demo pen read "unseen" beside its own platform until a later
- * platform's path happened to pass it (docs/play/fourth-half 06; the builder lane's 22:43Z ask).
+ * platform's path happened to pass it (notes/play/fourth-half 06; the builder lane's 22:43Z ask).
  */
 import { describe, expect, it } from 'vitest'
 import type { BuildAct, GameState } from '../../contract/game.ts'

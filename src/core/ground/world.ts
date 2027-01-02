@@ -1,5 +1,5 @@
 /**
- * Unit `ground`. The one system of heights of the one night (`BreachLevel.heights`; docs/design/round-13/night-rules.md): what
+ * Unit `ground`. The one system of heights of the one night (`BreachLevel.heights`; notes/design/round-13/night-rules.md): what
  * stands under a foot and what stands in a body's way, over the land's one-metre grids (src/core/land/ground.ts) and the
  * houses' floors and stairs (src/level/built.ts) alike. A height is world metres, 0 the guests' ground. Pure; memoised by
  * what a level is made of, so a level that differs in its animals alone shares its world.

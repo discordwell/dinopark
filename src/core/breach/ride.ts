@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`. The night's one ride (R294; docs/design/round-13/night-uses.md): the lever of his own gondola, the cabin that comes, and what he
+ * Unit `breach-core`. The night's one ride (R294; notes/design/round-13/night-uses.md): the lever of his own gondola, the cabin that comes, and what he
  * does off the ground. One tick at a time and before the walk: `stepCables` works the levers, ladders and the cable and carries whoever is in a
  * cabin with it; `upStep` is his own step up there. The cabin is a number (`CableNight.run`), and what it carries him by is
  * taken out of his walk, so nobody hears or sees him walk who is only carried.

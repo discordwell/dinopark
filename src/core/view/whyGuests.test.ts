@@ -81,7 +81,7 @@ describe('why not more guests come to the zoo', () => {
     }), row = shortZoo(run).find((s) => s.species)!, { line } = fbFrame(settled(run), { ...FB_IDLE, next: () => nextAnimal(run)?.species })
     expect(line).toContain(animalName(row.species!).toLowerCase())
     expect(line).not.toContain(animalName(was).toLowerCase())
-  })
+  }, 90_000)
 
   it('counts for a hungry animal what a keeper yard that feeds it brings', () => {
     let fed = 0

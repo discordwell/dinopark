@@ -1,5 +1,5 @@
 /**
- * The five crowns (docs/design/11 section 4): a crest, horns, a frill, plates and a ruff of feathers, each drawn once and set
+ * The five crowns (notes/design/11 section 4): a crest, horns, a frill, plates and a ruff of feathers, each drawn once and set
  * by the measures of the skull, back or neck it grows on (index.ts has the day's, src/game/horror/own.ts the night's). A crown
  * is cut into a piece the body has already, so it moves with it and costs no draw call. It has a dark, a middle and a light
  * ink, so a coat takes it with the hide.

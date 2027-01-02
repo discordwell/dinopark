@@ -1,5 +1,5 @@
 /**
- * The breach's animals (docs/design/01-mechanics.md rules 68 to 73, 81, 82, 88 to 93 and table
+ * The breach's animals (notes/design/01-mechanics.md rules 68 to 73, 81, 82, 88 to 93 and table
  * 3.7), owned by unit `breach-animals`. Cells are paper cells. Numbers marked [contract J] are the
  * contract's judgment for the walked world where the document gives none.
  */
@@ -209,7 +209,7 @@ export const STRIKE_WARNING = {
 } as const
 
 /**
- * R182 (1), R177, 08 section 10.1 (his side's research, docs/research/fair-attacks.md): an animal that closed unseen does not
+ * R182 (1), R177, 08 section 10.1 (his side's research, notes/research/fair-attacks.md): an animal that closed unseen does not
  * walk round to stand a second in your view; it turns to you and growls from where it is (the `tell` event, with `seen`),
  * and bites no sooner than `growlUnseenSeconds` after a growl given out of your view, `growlSeenSeconds` after one in it
  * (his side's starts). One bites at a time; after a bite lands no other animal starts in for `restSeconds` (the
@@ -237,7 +237,7 @@ export const ANIMAL_UNSEEN = {
  * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise its hit hurts you and it goes home
  * to rest as long, or (hurt) a man steps in and his shot stuns it (05 rule 3, Addendum 15: SAVE.stunSeconds). Rule 11: at the siren it goes to the shelter's door and waits `doorWaitSeconds` there, then
  * wanders home; the sleeping packs near your way home wake (BAND_05.sirenWakes at most) and wait beside it
- * `sirenWokenSeconds`. [sim] docs/design/round-3/synthesis/sim.mjs RULE.big, but `sirenWokenSeconds` [guess].
+ * `sirenWokenSeconds`. [sim] notes/design/round-3/synthesis/sim.mjs RULE.big, but `sirenWokenSeconds` [guess].
  */
 export const BIG_ONE = {
   hearsFromSocket: 2,
@@ -255,7 +255,7 @@ export const BIG_ONE = {
 } as const
 
 /**
- * The coordinating session's rulings R219 and R220 (2026-12-22, reversible; docs/design/round-10/big-one.md): the big one on
+ * The coordinating session's rulings R219 and R220 (2026-12-22, reversible; notes/design/round-10/big-one.md): the big one on
  * the map's night. The animal the opening shows is about from the first minute, crosses your way from the second sensor on,
  * and hunts the last walk (src/core/breach/animals/bigOneNight.ts). Before them it stood at its pen's middle all night: a
  * sensor's horn reaches it within `BIG_ONE.hearMetres`, and on compact the sensors stand 300 to 580 m from its pen (30
@@ -462,7 +462,7 @@ export const SMALL = {
 
 
 /**
- * lane/pack, 2026-12-19: the second fight (docs/design/round-6/pack.md; 07 rule 18 and section 12; the owner's "Wounding them
+ * lane/pack, 2026-12-19: the second fight (notes/design/round-6/pack.md; 07 rule 18 and section 12; the owner's "Wounding them
  * and not killing is a strat, and not just because you're short on ammo.", "They'll retreat quickly.", "they're not eager to
  * get into a fight and would prefer easy prey"). Chosen only at the test door (BreachState.fight). Every number a [guess].
  * A round that meets a raptor or dilophosaurus pair's animal before its leap wounds it (Actor.damaged); in the leap, or on
@@ -503,7 +503,7 @@ export const WOUND = {
    * a kill counts and is never sent). One more, and the farthest of those keeping their distance goes home as a pair that
    * gives you up goes (it stands facing you `TRUCE.warnBeforeAttackSeconds`, turns, its eyes out, walks to its food), and
    * stays there, out of the fight, until a round turns it again. R169 starts it at 3 and the lane sets it. Measured (round
-   * five, docs/design/round-6/pack-table.md; the first-timer, 60 nights, at `woundRoundsPerFight` 1.06): nights lost 0.37
+   * five, notes/design/round-6/pack-table.md; the first-timer, 60 nights, at `woundRoundsPerFight` 1.06): nights lost 0.37
    * with no cap, 0.32 at 3, 0.28 at 2, 0.20 at 1; men 1.43, 1.33, 1.32, 1.10. No cap reaches R169's 0.10 alone; 1 does the
    * most toward it, and it is the one a player can count. Undo: Infinity.
    */
@@ -523,7 +523,7 @@ export const WOUND = {
   mateAvenges: true,
   /**
    * lane/pack's ruling, 2026-12-19 (the coordinator asked it of the numbers): a kill in the leap, where you only defended
-   * yourself, is not avenged; its mate runs as before. Measured (docs/design/round-6/pack-table.md, R162's table): avenged,
+   * yourself, is not avenged; its mate runs as before. Measured (notes/design/round-6/pack-table.md, R162's table): avenged,
    * the leap brought the mate on the first-timer 0.27 times a night and on the slow player 0.47, all of it on players who
    * chose no kill, for 0.07 and 0.16 more hurts a night; not avenged, the mate comes only after a kill you chose (a second
    * round), so what a kill costs reads as yours. Undo: true (R162 (1) as written).
@@ -552,7 +552,7 @@ export const WOUND = {
    * of its sight, then turns, its eyes out, and walks back to its food; after it, it is a follower again and rises only as
    * any follower may. A mate crying for a kill is refused by nothing (R162 (1)). R167 started it near 45 s, to be set from
    * the walk from a station to the next job or the way out on the three test parks. Measured (round four,
-   * docs/design/round-6/pack-table.md): from where a pair gave the bot up to its next job or the way out, whichever is
+   * notes/design/round-6/pack-table.md): from where a pair gave the bot up to its next job or the way out, whichever is
    * nearer, a walk of 35 s (a quarter), 62 s (half), 67 s (three quarters), 101 s (nine in ten), over 37 give-ups on 60
    * nights; 45 s covers 15 of the 37 walks, 60 s 17, 90 s 30. The first-timer's nights lost under the second fight: 0.23
    * at 45, 0.20 at 60, 0.17 at 90 (0.23 before R167), its hurts 1.47, 1.40 and 1.27, so the empty rifle still costs
@@ -563,7 +563,7 @@ export const WOUND = {
 } as const
 
 /**
- * Round twenty (look's 14:57Z; stranger U's hurt #1, docs/play/first-half-u/frames/297.jpg: "a dilophosaur half behind a
+ * Round twenty (look's 14:57Z; stranger U's hurt #1, notes/play/first-half-u/frames/297.jpg: "a dilophosaur half behind a
  * lamp post, no red glow"; R139: what the player does not see does not count): an animal whose centre a post hides from
  * your eye is not in your frame (src/core/breach/cover.ts). `postMetres`: the post's shaft as drawn
  * (src/assets/looks/brochure/assets/prop.lamp.ts, 0.123 m at the shaft's foot), the half-width of the line it hides.

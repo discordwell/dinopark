@@ -1,5 +1,5 @@
 // Usage: node tools/actors/wound-stage.ts <out dir> [--parks sprawling,compact] [--seeds 1,2,3] [--metres 7,15] [--who firstTimer]
-// Lane/actors round sixteen, step 1 (the second fight, `&fight=wound`, docs/design/round-6/pack.md; pack's own cold read of
+// Lane/actors round sixteen, step 1 (the second fight, `&fight=wound`, notes/design/round-6/pack.md; pack's own cold read of
 // its frames: "nothing says it was hurt rather than missed"): the moment before a wounding round, as a breach state the built
 // game opens. Plays each park's night under the second fight with the scripted player and keeps, for each of `metres`, the
 // first tick a whole pair hunter (a raptor or dilophosaurus of a pair, its mate living, not turned, not hurt) is awake to you (stalking,

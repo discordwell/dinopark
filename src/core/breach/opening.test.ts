@@ -264,7 +264,7 @@ describe('R51 tunnel and door: the raptor', () => {
 })
 
 describe('Round ten, stranger G: a calm first second in the dark before anything can catch you', () => {
-  // Stranger G (docs/play/first-half-g, 068 to 070): "caught before I touched a key".
+  // Stranger G (notes/play/first-half-g, 068 to 070): "caught before I touched a key".
   /** Stands still from the cut, pressing (and letting go of) a key that does not move you at `keyAt` seconds, if any. */
   const standStill = (keyAt: number | null, seconds: number): { caughtAt: number | null; nearest: number } => {
     let act = fresh()

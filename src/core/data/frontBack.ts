@@ -1,12 +1,12 @@
 /**
- * Every number of the builder's new core, docs/design/04-builder-core.md ("front and back"). The
+ * Every number of the builder's new core, notes/design/04-builder-core.md ("front and back"). The
  * rules live in src/core/frontback; nothing there carries a number of its own.
  *
  * Each value is tagged as 04 tags its numbers:
  *   [04]     written in 04 (from the drafts' simulations), a starting value;
  *   [draft]  taken from a draft's sim (round-2/drafts/A, D or E) where 04 gives none;
  *   [guess]  nobody measured it;
- *   [tuned]  changed by the core lane's 200-seed sweeps (docs/design/core-account.md says from what).
+ *   [tuned]  changed by the core lane's 200-seed sweeps (notes/design/core-account.md says from what).
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { REGULATION } from './regulation.ts'
@@ -572,7 +572,7 @@ export const FB_PLAYERS = {
 } as const
 
 /**
- * 05 rule 12, the band, as `sim.mjs` (docs/design/round-3/synthesis/) plays it: the night's jobs,
+ * 05 rule 12, the band, as `sim.mjs` (notes/design/round-3/synthesis/) plays it: the night's jobs,
  * raptors and rounds from the park at the cut (src/core/frontback/band.ts). Labels are 05's table's.
  */
 export const BAND_05 = {
@@ -596,7 +596,7 @@ export const BAND_05 = {
    * The pull: the share of the way from the park's own raptors to the middle. [tuned: R134 lets it be 0.3 to 0.5;
    * core round seven chose 0.3 (it lost the fewest parks more than one first night in five, 05 section 9 item 13);
    * 0.5 since core round eleven, as the coordinator ruled (04:21Z) from the oracle's table of the real night
-   * (docs/design/round-3/after-band.md on lane/oracle bedc7f0c): at 0.3 the first-timer's order of the builders'
+   * (notes/design/round-3/after-band.md on lane/oracle bedc7f0c): at 0.3 the first-timer's order of the builders'
    * medians breaks (careful 1.09 men against the follower's 0.87), at 0.5 it holds (1.00, 1.35, 1.91), the longest
    * quiet stretch is shorter on 10 of 12 rows, and a first night is lost 1 time in 240 against 4. Undo: 0.3]
    */
@@ -667,7 +667,7 @@ export const BAND_05 = {
    * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights). Edited by the
    * gameplay lane, 2026-12-19 (round twenty-one, step 2; told asks/pack.md 19:34Z): moved with `roundsPerFight` by its
    * ratio, 0.75 x 1.7 / 1.2, for the pack lane to measure again. Undo: 0.75. Edited by lane/pack, 2026-12-19 (R169 (3),
-   * round five, docs/design/round-6/pack-table.md): with R169 (2) built (`WOUND.witnessesTurn` 'seen', `followersMost` 1)
+   * round five, notes/design/round-6/pack-table.md): with R169 (2) built (`WOUND.witnessesTurn` 'seen', `followersMost` 1)
    * the first-timer still lost 0.20 nights a night at 1.06; over 120 nights it loses 0.11 at 1.2 and 0.06 at 1.3, the
    * smallest move under R169's 0.10: about two rounds more a test park (compact 5 to 7, sprawling and exposed 6 to 8; the
    * rifle's 6 at the door and today's racks unmoved). Undo: 1.06.

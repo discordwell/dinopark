@@ -217,7 +217,7 @@ describe('sounds (r80)', () => {
     expect(soundsFor([{ kind: 'doorBarred' }]).map((c) => c.sound)).toEqual(['door.barred'])
   })
 
-  // Found by the proof lane's stranger (docs/play/first-night, 2026-12-17): an animal died and a gun was loaded at every death; the chitter played from the opening on.
+  // Found by the proof lane's stranger (notes/play/first-night, 2026-12-17): an animal died and a gun was loaded at every death; the chitter played from the opening on.
   test('R80, R81: you hear yourself die, no gun unarmed; the chitter is a turned pack, heard where it is', () => {
     const hearing = (armed: boolean) => ({ actorAt: () => ({ x: 5, z: 7 }), packAt: () => ({ x: 9, z: 3 }), armed })
     const died = soundsFor([{ kind: 'hit', hit: { tick: tickOf(10), cause: { kind: 'headline' }, takenBy: 'player', died: true }, by: actorId(2), at: { x: 5, z: 7 }, you: { at: { x: 5, z: 9 }, yaw: 0 } }, { kind: 'actorDown', actor: actorId(2) }], hearing(false)).map((c) => c.sound)

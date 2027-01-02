@@ -1,5 +1,5 @@
 /**
- * A road between two areas as a level of the one night (R340, R343; docs/design/12 section 4): the land it goes through (roadLand.ts), a
+ * A road between two areas as a level of the one night (R340, R343; notes/design/12 section 4): the land it goes through (roadLand.ts), a
  * hut on it, the pairs that are out on it with a round each, its gates. It has no pen, no hall and no job: what the areas' level has
  * and a road has not is left empty, so that every rule of the night that asks finds nothing there. Laid from its spec and the park the
  * night was cut from (for the men, the names and the card) and from nothing else: the same road every time, so a save keeps the spec.

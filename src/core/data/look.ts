@@ -577,7 +577,7 @@ export const PENCIL = {
   /**
    * Look round thirty-two (R194, ruling A: "the map prints the names of the two places it rings at the start, as a park's
    * own map would"; three step-mode players read `sign`'s aeroplane as first aid and its house as a padlock,
-   * docs/play/night-step-21 to -23): a ring that carries its place's name (MapNightView.rings[].name) has the name printed
+   * notes/play/night-step-21 to -23): a ring that carries its place's name (MapNightView.rings[].name) has the name printed
    * over it, in the map's own ink on a paper plate `height` sheet pixels tall with `pad` pixels each side of the words, in
    * `font` (the HUD's face), where `sign`'s drawing stood (or under, left or right of its ring, whichever covers least of
    * the other rings, each taken as a square `ringHalf` sheet pixels each side of its middle), which it replaces. Printed,
@@ -1047,7 +1047,7 @@ export const MAP_FACE = {
   /** R81: metres the map and the hands drop while a warning has knocked the map down (the rules' MapState.knocked) and the key is still held. */
   knockedDrop: 0.3,
   /**
-   * Look round twenty-four (stranger S, docs/play/breach-s frame 171, "held M, and my hands came up empty, with no map in
+   * Look round twenty-four (stranger S, notes/play/breach-s frame 171, "held M, and my hands came up empty, with no map in
    * them"): seconds into the sheet's `idle` clip at which it is all the way up (fp.map rises over its first half second).
    * Knocked down, the sheet keeps that pose and drops with the hands; drawn at the clip's start it sank 0.58 m under the
    * eye, out of the frame, and left the hands' open palm holding nothing.
@@ -1291,7 +1291,7 @@ export const BANK_RAIL = { asset: 'prop.rail.bank', out: -0.3, bay: 0, end: 1, t
 export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
 
 /**
- * Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "The guiding arrow takes three
+ * Look round twenty-two (three players at full speed, notes/play/night-local-5 to -7: "The guiding arrow takes three
  * forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
  * kept switching sides. When I turned toward it, it moved away."): the lead is one arrow standing at (`x`, `y`) in the
  * frame's device coordinates (the top's middle, clear of the faces, the shelter's door, the rifle, the hands and the brass
@@ -1310,7 +1310,7 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
 export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: false as boolean, litInset: 0.1 } as const
 
 /**
- * Look round twenty-five, step 1 (stranger T, docs/play/breach-t: "near a target the sky arrow swings about 90 degrees
+ * Look round twenty-five, step 1 (stranger T, notes/play/breach-t: "near a target the sky arrow swings about 90 degrees
  * per few metres; in compact I circled a relay 95 s and never found its sign"; "the sky arrow sits behind walls,
  * banners and poles"). Within `metres` of its place the arrow hands over to the place itself: the V over it wherever it
  * is in the frame (a straight walk away or not), and out of the frame an arrow at the frame's edge on its side,
@@ -1674,7 +1674,7 @@ export const GUARD_SCENE = {
    * it hides the ground right of the middle); `ahead`: metres it stands further from your eye than Astra's mark (the animal
    * on you a step further off, the bodies above your hands). Measured by tools/actors/arrive.ts: his chest in the frame half
    * a second or more before the animal turns to him. `stun` for all four large animals.
-   * Round fifteen (stranger T, docs/play/breach-t p1-02: "the man stands right on my dot: did my round hit him?"): turned in,
+   * Round fifteen (stranger T, notes/play/breach-t p1-02: "the man stands right on my dot: did my round hit him?"): turned in,
    * he ran onto your sight's line before the animal turned to him and stood there while it fell on him, so the raptor left
    * your dot and a man took its place as you fired. A side sequence is not turned at all now: he runs in and stays on his
    * side of your look, 14 degrees or more off it, the animal leaving your dot to go for him; from behind, past your shoulder,
@@ -1955,7 +1955,7 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * thirteen the animal was found by the blood, within 3 m of where it stood in the frame drawn or the one before.
  */
 /**
- * Lane/actors round sixteen (the second fight behind `&fight=wound`, docs/design/round-6/pack.md; the owner: "The problem with
+ * Lane/actors round sixteen (the second fight behind `&fight=wound`, notes/design/round-6/pack.md; the owner: "The problem with
  * smart enemies is that if the player doesn't see it it doesn't matter."): how a pack hunter the second fight has turned is
  * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
  * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it

@@ -1,7 +1,7 @@
 // Usage: node tools/look/truth-states.ts [name part ...]
 // Rulings R225 to R227 (2026-12-22, the coordinating session's): saved states for tools/proof/hand.ts in step mode
 // (`op=goto&u=?state=look-states/<name>.json` on a built dist/ served by `vite preview`), each where a player of
-// docs/play/night-step-51 and -52, or the cold check before them, misread what stood there:
+// notes/play/night-step-51 and -52, or the cold check before them, misread what stood there:
 // - `truth-<park>-line`: at the town's gate, the character's line about the sensors just begun (press M: the map comes up
 //   under it); `-door`: out of the checkpoint, the map not raised since (press M: the lesson on the raised map).
 // - `truth-stn-<full|empty>-<metres>[-slant]`: sprawling's stations 310 (a rack with rounds) and 308 (none) from the walk;

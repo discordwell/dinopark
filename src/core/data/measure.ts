@@ -1,6 +1,6 @@
 /**
- * The night's measure (05 section 8, docs/design/05-night-core.md), read by the oracle's tools
- * (tools/night-measure.ts, tools/night-table.ts). None is a rule of the night: each says how a played
+ * The night's measure (05 section 8, notes/design/05-night-core.md), read by the oracle's tools
+ * (tools/night-measure.ts). None is a rule of the night: each says how a played
  * night is counted against 05's targets, so the rules can change under it and the count stays put.
  */
 export const NIGHT_MEASURE = {

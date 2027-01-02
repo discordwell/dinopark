@@ -1,5 +1,5 @@
 /**
- * Guests who walk over (R449; docs/design/13, "From zone to zone"): where his path crosses from one zone into the next, some of those who come for the next sleep in this one or get down at
+ * Guests who walk over (R449; notes/design/13, "From zone to zone"): where his path crosses from one zone into the next, some of those who come for the next sleep in this one or get down at
  * its halt. They set out from its door, go through the arch, see what they came for beyond it, and come back the way they went. Each zone has its own walkers (walks.ts), so such a party is
  * three in turn: on its way to the arch, about beyond it, and on its way home; it is counted and pays once, where it goes. Which are under way is no part of a save: whoever is, as a
  * game is put away, goes home from where he stands.

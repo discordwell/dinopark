@@ -1,5 +1,5 @@
 // Usage: node tools/look/prowl-states.ts [--park compact] [--metres 9,16,25]
-// Every moment of a prowling pair (R231, R232; docs/design/round-11/prowl.md) on the real screen, up close: saved states for
+// Every moment of a prowling pair (R231, R232; notes/design/round-11/prowl.md) on the real screen, up close: saved states for
 // tools/proof/hand.ts in step mode to open with `op=goto&u=?state=look-states/<name>.json` on a built dist/ served by
 // `vite preview`. The night's own rules make each moment on a park (`--park`) with you put where you can see it, at each of
 // `--metres`: `walk`, `stand` (on its round), `eat`, `sleep`, `huh` (it noticed something), `goes` (it comes a few steps),

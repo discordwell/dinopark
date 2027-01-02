@@ -1,5 +1,5 @@
 /**
- * The generator (docs/design/01-mechanics.md rules 68 to 79, R11, section 4 and table 3.7).
+ * The generator (notes/design/01-mechanics.md rules 68 to 79, R11, section 4 and table 3.7).
  */
 import type { CellKind } from '../../contract/level.ts'
 import { PLAYER } from './breach.ts'

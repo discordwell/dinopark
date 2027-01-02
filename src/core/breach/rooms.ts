@@ -1,5 +1,5 @@
 /**
- * Unit `breach-core`, home/rooms, 2026-12-22 (R234 to R236, R465; docs/design/round-11/rooms.md): what the hands do in the night of rooms, one tick at a time: through a pen's gate or its round door, under the bars of a yard's arch, in at the
+ * Unit `breach-core`, home/rooms, 2026-12-22 (R234 to R236, R465; notes/design/round-11/rooms.md): what the hands do in the night of rooms, one tick at a time: through a pen's gate or its round door, under the bars of a yard's arch, in at the
  * door of a hall and down its stair; what of it is heard; what waits at a pen's door because it saw you go in by it; and where a lost night begins again. The zones are laid in zones.ts; what the pens' animals do about it is
  * animals/holders.ts; the hall's terminal is terminal.ts.
  */

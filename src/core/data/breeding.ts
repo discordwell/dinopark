@@ -1,5 +1,5 @@
 /**
- * The numbers of breeding anywhere on the island (docs/design/11 sections 4 and 5; R291 to R293, R302 to R305): the
+ * The numbers of breeding anywhere on the island (notes/design/11 sections 4 and 5; R291 to R293, R302 to R305): the
  * nursery, a clutch, the animals for sale, orders, and the laboratory. What a trait is and does is genes.ts; the great
  * hatchery's own numbers are hatchery.ts. Read by src/core/areas and its screen.
  *

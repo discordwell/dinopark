@@ -1,7 +1,7 @@
 /**
  * Would he go further (R406)? An ask met before its own date has a second half: its party says what it would come to see by then, for more
  * than it pays now, or for less if it is not there. The money now stays the answer of whoever says nothing; the next letter
- * comes as soon either way. docs/design/round-15/further.md says what each party would like, and why.
+ * comes as soon either way. notes/design/round-15/further.md says what each party would like, and why.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ROUNDS, type PartyId } from '../data/frontBack.ts'

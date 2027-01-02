@@ -1,5 +1,5 @@
 /**
- * R231 to R233 (the coordinating session's, 2026-12-22, reversible; docs/design/round-11/prowl.md, round-13/night-rules.md): in the
+ * R231 to R233 (the coordinating session's, 2026-12-22, reversible; notes/design/round-11/prowl.md, round-13/night-rules.md): in the
  * one night the park's own pairs of hunters, those of its pens with them, walk rounds a player can watch and learn, each knows
  * only what its own eyes and ears tell it, and what stands between hides you. Laid by `withOneNight` (src/core/breach/oneNight.ts)
  * and nothing else; without it no field here exists.

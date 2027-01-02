@@ -1,5 +1,5 @@
 /**
- * The shapes of the static tables (docs/design/01-mechanics.md tables 3.2, 3.5 and 3.6). The rows
+ * The shapes of the static tables (notes/design/01-mechanics.md tables 3.2, 3.5 and 3.6). The rows
  * live in src/core/data/. Each row carries both of its meanings: what it does in the builder and
  * what it becomes in the breach. Catalogs are never saved with a park.
  */

@@ -1,4 +1,4 @@
-/** docs/design/13, "From zone to zone": the gondola in the hand as the pointer goes over the line into the next zone of his, and over land that is nobody's: what the hand says is what the click then does. And what stands of it at night. */
+/** notes/design/13, "From zone to zone": the gondola in the hand as the pointer goes over the line into the next zone of his, and over land that is nobody's: what the hand says is what the click then does. And what stands of it at night. */
 import { describe, expect, it } from 'vitest'
 import type { HeartId } from '../data/areas.ts'
 import { squareAt } from '../data/squares.ts'

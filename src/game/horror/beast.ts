@@ -1,5 +1,5 @@
 /**
- * The night's large plant-eaters (R265, docs/design/round-13/night-face.md): one skin from the nape to the tail's end over a
+ * The night's large plant-eaters (R265, notes/design/round-13/night-face.md): one skin from the nape to the tail's end over a
  * chain of bones, on four legs, its head and whatever it carries (plates, a shield, horns) in the same skin. The day's rig is
  * the puppeteer as it is for the hunters (pose.ts): it says where the animal is, what it is doing and where its head is. What
  * is said here is how that looks on five tonnes standing in the rain:

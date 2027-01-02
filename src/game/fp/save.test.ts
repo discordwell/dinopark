@@ -196,7 +196,7 @@ describe('the side rescue\'s animal never crosses the lens before it leaves the 
       })
 })
 
-// Round fifteen (stranger T, docs/play/breach-t p1-02: "a guard in a red cap with a rifle appeared at my crosshair as I fired
+// Round fifteen (stranger T, notes/play/breach-t p1-02: "a guard in a red cap with a rifle appeared at my crosshair as I fired
 // ... the man stands right on my dot: did my round hit him?"): the scene turned in toward your look ran him onto your sight's
 // line before the animal had turned to him (tools/actors/framed.ts: 0.01 to 0.12 m from it in every save, the look still).
 describe('the man who saves you never crosses your line of fire before the animal turns to him', () => {

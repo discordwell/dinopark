@@ -1,5 +1,5 @@
 /**
- * The hatchery's numbers (docs/design/round-13/heart-hatchery.md; R277, R278). Its question is who can see whom: one
+ * The hatchery's numbers (notes/design/round-13/heart-hatchery.md; R277, R278). Its question is who can see whom: one
  * rule, sight over the ground (areas/sight.ts), used three ways: two of a kind that see each other pair; no mother sits
  * where a hunter of another kind sees her; a parent that sees the nursery yard calls to its young, and guests stay for it.
  *
