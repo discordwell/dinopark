@@ -49,9 +49,23 @@ describe('the inbox', () => {
     const box = createInbox()
     box.stands([letter('goal')], 1)
     box.looks(true)
+    box.sees(['goal'])
     expect(box.unread()).toBe(1)
     box.looks(false)
     expect(box.unread()).toBe(0)
+  })
+
+  // Three newcomers of 2027-01-02, their first press in the morning after the night: the window was held back, they pressed again, and the red 6 was gone. "I don't know what they said."
+  it('counts nothing as read that did not lie before his eyes', () => {
+    const box = createInbox()
+    box.stands([letter('goal'), letter('wish')], 1)
+    box.looks(true)
+    box.looks(false)
+    expect(box.unread()).toBe(2)
+    box.looks(true)
+    box.sees(['wish'])
+    box.looks(false)
+    expect(box.list().filter((l) => l.fresh).map((l) => l.key)).toEqual(['goal'])
   })
 
   it('leaves one new that has more to it than its line, until he opens it; and what goes with that happens once', () => {

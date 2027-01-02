@@ -59,6 +59,8 @@ export interface OwnMoment {
   with(now: number): void
   /** Nobody speaks till then. */
   quiet(to: number): void
+  /** He has pressed for something himself: it is not quiet any longer. */
+  asked(now: number): void
   /** Nobody speaks, and no letter is laid down. */
   hushes(now: number): boolean
   /** No animal goes for its fence, for a while. */
@@ -71,6 +73,7 @@ export function createOwnMoment(): OwnMoment {
     over(now, calm = true) { if (m) { calmTo = now + (calm ? CALM : 0); saw = now } m = null },
     with(now) { if (now < saw + WITH) calmTo = Math.max(calmTo, now + 1) },
     quiet(to) { calmTo = to },
+    asked(now) { calmTo = Math.min(calmTo, now) },
     up: () => m,
     hushes: (now) => m !== null || now < calmTo,
     keepsPeace: (now) => (m !== null && now < since + HOLDS) || now < calmTo,
