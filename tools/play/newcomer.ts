@@ -3,6 +3,7 @@
  *
  *   pnpm vite build
  *   node tools/play/newcomer.ts open DIR PORT 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'      a night from its first moment, in the control room; stays up in the background
+ *   node tools/play/newcomer.ts open DIR PORT --game=GAME.json [--notes=NOTES.md]                                            a night begun already, as laterNight.ts keeps it; NOTES: what its first player is told, as from a helper before him
  *   node tools/play/newcomer.ts play DIR PORT [--helper=1] [--pictures=70] [--minutes=90] [--reads=8] [--until=wires] [--effort=high]                     helper after helper plays it, till it is over
  *   node tools/play/newcomer.ts move DIR PORT '{"hold":["w"],"seconds":3,"turn":90}'                                         one move by one's own hand
  *   node tools/play/newcomer.ts read DIR 130 154                                                                          his words beside what was true: second, place, keys, what was to be heard, and what he wrote of it
@@ -13,6 +14,8 @@
  * only pictures), and in words what is heard: near or far and from which side, his own sounds by themselves. No place, no name out of the code, no help. A helper has no other tool, no folder and no
  * file (`claude -p --tools ""`, no settings), so he can know nothing of the project. Whoever has looked at so many pictures stops and writes, and a fresh one goes on from his notes.
  * A move breaks off where anybody at home would let go of the keys: as he is hit, or as something growls or comes that he had not heard a moment ago (`STARTS`). These players cannot be quick, and are not asked to be.
+ *
+ * Once the night is over the arrow of the mouse is on the screen: `turn` and `up` move it by points of the picture and `fire` clicks, which he is told then and not before, so that he can press the card's button and look at the next morning (`LOOKS_AFTER`).
  *
  * In DIR: pictures/0001.jpg ..., moves.jsonl (each move, every sound by its name, and where he truly was: for whoever reads it afterwards, never for him), nights/0001.json.gz (`breach` at each picture, and
  * legs/N.json.gz the whole night as each leg of it began;
@@ -25,7 +28,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { Heard } from '../../src/game/sound/ears.ts'
-import { LEAST, NOTE, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
+import { LEAST, NOTE, daySound, flag, heardSaid, hold, jpeg, linesOf, pad, pictures, piece as pieceOf, playOn, serve, sheet, words, wrote, type Content, type Tool } from './newcomerHelper.ts'
 
 const [mode, dirArg, portArg, rest] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string, string?, string?]
 const dir = resolve(dirArg), port = Number(portArg)
@@ -43,8 +46,8 @@ const LONGEST = 15
 /** What makes one let go of the keys, if it was not to be heard in the last seconds. */
 const STARTS = /^(player\.(hurt|thrown|die)|animal\.(tell|near|coming|charge|roar|growl|bark|bounds)|pack\.rise|headline|grate\.(groans|falls)|shutter\.(gives|bursts)|jeep\.(mounts|struck)|gate\.hit)/
 const FORGETS = 6
-/** Pictures he may still look at when the night has ended. */
-const LOOKS_AFTER = 5
+/** Pictures he may still look at when the night has ended: the card, its button, the next morning. */
+const LOOKS_AFTER = 10
 /** And no further off than this, metres: what roars across the park stops nobody. */
 const CLOSE = 25
 
@@ -64,8 +67,8 @@ const nc = (e.nc ??= { keys: [], mouse: [], last: {} }), T = ${TICK_HZ};
 const frame = () => page.evaluate(() => window.__handClock.frame);
 const go = async (n, seen) => page.evaluate(([n, u]) => window.__handClock.run(n, u), [n, seen ? Math.max(0, n - 1) : n]);
 const now = () => page.evaluate(() => {
-  const g = window.__dino.state().game;
-  if (g.act !== 'breach') return { over: true, leg: 'over', through: false, hits: 0, reloads: 0 };
+  const g = window.__dino?.state().game;
+  if (g?.act !== 'breach') return { over: true, leg: 'over', through: false, hits: 0, reloads: 0 };
   const j = g.journey;
   return { over: false, through: j?.through !== undefined, leg: j === undefined ? 'one' : j.seen.length + ':' + (j.leg.kind === 'area' ? j.leg.area : 'road to ' + j.leg.road.to.join('/')), hits: g.breach.hits.length, reloads: g.breach.reloads };
 });
@@ -74,6 +77,16 @@ const shot = async () => { await page.evaluate(() => window.__handClock.redraw()
 await page.evaluate(() => { window.__tape = null });
 const from = await frame(), heard = await take(), small = [];
 let broke = false, st = await now();
+// The night is over: the mouse is an arrow again.
+if (st.over) {
+  const at = nc.arrow ?? [640, 360], to = [Math.max(2, Math.min(1278, at[0] + M.turn * 4 / 3)), Math.max(2, Math.min(718, at[1] - M.up * 4 / 3))];
+  if (nc.arrow === undefined || to[0] !== at[0] || to[1] !== at[1]) await e.move(to[0], to[1]);
+  if (nc.arrow === undefined) await page.addStyleTag({ content: '#__cursor{display:block!important}' });
+  nc.arrow = to;
+  M.turn = 0; M.up = 0;
+  // The page may be another once it is pressed, and the page's own clock with it.
+  for (; M.fire > 0; M.fire--) { await e.click(to[0], to[1]); await new Promise((r) => setTimeout(r, 1500)) }
+}
 const starts = (some) => {
   let up = false;
   for (const h of some) { if (!STARTS.test(h.key) || (!h.key.startsWith('player.') && (h.gain < 0.2 || (h.metres ?? 0) > CLOSE))) continue; const k = h.key.split(':')[0], was = nc.last[k]; nc.last[k] = h.t; if (was === undefined || h.t - was > FORGETS * 1000 || k.startsWith('player.')) up = true }
@@ -92,7 +105,7 @@ await e.keys(...keys);
 const aims = mouse.includes('right') && !nc.mouse.includes('right');
 for (const b of mouse) if (!nc.mouse.includes(b)) await page.mouse.down({ button: b });
 nc.keys = keys; nc.mouse = mouse;
-const reads = READS > 0 && M.tap.includes('m') && await page.evaluate(() => (window.__dino.state().game.breach?.map?.raisedSeconds ?? 0) > 0);
+const reads = READS > 0 && M.tap.includes('m') && await page.evaluate(() => (window.__dino?.state().game.breach?.map?.raisedSeconds ?? 0) > 0);
 const turned = await frame(), ticks = Math.round(Math.max(M.seconds, reads ? READS : 0) * T), quarters = ticks >= 2 * T ? [1, 2, 3].map((k) => Math.round(ticks * k / 4)) : [];
 if (M.fire) { if (aims) await go(12); for (let i = 0; i < M.fire; i++) { await page.mouse.down(); await go(3); await page.mouse.up(); await go(10) } }
 for (let done = (await frame()) - turned; done < ticks;) {
@@ -110,7 +123,8 @@ for (let done = (await frame()) - turned; done < ticks;) {
 heard.push(...await take());
 const big = await shot();
 const truth = await page.evaluate(() => {
-  const g = window.__dino.state().game;
+  const g = window.__dino?.state().game;
+  if (g === undefined) return { act: window.__areas === undefined ? 'another page' : 'the morning', day: window.__areas?.isle().day };
   if (g.act !== 'breach') return { act: g.act, card: g.card };
   const b = g.breach, p = b.player, d = (a) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z);
   return { x: +p.at.x.toFixed(1), z: +p.at.z.toFixed(1), yaw: Math.round(p.yaw * 57.2958), stance: p.stance, below: p.underground, inside: p.inside, feet: p.feet, jeep: p.jeep, reloads: b.reloads, hits: b.hits.length, opening: b.opening?.beat, armed: b.armed, rounds: b.rounds, holding: b.holding, map: b.map?.raisedSeconds, wires: b.rooms?.zones.some((z) => z.thrownAt !== undefined) === true, near: b.actors.filter((a) => a.mode !== 'dead').map((a) => ({ s: a.species ?? a.kind ?? a.id, d: Math.round(d(a)), m: a.mode })).sort((a, c) => a.d - c.d).slice(0, 4) };
@@ -139,10 +153,13 @@ const begun = (): Begun => JSON.parse(readFileSync(join(dir, 'begun.json'), 'utf
 const legs = (): string[] => (existsSync(join(dir, 'legs.txt')) ? readFileSync(join(dir, 'legs.txt'), 'utf8').trim().split('\n') : [])
 
 async function moved(raw: Move, helper: number): Promise<{ readonly words: string; readonly picture: Buffer; readonly over: boolean; readonly second: number; readonly n: number }> {
-  const m = { hold: [...new Set((raw.hold ?? []).map(keyOf))], tap: (raw.tap ?? []).map(keyOf).filter((k) => !k.startsWith('mouse:')), turn: Math.max(-180, Math.min(180, raw.turn ?? 0)), up: Math.max(-120, Math.min(120, raw.up ?? 0)), fire: Math.max(0, Math.min(6, Math.round(raw.fire ?? 0))), seconds: Math.max(0, Math.min(LONGEST, raw.seconds ?? 0)) }
+  // By degrees while his head turns, by points of the picture once the mouse is an arrow.
+  const arrow = lines().at(-1)?.over === true, most = arrow ? [960, 540] as const : [180, 120] as const
+  const m = { hold: [...new Set((raw.hold ?? []).map(keyOf))], tap: (raw.tap ?? []).map(keyOf).filter((k) => !k.startsWith('mouse:')), turn: Math.max(-most[0], Math.min(most[0], raw.turn ?? 0)), up: Math.max(-most[1], Math.min(most[1], raw.up ?? 0)), fire: Math.max(0, Math.min(6, Math.round(raw.fire ?? 0))), seconds: Math.max(0, Math.min(LONGEST, raw.seconds ?? 0)) }
   const w = await piece<Went>(`const M = ${JSON.stringify(m)}, STARTS = ${STARTS}, LEAST = ${LEAST}, FORGETS = ${FORGETS}, CLOSE = ${CLOSE}, READS = ${READS};\n${MOVE}`)
   if (w.stopped !== null) { appendFileSync(join(dir, 'stopped.txt'), `${w.leg}: ${w.stopped}\n`); throw new Error(STOPPED) }
-  const n = pictures(dir) + 1, picture = composed(w, n), start = begun().frame, second = (w.to - start) / TICK_HZ
+  // What comes after the night may be another page, whose clock begins anew.
+  const n = pictures(dir) + 1, picture = composed(w, n), start = begun().frame, took = (w.to - w.from) / TICK_HZ, second = arrow ? lines().at(-1)!.second + took : (w.to - start) / TICK_HZ
   if (!w.over) {
     const all = legs()
     if (all.at(-1) !== w.leg) {
@@ -151,9 +168,8 @@ async function moved(raw: Move, helper: number): Promise<{ readonly words: strin
     }
     writeFileSync(join(dir, 'nights', `${pad(n)}.json.gz`), gzipSync(await piece<string>('return JSON.stringify(await page.evaluate(() => { const { breach, journey } = window.__dino.state().game; return JSON.stringify({ breach, journey }) }))')))
   }
-  appendFileSync(join(dir, 'moves.jsonl'), `${JSON.stringify({ n, helper, second: Math.round(second * 10) / 10, move: m, took: (w.to - w.from) / TICK_HZ, broke: w.broke, leg: w.leg, over: w.over, truth: w.truth, heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000, h.placed, h.metres === undefined ? null : Math.round(h.metres)]) })}\n`)
-  const took = (w.to - w.from) / TICK_HZ
-  const said = [`${w.broke ? `Something made you stop after ${took.toFixed(1)} of ${m.seconds} seconds.` : `${took.toFixed(1)} seconds went by.`}`, heardSaid(w.heard, (w.from * 1000) / TICK_HZ)].join('\n')
+  appendFileSync(join(dir, 'moves.jsonl'), `${JSON.stringify({ n, helper, second: Math.round(second * 10) / 10, move: m, took, broke: w.broke, leg: w.leg, over: w.over, truth: w.truth, heard: w.heard.map((h) => [Math.round(h.t), h.key, Math.round(h.gain * 1000) / 1000, h.placed, h.metres === undefined ? null : Math.round(h.metres)]) })}\n`)
+  const said = [`${w.broke ? `Something made you stop after ${took.toFixed(1)} of ${m.seconds} seconds.` : `${took.toFixed(1)} seconds went by.`}`, w.over ? heardSaid(w.heard, (w.from * 1000) / TICK_HZ, 'You hear nothing in particular.', daySound) : heardSaid(w.heard, (w.from * 1000) / TICK_HZ), ...(w.over ? [ARROW] : [])].join('\n')
   return { words: said, picture, over: w.over, second, n }
 }
 
@@ -161,7 +177,18 @@ async function moved(raw: Move, helper: number): Promise<{ readonly words: strin
 
 async function open(query: string): Promise<void> {
   for (const d of ['pictures', 'nights', 'legs']) mkdirSync(join(dir, d), { recursive: true })
-  await hold(dir, query, port)
+  const game = flag('game', ''), notes = flag('notes', '')
+  if (notes !== '') writeFileSync(join(dir, 'said-0.md'), readFileSync(notes))
+  await hold(dir, game === '' ? query : 'tunnels=1', port)
+  // A kept game goes on by the first button of its title, as for a person (pageNight.ts).
+  if (game !== '') await piece<string>(`await page.evaluate((v) => { localStorage.clear(); localStorage.setItem('dinopark.game', v) }, ${JSON.stringify(readFileSync(game, 'utf8'))});${String.raw`
+await e.open('tunnels=1');
+const go = () => page.evaluate(() => { const r = document.querySelector('.plate button.go')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null });
+let to = null;
+for (let i = 0; i < 300 && to === null; i++) { await e.run(2); await new Promise((r) => setTimeout(r, 100)); to = await go() }
+if (to === null) throw new Error('no title before the kept game');
+await e.click(to[0], to[1]);
+return '"on"'`}`)
   const frame = await piece<number>(String.raw`
 await page.addStyleTag({ content: '#__cursor,#__nudge{display:none!important}' });
 for (let i = 0; i < 1500 && !(await e.state('window.__dino?.ready===true')); i++) { await new Promise((r) => setTimeout(r, 200)); await e.run(1) }
@@ -169,7 +196,9 @@ await e.shot('sign');
 const at = () => e.state('window.__dino.state().game.breach?.tick??-1'), was = await at();
 for (let i = 0; i < 20; i++) { await e.click(640, 360); if ((await at()) > was + 1) return JSON.stringify(await page.evaluate(() => window.__handClock.frame)) }
 throw new Error('the night never began to go');`)
-  writeFileSync(join(dir, 'begun.json'), JSON.stringify({ frame, query }))
+  // The map of where he stands is printed beside the page, by the clock on the wall: at home it lies ready behind the title.
+  if (game !== '') await piece<string>('for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__handClock.redraw(true)); await new Promise((r) => setTimeout(r, 500)) } return "1"')
+  writeFileSync(join(dir, 'begun.json'), JSON.stringify({ frame, query: game === '' ? query : resolve(game) }))
   console.log(`${dir}: begun at frame ${frame} on port ${port}`)
 }
 
@@ -200,6 +229,8 @@ interface Logged { readonly n: number; readonly second: number; readonly took: n
 
 // ---------------------------------------------------------------- the player
 
+/** And this with each picture once the night is over and the mouse is no head any more. */
+const ARROW = 'The mouse is an arrow on the screen now. From here on `turn` moves it to the right and `up` moves it up, by points of a picture 960 wide and 540 high (with a minus to the left and down), and `fire` clicks.'
 /** What each is told, word for word (the task's of 2026-12-31). */
 const TOLD = `You are playing a game you have never seen. It is a first-person game in the dark. You hold the keyboard and the mouse; time stands still between your moves. Play as you would at home: you want to get out alive. Keys: W A S D walk, Shift run, C crouch, E use (hold), M map, R reload, Q switch gun, left button fire, right button aim. Write down as you go, for each time you were not sure: what you saw or heard, what you took it for, what you tried, and what came of it. When you have looked at seventy pictures, stop and write what somebody needs to know who goes on from here.`
 const TOOLS: readonly Tool[] = [
@@ -225,14 +256,14 @@ function hands(): void {
   serve(TOOLS, async (name, args): Promise<Content[]> => {
     if (name === 'note') return wrote(dir, helper, String(args.text ?? ''))
     if (after >= LOOKS_AFTER || late) return words('Play no further, and write your last words.')
-    if (seen >= PICTURES) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
+    if (seen >= PICTURES && after === 0) return words(`You have looked at ${PICTURES} pictures. Play no further: write what somebody needs to know who goes on from here.`)
     const m = await moved(args as Move, helper)
     seen++
-    // That it is over he is not told: whether the picture says so is one of the questions.
+    // That it is over he is not told: whether the picture says so is one of the questions. He looks on, however many he has seen.
     if (m.over) after++
-    late = Math.round(m.second * 10) / 10 >= MINUTES * 60 || (UNTIL_WIRES && lines().at(-1)?.truth.wires === true)
-    const left = PICTURES - seen
-    return [jpeg(m.picture), ...words(`${m.words}\n(Your picture ${seen} of ${PICTURES}.${left === 0 ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
+    else late = Math.round(m.second * 10) / 10 >= MINUTES * 60 || (UNTIL_WIRES && lines().at(-1)?.truth.wires === true)
+    const last = m.over ? after >= LOOKS_AFTER : seen >= PICTURES
+    return [jpeg(m.picture), ...words(`${m.words}\n(Your picture ${seen}${m.over ? '' : ` of ${PICTURES}`}.${last ? ' It was the last: stop here, and write what somebody needs to know who goes on from here.' : ''})`)]
   })
 }
 
@@ -245,12 +276,17 @@ function thrice(): boolean {
   return fell.some((a) => fell.filter((b) => b.leg === a.leg && Math.hypot(a.truth.x! - b.truth.x!, a.truth.z! - b.truth.z!) < 30).length >= 3)
 }
 
+/** And whoever begins when the night is over. */
+const OUT = `You are out, and the night is over. Go on as you would at home with what comes after it, and look at ten pictures of it before you stop.`
 const play = (): Promise<void> => playOn({
-  dir, told: TOLD, stopped,
+  dir, stopped,
+  get told() { return lines().at(-1)?.over === true ? `${TOLD}\n\n${OUT}` : TOLD },
   hands: (helper) => [resolve(import.meta.filename), 'hands', dir, String(port), `--helper=${helper}`, `--pictures=${PICTURES}`, `--minutes=${MINUTES}`, `--reads=${READS}`, ...(UNTIL_WIRES ? ['--until=wires'] : [])],
   over() {
-    const last = lines().at(-1), late = (last?.second ?? 0) >= MINUTES * 60
+    const last = lines().at(-1), late = (last?.second ?? 0) >= MINUTES * 60, after = lines().filter((l) => l.over)
     const out = UNTIL_WIRES && last?.truth.wires === true
+    // Whoever is out stops at the card, for that is all he was asked for (the first who came so far, 2027-01-01). At home one presses its button: others go on, and are told so (`OUT`).
+    if (last?.over === true && after.length < LOOKS_AFTER && new Set(after.map((l) => l.helper)).size < 5) return null
     return last?.over || out || late || thrice() ? `${last?.over ? 'over' : out ? 'the wires are out' : thrice() ? 'dead three times at one place' : `${MINUTES} minutes`} at second ${last?.second}` : null
   },
   where: () => `picture ${lines().at(-1)?.n}, second ${lines().at(-1)?.second}, ${lines().at(-1)?.leg}`,
