@@ -11,9 +11,10 @@ import { feedingSpot } from './spawn.ts'
 // Newcomer B, 2027-01-02: one ate down on the hall's own ramp and two on the turf over it: chewing at full loudness two metres off, and nothing to see.
 it('is level ground, though the night is dug where they would have eaten', () => {
   let dug = 0
-  untilSeen(5, (n) => {
-    const isle = isleWith((i) => inOrder(i).length >= 3, 14, n)
-    for (const { id } of inOrder(isle).slice(0, 4)) {
+  // An island with tunnels, whose yards have a ramp down to them.
+  untilSeen(1264, (n) => {
+    const isle = isleWith((i) => inOrder(i).length >= 3, 18, n, { keepers: 'tunnel' })
+    for (const { id } of inOrder(isle)) {
       if (dug > 0) return
       const { level } = legTo(isle, id), apart = (at: readonly Vec2[]): number => { const y = at.map((p) => groundAt(level, p)); return Math.max(...y) - Math.min(...y) }
       for (const p of level.packs.filter((x) => x.species === 'compy' && x.den === undefined)) {
