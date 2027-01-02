@@ -3,7 +3,7 @@
  *   node tools/areas/turnedBack.ts make DIR [--zoos=1-12] [--isles=1-12]      plays them to two ages each and keeps them in DIR: the same games for every version of the rules
  *   node tools/areas/turnedBack.ts count DIR OUT.json [--games=boat-in/games]     each goes on for three months with nobody building; the last two are counted. With --games a player's kept games as well
  *   node tools/areas/turnedBack.ts table BEFORE.json AFTER.json               the two side by side, in Markdown
- *   node tools/areas/turnedBack.ts worth DIR OUT.json                         the same games, each once as it is and once with a walk round one more pen, a gondola, an arch more: guests and takings a month; and
+ *   node tools/areas/turnedBack.ts worth DIR OUT.json                         the same games, each once as it is and once with a walk round one more pen, a gondola, an arch more (--only=arch: that alone): guests and takings a month; and
  *   node tools/areas/turnedBack.ts worths BEFORE.json AFTER.json               the means of both, in Markdown
  * Every game is a process of its own, as many at once as there are cores (--jobs=8).
  */
@@ -126,24 +126,28 @@ function secondArch(isle: Isle): Isle | null {
   const flood = (site: FbPark): { readonly back: Int32Array; readonly far: Int32Array } => {
     const back = new Int32Array(N).fill(-1), far = new Int32Array(N).fill(-1), queue = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(site.kind[c]!))
     for (const c of queue) far[c] = 0
-    for (const c of queue) for (const d of [xOf(c) > 0 ? -1 : 0, xOf(c) < W - 1 ? 1 : 0, yOf(c) > 0 ? -W : 0, yOf(c) < H - 1 ? W : 0]) { const n = c + d; if (d && far[n] === -1 && site.kind[n] === KIND.free && site.terrain[n] === 'open') { far[n] = far[c]! + 1; back[n] = c; queue.push(n) } }
+    for (const c of queue) for (const d of [xOf(c) > 0 ? -1 : 0, xOf(c) < W - 1 ? 1 : 0, yOf(c) > 0 ? -W : 0, yOf(c) < H - 1 ? W : 0]) { const n = c + d; if (d && far[n] === -1 && site.kind[n] === KIND.free && site.terrain[n] !== 'water' && site.terrain[n] !== 'ridge') { far[n] = far[c]! + 1; back[n] = c; queue.push(n) } }
     return { back, far }
   }
   const of = new Map(isle.areas.map((a) => [a.id, flood(lent(a))])), way = (id: string, c: number): number[] => { const f = of.get(id as Isle['areas'][number]['id'])!, out: number[] = []; for (let at = c; f.far[at]! > 0; at = f.back[at]!) out.push(at); return out }
-  let best: { readonly acts: readonly (readonly [Isle['areas'][number]['id'], number[]])[]; readonly long: number } | null = null
+  const ways: { readonly acts: readonly (readonly [Isle['areas'][number]['id'], number[]])[]; readonly long: number; readonly off: number }[] = []
   for (const arch of crossingsOn(isle)) {
     const [p, q] = [blockOf(arch.a.id), blockOf(arch.b.id)], [a, b] = [of.get(arch.a.id)!, of.get(arch.b.id)!]
-    // Along the same line, at the least eight squares from the one there is.
+    // Along the same line, and not beside the one there is: walks side by side cross by one arch.
     for (let k = 0; k < (arch.down ? W : H); k++) {
-      const here = arch.down ? Math.floor(arch.a.cell / W) * W + k : k * W + (arch.a.cell % W), x = xOf(here) + (arch.down ? 0 : 1) + (p.x - q.x) * SQUARE_CELLS, y = yOf(here) + (arch.down ? 1 : 0) + (p.y - q.y) * SQUARE_CELLS, there = x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x
-      if (there < 0 || Math.abs(k - (arch.down ? xOf(arch.a.cell) : yOf(arch.a.cell))) < 8 || a.far[here]! < 1 || b.far[there]! < 1) continue
+      const here = arch.down ? Math.floor(arch.a.cell / W) * W + k : k * W + (arch.a.cell % W), x = xOf(here) + (arch.down ? 0 : 1) + (p.x - q.x) * SQUARE_CELLS, y = yOf(here) + (arch.down ? 1 : 0) + (p.y - q.y) * SQUARE_CELLS, there = x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x, off = Math.abs(k - (arch.down ? xOf(arch.a.cell) : yOf(arch.a.cell)))
+      if (there < 0 || off < 3 || a.far[here]! < 0 || b.far[there]! < 0) continue
       const long = a.far[here]! + b.far[there]!
-      if (!best || long < best.long) best = { acts: [[arch.a.id, way(arch.a.id, here)], [arch.b.id, way(arch.b.id, there)]], long }
+      if (long > 0 && long <= 14) ways.push({ acts: [[arch.a.id, way(arch.a.id, here)], [arch.b.id, way(arch.b.id, there)]], long, off })
     }
   }
-  let now = isle
-  for (const [area, put] of best?.acts ?? []) { const out = areaAct(now, { do: 'site', area, action: { type: 'walk', put, take: [] } }); if (!out.ok) return null; now = out.isle }
-  return best && crossingsOn(now).length > crossingsOn(isle).length ? now : null
+  // The one farthest from the arch there is, that a walk can be laid to.
+  for (const w of ways.sort((p, q) => q.off - p.off || p.long - q.long)) {
+    let now: Isle | null = isle
+    for (const [area, put] of w.acts) if (now && put.length) { const out = areaAct(now, { do: 'site', area, action: { type: 'walk', put, take: [] } }); now = out.ok ? out.isle : null }
+    if (now && crossingsOn(now).length > crossingsOn(isle).length) return now
+  }
+  return null
 }
 
 /** Each in a process of its own. */
@@ -182,14 +186,14 @@ if (does === 'one') {
     says(asked(a, b)('nothing'))
   } else if (what === 'worth') {
     const it = asked(a, b), was = it('nothing')!
-    says(THINGS.slice(1).flatMap((more) => { const now = it(more); return now ? [{ name: was.name, where: was.where, more, guests: now.guests - was.guests, takenM: now.takenM - was.takenM, far: now.far - was.far }] : [] }))
+    says(THINGS.slice(1).filter((t) => !c || t === c).flatMap((more) => { const now = it(more); return now ? [{ name: was.name, where: was.where, more, guests: now.guests - was.guests, takenM: now.takenM - was.takenM, far: now.far - was.far }] : [] }))
   }
 } else if (does === 'make') {
   mkdirSync(dir, { recursive: true })
   const all = ([['zoo', span(flag('zoos', '1-12'))], ['isle', span(flag('isles', '1-12'))]] as const).flatMap(([where, seeds]) => [...AGES[where]].reverse().flatMap((age) => seeds.map((s) => ['make', where, String(s), String(age), dir])))
   console.log(`${(await each(all)).length} of ${all.length} games lie in ${dir}; ${fileOf('zoo', 1, 6)} is one`)
 } else if (does === 'count' || does === 'worth') {
-  const games = flag('games', ''), rows = (await each<Count | readonly Worth[]>([...readdirSync(dir).filter((f) => /^(zoo|isle)-\d+-\d+\.json$/.test(f)).map((f) => [does, join(dir, f)]), ...(games ? keptNames(games).map((n) => [does, games, n]) : [])])).flat()
+  const games = flag('games', ''), rows = (await each<Count | readonly Worth[]>([...readdirSync(dir).filter((f) => /^(zoo|isle)-\d+-\d+\.json$/.test(f)).map((f) => [does, join(dir, f), '', flag('only', '')]), ...(games ? keptNames(games).map((n) => [does, games, n, flag('only', '')]) : [])])).flat()
   writeFileSync(to, JSON.stringify(rows))
   console.log(`${rows.length} games counted into ${to}`)
 } else if (does === 'worths') {
