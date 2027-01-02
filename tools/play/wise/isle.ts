@@ -29,7 +29,7 @@ import { cashOf } from '../../../src/core/running/state.ts'
 import { nextArea, nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
 import { playWay, WAYS } from './zoo.ts'
 
-export interface IsleWay extends Habits { readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number; /** $M in hand there, whatever the zoo brought, and so many of its animals at the most. */ readonly lands?: { readonly cashM: number; readonly animals: number }; /** He stops the clock to build: his clicks cost him no time. */ readonly still?: boolean; /** His keepers go under the ground, and once a month he goes over what stands for it, as core/areas/play.ts has it. */ readonly tunnels?: boolean }
+export interface IsleWay extends Habits { /** The zoo he lands with, where it is no way's of zoo.ts. */ readonly left?: ZooLeft; readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number; /** $M in hand there, whatever the zoo brought, and so many of its animals at the most. */ readonly lands?: { readonly cashM: number; readonly animals: number }; /** He stops the clock to build: his clicks cost him no time. */ readonly still?: boolean; /** His keepers go under the ground, and once a month he goes over what stands for it, as core/areas/play.ts has it. */ readonly tunnels?: boolean }
 /** Every other way is the sensible player's but for one thing (his two rides and a coaster changed little: `wise`). */
 const WISE: IsleWay = {}
 export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
@@ -95,7 +95,7 @@ function zooOf(seed: number, way: string): ZooLeft {
 const kindOf = (a: AreaAct): string => (a.do === 'site' ? (a.action.type === 'building' ? a.action.kind : a.action.type) : a.do)
 
 export function playWise(seed: number, name: string, w: IsleWay, days: number, seen?: (r: IsleRun) => void) {
-  const zoo = zooOf(seed, w.zoo ?? 'wise'), left = w.lands ? { ...zoo, crates: zoo.crates.slice(0, w.lands.animals) } : zoo, landed = landIsle(seed, { ...left, cashM: Math.max(-20, left.cashM + (w.purse ?? 0)) }), r = startIsle(w.lands ? { ...landed, cashM: w.lands.cashM } : landed), desk = w.desk ?? 'good', S = RUN_CLOCK.ticksASecond
+  const zoo = w.left ?? zooOf(seed, w.zoo ?? 'wise'), left = w.lands ? { ...zoo, crates: zoo.crates.slice(0, w.lands.animals) } : zoo, landed = landIsle(seed, { ...left, cashM: Math.max(-20, left.cashM + (w.purse ?? 0)) }), r = startIsle(w.lands ? { ...landed, cashM: w.lands.cashM } : landed), desk = w.desk ?? 'good', S = RUN_CLOCK.ticksASecond
   const n: Record<string, number> = {}, spent: Record<string, number> = {}, happened: (Happened & { tick: number })[] = [], escapes: EscapeResult[] = [], rows: { day: number; cash: number; loan: number; guests: number; wanted: number; rooms: number; net: number; pens: number; areas: number; held: string; clicks: number; idle: number; safe: number }[] = []
   const bought: Record<string, number> = {}
   let served = -1, guards = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0

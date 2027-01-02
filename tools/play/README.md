@@ -55,6 +55,8 @@ at the hour a card or a button comes and goes on with it both ways, nothing else
 `node tools/play/wise/isle.ts all` does the same for whole islands, beside `sensible` (`--still`: his choices cost him no time; one standard error of 24 islands is a twentieth of the takings, so take 48).
 `node tools/play/wise/worth.ts saver,calm --still` plays islands and writes down what lies in the purse by the day, how often it is more than he knows what to do with, from when on the town could be bought, and what each kind of letter paid;
 `worth.ts table BEFORE AFTER` sets two such files side by side (R419).
+`node tools/areas/wants.ts zoo careful 1` (`isle squares 1`, `kept DIR`) counts at the end of each month every single thing he could do with his money: what it brings, whether it is worth doing, whether it is new to him, and where the page
+tells him of it; `people` plays zoo and island by players with an eye like a person's, and `met` says which of the game's things they have met. Its head lists the steps for many games and for the same months by other rules.
 Each of them plays with other numbers for one run by `--set=WEIGHT.hard.months=6,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
 
 ## The night
