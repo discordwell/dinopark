@@ -34,7 +34,7 @@ import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '..
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
-import { nobodyHeard } from '../breach/silences.ts'
+import { nobodyHeard, nothingAtAll } from '../breach/silences.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
 import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
@@ -107,6 +107,7 @@ import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
 import { isAtIt } from '../breach/dinner.ts'
+import { hisTunnelMoments, hisTunnelThings } from './belowView.ts'
 import { dinnerAbove, dinnerInTunnel, dinnerEye, dinnerMoments } from './dinnerView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
 import { seatOf } from '../breach/seat.ts'
@@ -2391,7 +2392,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   level.stiles?.forEach((s, i) => { if (b.player.underground === null && exact.hypot2(s.at.x - b.player.at.x, s.at.z - b.player.at.z) < 70) entities.push(entity(`stile:${i}`, 'prop.stile', v3(s.at.x, s.y - stileHigh(s.within, s.without), s.at.z), { facing: s.facing, variant: 100 * s.within + s.without })) })
   // And what he can do here for an animal, unasked.
   if (level.unasked !== undefined && (level.unasked.zone !== undefined) === belowRoom(level, b)) entities.push(...unaskedEntities(level, b))
-  if (b.player.underground !== null) entities.push(...pipeEntities(level, b))
+  entities.push(...pipeEntities(level, b), ...hisTunnelThings(level, b))
   if (level.own !== undefined && b.player.underground === null) lamps.push(...builtLamps(level))
   if (level.finds !== undefined && b.player.underground === null) {
     entities.push(...findEntities(level, b))
@@ -2480,7 +2481,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...((grates) => (grates.length === 0 ? {} : { grates }))(gratesNear(level, b, bodiesOf(entities), act.visit !== 'calm')),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...ironSteps(level, b, entities, seconds, [...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds)]), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...hisTunnelMoments(level, b, nothingAtAll(level, b)), ...callMoments(level, b), ...ironSteps(level, b, entities, seconds, [...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds)]), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: seatSees(b, Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b))) }),
     ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), b.coasters === undefined ? 0 : seatSky(b))),
     ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),

@@ -18,6 +18,8 @@ import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
+import { inATunnel } from '../breach/aloft.ts'
+import { floorBelow } from '../land/place/below.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { FLOOR_Y } from './roomPieces.ts'
 
@@ -48,20 +50,22 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
 
 /** Where his hand goes on the pipe, in the world. */
 export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, floorUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
+/** The floor a pipe stands on: of his own tunnel, or of the hall he is in or its passage. */
+const floorOfPipe = (level: BreachLevel, b: BreachState, p: NonNullable<ReturnType<typeof pipeIn>>): number => p.floor ?? floorUnder(level, zoneBelow(level, b.player)!)
 /** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
 export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const p = pipeIn(level, b), man = b.pipe === undefined ? manNear(level, b) : b.pipe.away === true ? undefined : (b.pipe.by ?? undefined)
   // His lamp is by it from the last of the knocks on in a tunnel, where he was behind him; in a hall, from the first.
   const lamp = p !== null && man !== undefined && (p.hall || (p.since !== null && p.since >= K.lamp))
-  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: lamp ? 5 : 4, clip: 'hold', clipTime: 0 })]
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorOfPipe(level, b, p), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: lamp ? 5 : 4, clip: 'hold', clipTime: 0 })]
 }
 export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const k = b.pipe, p = pipeIn(level, b)
   if (p === null) return []
   // A hall's: the three knocks themselves.
-  if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), volume: 1 } }] : []))
+  if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorOfPipe(level, b, p) + K.high, p.at.z), volume: 1 } }] : []))
   if (k.away === true || distance(p.at, b.player.at) > 20) return []
-  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
+  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorOfPipe(level, b, p) + K.high, p.at.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume } }) }
   once('he', 0.05, 'way.knock', 0.8)
   // 646: nobody of his is left to say who it is, and one knock comes back, late, and no more.
@@ -74,7 +78,7 @@ export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
 export function callMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const c = b.call
   if (c === undefined || distance(c.place, b.player.at) > C.away) return []
-  const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
+  const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? (inATunnel(level, b.player) ? floorBelow(level.land?.below, c.place.x, c.place.z) : undefined) ?? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, from: SoundCue['at'] = at): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at: from, volume } }) }
   once('lifted', 0, 'lamp.on', 0.8)
   if (c.who !== null) {
