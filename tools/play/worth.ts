@@ -8,6 +8,8 @@
  *   node tools/play/worth.ts hands DIR [--part=1/4] [--beginner=1.2,4,1.5]   the scripted hands again, on what has been played already, the searches as they were
  *   node tools/play/worth.ts late DIR [--part=1/4] [--tries=150]    the best for one who gives no order in the first 10 or 20 seconds, with lethal and without: DIR/<n>.late.json
  *   node tools/play/worth.ts decides DIR [--part=1/4]               how much of an escape there is something to decide in: DIR/<n>.decides.json
+ *   node tools/play/worth.ts storm DIR [--part=1/4]                 each of the sixty as a storm's: what it comes to with the zone closed for it, and open to guests with each of four hands: DIR/<n>.storm.json
+ *   ... --set=CLEAR.every=20,HUNT.turns=0.4                         any of these under other numbers than the game's (data/control.ts)
  *   node tools/play/worth.ts looks DIR                              whether it looks lost: of each, the first red number with the guards' beside it, before anything is ordered, and what the best makes of it
  *   node tools/play/worth.ts table DIR                              the tables
  *
@@ -36,7 +38,9 @@ import { far, gateOf, squareAt, type Spot } from '../../src/core/control/ground.
 import { resultOf, type EscapeResult } from '../../src/core/control/result.ts'
 import { about, armed, loose, type Case, type Escape, type Order } from '../../src/core/control/state.ts'
 import { MONTH_TICKS } from '../../src/core/data/breaks.ts'
-import { HUNT, WILD, ticks } from '../../src/core/data/control.ts'
+import * as NUMBERS from '../../src/core/data/control.ts'
+import { STORM } from '../../src/core/data/storm.ts'
+import { goesAt, type Storm } from '../../src/core/running/storm.ts'
 import { CELL_WORLD_METRES } from '../../src/core/data/scale.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { act } from '../../src/core/frontback/actions.ts'
@@ -55,6 +59,12 @@ import type { SpeciesId } from '../../src/contract/park.ts'
 import { nextFor } from '../../src/core/view/controlCard.ts'
 import { flag } from './newcomerHelper.ts'
 
+const { HUNT, WILD, ticks } = NUMBERS
+for (const one of flag('set', '').split(',').filter(Boolean)) {
+  const [, of, name, n] = /^(\w+)\.(\w+)=([\d.]+)$/.exec(one) ?? [], it = (NUMBERS as unknown as Record<string, Record<string, unknown>>)[of ?? '']
+  if (!it || typeof it[name!] !== 'number') throw new Error(`no such number: ${one}`)
+  it[name!] = Number(n)
+}
 const [mode, dir] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string]
 const [part, parts] = flag('part', '1/1').split('/').map(Number) as [number, number]
 const ESCAPES = 60
@@ -328,6 +338,43 @@ function twoMonths(k: Kept, r: EscapeResult | null): After {
   return { guests: guests / TWO, cashM: run.isle.cashM }
 }
 
+/** The same with a storm over the zone in these two months, closed for it or not, and its animal out in it. Nothing else gets out meanwhile. `r` null: no storm. */
+function stormMonths(k: Kept, r: EscapeResult | null, shut: boolean): After {
+  const g = gameOf(k), TWO = 2 * MONTH_TICKS, from = 'zoo' in g ? g.zoo.tick : g.isle.tick, on = from + Math.round(STORM.told * MONTH_TICKS), pen = k.case.pens[0]!
+  const storm: Storm = { ...(k.area ? { area: k.area } : {}), pen, on, told: from, ...(shut ? { shut: true as const } : {}) }, over = on + Math.round(STORM.lasts * MONTH_TICKS), c: Case = { ...k.case, rain: true, ...(shut ? { empty: true as const } : {}) }
+  const storms = (tick: number) => (r && tick < over ? { n: 1, since: 0, now: storm } : { n: 1, since: tick })
+  let guests = 0
+  if ('zoo' in g) {
+    const run = g.zoo
+    let had = run.today.guests, day = run.today.day
+    for (let i = 0; i < TWO; i++) {
+      run.storms = storms(run.tick); run.unrest = new Map()
+      if (r && run.tick === goesAt(storm)) { breakOut(run, c); endEscape(run, r) }
+      tickRun(run)
+      if (run.today.day !== day) { day = run.today.day; had = 0 }
+      guests += run.today.guests - had; had = run.today.guests
+    }
+    return { guests, cashM: cashOf(run) }
+  }
+  const run = g.isle
+  for (let i = 0; i < TWO; i++) {
+    run.isle = { ...run.isle, storms: storms(run.tick), unrest: [], big: null }
+    if (r && run.tick === goesAt(storm)) { if (!isOut(run, k.area!, c) || !escapeOver(run, r)) throw new Error(`${k.n}: the island does not take its end`) }
+    tickIsle(run)
+    guests += run.isle.guests
+  }
+  return { guests: guests / TWO, cashM: run.isle.cashM }
+}
+interface Storms { readonly n: number; readonly rows: Readonly<Record<string, { readonly killed: number; readonly lost: number; readonly guests: number; readonly moneyM: number }>> }
+const OPEN = ['nobody', 'click', 'beginner', 'click, CLEAR whenever lit'] as const
+function asStorm(n: number): void {
+  const k = keptAt(n), park = fieldIn(k), none = stormMonths(k, null, false), c: Case = { ...k.case, rain: true }
+  const row = (r: EscapeResult, shut: boolean) => { const then = stormMonths(k, r, shut); return { killed: r.killed, lost: lost(r), guests: none.guests ? (none.guests - then.guests) / none.guests : 0, moneyM: then.cashM - none.cashM - r.animals.reduce((m, a) => m + (a.fate === 'dead' || a.fate === 'gone' ? animalPriceM(park, a.species!) : 0), 0) } }
+  const rows = { closed: row(plays(park, { ...c, empty: true }, [])!.result, true), ...Object.fromEntries(OPEN.map((h) => [h, row(plays(park, c, handOf(h, park, c)!)!.result, false)])) }
+  writeFileSync(join(dir, `${nameOf(n)}.storm.json`), JSON.stringify({ n, rows } satisfies Storms))
+  console.log(`${nameOf(n)}: ${Object.entries(rows).map(([h, r]) => `${h} ${r.killed} dead, $${r.moneyM.toFixed(1)}M`).join('; ')}`)
+}
+
 // ---------------------------------------------------------------- one of the sixty
 
 interface Row { readonly killed: number; readonly faults: string; readonly menHurt: number; readonly fates: readonly string[]; readonly lost: number; readonly billM: number; readonly seconds: number; readonly orders: number; /** Share of two months' guests it costs, and $M of the purse after them, the animal bought again. */ readonly guests: number; readonly moneyM: number; readonly did?: readonly string[] }
@@ -481,6 +528,12 @@ function table(): void {
     console.log('\n## The best of one who gives no order in the first seconds (runsM 45)\n\n| no order before | escapes | dead | none dead | animals lost in | men hurt | the same without lethal: dead | escapes in which lethal saves somebody |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
     for (const i of [0, 1]) { const of = lates.map((l) => l.of[i]!); console.log(`| ${of[0]!.from} s | ${of.length} | ${of.reduce((n, x) => n + x.best.killed, 0)} | ${of.filter((x) => x.best.killed === 0).length} | ${of.filter((x) => x.best.lost).length} | ${of.reduce((n, x) => n + x.best.menHurt, 0)} | ${of.reduce((n, x) => n + x.noLethal.killed, 0)} | ${of.filter((x) => x.noLethal.killed > x.best.killed).length} |`) }
   }
+  const storms = files.filter((f) => f.endsWith('.storm.json')).sort().map((f) => read<Storms>(f))
+  if (storms.length) {
+    const hands = ['closed', ...OPEN] as const
+    console.log(`\n## Each as a storm's, the zone closed for it or not (${storms.length}): purse after two months against no storm, $M, in the middle and on average; dead in all\n\n| | ${hands.join(' | ')} | closing is dearer than open and the strangers' hand |\n| --- |${' --- |'.repeat(hands.length + 1)}`)
+    for (const [name, is] of GROUPS) { const of = storms.filter((x) => is(cases.get(x.n)!)); if (of.length) console.log(`| ${name} | ${hands.map((h) => { const rows = of.map((x) => x.rows[h]!); return `${mid(rows.map((r) => r.moneyM)).toFixed(1)}, ${mean(rows.map((r) => r.moneyM)).toFixed(1)}; ${rows.reduce((m, r) => m + r.killed, 0)}` }).join(' | ')} | ${of.filter((x) => x.rows.closed!.moneyM < x.rows.beginner!.moneyM).length} of ${of.length} |`) }
+  }
   const d = files.filter((f) => f.endsWith('.decides.json')).sort().map((f) => read<Decides>(f))
   if (!d.length) return
   console.log(`\n## What there is to decide, after one click at the first tick (${d.length} escapes, every ${EVERY / 10} s)\n\n| | seconds, middle | moments in which an order does anything | in which one changes what comes of it | in which one makes it better | the last moment in which one changes it, s |\n| --- | --- | --- | --- | --- | --- |`)
@@ -498,7 +551,8 @@ else if (mode === 'play') { for (const runs of flag('runs', '45').split(',').map
 else if (mode === 'hands') { for (const n of mine()) again(n) }
 else if (mode === 'late') { for (const n of mine()) isLate(n, Number(flag('tries', '150'))) }
 else if (mode === 'decides') { for (const n of mine()) decides(n) }
+else if (mode === 'storm') { for (const n of mine()) asStorm(n) }
 else if (mode === 'looks') looks()
 else if (mode === 'table') table()
-else throw new Error('worth.ts parks|make|play|hands|late|decides|looks|table DIR')
+else throw new Error('worth.ts parks|make|play|hands|late|decides|storm|looks|table DIR')
 void about

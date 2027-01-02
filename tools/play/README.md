@@ -293,7 +293,9 @@ node tools/play/newcomerDay.ts escapes DIR                                      
 
 Whoever reads the Threat window fences every hunter and closes for every storm, and then has nothing to do there (2027-01-02): `controlGames.ts case ... --out` begins as the siren goes, among guests. `--skips=12` runs the clock on to the next warning after so many free moves, `--bare` spares an island the pictures from on the way. `node tools/play/readers.ts OUT.md PICTURES...` asks somebody fresh of each picture what it is, what is urgent and where he would click.
 
-What a choice there is worth is asked of the rules and not of players: `node tools/play/worth.ts parks|make|play|hands|late|decides|looks|table DIR` plays sixty escapes by the same few hands, by the best orders a search finds and by the best without one kind of order.
+What a choice there is worth is asked of the rules and not of players: `node tools/play/worth.ts parks|make|play|hands|late|decides|storm|looks|table DIR` plays sixty escapes by the same few hands, by the best orders a search finds and by the best without one kind of order; `storm` has each of them in a storm, the zone closed for it and open. Under other numbers than the game's: `--set=CLEAR.every=20`.
+
+Ten faults that strangers found there are looked up with the same moves on any build, from the games kept just before them: `node tools/play/controlFaults.ts GAMES OUT --dist=dist`; two such folders on one sheet: `controlFaults.ts sheet OUT.jpg BEFORE AFTER`.
 
 Every complaint is asked of the running game and of the code before it is called a fault, and then given to somebody who did not find it, to be refuted: of 26 looked up on 2027-01-01 seven were a page misread, or the tool's own.
 
