@@ -317,7 +317,7 @@ export const NIGHT_ORDER = {
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */

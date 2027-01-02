@@ -9,13 +9,13 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { CameraView } from '../../contract/view.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
-import { withWay } from '../../core/breach/mapNight.ts'
+import { withOneNight } from '../../core/breach/oneNight.ts'
 import { CHECKPOINT_EYE, NIGHT_PRINT, PISTOL_HELD } from '../../core/data/look.ts'
 import { CHECKPOINT } from '../../core/data/mapNight.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { nightOf } from '../../core/frontback/night.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
-import { atTheDoor } from '../../core/testing/cut.ts'
+import { stepNight } from '../../core/testing/oneNight.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -28,7 +28,9 @@ type Frame = { readonly act: BreachAct; readonly camera: CameraView; readonly ma
 /** Every frame from the door until `after` seconds past the opening's end, staged as the screen stages it. */
 function played(park: 'compact' | 'sprawling' | 'exposed', after: number, fire = false): Frame[] {
   const found = referencePark(park)
-  let act = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
+  let act = withOneNight(nightOf(found.park, found.seed as Seed).act as BreachAct)
+  // What is before it is asked in shutters.test.ts.
+  while (act.breach.opening!.beat !== 'map') act = stepNight(act, nextOpeningInput(act)).act
   const stage = createCheckpoint()
   const frames: Frame[] = []
   let left = Math.round(after * TICK_HZ)
@@ -54,15 +56,17 @@ describe('the checkpoint\'s scene, staged (R179 (2))', () => {
 
     it(`${park}: the pistol and the map are each on the booth or in the hands, never both and never neither, and leave the booth in that order`, () => {
       expect(inScene.length).toBeGreaterThan(2 * TICK_HZ)
-      for (const f of frames.filter((x) => x.act.breach.opening !== null)) {
-        for (const asset of ['fp.pistol', 'fp.map']) expect([f.held.includes(asset), f.shelf.includes(asset)].filter(Boolean)).toHaveLength(1)
-      }
+      const before = frames.filter((x) => x.act.breach.opening !== null), lies = (asset: string) => before.map((f) => f.shelf.includes(asset))
+      for (const f of before) expect([f.held.includes('fp.map'), f.shelf.includes('fp.map')].filter(Boolean)).toHaveLength(1)
+      // The gun is his own hands' from where he takes it (ownHands.ts), and does not come back to the shelf.
+      const gone = lies('fp.pistol').indexOf(false)
+      expect(lies('fp.pistol').slice(gone)).not.toContain(true)
       // R446: nothing of it is made in the picture that first shows it, or it holds that picture up.
       const first = new Set([...frames[0]!.made, ...frames[0]!.shelf])
       expect(inScene.flatMap((f) => f.made).filter((k) => !first.has(k))).toEqual([])
       // And nobody holds it: with the map among it under the map's own name, a map was seen put away as the scene began.
       expect(frames.filter((f) => f.scene === null && f.act.breach.opening !== null).every((f) => !f.paper)).toBe(true)
-      const taken = (asset: string) => inScene.findIndex((f) => f.held.includes(asset))
+      const taken = (asset: string) => inScene.findIndex((f) => !f.shelf.includes(asset))
       expect(taken('fp.pistol')).toBeGreaterThan(0)
       expect(taken('fp.map')).toBeGreaterThan(taken('fp.pistol'))
       // Nothing is left on the booth once control is back.
@@ -115,7 +119,6 @@ describe('the checkpoint\'s scene, staged (R179 (2))', () => {
     const frames = played('compact', 0.3, true)
     const shot = frames.find((f) => f.act.breach.opening === null && f.act.breach.player.cooldown > 0)!
     expect(shot.act.breach.rounds).toBeLessThan(7)
-    expect(shot.held).toContain('fp.pistol')
     expect(shot.held).not.toContain('fp.map')
   })
 
