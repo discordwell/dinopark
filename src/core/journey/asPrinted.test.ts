@@ -156,6 +156,8 @@ describe('a road of the night and the printed map', () => {
     expect(over(beside, 60), 'of those thirty metres off it, by more than 60').toBeLessThan(0.04)
     // Until 2027-01-02 9 in a hundred of them, and 13 of those at the ends of a road; now 3 and 5.
     expect(over(looks, 35), 'of the places from which he looks along the road, the share from which his arrow points more than 35 degrees aside').toBeLessThan(0.05)
+    // Once round on the ground is once round on the paper: where that has the land all but flat in one line the whole circle was smeared, and four in a thousand lay the other way; now one (2027-01-02).
+    expect(over(looks, 90), 'of them, more than a right angle aside').toBeLessThan(0.002)
     expect(over(ends, 35), 'of those by the gate he comes out of and before the one he goes to').toBeLessThan(0.05)
     expect(over(gates, 20), 'of those from which he looks at the gate, the share from which his arrow points more than 20 degrees past it').toBeLessThan(0.05)
   }, 60_000)

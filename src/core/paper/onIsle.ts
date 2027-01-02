@@ -197,12 +197,15 @@ function looksFrom(laid: Laid, p: Vec2): readonly number[] {
   const n = PRINT.round, at = bentTo(laid, { x, z }), raw: number[] = [], G = PRINT.gate
   // The letters over a gate are what he sees from farther off than anything else, and where that lies on the sheet is known: between him and it the print may go round a corner the ground has no room for.
   const gates = laid.arms.flatMap(({ line }) => [line[0]!, line.at(-1)!]).flatMap((g) => { const to = sub(g, { x, z }), d = exact.hypot2(to.x, to.z); return d < G.by || d > G.far ? [] : [{ lies: exact.atan2(to.z, to.x), to: unit(sub(bentTo(laid, g), at)), much: Math.min(1, (G.far - d) / (G.far - G.near)) }] })
-  for (let k = 0; k < 3 * n; k++) {
-    if (k >= n) { raw.push(raw[k - n]! + 2 * Math.PI); continue }
+  const heads = Array.from({ length: n }, (_, k) => {
     const a = (2 * Math.PI * k) / n, before = unit(sub(bentTo(laid, { x: x + PRINT.sees * exact.cos(a), z: z + PRINT.sees * exact.sin(a) }), at))
-    const q = gates.reduce((v, g) => { const w = g.much * Math.max(0, 1 - Math.abs(wrapped(a - g.lies)) / G.wide); return add(scale(v, 1 - w), scale(g.to, w)) }, before), v = exact.atan2(q.z, q.x)
-    raw.push(k === 0 ? v : raw[k - 1]! + wrapped(v - raw[k - 1]!))
-  }
+    const q = gates.reduce((v, g) => { const w = g.much * Math.max(0, 1 - Math.abs(wrapped(a - g.lies)) / G.wide); return add(scale(v, 1 - w), scale(g.to, w)) }, before)
+    return exact.atan2(q.z, q.x)
+  })
+  // Once round on the ground is once round on the paper. Where that has the land all but flat in one line, one part of the circle turns by more than half of it, and the shorter way round would be the wrong one: that part which seems to go back the farthest (2027-01-02: the whole circle was smeared by it, and the arrow lay up to half a turn off).
+  const parts = heads.map((v, k) => wrapped(heads[(k + 1) % n]! - v)), order = parts.map((_, k) => k).sort((a, b) => parts[a]! - parts[b]! || a - b)
+  for (let rounds = Math.round(parts.reduce((m, v) => m + v, 0) / (2 * Math.PI)), i = 0; rounds !== 1; rounds += Math.sign(1 - rounds), i++) parts[order[rounds < 1 ? i : n - 1 - i]!]! += rounds < 1 ? 2 * Math.PI : -2 * Math.PI
+  for (let k = 0; k < 3 * n; k++) raw.push(k === 0 ? heads[0]! : raw[k - 1]! + parts[(k - 1) % n]!)
   // Who turns right sees his arrow turn right, by a share of it at the least: where what lies all round him is bent so far on the paper that it would go back, it goes on that slowly, half way between the two.
   const least = (2 * Math.PI * PRINT.turns) / n, up = raw.map((v, k) => v - k * least), down = [...up]
   for (let k = 1; k < up.length; k++) up[k] = Math.max(up[k]!, up[k - 1]!)
