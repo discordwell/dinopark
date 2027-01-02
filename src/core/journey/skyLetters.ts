@@ -23,8 +23,8 @@ export function footOver(eye: Spot, at: Spot, height: (x: number, z: number) => 
   return Math.max(stands, Math.min(away, LETTERS.from) * UP, away * Math.min(CLEARS.most, bank) * s * s * (3 - 2 * s))
 }
 
-/** Whether the eye at `p` is behind a name that looks `facing`: it sees its second face. */
-export const behindName = (p: Vec2, { at, facing }: { readonly at: Vec2; readonly facing: number }): boolean => (p.x - at.x) * exact.sin(facing) + (p.z - at.z) * exact.cos(facing) < 0
+/** Whether he at `p` is behind a name that looks `facing`. */
+const behindName = (p: Vec2, { at, facing }: { readonly at: Vec2; readonly facing: number }): boolean => (p.x - at.x) * exact.sin(facing) + (p.z - at.z) * exact.cos(facing) < 0
 /** The ground past a gate that is come to by it alone: as broad as its gap and the step beside that, and so deep. */
 const PAST = { half: TOWN_GATE.gap.half + 1.5, deep: 30 } as const
 /**
