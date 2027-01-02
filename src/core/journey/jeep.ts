@@ -355,7 +355,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   // ---- the end of its road
   if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, door: { shut: 1 }, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
-  const moved = crossed === null ? now() : goesOnFrom(now(), crossed)
+  const moved = crossed === null ? now() : goesOnFrom(now(), road, crossed)
   const seat = onJeep(next, J.seat)
   return { ...moved, player: { ...moved.player, at: seat, feet: topAt(level, seat), yaw: wrapAngle(moved.player.yaw + turn) } }
 }

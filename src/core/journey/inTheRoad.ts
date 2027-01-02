@@ -48,8 +48,14 @@ export function standsBefore(b: Pick<BreachState, 'tick'>, road: RoadLevel, arm:
   return { actor: actor.id, at: b.tick, from: actor.at, faced: actor.facing, hand: o.d < 0.3 ? (((b.tick as number) & 1) === 0 ? 1 : -1) : o.hand }
 }
 
-/** One that has let a jeep by goes on away from the road for a while, the way it was going. Newcomer B, 2027-01-02: the one that had crossed before his first jeep was back on the road twelve seconds later. */
-export const goesOnFrom = (b: BreachState, id: ActorId): BreachState => ({ ...b, actors: b.actors.map((a) => (a.id === id && a.mode !== 'dead' && a.mode !== 'charge' && a.mode !== 'stunned' ? { ...a, mode: 'flee' as const, timer: W.goesOn } : a)) })
+/**
+ * One that has let a jeep by goes on for a while, straight away from the road it stands beside: as it turned last is not the way, for its own business may have turned it back across. Newcomer B, 2027-01-02: the one that had crossed before
+ * his first jeep was back on the road twelve seconds later.
+ */
+export function goesOnFrom(b: BreachState, road: RoadLevel, id: ActorId): BreachState {
+  const off = (a: Actor): number => { const { line, o } = road.lines.map((line) => ({ line, o: offLine(line, a.at) })).sort((p, q) => p.o.d - q.o.d)[0]!; return o.d < 0.3 ? a.facing : yawAlong(scale(right(pointAlong(line, o.along).along), o.hand)) }
+  return { ...b, actors: b.actors.map((a) => (a.id === id && a.mode !== 'dead' && a.mode !== 'charge' && a.mode !== 'stunned' ? { ...a, mode: 'flee' as const, timer: W.goesOn, facing: off(a) } : a)) }
+}
 
 /** It looks into the lamps, its head to them, and then goes off the road to the side it is nearer to. */
 export function goesOffTheRoad(level: BreachLevel, b: BreachState): BreachState {
@@ -59,13 +65,15 @@ export function goesOffTheRoad(level: BreachLevel, b: BreachState): BreachState 
   const it = b.actors.find((a) => a.id === before.actor), t = (b.tick - before.at) / TICK_HZ - (before.horn === true ? J.horn.looks : X.looks), gone = it === undefined || it.mode === 'dead' || it.mode === 'charge' || t > X.goes || n.runs !== true
   if (gone) {
     // Out of the lamps it goes on away from him, and does not turn on a jeep it has just let by.
-    const on = it !== undefined && t > X.goes ? goesOnFrom(b, it.id) : b
+    const on = it !== undefined && t > X.goes ? goesOnFrom(b, road, it.id) : b
     return { ...on, jeeps: b.jeeps!.map((x) => { if (x !== n) return x; const { before: _b, ...rest } = x; return rest }) }
   }
   if (it.mode === 'stunned') return b
   const line = road.lines[n.road.arm]!, v = scale(right(pointAlong(line, offLine(line, before.from).along).along), before.hand), at = t <= 0 ? before.from : add(before.from, scale(v, (X.off * t) / X.goes))
   /** From one way of standing round to another in so many seconds, no faster than it turns. */
   const round = (from: number, to: number, seconds: number): number => { const most = W.turns * seconds; return wrapAngle(from + Math.max(-most, Math.min(most, wrapAngle(to - from)))) }
-  const looks = round(before.faced, yawAlong(sub(n.at, before.from)), (b.tick - before.at) / TICK_HZ), facing = t <= 0 ? looks : round(looks, yawAlong(v), t)
+  const looks = round(before.faced, yawAlong(sub(n.at, before.from)), (b.tick - before.at) / TICK_HZ), turns = t <= 0 ? looks : round(looks, yawAlong(v), t)
+  // Where the jeep came to stand close by it, it does not swing its head or its tail into that.
+  const deep = (yaw: number): number => depth({ ...it, at, facing: yaw }, n.at, n.yaw), facing = deep(turns) > Math.max(0, deep(it.facing)) ? it.facing : turns
   return { ...b, actors: b.actors.map((a) => (a !== it ? a : { ...a, at, feet: topAt(level, at), facing, mode: t <= 0 ? 'rest' as const : 'wander' as const, timer: 0 })) }
 }

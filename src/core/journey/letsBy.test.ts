@@ -26,6 +26,6 @@ it('goes on away from the road, and does not run on the spot', () => {
     expect(distance(later.at, from), `road ${seed}: metres it has gone`).toBeGreaterThan(3)
   }, () => crossed > 0, 'a large one that crosses', 8)
   // Once its time is up it is about its own business again.
-  const act = atItsWheel(3), id = act.breach.actors.findIndex((a) => a.pack === null && a.mode !== 'dead'), after = play({ ...act, breach: goesOnFrom(act.breach, act.breach.actors[id]!.id) }, 8, () => {})
+  const act = atItsWheel(3), id = act.breach.actors.findIndex((a) => a.pack === null && a.mode !== 'dead'), after = play({ ...act, breach: goesOnFrom(act.breach, act.level.road!, act.breach.actors[id]!.id) }, 8, () => {})
   expect(after.breach.actors[id]!.mode).not.toBe('flee')
 }, 120_000)
