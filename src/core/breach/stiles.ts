@@ -5,6 +5,7 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { OwnFloor } from '../../contract/ownPark.ts'
+import { PLAYER } from '../data/breach.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -13,11 +14,10 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { footingOf } from '../ground/ways.ts'
 import { groundAt, isEdge, worldOf } from '../ground/world.ts'
+import { footOver, LETTERS } from '../journey/skyLetters.ts'
 import { penGround } from './roomPlace.ts'
 
 export const STILE = {
-  /** The name draws whoever sees it from no farther than this; how high over the gate's foot it stands (game/horror/skyNames.ts). */
-  seen: 180, name: 9.4,
   /** Its board over the higher of the two grounds beside the fence (which is 2.6 m), how far that reaches to each side of the fence, and how wide it is to each side of its middle. */
   high: 2.95, board: 0.55, half: 0.62,
   /** A step's rise, and as much run: it is steep. */
@@ -29,6 +29,8 @@ export const STILE = {
   /** No longer than so many steps on either side. */
   most: 24,
 } as const
+/** So far the night's air lets one see what stands in the way of a name, metres. */
+const SKY = 60
 /** How far its board is over its own foot, the lower of its two; its posts go so far into the ground. */
 export const stileHigh = (within: number, without: number): number => Math.max(within, without) * STILE.step + 0.2
 /** What stands along a pen's edge: its wire, and the posts before a sunk one. */
@@ -40,13 +42,21 @@ export interface Stile { readonly at: Vec2; readonly facing: number; readonly y:
 export function withStiles(level: BreachLevel): BreachLevel {
   const gate = level.way?.town.gate, S = STILE
   if (gate === undefined || level.rooms === undefined) return level
-  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.pens).map((h) => h.gate.at)
+  const foot = { ...gate.at, y: groundAt(level, gate.at) }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.pens).map((h) => h.gate.at)
+  /** Whether he sees the name from `p`, where the picture has it: from as far, and as high over the banks. Until 2027-01-02 it was asked for in plain sight within 180 m, and in a pen 235 m off it stood lit over the fence and no stile there. */
+  const seen = (p: Vec2): boolean => {
+    const eye = { ...p, y: groundAt(level, p) + PLAYER.eyeHeight }, d = { x: foot.x - p.x, z: foot.z - p.z }, away = distance(p, foot), up = footOver(eye, foot, (x, z) => groundAt(level, { x, z })) + LETTERS.high / 2
+    // As far as anything that is no bank of ground stands before it: past that it hangs on the sky.
+    const k = Math.min(1, SKY / away)
+    return away <= LETTERS.from && clear(level, eye, { x: p.x + d.x * k, z: p.z + d.z * k, y: eye.y + up * k })
+  }
   for (const h of level.rooms.flatMap((r) => r.pens)) {
-    if (h.stall !== undefined || h.fence !== 'whole' || distance(h.gate.inside, gate.at) > S.seen || !clear(level, { ...h.gate.inside, y: groundAt(level, h.gate.inside) + 1.62 }, name)) continue
+    if (h.stall !== undefined || h.fence !== 'whole') continue
     const g = penGround(level, h), d = { x: gate.at.x - h.gate.inside.x, z: gate.at.z - h.gate.inside.z }
     // Where the straight way leaves the pen's square, and by which side.
     const tx = d.x > 0 ? (g.max.x - h.gate.inside.x) / d.x : d.x < 0 ? (g.min.x - h.gate.inside.x) / d.x : Infinity, tz = d.z > 0 ? (g.max.z - h.gate.inside.z) / d.z : d.z < 0 ? (g.min.z - h.gate.inside.z) / d.z : Infinity, t = Math.min(tx, tz)
-    if (t >= 1) continue
+    // From where he comes up, or on his way across.
+    if (t >= 1 || ![0, 0.35, 0.7].some((k) => seen(add(h.gate.inside, scale(d, t * k))))) continue
     const out: Vec2 = tx < tz ? { x: Math.sign(d.x), z: 0 } : { x: 0, z: Math.sign(d.z) }, along: Vec2 = { x: -out.z, z: out.x }, meets = add(h.gate.inside, scale(d, t))
     const [lo, hi, own] = tx < tz ? [g.min.z, g.max.z, meets.z] : [g.min.x, g.max.x, meets.x], sign = tx < tz ? along.z : along.x
     for (let k = 0; k <= (2 * S.slides) / S.by; k++) {
